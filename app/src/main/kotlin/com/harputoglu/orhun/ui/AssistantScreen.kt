@@ -1,0 +1,483 @@
+package com.harputoglu.orhun.ui
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.EngineState
+import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.ModelCatalog
+import com.harputoglu.orhun.ai.ModelInfo
+import com.harputoglu.orhun.ai.SttModel
+import com.harputoglu.orhun.ai.SttState
+import com.harputoglu.orhun.ai.VoskCatalog
+import com.harputoglu.orhun.ai.VoskEngine
+import com.harputoglu.orhun.data.local.entity.ChatEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.service.SpeechService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private fun formatMo(bytes: Long): String = "${bytes / 1_000_000} Mo"
+
+@Composable
+fun AssistantScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val dao = remember { OrhunApp.database.chatDao() }
+    val engineState by LlmEngine.state.collectAsState()
+    val sttState by VoskEngine.state.collectAsState()
+    var sttKey by remember { mutableIntStateOf(0) }
+    val chats by dao.getAllChats().collectAsState(initial = emptyList())
+    var installed by remember { mutableStateOf<ModelInfo?>(null) }
+    var input by remember { mutableStateOf("") }
+    var streaming by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val prefs = remember { UserPreferences(context) }
+    val speech = remember { SpeechService(context, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch) }
+    var showHand by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { speech.shutdown() } }
+
+    LaunchedEffect(Unit) { LlmEngine.refresh(context) }
+    LaunchedEffect(chats, engineState) { installed = LlmEngine.installedModel(context) }
+
+    val messages = remember(chats) { chats.sortedWith(compareBy({ it.timestamp }, { it.id })) }
+
+    LaunchedEffect(messages.size, streaming) {
+        val count = messages.size + if (streaming != null) 1 else 0
+        if (count > 0) runCatching { listState.scrollToItem(count - 1) }
+    }
+
+    fun send() {
+        val text = input.trim()
+        if (text.isEmpty() || busy) return
+        input = ""
+        busy = true
+        streaming = ""
+        scope.launch {
+            dao.insertChat(ChatEntity(sender = "user", message = text))
+            val history = messages
+                .filter { it.sender == "user" || it.sender == "orhun" }
+                .takeLast(8)
+                .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) } +
+                ChatTurn("user", text)
+            val sb = StringBuilder()
+            val result = withContext(Dispatchers.IO) {
+                LlmEngine.generate(context, history) { piece ->
+                    sb.append(piece)
+                    mainHandler.post { streaming = sb.toString() }
+                }
+            }
+            val answer = result.text.ifBlank {
+                when {
+                    result.cancelled -> context.getString(R.string.ai_cancelled)
+                    result.errorCode == -20 -> context.getString(R.string.ai_error_no_model)
+                    result.errorCode == -2 -> context.getString(R.string.ai_error_context)
+                    else -> context.getString(R.string.ai_error_generic)
+                }
+            }
+            streaming = null
+            dao.insertChat(ChatEntity(sender = "orhun", message = answer))
+            if (!result.cancelled && result.text.isNotBlank() && prefs.speakReplies) {
+                speech.speak(answer)
+            }
+            busy = false
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.ai_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            if (messages.isNotEmpty() && !busy) {
+                IconButton(onClick = { scope.launch { dao.clearHistory() } }) {
+                    Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.ai_clear))
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+
+        ModelPanel(
+            context = context,
+            state = engineState,
+            installed = installed,
+            onChanged = { installed = LlmEngine.installedModel(context) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        VoicePanel(context = context, state = sttState, refreshKey = sttKey) { sttKey++ }
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (messages.isEmpty() && streaming == null) {
+                Text(
+                    text = stringResource(if (installed != null) R.string.ai_empty else R.string.ai_intro),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp)
+                )
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(messages, key = { it.id }) { msg ->
+                        ChatBubble(text = msg.message, fromUser = msg.sender == "user")
+                    }
+                    streaming?.let { partial ->
+                        item(key = "streaming") {
+                            ChatBubble(
+                                text = partial.ifEmpty { stringResource(R.string.ai_thinking) },
+                                fromUser = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text(stringResource(R.string.ai_input_hint)) },
+                maxLines = 4,
+                enabled = installed != null && !busy
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            if (busy) {
+                IconButton(onClick = { LlmEngine.cancelGeneration() }) {
+                    Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.ai_stop))
+                }
+            } else {
+                IconButton(onClick = { showHand = true }, enabled = installed != null) {
+                    Icon(Icons.Default.Gesture, contentDescription = stringResource(R.string.hand_title))
+                }
+                IconButton(onClick = { send() }, enabled = input.isNotBlank() && installed != null) {
+                    Icon(Icons.Default.Send, contentDescription = stringResource(R.string.overlay_send))
+                }
+            }
+        }
+    }
+
+    if (showHand) {
+        HandwritingDialog(
+            onCharacter = { ch -> input = (input + ch).take(2000) },
+            onDismiss = { showHand = false }
+        )
+    }
+}
+
+@Composable
+private fun ModelPanel(
+    context: Context,
+    state: EngineState,
+    installed: ModelInfo?,
+    onChanged: () -> Unit
+) {
+    when (state) {
+        is EngineState.Downloading -> {
+            val model = ModelCatalog.byId(state.modelId)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = model?.displayName ?: state.modelId,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val progress = if (state.total > 0) (state.downloaded.toFloat() / state.total).coerceIn(0f, 1f) else 0f
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.ai_downloading, formatMo(state.downloaded), formatMo(state.total)),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { LlmEngine.cancelDownload() }) {
+                            Text(stringResource(R.string.ai_cancel))
+                        }
+                    }
+                }
+            }
+        }
+
+        is EngineState.Loading -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(stringResource(R.string.ai_loading), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        else -> {
+            val current = installed
+            if (current != null) {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.ai_installed, current.displayName),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.ai_license, current.license),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (state is EngineState.Error) {
+                                Text(
+                                    text = stringResource(R.string.ai_error_load),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        IconButton(onClick = {
+                            LlmEngine.deleteModel(context, current)
+                            onChanged()
+                        }) {
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.ai_delete_model))
+                        }
+                    }
+                }
+                // Proposer un second modèle plus petit/grand si l'autre n'est pas installé.
+                val other = ModelCatalog.models.firstOrNull { it.id != current.id && !LlmEngine.isInstalled(context, it) }
+                if (other != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    ModelRow(model = other, installed = false, onChanged = onChanged, context = context)
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.ai_intro),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                ModelCatalog.models.forEach { model ->
+                    ModelRow(model = model, installed = false, onChanged = onChanged, context = context)
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoicePanel(context: Context, state: SttState, refreshKey: Int, onChanged: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    refreshKey
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.voice_offline_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null
+                )
+            }
+            if (expanded) {
+                Text(
+                    text = stringResource(R.string.voice_models_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                VoskCatalog.models.forEach { model ->
+                    VoiceModelRow(context, model, state, onChanged)
+                }
+                if (state is SttState.Error) {
+                    Text(
+                        text = stringResource(R.string.ai_error_generic),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceModelRow(context: Context, model: SttModel, state: SttState, onChanged: () -> Unit) {
+    val downloading = state is SttState.Downloading && state.lang == model.lang
+    val installed = remember(state, model) { VoskEngine.isInstalled(context, model) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(model.displayName, style = MaterialTheme.typography.bodyMedium)
+            when {
+                downloading -> {
+                    val d = state as SttState.Downloading
+                    val progress = if (d.total > 0) (d.downloaded.toFloat() / d.total).coerceIn(0f, 1f) else 0f
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                }
+                installed -> Text(
+                    text = stringResource(R.string.voice_installed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                else -> Text(
+                    text = model.sizeLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (downloading) {
+            TextButton(onClick = { VoskEngine.cancelDownload() }) {
+                Text(stringResource(R.string.ai_cancel))
+            }
+        } else if (installed) {
+            IconButton(onClick = {
+                VoskEngine.delete(context, model)
+                onChanged()
+            }) {
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.ai_delete_model))
+            }
+        } else {
+            IconButton(onClick = { VoskEngine.download(context, model) }) {
+                Icon(Icons.Default.Download, contentDescription = stringResource(R.string.ai_download))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelRow(model: ModelInfo, installed: Boolean, onChanged: () -> Unit, context: Context) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = model.displayName + if (model.recommended) " · " + stringResource(R.string.ai_model_recommended) else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "${model.sizeLabel} · ${stringResource(R.string.ai_license, model.license)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            FilledTonalButton(onClick = { LlmEngine.download(context, model) }) {
+                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.ai_download))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatBubble(text: String, fromUser: Boolean) {
+    val bubbleColor = if (fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val textColor = if (fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = if (fromUser) Alignment.CenterEnd else Alignment.CenterStart
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = bubbleColor,
+            modifier = Modifier.fillMaxWidth(0.88f)
+        ) {
+            Text(
+                text = text,
+                color = textColor,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+        }
+    }
+}

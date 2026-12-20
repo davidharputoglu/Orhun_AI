@@ -1,5 +1,7 @@
 # Orhun AI 📱
 
+![Orhun](logo_runes.png)
+
 [English](#english) | [Français](#français) | [Türkçe](#türkçe)
 
 ---
@@ -12,20 +14,33 @@ Orhun AI is an Android assistant designed to operate primarily offline, ensuring
 
 ### ✨ Key Features
 
-- **100% Offline AI**: Uses locally quantized LLaMA 3 / Mistral models.
-- **Turkic Multilingual Support**: Full support for over 30 Turkic languages and dialects, including Orkhon runes.
+- **Offline AI**: Runs a free local language model (Qwen2.5 0.5B or 1.5B Instruct, Apache-2.0, GGUF format) with llama.cpp. The model is downloaded once from Hugging Face and then works without internet.
+- **Offline Voice**: Speech recognition with Vosk small models (French, English, Turkish; Apache-2.0, about 40 MB each), downloaded once. Falls back to the Android recognizer if no Vosk model is installed.
+- **Local Commands**: "open YouTube", "volume up/down", "play", "pause", "next", "back", "home", "recent apps" (FR/EN/TR).
+- **Turkic Support**: Interface in French, English and Turkish, Orkhon rune logo, phonetic contact search adapted to Turkic languages.
 - **Floating Overlay Interface**: Quick access via a draggable interactive robot.
-- **App Control**: Interaction with YouTube, Spotify, WhatsApp, etc. (via Accessibility).
-- **Writing & Documents**: Generation of letters, emails, and reports with writing style learning.
-- **Contact Management**: Intelligent phonetic search (e.g., "Emre Cep" ≈ "aimerais").
-- **Offline Voice Cloning**: The AI can speak with your own voice after short local training.
-- **Multi-Device**: Optimized for Smartphones, Tablets (Stylus), and Android TV.
+- **Writing & Documents**: Templates and export of letters, emails, and reports in 9 formats (TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF).
+- **Contact Management**: Intelligent phonetic search, call / SMS / WhatsApp with confirmation, learned corrections.
+- **Notes**: Create, search, pin, archive, trash (30 days), tags, export.
+- **Multi-Device**: Basic local sync protocol with a shared token (not yet tested on two devices).
 
 ### 🛡️ Privacy & Ethics
 
-- **Zero Cloud by default**: Your data, contacts, and voice stay on your device.
-- **Open Source**: Licensed under GPL-3.0.
+- **Zero Cloud by default**: Your data, contacts, conversations and voice stay on your device.
+- **Open Source**: Licensed under GPL-3.0. No proprietary dependencies (no Google Play Services, no ML Kit).
 - **Free**: No ads, no in-app purchases, no premium version.
+
+### 🚧 Project Status
+
+- Phase 1 (base: overlay, onboarding, settings) – done.
+- Phase 2 (notes, contacts, writing, export) – done.
+- Phase 3 (offline AI, offline voice) – done. Native libraries are built for `arm64-v8a`, `armeabi-v7a` and `x86_64`.
+- Phase 4 (app control, multi-device, handwriting, voice) – done, with one limit:
+  - App control: volume works directly; "open app" uses Android intents; media play/pause/next/previous and back/home/recents need the accessibility service and notification access, enabled by the user in Android settings.
+  - Multi-device sync: TCP + NSD server and signed messages (`ORHUN1|token|command|data`). Pairing is done in Settings: enter the same token on both devices, then enable sync. No automatic device discovery screen yet; not yet tested on two devices.
+  - Handwriting: offline recognition of one character at a time (digits 0-9 and uppercase letters A-Z) with a built-in template matcher; a handwriting pad is in the Assistant tab.
+  - Voice output: reads answers with the Android system voice; speed and pitch can be changed in Settings. **Voice cloning is not available** (no free, lightweight offline cloning engine is integrated).
+- Not yet tested on a physical Android device.
 
 ---
 
@@ -37,14 +52,33 @@ Orhun AI est un assistant Android conçu pour fonctionner prioritairement hors l
 
 ### ✨ Fonctionnalités Principales
 
-- **IA 100% Offline** : Utilise des modèles LLaMA 3 / Mistral quantifiés localement.
-- **Support Multilingue Turcique** : Support complet de plus de 30 langues et dialectes turciques, incluant les runes d'Orkhon.
-- **Interface Overlay Flottant** : Accès rapide via un robot interactif déplaçable.
-- **Contrôle d'Applications** : Interaction avec YouTube, Spotify, WhatsApp, etc. (via Accessibilité).
-- **Rédaction & Documents** : Génération de lettres, emails et rapports avec apprentissage de votre style d'écriture.
-- **Gestion des Contacts** : Recherche phonétique intelligente (ex: "Emre Cep" ≈ "aimerais").
-- **Clonage Vocal Hors Ligne** : L'IA peut parler avec votre propre voix après un court entraînement local.
-- **Multi-Device** : Optimisé pour Smartphones, Tablettes (Stylet) et Android TV.
+- **IA hors ligne** : utilise un modèle de langage libre local (Qwen2.5 0.5B ou 1.5B Instruct, licence Apache-2.0, format GGUF) avec llama.cpp. Le modèle est téléchargé une fois depuis Hugging Face, puis fonctionne sans internet.
+- **Voix hors ligne** : reconnaissance vocale avec les petits modèles Vosk (français, anglais, turc ; licence Apache-2.0, environ 40 Mo chacun), téléchargés une fois. Utilise la reconnaissance Android si aucun modèle Vosk n'est installé.
+- **Commandes locales** : « ouvre YouTube », « volume plus/moins », « joue », « pause », « suivant », « retour », « accueil », « applications récentes » (FR/EN/TR).
+- **Support turcique** : interface en français, anglais et turc, logo en runes d'Orkhon, recherche phonétique des contacts adaptée aux langues turciques.
+- **Interface Overlay Flottant** : accès rapide via un robot interactif déplaçable.
+- **Rédaction & Documents** : modèles et export de lettres, emails et rapports en 9 formats (TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF).
+- **Gestion des Contacts** : recherche phonétique intelligente, appel / SMS / WhatsApp avec confirmation, corrections apprises.
+- **Notes** : création, recherche, épinglage, archivage, corbeille (30 jours), tags, export.
+- **Multi-Device** : protocole de synchronisation locale de base avec jeton partagé (pas encore testé sur deux appareils).
+
+### 🛡️ Confidentialité & Éthique
+
+- **Zéro cloud par défaut** : vos données, contacts, conversations et votre voix restent sur votre appareil.
+- **Logiciel libre** : licence GPL-3.0. Aucune dépendance propriétaire (pas de Google Play Services, pas de ML Kit).
+- **Gratuit** : aucune publicité, aucun achat intégré, aucune version premium.
+
+### 🚧 État du projet
+
+- Phase 1 (socle : overlay, onboarding, paramètres) – terminée.
+- Phase 2 (notes, contacts, rédaction, export) – terminée.
+- Phase 3 (IA hors ligne, voix hors ligne) – terminée. Les bibliothèques natives sont compilées pour `arm64-v8a`, `armeabi-v7a` et `x86_64`.
+- Phase 4 (contrôle d'applications, multi-appareils, écriture manuscrite, voix) – terminée, avec une limite :
+  - Contrôle d'applications : le volume fonctionne directement ; « ouvre une application » passe par les intents Android ; lecture/pause/suivant/précédent et retour/accueil/applications récentes nécessitent le service d'accessibilité et l'accès aux notifications, activés par l'utilisateur dans les paramètres Android.
+  - Synchronisation multi-appareils : serveur TCP + NSD et messages signés (`ORHUN1|jeton|commande|données`). L'appairage se fait dans Paramètres : saisir le même jeton sur les deux appareils, puis activer la synchronisation. Pas encore d'écran de découverte automatique des appareils ; pas encore testé sur deux appareils.
+  - Écriture manuscrite : reconnaissance hors ligne d'un caractère à la fois (chiffres 0-9 et lettres majuscules A-Z) par comparaison avec des modèles de tracés intégrés ; un pad d'écriture est dans l'onglet Assistant.
+  - Voix : lecture des réponses avec la voix du système Android ; la vitesse et la hauteur se règlent dans Paramètres. **Le clonage vocal n'est pas disponible** (aucun moteur de clonage hors ligne libre et léger n'est intégré).
+- Pas encore testé sur un appareil Android réel.
 
 ---
 
@@ -56,23 +90,37 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
 
 ### ✨ Temel Özellikler
 
-- **%100 Çevrimdışı YZ**: Yerel olarak kuantize edilmiş LLaMA 3 / Mistral modellerini kullanır.
-- **Türk Dilleri Desteği**: Orhun yazıtları dahil 30'dan fazla Türk dili ve lehçesi için tam destek.
+- **Çevrimdışı YZ**: llama.cpp ile özgür bir yerel dil modeli (Qwen2.5 0.5B veya 1.5B Instruct, Apache-2.0, GGUF) çalıştırır. Model bir kez Hugging Face'ten indirilir, sonra internetsiz çalışır.
+- **Çevrimdışı ses**: Vosk küçük modelleriyle konuşma tanıma (Fransızca, İngilizce, Türkçe; Apache-2.0, her biri yaklaşık 40 MB), bir kez indirilir. Vosk modeli yoksa Android tanıma kullanılır.
+- **Yerel komutlar**: "YouTube'u aç", "sesi aç/kıs", "oynat", "duraklat", "sonraki", "geri", "ana ekran", "son uygulamalar" (FR/EN/TR).
+- **Türk dilleri desteği**: Fransızca, İngilizce ve Türkçe arayüz, Orhun runeleri logosu, Türk dillerine uyarlanmış fonetik kişi arama.
 - **Yüzen Katman Arayüzü**: Sürüklenebilir interaktif bir robot aracılığıyla hızlı erişim.
-- **Uygulama Kontrolü**: YouTube, Spotify, WhatsApp vb. ile etkileşim (Erişilebilirlik yoluyla).
-- **Yazım ve Belgeler**: Yazım stili öğrenme özelliği ile mektup, e-posta ve rapor oluşturma.
-- **Kişi Yönetimi**: Akıllı fonetik arama (örn: "Emre Cep" ≈ "aimerais").
-- **Çevrimdışı Ses Klonlama**: YZ, kısa bir yerel eğitimden sonra kendi sesinizle konuşabilir.
-- **Çoklu Cihaz**: Akıllı Telefonlar, Tabletler (Kalem) ve Android TV için optimize edilmiştir.
+- **Yazım ve Belgeler**: Mektup, e-posta ve rapor şablonları; 9 formatta dışa aktarma (TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF).
+- **Kişi Yönetimi**: Akıllı fonetik arama, onaylı arama / SMS / WhatsApp, öğrenilen düzeltmeler.
+- **Notlar**: Oluşturma, arama, sabitleme, arşivleme, çöp kutusu (30 gün), etiketler, dışa aktarma.
+- **Çoklu Cihaz**: Paylaşılan jetonla temel yerel eşitleme protokolü (henüz iki cihazda test edilmedi).
 
 ### 🛡️ Gizlilik ve Etik
 
-- **Varsayılan Olarak Sıfır Bulut**: Verileriniz, kişileriniz ve sesiniz cihazınızda kalır.
-- **Açık Kaynak**: GPL-3.0 lisansı altında.
+- **Varsayılan Olarak Sıfır Bulut**: Verileriniz, kişileriniz, konuşmalarınız ve sesiniz cihazınızda kalır.
+- **Açık Kaynak**: GPL-3.0 lisansı altında. Tescilli bağımlılık yok (Google Play Services yok, ML Kit yok).
 - **Ücretsiz**: Reklam yok, uygulama içi satın alma yok, premium sürüm yok.
+
+### 🚧 Proje Durumu
+
+- Aşama 1 (temel: overlay, kurulum, ayarlar) – tamamlandı.
+- Aşama 2 (notlar, kişiler, yazım, dışa aktarma) – tamamlandı.
+- Aşama 3 (çevrimdışı YZ, çevrimdışı ses) – tamamlandı. Yerel kütüphaneler `arm64-v8a`, `armeabi-v7a` ve `x86_64` için derlendi.
+- Aşama 4 (uygulama kontrolü, çoklu cihaz, el yazısı, ses) – tamamlandı, bir sınırla:
+  - Uygulama kontrolü: ses doğrudan çalışır; "uygulama aç" Android intent'leriyle çalışır; oynat/duraklat/sonraki/önceki ve geri/ana ekran/son uygulamalar için kullanıcının Android ayarlarından etkinleştirdiği erişilebilirlik hizmeti ve bildirim erişimi gerekir.
+  - Çoklu cihaz eşitleme: TCP + NSD sunucusu ve imzalı mesajlar (`ORHUN1|jeton|komut|veri`). Eşleştirme Ayarlar'da yapılır: iki cihazda aynı jetonu girin, sonra eşitlemeyi açın. Otomatik cihaz keşif ekranı henüz yok; iki cihazda test edilmedi.
+  - El yazısı: tek seferde bir karakterin (0-9 rakamları ve A-Z büyük harfleri) yerleşik şablon eşleştirme ile çevrimdışı tanınması; Asistan sekmesinde bir yazı tahtası var.
+  - Ses: yanıtlar Android sistem sesiyle okunur; hız ve perde Ayarlar'dan değiştirilebilir. **Ses klonlama kullanılamaz** (özgür ve hafif bir çevrimdışı klonlama motoru entegre edilmedi).
+- Henüz gerçek bir Android cihazda test edilmedi.
 
 ---
 
 **Developer**: HARPUTOGLU David  
 **Email**: kasparof57@gmail.com  
+**GitHub**: https://github.com/davidharputoglu/Orhun_AI  
 **Copyright**: © 2026 HARPUTOGLU David - All rights reserved / Tüm hakları saklıdır

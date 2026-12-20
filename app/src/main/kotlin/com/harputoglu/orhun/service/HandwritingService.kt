@@ -1,28 +1,22 @@
 package com.harputoglu.orhun.service
 
-import com.google.mlkit.vision.digitalink.DigitalInkRecognition
-import com.google.mlkit.vision.digitalink.DigitalInkRecognizerOptions
-import com.google.mlkit.vision.digitalink.Ink
-import com.google.mlkit.vision.digitalink.Ink.Stroke
+import com.harputoglu.orhun.util.HandwritingRecognizer
 
+/**
+ * Reconnaissance d'écriture manuscrite hors ligne (chiffres et lettres majuscules).
+ * Le calcul est fait sur l'appareil par HandwritingRecognizer : aucun réseau.
+ */
 class HandwritingService {
-    
-    fun recognizeHandwriting(ink: Ink, onResult: (String) -> Unit) {
-        val modelIdentifier = "en-US" // Should be dynamic based on language
-        val options = DigitalInkRecognizerOptions.builder(
-            com.google.mlkit.vision.digitalink.DigitalInkRecognitionModelIdentifier.fromLanguageTag(modelIdentifier)!!
-        ).build()
 
-        val recognizer = DigitalInkRecognition.getClient(options)
-        
-        recognizer.recognize(ink)
-            .addOnSuccessListener { result ->
-                if (result.candidates.isNotEmpty()) {
-                    onResult(result.candidates[0].text)
-                }
-            }
-            .addOnFailureListener {
-                // Handle error
-            }
+    fun recognizeHandwriting(
+        strokes: List<List<Pair<Float, Float>>>,
+        onResult: (String?) -> Unit
+    ) {
+        if (strokes.isEmpty()) {
+            onResult(null)
+            return
+        }
+        val best = runCatching { HandwritingRecognizer.recognizeBest(strokes) }.getOrNull()
+        onResult(best)
     }
 }

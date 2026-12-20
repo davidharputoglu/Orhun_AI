@@ -2,9 +2,11 @@ package com.harputoglu.orhun.util
 
 import android.content.Context
 import android.view.KeyEvent
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import com.harputoglu.orhun.service.OrhunAccessibilityService
+import com.harputoglu.orhun.service.OrhunNotificationListener
 
 class CommandProcessor(private val context: Context) {
 
@@ -25,22 +27,13 @@ class CommandProcessor(private val context: Context) {
             "MEDIA_PAUSE" -> sendMediaCommand("PAUSE")
             "MEDIA_SEEK" -> sendMediaCommand("SEEK", data)
             "ANNOUNCE_VOICE" -> playVoiceAnnounce(data)
-            "SEARCH_MEDIA" -> openGallery(data)
         }
-    }
-
-    private fun openGallery(query: String) {
-        val intent = android.content.Intent(context, com.harputoglu.orhun.ui.GalleryActivity::class.java).apply {
-            putExtra("QUERY", query)
-            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
     }
 
     private fun playVoiceAnnounce(audioUrl: String) {
         // 1. Baisser le son du média en cours
         sendMediaCommand("DUCK_START")
-        
+
         // 2. Jouer l'annonce
         val intent = android.content.Intent(context, com.harputoglu.orhun.ui.BroadcastActivity::class.java).apply {
             putExtra("TYPE", "VOICE_ANNOUNCEMENT")
@@ -48,7 +41,7 @@ class CommandProcessor(private val context: Context) {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
-        
+
         // 3. Enregistrer dans l'historique
         saveToHistory("Annonce Vocale", "VOICE", audioUrl)
     }
@@ -59,18 +52,23 @@ class CommandProcessor(private val context: Context) {
             type = type,
             url = url
         )
-        // Utilisation d'une coroutine simple pour l'enregistrement asynchrone
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        GlobalScope.launch(Dispatchers.IO) {
             com.harputoglu.orhun.OrhunApp.database.mediaDao().insertMedia(entity)
         }
     }
 
     private fun sendMediaCommand(action: String, data: String = "") {
-        val intent = android.content.Intent("com.harputoglu.orhun.MEDIA_CONTROL").apply {
-            putExtra("ACTION", action)
-            putExtra("DATA", data)
+        when (action) {
+            "PLAY" -> SystemController.mediaPlay()
+            "PAUSE" -> SystemController.mediaPause()
+            "NEXT" -> SystemController.mediaNext()
+            "PREVIOUS" -> SystemController.mediaPrevious()
+            "SEEK" -> data.toLongOrNull()?.let { OrhunNotificationListener.seekTo(it) }
+            "DUCK_START" -> {
+                val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                runCatching { am?.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_LOWER, 0) }
+            }
         }
-        context.sendBroadcast(intent)
     }
 
     private fun playMedia(data: String) {
@@ -114,7 +112,6 @@ class CommandProcessor(private val context: Context) {
     }
 
     private fun volumeChange(increase: Boolean) {
-        val action = if (increase) KeyEvent.KEYCODE_VOLUME_UP else KeyEvent.KEYCODE_VOLUME_DOWN
-        OrhunAccessibilityService.instance?.sendKey(action)
+        if (increase) SystemController.volumeUp(context) else SystemController.volumeDown(context)
     }
 }

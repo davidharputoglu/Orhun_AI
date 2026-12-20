@@ -1,0 +1,249 @@
+package com.harputoglu.orhun.ai
+
+import android.content.Context
+import android.util.Log
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.HttpURLConnection
+import java.net.URL
+
+sealed interface EngineState {
+    data object NoModel : EngineState
+    data class Downloading(val modelId: String, val downloaded: Long, val total: Long) : EngineState
+    data class Loading(val modelId: String) : EngineState
+    data class Ready(val modelId: String, val desc: String) : EngineState
+    data class Error(val message: String) : EngineState
+}
+
+data class GenerateResult(
+    val text: String,
+    val errorCode: Int = 0,
+    val cancelled: Boolean = false
+) {
+    val isSuccess: Boolean get() = errorCode == 0 && !cancelled && text.isNotBlank()
+}
+
+/**
+ * Moteur d'IA hors ligne : télécharge un modèle GGUF libre, le charge dans llama.cpp
+ * et génère les réponses. Tout reste sur l'appareil.
+ */
+object LlmEngine {
+    private const val TAG = "LlmEngine"
+    private const val MIN_VALID_SIZE_MARGIN = 4096L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val loadMutex = Mutex()
+    private val genMutex = Mutex()
+
+    private val _state = MutableStateFlow<EngineState>(EngineState.NoModel)
+    val state: StateFlow<EngineState> = _state
+
+    @Volatile
+    private var handle: Long = 0L
+
+    @Volatile
+    private var loadedModelId: String? = null
+
+    @Volatile
+    private var downloadJob: Job? = null
+
+    fun modelsDir(context: Context): File = File(context.filesDir, "models").apply { mkdirs() }
+
+    fun modelFile(context: Context, model: ModelInfo): File = File(modelsDir(context), model.fileName)
+
+    fun isInstalled(context: Context, model: ModelInfo): Boolean {
+        val f = modelFile(context, model)
+        return f.exists() && f.length() >= model.sizeBytes - MIN_VALID_SIZE_MARGIN
+    }
+
+    fun installedModel(context: Context): ModelInfo? = ModelCatalog.models.firstOrNull { isInstalled(context, it) }
+
+    /** Synchronise l'état affiché avec les modèles réellement présents. */
+    fun refresh(context: Context) {
+        val current = _state.value
+        if (current is EngineState.Downloading || current is EngineState.Loading) return
+        val installed = installedModel(context)
+        _state.value = if (installed != null && loadedModelId == installed.id && handle != 0L) {
+            EngineState.Ready(installed.id, "")
+        } else {
+            EngineState.NoModel
+        }
+    }
+
+    fun download(context: Context, model: ModelInfo) {
+        if (downloadJob?.isActive == true) return
+        val app = context.applicationContext
+        downloadJob = scope.launch {
+            val dir = modelsDir(app)
+            val target = File(dir, model.fileName + ".part")
+            val finalFile = File(dir, model.fileName)
+            var conn: HttpURLConnection? = null
+            try {
+                var existing = if (target.exists()) target.length() else 0L
+                if (existing >= model.sizeBytes - MIN_VALID_SIZE_MARGIN) existing = 0L
+
+                conn = (URL(model.url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 20_000
+                    readTimeout = 30_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Orhun/1.0 (Android)")
+                    if (existing > 0) setRequestProperty("Range", "bytes=$existing-")
+                }
+                val code = conn.responseCode
+                if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
+                    error("HTTP $code")
+                }
+                if (code == HttpURLConnection.HTTP_OK) existing = 0L
+                val total = if (conn.contentLengthLong > 0) conn.contentLengthLong + existing else model.sizeBytes
+                _state.value = EngineState.Downloading(model.id, existing, total)
+
+                conn.inputStream.use { input ->
+                    RandomAccessFile(target, "rw").use { raf ->
+                        raf.seek(existing)
+                        val buffer = ByteArray(128 * 1024)
+                        var done = existing
+                        var lastUpdate = 0L
+                        while (true) {
+                            ensureActive()
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            raf.write(buffer, 0, read)
+                            done += read
+                            if (done - lastUpdate >= 256 * 1024 || done >= total) {
+                                lastUpdate = done
+                                _state.value = EngineState.Downloading(model.id, done, total)
+                            }
+                        }
+                    }
+                }
+                val len = target.length()
+                if (len < model.sizeBytes - MIN_VALID_SIZE_MARGIN) error("Téléchargement incomplet ($len octets)")
+                if (finalFile.exists()) finalFile.delete()
+                if (!target.renameTo(finalFile)) error("Renommage impossible")
+                _state.value = EngineState.NoModel
+                refresh(app)
+            } catch (e: CancellationException) {
+                _state.value = EngineState.NoModel
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "download failed", e)
+                _state.value = EngineState.Error(e.message ?: "download")
+            } finally {
+                runCatching { conn?.disconnect() }
+            }
+        }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _state.value = EngineState.NoModel
+    }
+
+    fun deleteModel(context: Context, model: ModelInfo) {
+        scope.launch {
+            loadMutex.withLock {
+                unloadLocked()
+                File(modelsDir(context), model.fileName).delete()
+                File(modelsDir(context), model.fileName + ".part").delete()
+                _state.value = EngineState.NoModel
+            }
+        }
+    }
+
+    fun unload() {
+        scope.launch { loadMutex.withLock { unloadLocked() } }
+    }
+
+    private fun unloadLocked() {
+        if (handle != 0L) {
+            runCatching { LlmNative.nativeFree(handle) }
+            handle = 0L
+        }
+        loadedModelId = null
+    }
+
+    private suspend fun ensureLoaded(context: Context, model: ModelInfo): Long {
+        if (handle != 0L && loadedModelId == model.id) return handle
+        return loadMutex.withLock {
+            if (handle != 0L && loadedModelId == model.id) return@withLock handle
+            unloadLocked()
+            val file = modelFile(context, model)
+            if (!file.exists()) return@withLock 0L
+            _state.value = EngineState.Loading(model.id)
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+            val h = LlmNative.nativeInit(file.absolutePath, model.nCtx, threads)
+            if (h == 0L) {
+                _state.value = EngineState.Error("load")
+                return@withLock 0L
+            }
+            handle = h
+            loadedModelId = model.id
+            val desc = runCatching { LlmNative.nativeModelDesc(h) }.getOrDefault("")
+            _state.value = EngineState.Ready(model.id, desc)
+            h
+        }
+    }
+
+    /**
+     * Génère une réponse à partir de l'historique (dernier message = demande de l'utilisateur).
+     * [onToken] est appelé depuis un thread de fond avec chaque morceau de texte.
+     */
+    suspend fun generate(
+        context: Context,
+        history: List<ChatTurn>,
+        maxTokens: Int = 256,
+        temperature: Float = 0.7f,
+        onToken: (String) -> Unit = {}
+    ): GenerateResult {
+        val model = installedModel(context) ?: return GenerateResult("", errorCode = -20)
+        val h = ensureLoaded(context, model)
+        if (h == 0L) return GenerateResult("", errorCode = -21)
+
+        val prefs = UserPreferences(context)
+        val system = PromptBuilder.systemPrompt(prefs.aiName, prefs.aiPersonality, prefs.uiLanguage)
+        val turns = PromptBuilder.buildTurns(system, history)
+        val roles = turns.map { it.role }.toTypedArray()
+        val contents = turns.map { it.content }.toTypedArray()
+        val prompt = String(LlmNative.nativeChatPrompt(h, roles, contents, true), Charsets.UTF_8)
+        if (prompt.isEmpty()) return GenerateResult("", errorCode = -22)
+
+        return genMutex.withLock {
+            if (handle != h) return@withLock GenerateResult("", errorCode = -21)
+            val buffer = StringBuilder()
+            val rc = LlmNative.nativeGenerate(
+                h, prompt, maxTokens, temperature, 0.9f, 40,
+                object : LlmNative.TokenCallback {
+                    override fun onToken(bytes: ByteArray) {
+                        val piece = String(bytes, Charsets.UTF_8)
+                        if (piece.isNotEmpty()) {
+                            buffer.append(piece)
+                            runCatching { onToken(piece) }
+                        }
+                    }
+                }
+            )
+            when {
+                rc == -4 -> GenerateResult(buffer.toString(), cancelled = true)
+                rc < 0 -> GenerateResult(buffer.toString(), errorCode = rc)
+                else -> GenerateResult(buffer.toString())
+            }
+        }
+    }
+
+    fun cancelGeneration() {
+        runCatching { LlmNative.nativeCancel() }
+    }
+}

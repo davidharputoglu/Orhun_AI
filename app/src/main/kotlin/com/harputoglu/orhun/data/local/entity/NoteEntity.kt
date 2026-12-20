@@ -9,6 +9,11 @@ data class NoteEntity(
     val title: String,
     val content: String,
     val timestamp: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
     val category: String = "Général",
+    val tags: String = "",
+    val isPinned: Boolean = false,
+    val isArchived: Boolean = false,
+    val deletedAt: Long? = null,
     val hasInk: Boolean = false
 )

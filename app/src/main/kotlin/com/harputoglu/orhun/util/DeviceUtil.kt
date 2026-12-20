@@ -12,4 +12,10 @@ object DeviceUtil {
     fun isTablet(context: Context): Boolean {
         return context.resources.configuration.smallestScreenWidthDp >= 600
     }
+
+    fun getDeviceType(context: Context): String = when {
+        isAndroidTV(context) -> "Android TV"
+        isTablet(context) -> "Tablette"
+        else -> "Smartphone"
+    }
 }

@@ -8,6 +8,8 @@ build/
 # Kotlin / Java
 .gradle/
 app/build/
+app/.cxx/
+.cxx/
 *.class
 *.jar
 !gradle/wrapper/gradle-wrapper.jar

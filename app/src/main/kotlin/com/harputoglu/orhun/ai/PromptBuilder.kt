@@ -1,0 +1,64 @@
+package com.harputoglu.orhun.ai
+
+/** Un message de conversation : role = "system", "user" ou "assistant". */
+data class ChatTurn(val role: String, val content: String)
+
+/**
+ * Construit la consigne envoyée au modèle local.
+ * Fonctions pures, testées par PromptBuilderTest.
+ */
+object PromptBuilder {
+    const val MAX_HISTORY_MESSAGES = 8
+    const val MAX_HISTORY_CHARS = 4000
+    const val MAX_MESSAGE_CHARS = 1500
+
+    private val languages = mapOf(
+        "fr" to "français",
+        "en" to "English",
+        "tr" to "Türkçe"
+    )
+
+    private val personalities = mapOf(
+        "pro" to "Tu réponds de façon professionnelle, claire et concise.",
+        "friend" to "Tu réponds comme un ami proche, chaleureux et simple.",
+        "humor" to "Tu réponds avec humour, sans exagérer.",
+        "coach" to "Tu réponds comme un coach motivant et concret.",
+        "expert" to "Tu réponds comme un expert précis et rigoureux.",
+        "minimal" to "Tu réponds très brièvement, en une ou deux phrases.",
+        "teacher" to "Tu réponds comme un pédagogue patient, avec des explications claires.",
+        "empathetic" to "Tu réponds avec empathie et bienveillance.",
+        "creative" to "Tu réponds de façon créative et originale."
+    )
+
+    fun systemPrompt(aiName: String, personality: String, language: String): String {
+        val lang = languages[language] ?: "français"
+        val style = personalities[personality] ?: personalities.getValue("friend")
+        val name = aiName.ifBlank { "Orhun" }
+        return "Tu es $name, un assistant personnel Android qui fonctionne hors ligne sur l'appareil de l'utilisateur. " +
+            "Réponds toujours dans cette langue : $lang. $style " +
+            "Ne prétends jamais avoir accès à internet ou à des données que tu n'as pas. " +
+            "Si tu ne sais pas, dis-le simplement."
+    }
+
+    /** Garde les messages les plus récents dans la limite de taille, sans couper la paire. */
+    fun trimHistory(history: List<ChatTurn>): List<ChatTurn> {
+        val recent = history.takeLast(MAX_HISTORY_MESSAGES)
+        val kept = ArrayDeque<ChatTurn>()
+        var chars = 0
+        for (turn in recent.asReversed()) {
+            val content = turn.content.take(MAX_MESSAGE_CHARS)
+            if (kept.isNotEmpty() && chars + content.length > MAX_HISTORY_CHARS) break
+            kept.addFirst(turn.copy(content = content))
+            chars += content.length
+        }
+        return kept.toList()
+    }
+
+    /** Construit la liste finale : consigne système + historique récent. */
+    fun buildTurns(systemPrompt: String, history: List<ChatTurn>): List<ChatTurn> {
+        val turns = ArrayList<ChatTurn>()
+        turns.add(ChatTurn("system", systemPrompt))
+        turns.addAll(trimHistory(history))
+        return turns
+    }
+}

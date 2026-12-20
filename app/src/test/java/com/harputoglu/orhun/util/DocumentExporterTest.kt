@@ -1,0 +1,86 @@
+package com.harputoglu.orhun.util
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.util.zip.ZipInputStream
+
+class DocumentExporterTest {
+
+    private val title = "Lettre à la mairie"
+    private val content = "Bonjour,\n\nVoici \"ma\" demande & merci.\n\nCordialement."
+
+    @Test
+    fun fileName_sanitizesForbiddenCharacters() {
+        assertEquals("Lettre à la mairie.txt", DocumentExporter.fileName(title, ExportFormat.TXT))
+        assertEquals("a_b_c.pdf", DocumentExporter.fileName("a/b:c", ExportFormat.PDF))
+        assertEquals("document.md", DocumentExporter.fileName("   ", ExportFormat.MD))
+    }
+
+    @Test
+    fun textFormats_containTitleAndContent() {
+        val txt = String(DocumentExporter.buildBytes(ExportFormat.TXT, title, content))
+        assertTrue(txt.contains(title))
+        assertTrue(txt.contains("Cordialement."))
+
+        val md = String(DocumentExporter.buildBytes(ExportFormat.MD, title, content))
+        assertTrue(md.startsWith("# $title"))
+
+        val html = String(DocumentExporter.buildBytes(ExportFormat.HTML, title, content))
+        assertTrue(html.contains("<h1>$title</h1>"))
+        assertTrue(html.contains("&amp;"))
+        assertTrue(html.contains("&quot;ma&quot;"))
+
+        val csv = String(DocumentExporter.buildBytes(ExportFormat.CSV, title, content))
+        assertTrue(csv.contains("champ,valeur"))
+        assertTrue(csv.contains("\"\"ma\"\""))
+
+        val json = String(DocumentExporter.buildBytes(ExportFormat.JSON, title, content))
+        assertTrue(json.contains("\"title\": \"$title\""))
+        assertTrue(json.contains("\\\"ma\\\""))
+        assertTrue(json.contains("\\n"))
+
+        val rtf = String(DocumentExporter.buildBytes(ExportFormat.RTF, title, content))
+        assertTrue(rtf.startsWith("{\\rtf1"))
+        assertTrue(rtf.contains("\\par"))
+    }
+
+    private fun zipEntries(bytes: ByteArray): Map<String, String> {
+        val entries = mutableMapOf<String, String>()
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                entries[entry.name] = zip.readBytes().toString(Charsets.UTF_8)
+                entry = zip.nextEntry
+            }
+        }
+        return entries
+    }
+
+    @Test
+    fun docx_isAValidZipWithDocumentXml() {
+        val entries = zipEntries(DocumentExporter.buildBytes(ExportFormat.DOCX, title, content))
+        assertTrue(entries.containsKey("[Content_Types].xml"))
+        assertTrue(entries.containsKey("_rels/.rels"))
+        val doc = entries["word/document.xml"] ?: ""
+        assertTrue(doc.contains(title))
+        assertTrue(doc.contains("Cordialement."))
+        assertTrue(doc.contains("&amp;"))
+    }
+
+    @Test
+    fun odt_isAValidZipWithContentXml() {
+        val entries = zipEntries(DocumentExporter.buildBytes(ExportFormat.ODT, title, content))
+        assertEquals("application/vnd.oasis.opendocument.text", entries["mimetype"])
+        assertTrue(entries.containsKey("META-INF/manifest.xml"))
+        val xml = entries["content.xml"] ?: ""
+        assertTrue(xml.contains(title))
+        assertTrue(xml.contains("Cordialement."))
+    }
+
+    @Test
+    fun pdf_returnsEmptyBufferInBuildBytes() {
+        assertEquals(0, DocumentExporter.buildBytes(ExportFormat.PDF, title, content).size)
+    }
+}

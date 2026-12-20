@@ -1,0 +1,101 @@
+package com.harputoglu.orhun.util
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import com.harputoglu.orhun.service.OrhunAccessibilityService
+import com.harputoglu.orhun.service.OrhunNotificationListener
+
+/**
+ * Actions système réelles : volume, applications, navigation, médias.
+ * Aucune simulation : chaque fonction retourne true seulement si l'action a été lancée.
+ */
+object SystemController {
+
+    private val packageAliases = mapOf(
+        "youtube" to "com.google.android.youtube",
+        "whatsapp" to "com.whatsapp",
+        "spotify" to "com.spotify.music",
+        "gmail" to "com.google.android.gm",
+        "mail" to "com.google.android.gm",
+        "maps" to "com.google.android.apps.maps",
+        "google maps" to "com.google.android.apps.maps",
+        "chrome" to "com.android.chrome",
+        "youtube music" to "com.google.android.apps.youtube.music",
+        "play store" to "com.android.vending"
+    )
+
+    fun volumeUp(context: Context): Boolean = adjustVolume(context, AudioManager.ADJUST_RAISE)
+
+    fun volumeDown(context: Context): Boolean = adjustVolume(context, AudioManager.ADJUST_LOWER)
+
+    private fun adjustVolume(context: Context, direction: Int): Boolean {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        return try {
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun mediaPlay(): Boolean = OrhunNotificationListener.sendMediaAction("PLAY")
+    fun mediaPause(): Boolean = OrhunNotificationListener.sendMediaAction("PAUSE")
+    fun mediaNext(): Boolean = OrhunNotificationListener.sendMediaAction("NEXT")
+    fun mediaPrevious(): Boolean = OrhunNotificationListener.sendMediaAction("PREVIOUS")
+
+    fun back(): Boolean =
+        OrhunAccessibilityService.instance?.performGlobalAction(
+            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+        ) == true
+
+    fun home(): Boolean =
+        OrhunAccessibilityService.instance?.performGlobalAction(
+            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
+        ) == true
+
+    fun recents(): Boolean =
+        OrhunAccessibilityService.instance?.performGlobalAction(
+            android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
+        ) == true
+
+    /** Ouvre une application par son nom courant, son libellé ou son identifiant de paquet. */
+    fun openApp(context: Context, query: String): Boolean {
+        val pm = context.packageManager
+        val q = query.lowercase().trim()
+        val candidates = ArrayList<String>()
+        packageAliases[q]?.let { candidates.add(it) }
+        if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) candidates.add(q)
+        for (pkg in candidates) {
+            val intent = pm.getLaunchIntentForPackage(pkg) ?: continue
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { context.startActivity(intent) }.isSuccess) return true
+        }
+        val apps = runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())
+        val match = apps.firstOrNull { info ->
+            pm.getApplicationLabel(info).toString().lowercase().contains(q) &&
+                pm.getLaunchIntentForPackage(info.packageName) != null
+        } ?: return false
+        val intent = pm.getLaunchIntentForPackage(match.packageName) ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
+    /** Exécute une commande locale et retourne le message de réponse à afficher. */
+    fun execute(context: Context, command: LocalCommand, opened: String, openFailed: String,
+                volumeUpMsg: String, volumeDownMsg: String, mediaOk: String, mediaFailed: String,
+                navOk: String, navFailed: String): String {
+        return when (command) {
+            is LocalCommand.OpenApp -> if (openApp(context, command.query)) opened else openFailed
+            LocalCommand.VolumeUp -> if (volumeUp(context)) volumeUpMsg else mediaFailed
+            LocalCommand.VolumeDown -> if (volumeDown(context)) volumeDownMsg else mediaFailed
+            LocalCommand.MediaPlay -> if (mediaPlay()) mediaOk else mediaFailed
+            LocalCommand.MediaPause -> if (mediaPause()) mediaOk else mediaFailed
+            LocalCommand.MediaNext -> if (mediaNext()) mediaOk else mediaFailed
+            LocalCommand.MediaPrevious -> if (mediaPrevious()) mediaOk else mediaFailed
+            LocalCommand.Back -> if (back()) navOk else navFailed
+            LocalCommand.Home -> if (home()) navOk else navFailed
+            LocalCommand.Recents -> if (recents()) navOk else navFailed
+        }
+    }
+}

@@ -1,5 +1,289 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Orhun</string>
-    <string name="welcome_message">Orhun AI'ye hoş geldiniz</string>
+    <string name="welcome_message">Orhun AI’ye hoş geldiniz</string>
+
+    <!-- Common actions and states -->
+    <string name="action_close">Kapat</string>
+    <string name="action_back">Geri</string>
+    <string name="action_next">İleri</string>
+    <string name="action_finish">Bitir</string>
+    <string name="action_authorize">İzin ver</string>
+    <string name="action_change_image">Resmi değiştir</string>
+    <string name="action_default_image">Varsayılan resim</string>
+    <string name="state_granted">Verildi</string>
+    <string name="state_denied">Verilmedi</string>
+    <string name="error_generic">Bir hata oluştu.</string>
+    <string name="ai_not_installed">Çevrimdışı yapay zeka motoru henüz kurulu değil. Bir model indirmek için Asistan sekmesini açın.</string>
+
+    <!-- Overlay -->
+    <string name="robot_desc">Orhun asistanı</string>
+    <string name="overlay_input_hint">İsteğinizi yazın veya sesle söyleyin…</string>
+    <string name="overlay_voice">Ses</string>
+    <string name="overlay_send">Gönder</string>
+    <string name="robot_size_small">Küçük</string>
+    <string name="robot_size_medium">Orta</string>
+    <string name="robot_size_large">Büyük</string>
+    <string name="overlay_menu_size">Boyut: %1$s</string>
+    <string name="overlay_menu_image">Resmi değiştir</string>
+    <string name="overlay_menu_settings">Ayarlar</string>
+    <string name="overlay_menu_hide">Robot’u gizle</string>
+    <string name="overlay_channel_name">Yüzen asistan</string>
+    <string name="overlay_notification_title">Orhun etkin</string>
+    <string name="overlay_notification_text">Konuşmak için robot’a dokunun</string>
+    <string name="voice_listening">Dinleniyor…</string>
+
+    <!-- Broadcast -->
+    <string name="broadcast_note_received">Not alındı</string>
+    <string name="broadcast_voice_playing">Sesli duyuru oynatılıyor…</string>
+    <string name="broadcast_voice_failed">Sesli duyuru oynatılamadı.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step">Adım %1$d / %2$d</string>
+    <string name="onboarding_welcome_title">Orhun’a hoş geldiniz</string>
+    <string name="onboarding_welcome_text">Kişisel Android asistanınız. Yüzen bir baloncukta yaşar: uygulamanızdan çıkmadan konuşmak için robot’a dokunun.</string>
+    <string name="onboarding_privacy_title">Varsayılan olarak gizli</string>
+    <string name="onboarding_privacy_text">Verileriniz cihazınızda kalır. Onayınız olmadan buluta hiçbir şey gönderilmez. Orhun ücretsizdir, reklam içermez ve GPL-3.0 lisanslıdır.</string>
+    <string name="onboarding_device_title">Tüm cihazlarınız için tek asistan</string>
+    <string name="onboarding_device_text">Telefon, tablet ve Android TV. Robot’un boyutunu, resmini ve saydamlığını istediğiniz zaman değiştirebilirsiniz.</string>
+    <string name="onboarding_language_title">Ana dil</string>
+    <string name="onboarding_language_text">Asistanın dilini seçin. Arayüz cihazınızın dilini izler (Fransızca, İngilizce, Türkçe).</string>
+    <string name="onboarding_ai_title">Yapay zekanız</string>
+    <string name="onboarding_ai_text">Asistanınıza bir ad verin ve kişiliğini seçin. Bunları ayarlardan değiştirebilirsiniz.</string>
+    <string name="onboarding_ai_name_label">Yapay zekanın adı</string>
+    <string name="onboarding_ai_personality_label">Kişilik</string>
+    <string name="onboarding_theme_title">Tema</string>
+    <string name="onboarding_internet_title">İnternet kullanımı</string>
+    <string name="onboarding_internet_text">Orhun varsayılan olarak hiç internete bağlanmaz. Bu ayarı istediğiniz zaman değiştirebilirsiniz.</string>
+    <string name="onboarding_permissions_title">İzinler</string>
+    <string name="onboarding_permissions_text">Orhun’un çalışması için birkaç izne ihtiyacı var. Şimdi veya daha sonra verebilirsiniz.</string>
+    <string name="onboarding_device_detect_title">Cihazınız</string>
+    <string name="onboarding_device_detect_text">Orhun arayüzünü algılanan cihaz türüne göre uyarlar.</string>
+    <string name="onboarding_device_type_label">Cihaz türü</string>
+    <string name="onboarding_storage_label">Boş dahili depolama</string>
+    <string name="onboarding_storage_value">%1$s GB</string>
+    <string name="onboarding_sdcard_label">SD kart</string>
+    <string name="onboarding_sdcard_detected">Algılandı</string>
+    <string name="onboarding_sdcard_absent">Yok</string>
+    <string name="onboarding_sdcard_note">Android 11’den itibaren uygulamanın SD karta taşınmasına yalnızca sistem karar verir. Modeller ve veriler ileriki bir sürümde orada saklanabilecek.</string>
+    <string name="onboarding_legal_title">Yasal uyarı</string>
+    <string name="onboarding_legal_text">© 2026 HARPUTOGLU David - Tüm hakları saklıdır\nİletişim: kasparof57@gmail.com\n\nSorumluluk reddi: geliştirici HARPUTOGLU David bu uygulamanın kullanımından sorumlu tutulamaz. Kullanıcı kendi eylemlerinden ve yaşadığı ülkenin yasalarına uymaktan tek başına sorumludur. Bu uygulama “OLDUĞU GİBİ”, hiçbir garanti olmaksızın sunulur. Yapay zekanın yazdığı belgeleri, özellikle resmi, hukuki veya idari belgeleri her zaman kontrol edin. Mesaj, dosya veya arama göndermeden önce seçilen kişiyi her zaman kontrol edin.\n\nKişisel veriler (KVKK/GDPR): tüm veriler cihazda yerel olarak saklanır. İnterneti açıkça etkinleştirmediğiniz sürece hiçbir veri harici sunuculara gönderilmez.\n\nLisans: GNU General Public License v3.0 (GPL-3.0). Kaynak kodu: https://github.com/davidharputoglu/Orhun_AI</string>
+    <string name="onboarding_legal_accept">Kullanım koşullarını ve sorumluluk reddini okudum ve kabul ediyorum.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_section_robot">Yüzen robot</string>
+    <string name="settings_robot_show">Robot’u göster</string>
+    <string name="toast_overlay_permission_needed">Önce diğer uygulamaların üzerinde gösterme iznini verin.</string>
+    <string name="settings_robot_size">Boyut</string>
+    <string name="settings_robot_opacity_value">Saydamlık: %1$d %%</string>
+    <string name="settings_robot_snap">Kenarlara yapış</string>
+    <string name="settings_section_assistant">Asistan</string>
+    <string name="settings_section_appearance">Görünüm</string>
+    <string name="settings_section_permissions">İzinler</string>
+    <string name="settings_section_about">Hakkında</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_theme_dark">Koyu</string>
+    <string name="settings_version">Sürüm %1$s</string>
+    <string name="settings_developer">Geliştirici: HARPUTOGLU David</string>
+    <string name="settings_contact">İletişim: kasparof57@gmail.com</string>
+    <string name="settings_license">Lisans: GNU GPL-3.0 (özgür yazılım)</string>
+    <string name="settings_free_note">%100 ücretsiz. Reklam yok. Uygulama içi satın alma yok.</string>
+    <string name="settings_github">GitHub deposu</string>
+    <string name="settings_copyright">© 2026 HARPUTOGLU David - Tüm hakları saklıdır</string>
+    <string name="settings_disclaimer">Sorumluluk reddi: uygulama “OLDUĞU GİBİ”, garanti olmaksızın sunulur. Herhangi bir gönderim veya aramadan önce yapay zekanın yazdığı belgeleri ve seçilen kişiyi her zaman kontrol edin. Eylemlerinizden tek başına siz sorumlusunuz.</string>
+
+    <!-- Permissions -->
+    <string name="permission_overlay">Diğer uygulamaların üzerinde göster</string>
+    <string name="permission_notifications">Bildirimler</string>
+    <string name="permission_microphone">Mikrofon</string>
+    <string name="permission_contacts">Kişiler</string>
+    <string name="permission_accessibility">Erişilebilirlik hizmeti</string>
+
+    <!-- Languages -->
+    <string name="language_fr">Français</string>
+    <string name="language_en">English</string>
+    <string name="language_tr">Türkçe</string>
+
+    <!-- Personalities -->
+    <string name="personality_pro">Profesyonel</string>
+    <string name="personality_friend">Arkadaş</string>
+    <string name="personality_humor">Esprili</string>
+    <string name="personality_coach">Koç</string>
+    <string name="personality_expert">Uzman</string>
+    <string name="personality_minimal">Minimalist</string>
+    <string name="personality_teacher">Öğretmen</string>
+    <string name="personality_empathetic">Empatik</string>
+    <string name="personality_creative">Yaratıcı</string>
+
+    <!-- Internet modes -->
+    <string name="internet_offline">Yalnızca çevrimdışı</string>
+    <string name="internet_on_demand">Gerektiğinde çevrimiçi</string>
+    <string name="internet_always">Her zaman çevrimiçi</string>
+    <string name="internet_ask">Her seferinde sor</string>
+
+    <!-- Navigation -->
+    <string name="tab_notes">Notlar</string>
+    <string name="tab_contacts">Kişiler</string>
+    <string name="tab_writer">Yazım</string>
+    <string name="tab_settings">Ayarlar</string>
+
+    <!-- Common -->
+    <string name="action_cancel">İptal</string>
+    <string name="action_confirm">Onayla</string>
+    <string name="action_delete">Sil</string>
+
+    <!-- Notes -->
+    <string name="notes_title">Not defteri</string>
+    <string name="notes_new">Yeni not</string>
+    <string name="notes_edit">Notu düzenle</string>
+    <string name="notes_search_hint">Notlarda ara</string>
+    <string name="notes_filter_active">Etkin</string>
+    <string name="notes_filter_archived">Arşivlenmiş</string>
+    <string name="notes_filter_trash">Çöp kutusu</string>
+    <string name="notes_empty">Not yok. Başlamak için “Yeni not”a dokunun.</string>
+    <string name="notes_trash_empty">Çöp kutusu boş.</string>
+    <string name="notes_empty_trash">Boşalt</string>
+    <string name="notes_trash_note">Çöp kutusundaki notlar 30 gün sonra silinir.</string>
+    <string name="notes_untitled">Başlıksız</string>
+    <string name="notes_title_label">Başlık</string>
+    <string name="notes_content_label">İçerik</string>
+    <string name="notes_category_label">Kategori</string>
+    <string name="notes_tags_label">Etiketler (virgülle ayrılmış)</string>
+    <string name="notes_pin">Sabitle</string>
+    <string name="notes_pinned">Sabitlendi</string>
+    <string name="notes_archive">Arşivle</string>
+    <string name="notes_unarchive">Arşivden çıkar</string>
+    <string name="notes_restore">Geri yükle</string>
+    <string name="notes_delete">Çöp kutusuna taşı</string>
+    <string name="notes_delete_forever">Kalıcı olarak sil</string>
+    <string name="notes_confirm_delete">Bu not kalıcı olarak silinsin mi?</string>
+    <string name="notes_save">Kaydet</string>
+    <string name="notes_saved">Not kaydedildi</string>
+    <string name="notes_paste">Yapıştır</string>
+    <string name="notes_share">Paylaş</string>
+    <string name="notes_export">Dışa aktar</string>
+
+    <!-- Export -->
+    <string name="export_choose_format">Dışa aktarma biçimini seçin</string>
+    <string name="export_done">Dosya İndirilenler/Orhun klasörüne aktarıldı</string>
+    <string name="export_failed">Dışa aktarma başarısız</string>
+
+    <!-- Contacts -->
+    <string name="contacts_title">Kişiler</string>
+    <string name="contacts_permission_text">Orhun’un kişileri aramak için erişime ihtiyacı var. Kişiler cihazınızda kalır.</string>
+    <string name="contacts_search_hint">Ad, takma ad veya telaffuz…</string>
+    <string name="contacts_empty">Kişi bulunamadı.</string>
+    <string name="contacts_call">Ara</string>
+    <string name="contacts_message">Mesaj</string>
+    <string name="contacts_file">Dosya</string>
+    <string name="contacts_learn">Öğren</string>
+    <string name="contacts_learned">Öğrenilen düzeltmeler</string>
+    <string name="contacts_learned_done">Düzeltme kaydedildi</string>
+    <string name="contacts_log">Son iletişim kurulan kişiler</string>
+    <string name="contacts_clear">Temizle</string>
+    <string name="contacts_action_call_title">%1$s aransın mı?</string>
+    <string name="contacts_action_message_title">%1$s kişisine mesaj gönderilsin mi?</string>
+    <string name="contacts_action_file_title">%1$s kişisine dosya gönderilsin mi?</string>
+    <string name="contacts_action_call">Arama</string>
+    <string name="contacts_action_message">Mesaj</string>
+    <string name="contacts_action_file">Dosya</string>
+    <string name="contacts_no_number">Bu kişinin telefon numarası yok.</string>
+    <string name="contacts_open_failed">Uygulama açılamadı.</string>
+    <string name="contacts_pref_app">Mesajlar için tercih edilen uygulama</string>
+    <string name="app_sms">SMS</string>
+    <string name="app_whatsapp">WhatsApp</string>
+    <string name="settings_section_contacts">Kişiler</string>
+    <string name="settings_confirm_action">Aramadan veya mesajdan önce onay iste</string>
+    <string name="settings_contact_learning">Kişi düzeltmelerimi öğren</string>
+    <string name="settings_contacts_privacy">Kişiler ve düzeltmeler cihazda kalır. Hiçbir kişi buluta gönderilmez.</string>
+
+    <!-- Writer -->
+    <string name="writer_title">Yazım</string>
+    <string name="writer_new">Yeni belge</string>
+    <string name="writer_edit">Belgeyi düzenle</string>
+    <string name="writer_empty">Belge yok. Başlamak için “Yeni belge”ye dokunun.</string>
+    <string name="writer_templates">Bir şablon seçin</string>
+    <string name="writer_template_blank">Boş belge</string>
+    <string name="writer_template_letter">İdari dilekçe</string>
+    <string name="writer_template_email">Profesyonel e-posta</string>
+    <string name="writer_template_report">Faaliyet raporu</string>
+    <string name="writer_template_motivation">Ön yazı</string>
+    <string name="writer_template_social">Sosyal medya gönderisi</string>
+    <string name="writer_tpl_letter_content">[Ad Soyad]\n[Adres]\n[Telefon]\n[E-posta]\n\n[Alıcı] dikkatine\n[Alıcı adresi]\n\n[Şehir], [tarih]\n\nKonu: [dilekçe konusu]\n\nSayın Yetkili,\n\n[Talebinizi birkaç net cümleyle buraya yazın.]\n\nSaygılarımla,\n\n[İmza]</string>
+    <string name="writer_tpl_email_content">Konu: [e-posta konusu]\n\nMerhaba [Ad],\n\n[Mesajınızın içeriğini buraya yazın.]\n\nSaygılarımla,\n[Adınız ve soyadınız]</string>
+    <string name="writer_tpl_report_content">FAALİYET RAPORU\n\nDönem: [… ile … arası]\nHazırlayan: [Ad Soyad]\n\n1. Bağlam\n[Bağlamı ve hedefleri açıklayın.]\n\n2. Yapılan işler\n[Gerçekleştirilen işleri listeleyin.]\n\n3. Sonuçlar\n[Sonuçları ve göstergeleri açıklayın.]\n\n4. Dikkat edilmesi gerekenler\n[Karşılaşılan zorlukları belirtin.]\n\n5. Sonraki adımlar\n[Sonraki adımları belirtin.]</string>
+    <string name="writer_tpl_motivation_content">[Ad Soyad]\n[Adres]\n[Telefon]\n[E-posta]\n\n[İşe alım uzmanı / şirket] dikkatine\n[Adres]\n\n[Şehir], [tarih]\n\nKonu: [pozisyon adı] pozisyonu için başvuru\n\nSayın Yetkili,\n\n[Pozisyonun neden ilginizi çektiğini ve şirkete neler katabileceğinizi açıklayın.]\n\n[Pozisyonla ilgili geçmişinizi ve becerilerinizi anlatın.]\n\nGörüşme için müsaitim. Saygılarımla,\n\n[İmza]</string>
+    <string name="writer_tpl_social_content">[Kısa ve doğrudan giriş]\n\n[Ana fikir, bir veya iki cümleyle.]\n\n[Somut örnek veya faydalı ipucu.]\n\n#etiket1 #etiket2 #etiket3</string>
+    <string name="writer_warning">Resmi kullanımdan önce belgeyi her zaman kontrol edin. Yapay zeka ile otomatik yazım 3. aşamada gelecek; o zamana kadar şablonları kullanın veya serbestçe yazın.</string>
+    <string name="writer_doc_title">Belge başlığı</string>
+    <string name="writer_updated">%1$s tarihinde değiştirildi</string>
+    <string name="writer_saved">Belge kaydedildi</string>
+    <string name="writer_untitled">Başlıksız</string>
+    <string name="writer_delete_confirm">Bu belge silinsin mi?</string>
+
+    <!-- Çevrimdışı yapay zeka asistanı -->
+    <string name="tab_ai">Asistan</string>
+    <string name="ai_title">Çevrimdışı asistan</string>
+    <string name="ai_intro">İnternet olmadan yanıt vermek için Orhun’un cihazınızda saklanan özgür bir dil modeline ihtiyacı vardır. Bir kez indirin: sonra çevrimdışı çalışır.</string>
+    <string name="ai_model_recommended">Önerilen</string>
+    <string name="ai_download">İndir</string>
+    <string name="ai_cancel">İptal</string>
+    <string name="ai_delete_model">Modeli sil</string>
+    <string name="ai_installed">Kurulu model: %1$s</string>
+    <string name="ai_loading">Model yükleniyor…</string>
+    <string name="ai_thinking">Düşünüyor…</string>
+    <string name="ai_downloading">%1$s / %2$s</string>
+    <string name="ai_license">Lisans: %1$s</string>
+    <string name="ai_input_hint">Mesajınızı yazın…</string>
+    <string name="ai_clear">Konuşmayı temizle</string>
+    <string name="ai_stop">Durdur</string>
+    <string name="ai_empty">Asistana ilk sorunuzu sorun.</string>
+    <string name="ai_error_no_model">Önce bir model indirin.</string>
+    <string name="ai_error_load">Model yüklenemedi.</string>
+    <string name="ai_error_generic">Model yanıt veremedi.</string>
+    <string name="ai_error_context">İsteğiniz model için çok uzun.</string>
+    <string name="ai_cancelled">Yanıt durduruldu.</string>
+    <string name="voice_offline">Çevrimdışı</string>
+    <string name="voice_offline_title">Çevrimdışı ses (Vosk)</string>
+    <string name="voice_models_note">İnternet olmadan konuşma tanıma. Vosk modelleri (Apache-2.0 lisansı), dil başına yaklaşık 40 MB.</string>
+    <string name="voice_installed">Kurulu</string>
+    <string name="permission_notification_listener">Bildirim erişimi (medya kontrolü)</string>
+
+    <!-- Yerel komutlar -->
+    <string name="cmd_opened">Uygulama açıldı.</string>
+    <string name="cmd_open_failed">Uygulama bulunamadı.</string>
+    <string name="cmd_volume_up">Ses açıldı.</string>
+    <string name="cmd_volume_down">Ses kısıldı.</string>
+    <string name="cmd_media_ok">Tamam.</string>
+    <string name="cmd_media_failed">İşlem yapılamadı. Medya için bildirim erişimine izin verin ve erişilebilirlik hizmetini etkinleştirin.</string>
+    <string name="cmd_nav_ok">Tamam.</string>
+    <string name="cmd_nav_failed">Ayarlarda Orhun erişilebilirlik hizmetini etkinleştirin.</string>
+
+    <!-- El yazısı -->
+    <string name="hand_title">El yazısı</string>
+    <string name="hand_hint">Parmağınızla bir karakter yazın (rakam veya büyük harf).</string>
+    <string name="hand_candidates">Öneriler:</string>
+    <string name="hand_none">Karakter tanınamadı. Tekrar deneyin.</string>
+    <string name="hand_insert">Ekle</string>
+    <string name="hand_clear">Temizle</string>
+
+    <!-- Çoklu cihaz eşitleme -->
+    <string name="sync_title">Çoklu cihaz eşitleme</string>
+    <string name="sync_help">İki cihazı bağlamak için her ikisinde de aynı jetonu kullanın. Mesajlar yerel ağınızdan geçer ve jeton eşleşmezse reddedilir.</string>
+    <string name="sync_token_label">Eşleştirme jetonu</string>
+    <string name="sync_save">Kaydet</string>
+    <string name="sync_copy">Kopyala</string>
+    <string name="sync_new">Yeni</string>
+    <string name="sync_enable">Eşitlemeyi etkinleştir</string>
+    <string name="sync_state_on">Eşitleme yerel ağda etkin.</string>
+    <string name="sync_state_off">Eşitleme kapalı.</string>
+
+    <!-- Ses -->
+    <string name="settings_section_voice">Ses</string>
+    <string name="voice_speak_replies">Yanıtları yüksek sesle oku</string>
+    <string name="voice_rate">Hız: %1$d %%</string>
+    <string name="voice_pitch">Perde: %1$d %%</string>
+    <string name="voice_note">Android sistem sesini kullanır. Hız ve perde sesi kişiselleştirir; ses klonlama kullanılamaz.</string>
 </resources>

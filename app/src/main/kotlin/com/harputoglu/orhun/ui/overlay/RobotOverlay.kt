@@ -1,45 +1,288 @@
 package com.harputoglu.orhun.ui.overlay
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import kotlinx.coroutines.delay
+import java.io.File
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun RobotOverlay(
     onDrag: (Float, Float) -> Unit,
-    onClick: () -> Unit
+    onDragEnd: () -> Unit,
+    onTapRobot: () -> Unit,
+    onDoubleTapRobot: () -> Unit,
+    onLongPressRobot: () -> Unit,
+    onSend: (String) -> Unit,
+    onMic: () -> Unit,
+    onClosePanels: () -> Unit,
+    onCycleSize: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onChooseImage: () -> Unit,
+    onHideRobot: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(80.dp)
-            .clip(CircleShape)
-            .background(Color.Gray.copy(alpha = 0.5f))
-            .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    onDrag(dragAmount.x, dragAmount.y)
-                }
-            }
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        // Placeholder for the robot image
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(RobotState.inputOpen) {
+        if (RobotState.inputOpen) {
+            delay(150)
+            runCatching { focusRequester.requestFocus() }
+            keyboard?.show()
+        }
+    }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .size(60.dp)
-                .background(Color.Blue, CircleShape)
+                .size(RobotState.sizeDp.dp)
+                .alpha(RobotState.opacity)
+                .clip(CircleShape)
+                .background(Color(0x33FFFFFF))
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            onDrag(dragAmount.x, dragAmount.y)
+                        },
+                        onDragEnd = { onDragEnd() },
+                        onDragCancel = { onDragEnd() }
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onTapRobot() },
+                        onDoubleTap = { onDoubleTapRobot() },
+                        onLongPress = { onLongPressRobot() }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            val model: Any = RobotState.imagePath?.let { File(it) } ?: R.drawable.robot_default
+            AsyncImage(
+                model = model,
+                contentDescription = stringResource(R.string.robot_desc),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+        }
+
+        if (RobotState.menuOpen || RobotState.inputOpen) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 4.dp,
+                shadowElevation = 8.dp,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(288.dp)
+                        .padding(12.dp)
+                ) {
+                    if (RobotState.inputOpen) {
+                        QuickInputPanel(
+                            aiName = prefs.aiName,
+                            focusRequester = focusRequester,
+                            onSend = onSend,
+                            onMic = onMic,
+                            onClose = onClosePanels
+                        )
+                    } else {
+                        QuickMenuPanel(
+                            aiName = prefs.aiName,
+                            sizeLabel = sizeLabel(RobotState.sizeDp),
+                            onCycleSize = onCycleSize,
+                            onChooseImage = onChooseImage,
+                            onOpenSettings = onOpenSettings,
+                            onHideRobot = onHideRobot
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun sizeLabel(sizeDp: Int): String = when (sizeDp) {
+    80 -> stringResource(R.string.robot_size_small)
+    160 -> stringResource(R.string.robot_size_large)
+    else -> stringResource(R.string.robot_size_medium)
+}
+
+@Composable
+private fun QuickInputPanel(
+    aiName: String,
+    focusRequester: FocusRequester,
+    onSend: (String) -> Unit,
+    onMic: () -> Unit,
+    onClose: () -> Unit
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = aiName,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f)
         )
+        IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
+        }
+    }
+    Spacer(modifier = Modifier.height(4.dp))
+    OutlinedTextField(
+        value = RobotState.inputText,
+        onValueChange = { RobotState.inputText = it },
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
+        placeholder = { Text(stringResource(R.string.overlay_input_hint)) },
+        maxLines = 4
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedButton(onClick = onMic) {
+            Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.overlay_voice))
+        }
+        Button(
+            onClick = {
+                val text = RobotState.inputText.trim()
+                if (text.isNotEmpty()) onSend(text)
+            },
+            enabled = RobotState.inputText.isNotBlank()
+        ) {
+            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.overlay_send))
+        }
+    }
+    RobotState.statusMessage?.let { message ->
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@Composable
+private fun QuickMenuPanel(
+    aiName: String,
+    sizeLabel: String,
+    onCycleSize: () -> Unit,
+    onChooseImage: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onHideRobot: () -> Unit
+) {
+    Text(
+        text = aiName,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+    )
+    MenuRow(
+        icon = Icons.Default.Straighten,
+        label = stringResource(R.string.overlay_menu_size, sizeLabel),
+        onClick = onCycleSize
+    )
+    MenuRow(
+        icon = Icons.Default.Image,
+        label = stringResource(R.string.overlay_menu_image),
+        onClick = onChooseImage
+    )
+    MenuRow(
+        icon = Icons.Default.Settings,
+        label = stringResource(R.string.overlay_menu_settings),
+        onClick = onOpenSettings
+    )
+    MenuRow(
+        icon = Icons.Default.VisibilityOff,
+        label = stringResource(R.string.overlay_menu_hide),
+        onClick = onHideRobot
+    )
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }
