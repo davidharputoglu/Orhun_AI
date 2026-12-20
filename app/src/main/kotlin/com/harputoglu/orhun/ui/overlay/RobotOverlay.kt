@@ -4,8 +4,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -226,20 +230,61 @@ private fun QuickInputPanel(
             Text(stringResource(R.string.overlay_send))
         }
     }
-    RobotState.statusMessage?.let { message ->
+    if (RobotState.statusMessage != null || RobotState.userMessage != null) {
         Spacer(modifier = Modifier.height(10.dp))
-        // Réponse du robot : bulle de bande dessinée avec la pointe vers le robot.
-        ComicBubble(
+        // Discussion en bulles : la réponse d'Orhun s'écrit près du robot, puis la question de l'utilisateur.
+        Column(
             modifier = Modifier.widthIn(max = 280.dp),
-            fill = MaterialTheme.colorScheme.surface,
-            ink = MaterialTheme.colorScheme.onSurface,
-            tail = BubbleTail.TOP
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            RobotState.statusMessage?.let { message ->
+                val written = RobotState.writtenChars.coerceIn(0, message.length)
+                val isWriting = written < message.length
+                val visible = if (isWriting) message.take(written) else message
+                val bubbleScroll = rememberScrollState()
+                LaunchedEffect(visible.length) {
+                    runCatching { bubbleScroll.scrollTo(bubbleScroll.maxValue) }
+                }
+                // Bulle d'Orhun : pointe vers le robot, texte écrit au fil de la voix.
+                ComicBubble(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { RobotState.dismissDialogue() },
+                    fill = MaterialTheme.colorScheme.surface,
+                    ink = MaterialTheme.colorScheme.onSurface,
+                    tail = BubbleTail.TOP
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 180.dp)
+                            .verticalScroll(bubbleScroll)
+                    ) {
+                        Text(
+                            text = if (isWriting) visible + "▍" else visible,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+            RobotState.userMessage?.let { said ->
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                    // Bulle de l'utilisateur : à droite, comme dans l'écran Assistant.
+                    ComicBubble(
+                        modifier = Modifier.widthIn(max = 240.dp),
+                        fill = MaterialTheme.colorScheme.primaryContainer,
+                        ink = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tail = BubbleTail.END
+                    ) {
+                        Text(
+                            text = said,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -1,0 +1,3 @@
+Orhun 0.7.3
+- Yüzen robotla konuşma artık balonlu bir diyalog gösterir: sizin mesajınız, ardından Orhun’un adım adım yazılan yanıtı.
+- Sesli yanıt açıkken yanıt, konuşma balonunda sesin hızına uyarak yazılır.

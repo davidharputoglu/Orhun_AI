@@ -1,0 +1,3 @@
+Orhun 0.7.3
+- Talking with the floating robot now shows a bubble dialogue: your message, then Orhun’s answer written progressively.
+- With spoken replies on, the answer is written in its bubble in step with the voice.

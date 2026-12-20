@@ -30,6 +30,7 @@ First launch: onboarding (language, AI name and personality, theme, internet mod
 ## 2. Robot flottant / Floating overlay
 
 - Simple tap : champ de saisie rapide (texte) + bouton micro.
+- Discussion en bulles : après l’envoi (texte ou voix), la bulle du robot s’écrit progressivement sous ses yeux, puis le message de l’utilisateur s’affiche à droite. Avec la lecture vocale, la réponse s’écrit au rythme de la voix ; sinon à vitesse de lecture. Un tap sur la bulle ferme la discussion.
 - Menu (tap long) : taille (petit, moyen, grand), image (galerie), paramètres, masquer.
 - Glisser le robot : déplacement ; il se fixe au bord si l'option est active.
 - Paramètres → Robot : taille, opacité (50–100 %), fixation au bord, image importée, et galerie de 9 avatars intégrés (tête de robot par défaut, 4 têtes de robot et 4 mini-personnages). Chaque profil d’IA garde son propre avatar ; l’image importée reste prioritaire sur l’avatar.

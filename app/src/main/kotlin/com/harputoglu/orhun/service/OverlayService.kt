@@ -15,6 +15,7 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -48,9 +49,12 @@ import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -72,6 +76,9 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     private var composeView: ComposeView? = null
     private lateinit var params: WindowManager.LayoutParams
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var revealJob: Job? = null
+    @Volatile
+    private var lastRangeAt: Long = 0L
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val store = ViewModelStore()
@@ -92,7 +99,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             if (intent?.action == ACTION_QUICK_INPUT) {
                 val text = intent.getStringExtra(EXTRA_TEXT).orEmpty().trim()
                 if (text.isNotEmpty()) {
-                    openInput(prefilled = text)
+                    // Discussion vocale : pas de champ de saisie, la question et la réponse s'écrivent en bulles.
                     submitText(text)
                 }
             }
@@ -201,9 +208,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         }
 
         view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (RobotState.inputOpen || RobotState.menuOpen) {
-                clampPanel()
-            }
+            clampPanel()
         }
 
         composeView = view
@@ -254,7 +259,6 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
     private fun clampPanel() {
         val view = composeView ?: return
-        if (!RobotState.inputOpen && !RobotState.menuOpen) return
         val bounds = screenBounds()
         val width = view.width
         val height = view.height
@@ -291,9 +295,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     }
 
     private fun openInput(prefilled: String? = null) {
+        revealJob?.cancel()
         RobotState.menuOpen = false
         RobotState.inputOpen = true
-        RobotState.statusMessage = null
+        RobotState.dismissDialogue()
         if (prefilled != null) {
             RobotState.inputText = prefilled
         }
@@ -302,9 +307,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     }
 
     private fun openMenu() {
+        revealJob?.cancel()
         RobotState.inputOpen = false
         RobotState.menuOpen = true
-        RobotState.statusMessage = null
+        RobotState.dismissDialogue()
         setFocusable(false)
         composeView?.postDelayed({ clampPanel() }, 120)
     }
@@ -315,15 +321,20 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             savePosition()
         }
         RobotState.closePanels()
-        RobotState.statusMessage = null
         setFocusable(false)
     }
 
     private fun submitText(raw: String) {
         val text = raw.trim()
         if (text.isEmpty()) return
+        revealJob?.cancel()
         RobotState.inputText = ""
+        RobotState.userMessage = text
         RobotState.statusMessage = null
+        RobotState.writtenChars = Int.MAX_VALUE
+        // La discussion se poursuit en bulles sous le robot.
+        RobotState.closePanels()
+        setFocusable(false)
         val handler = Handler(Looper.getMainLooper())
         scope.launch {
             IncognitoManager.touch(prefs)
@@ -339,8 +350,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         chatDao.insertChat(ChatEntity(sender = "orhun", message = routed))
                     }
                 }
-                if (prefs.speakReplies) speakText(routed)
-                RobotState.statusMessage = routed
+                revealAnswer(routed, speak = prefs.speakReplies)
                 composeView?.postDelayed({ clampPanel() }, 120)
                 return@launch
             }
@@ -355,12 +365,13 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         chatDao.insertChat(ChatEntity(sender = "orhun", message = answer))
                     }
                 }
-                RobotState.statusMessage = answer
+                revealAnswer(answer, speak = false)
                 composeView?.postDelayed({ clampPanel() }, 120)
                 return@launch
             }
             withContext(Dispatchers.IO) { runCatching { StyleStore.record(this@OverlayService, prefs, text, "chat") } }
             RobotState.statusMessage = getString(R.string.ai_thinking)
+            RobotState.writtenChars = Int.MAX_VALUE
             composeView?.postDelayed({ clampPanel() }, 120)
             var generatedText = false
             val answer = try {
@@ -378,7 +389,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     LlmEngine.generate(this@OverlayService, history) { piece ->
                         sb.append(piece)
                         handler.post {
-                            RobotState.statusMessage = sb.toString()
+                            streamAnswer(sb.toString())
                             composeView?.postDelayed({ clampPanel() }, 120)
                         }
                     }
@@ -396,23 +407,80 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             withContext(Dispatchers.IO) {
                 if (!incognito) runCatching { chatDao.insertChat(ChatEntity(sender = "orhun", message = answer)) }
             }
-            if (generatedText && prefs.speakReplies) {
-                speakText(answer)
-            }
-            RobotState.statusMessage = answer
+            revealAnswer(answer, speak = generatedText && prefs.speakReplies)
             composeView?.postDelayed({ clampPanel() }, 120)
         }
     }
 
-    private fun speakText(text: String) {
+    /** Pendant la génération, le texte s'écrit au fur et à mesure dans la bulle. */
+    private fun streamAnswer(text: String) {
+        if (RobotState.statusMessage != text) {
+            RobotState.statusMessage = text
+        }
+        RobotState.writtenChars = text.length
+    }
+
+    /**
+     * Affiche la réponse d'Orhun dans sa bulle et l'écrit progressivement.
+     * Si [speak] est vrai, le texte s'écrit au rythme de la voix grâce aux positions
+     * de mots du moteur vocal ; sinon (ou si le moteur ne les fournit pas), il s'écrit
+     * à vitesse de lecture.
+     */
+    private fun revealAnswer(text: String, speak: Boolean) {
+        revealJob?.cancel()
+        val full = text.ifBlank { getString(R.string.ai_error_generic) }
+        RobotState.statusMessage = full
+        RobotState.writtenChars = 0
+        if (!speak) {
+            revealJob = scope.launch {
+                var i = 0
+                while (i < full.length && RobotState.statusMessage == full) {
+                    i++
+                    RobotState.writtenChars = i
+                    delay(28)
+                }
+            }
+            return
+        }
         val speech = runCatching {
             SpeechService(this, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch)
-        }.getOrNull() ?: return
-        speech.speak(text)
-        Handler(Looper.getMainLooper()).postDelayed(
-            { speech.shutdown() },
-            (15_000 + text.length * 80L).coerceAtMost(180_000L)
+        }.getOrNull()
+        if (speech == null) {
+            revealAnswer(full, speak = false)
+            return
+        }
+        lastRangeAt = 0L
+        speech.speak(
+            full,
+            onRange = { end ->
+                if (RobotState.statusMessage == full) {
+                    RobotState.writtenChars = maxOf(RobotState.writtenChars, end.coerceIn(0, full.length))
+                    lastRangeAt = SystemClock.uptimeMillis()
+                }
+            },
+            onDone = {
+                if (RobotState.statusMessage == full) RobotState.writtenChars = full.length
+            }
         )
+        Handler(Looper.getMainLooper()).postDelayed(
+            { runCatching { speech.shutdown() } },
+            (15_000 + full.length * 80L).coerceAtMost(180_000L)
+        )
+        revealJob = scope.launch {
+            // Repli : si le moteur vocal ne donne pas la position des mots, écrire à vitesse de lecture.
+            delay(600)
+            var i = RobotState.writtenChars
+            while (isActive && RobotState.statusMessage == full && i < full.length) {
+                if (SystemClock.uptimeMillis() - lastRangeAt < 400L) {
+                    i = RobotState.writtenChars
+                    delay(40)
+                } else {
+                    i++
+                    RobotState.writtenChars = i
+                    delay(65)
+                }
+            }
+        }
     }
 
     private fun launchVoiceInput() {

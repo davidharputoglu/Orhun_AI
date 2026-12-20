@@ -1,6 +1,7 @@
 package com.harputoglu.orhun.ui.overlay
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
@@ -23,7 +24,12 @@ object RobotState {
     var menuOpen by mutableStateOf(false)
     var inputOpen by mutableStateOf(false)
     var inputText by mutableStateOf("")
+    /** Réponse d'Orhun affichée dans sa bulle pendant la discussion. */
     var statusMessage by mutableStateOf<String?>(null)
+    /** Texte dit par l'utilisateur, affiché dans sa bulle pendant la discussion. */
+    var userMessage by mutableStateOf<String?>(null)
+    /** Nombre de caractères de la réponse déjà écrits dans la bulle (Int.MAX_VALUE = tout le texte). */
+    var writtenChars by mutableIntStateOf(Int.MAX_VALUE)
 
     fun loadFrom(prefs: UserPreferences) {
         sizeDp = when (prefs.robotSize) {
@@ -41,10 +47,17 @@ object RobotState {
         inputOpen = false
     }
 
+    /** Ferme les bulles de la discussion en cours. */
+    fun dismissDialogue() {
+        userMessage = null
+        statusMessage = null
+        writtenChars = Int.MAX_VALUE
+    }
+
     fun reset() {
         menuOpen = false
         inputOpen = false
         inputText = ""
-        statusMessage = null
+        dismissDialogue()
     }
 }
