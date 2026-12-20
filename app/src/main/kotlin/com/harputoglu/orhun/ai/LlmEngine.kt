@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
@@ -68,7 +70,75 @@ object LlmEngine {
         return f.exists() && f.length() >= model.sizeBytes - MIN_VALID_SIZE_MARGIN
     }
 
-    fun installedModel(context: Context): ModelInfo? = ModelCatalog.models.firstOrNull { isInstalled(context, it) }
+    fun installedModel(context: Context): ModelInfo? {
+        val catalogModel = ModelCatalog.models.firstOrNull { isInstalled(context, it) }
+        if (catalogModel != null) return catalogModel
+        return loadRegistry(context).firstOrNull { isInstalled(context, it) }
+    }
+
+    // Registre des modèles téléchargés depuis Hugging Face (hors liste vérifiée).
+    private fun registryFile(context: Context): File = File(modelsDir(context), "installed.json")
+
+    private fun loadRegistry(context: Context): List<ModelInfo> {
+        val f = registryFile(context)
+        if (!f.exists()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(f.readText())
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val fileName = o.optString("fileName")
+                if (fileName.isBlank() || fileName.contains("/") || fileName.contains("..")) return@mapNotNull null
+                ModelInfo(
+                    id = o.optString("id", fileName),
+                    displayName = o.optString("displayName", fileName),
+                    fileName = fileName,
+                    url = o.optString("url", ""),
+                    sizeBytes = o.optLong("sizeBytes", 0L),
+                    nCtx = o.optInt("nCtx", 4096).coerceIn(1024, 16384),
+                    recommended = false,
+                    license = o.optString("license", "")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun readRegistryRaw(context: Context): List<Pair<String, JSONObject>> {
+        val f = registryFile(context)
+        if (!f.exists()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(f.readText())
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                o.optString("fileName") to o
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveToRegistry(context: Context, model: ModelInfo) {
+        val entries = readRegistryRaw(context).filter { it.first != model.fileName } + (model.fileName to JSONObject().apply {
+            put("id", model.id)
+            put("displayName", model.displayName)
+            put("fileName", model.fileName)
+            put("url", model.url)
+            put("sizeBytes", model.sizeBytes)
+            put("nCtx", model.nCtx)
+            put("license", model.license)
+        })
+        runCatching {
+            val arr = JSONArray()
+            entries.forEach { arr.put(it.second) }
+            registryFile(context).writeText(arr.toString())
+        }
+    }
+
+    private fun removeFromRegistry(context: Context, fileName: String) {
+        val entries = readRegistryRaw(context).filter { it.first != fileName }
+        runCatching {
+            val arr = JSONArray()
+            entries.forEach { arr.put(it.second) }
+            registryFile(context).writeText(arr.toString())
+        }
+    }
 
     /** Synchronise l'état affiché avec les modèles réellement présents. */
     fun refresh(context: Context) {
@@ -132,6 +202,7 @@ object LlmEngine {
                 if (len < model.sizeBytes - MIN_VALID_SIZE_MARGIN) error("Téléchargement incomplet ($len octets)")
                 if (finalFile.exists()) finalFile.delete()
                 if (!target.renameTo(finalFile)) error("Renommage impossible")
+                saveToRegistry(app, model.copy(fileName = finalFile.name, sizeBytes = finalFile.length()))
                 _state.value = EngineState.NoModel
                 refresh(app)
             } catch (e: CancellationException) {
@@ -158,6 +229,7 @@ object LlmEngine {
                 unloadLocked()
                 File(modelsDir(context), model.fileName).delete()
                 File(modelsDir(context), model.fileName + ".part").delete()
+                removeFromRegistry(context, model.fileName)
                 _state.value = EngineState.NoModel
             }
         }

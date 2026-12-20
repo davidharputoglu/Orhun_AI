@@ -286,4 +286,19 @@
     <string name="voice_rate">Hız: %1$d %%</string>
     <string name="voice_pitch">Perde: %1$d %%</string>
     <string name="voice_note">Android sistem sesini kullanır. Hız ve perde sesi kişiselleştirir; ses klonlama kullanılamaz.</string>
+
+    <!-- Cihaza göre model seçimi -->
+    <string name="device_profile">Cihaz: %1$s GB RAM, %2$s GB boş, %3$d çekirdek</string>
+    <string name="device_cpu_unsupported">İşlemci yerel yapay zeka ile uyumlu değil.</string>
+    <string name="ai_model_recommended_device">Bu cihaz için önerilen</string>
+    <string name="ai_model_compatible">Uyumlu</string>
+    <string name="ai_model_ram_insufficient">Bu cihaz için RAM yetersiz</string>
+    <string name="ai_model_storage_insufficient">Depolama yetersiz</string>
+    <string name="hf_title">Hugging Face araması (isteğe bağlı)</string>
+    <string name="hf_note">Hugging Face üzerinde özgür GGUF modellerini arar. Yalnızca bilinen özgür lisanslı ve bu cihaza sığan boyutlar önerilir. İnternet yalnızca arama ve indirme için kullanılır.</string>
+    <string name="hf_hint">Örn.: qwen, mistral, llama…</string>
+    <string name="hf_search">Ara</string>
+    <string name="hf_searching">Aranıyor…</string>
+    <string name="hf_no_result">Uyumlu özgür model bulunamadı.</string>
+    <string name="hf_error">Arama yapılamadı. İnternet bağlantısını kontrol edin.</string>
 </resources>

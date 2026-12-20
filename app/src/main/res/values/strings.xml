@@ -286,4 +286,19 @@
     <string name="voice_rate">Vitesse : %1$d %%</string>
     <string name="voice_pitch">Hauteur : %1$d %%</string>
     <string name="voice_note">Utilise la voix du système Android. La vitesse et la hauteur personnalisent la voix ; le clonage vocal n’est pas disponible.</string>
+
+    <!-- Choix des modèles selon l'appareil -->
+    <string name="device_profile">Appareil : %1$s Go de RAM, %2$s Go libres, %3$d cœurs</string>
+    <string name="device_cpu_unsupported">Processeur non compatible avec l’IA locale.</string>
+    <string name="ai_model_recommended_device">Recommandé pour cet appareil</string>
+    <string name="ai_model_compatible">Compatible</string>
+    <string name="ai_model_ram_insufficient">RAM insuffisante pour cet appareil</string>
+    <string name="ai_model_storage_insufficient">Stockage insuffisant</string>
+    <string name="hf_title">Recherche Hugging Face (optionnel)</string>
+    <string name="hf_note">Cherche des modèles GGUF libres sur Hugging Face. Seules les licences libres connues et les tailles compatibles avec l’appareil sont proposées. Internet sert à la recherche et au téléchargement.</string>
+    <string name="hf_hint">Ex. : qwen, mistral, llama…</string>
+    <string name="hf_search">Chercher</string>
+    <string name="hf_searching">Recherche…</string>
+    <string name="hf_no_result">Aucun modèle libre compatible trouvé.</string>
+    <string name="hf_error">Recherche impossible. Vérifiez la connexion internet.</string>
 </resources>

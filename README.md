@@ -14,7 +14,8 @@ Orhun AI is an Android assistant designed to operate primarily offline, ensuring
 
 ### ✨ Key Features
 
-- **Offline AI**: Runs a free local language model (Qwen2.5 0.5B or 1.5B Instruct, Apache-2.0, GGUF format) with llama.cpp. The model is downloaded once from Hugging Face and then works without internet.
+- **Offline AI**: Runs a free local language model (verified list: Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3, all Apache-2.0, GGUF format) with llama.cpp. The model is downloaded once from Hugging Face and then works without internet.
+- **Device-aware model choice**: The Assistant tab reads the device RAM, free storage, CPU cores and processor type. It marks which model is recommended for that device, shows models that are too heavy (not enough RAM or storage) and disables their download. An optional Hugging Face search finds other free GGUF models (known free licenses only) that fit the device.
 - **Offline Voice**: Speech recognition with Vosk small models (French, English, Turkish; Apache-2.0, about 40 MB each), downloaded once. Falls back to the Android recognizer if no Vosk model is installed.
 - **Local Commands**: "open YouTube", "volume up/down", "play", "pause", "next", "back", "home", "recent apps" (FR/EN/TR).
 - **Turkic Support**: Interface in French, English and Turkish, Orkhon rune logo, phonetic contact search adapted to Turkic languages.
@@ -52,7 +53,8 @@ Orhun AI est un assistant Android conçu pour fonctionner prioritairement hors l
 
 ### ✨ Fonctionnalités Principales
 
-- **IA hors ligne** : utilise un modèle de langage libre local (Qwen2.5 0.5B ou 1.5B Instruct, licence Apache-2.0, format GGUF) avec llama.cpp. Le modèle est téléchargé une fois depuis Hugging Face, puis fonctionne sans internet.
+- **IA hors ligne** : utilise un modèle de langage libre local (liste vérifiée : Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3, tous en licence Apache-2.0, format GGUF) avec llama.cpp. Le modèle est téléchargé une fois depuis Hugging Face, puis fonctionne sans internet.
+- **Choix des modèles selon l'appareil** : l'onglet Assistant lit la RAM, le stockage libre, le nombre de cœurs et le type de processeur de l'appareil. Il indique le modèle recommandé pour cet appareil, signale les modèles trop lourds (RAM ou stockage insuffisants) et désactive leur téléchargement. Une recherche Hugging Face optionnelle trouve d'autres modèles GGUF libres (licences libres connues uniquement) qui tiennent sur l'appareil.
 - **Voix hors ligne** : reconnaissance vocale avec les petits modèles Vosk (français, anglais, turc ; licence Apache-2.0, environ 40 Mo chacun), téléchargés une fois. Utilise la reconnaissance Android si aucun modèle Vosk n'est installé.
 - **Commandes locales** : « ouvre YouTube », « volume plus/moins », « joue », « pause », « suivant », « retour », « accueil », « applications récentes » (FR/EN/TR).
 - **Support turcique** : interface en français, anglais et turc, logo en runes d'Orkhon, recherche phonétique des contacts adaptée aux langues turciques.
@@ -90,7 +92,8 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
 
 ### ✨ Temel Özellikler
 
-- **Çevrimdışı YZ**: llama.cpp ile özgür bir yerel dil modeli (Qwen2.5 0.5B veya 1.5B Instruct, Apache-2.0, GGUF) çalıştırır. Model bir kez Hugging Face'ten indirilir, sonra internetsiz çalışır.
+- **Çevrimdışı YZ**: llama.cpp ile özgür bir yerel dil modeli (doğrulanmış liste: Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3, hepsi Apache-2.0, GGUF) çalıştırır. Model bir kez Hugging Face'ten indirilir, sonra internetsiz çalışır.
+- **Cihaza göre model seçimi**: Asistan sekmesi cihazın RAM'ini, boş depolamasını, çekirdek sayısını ve işlemci türünü okur. Bu cihaz için önerilen modeli gösterir, ağır modelleri (yetersiz RAM veya depolama) işaretler ve indirmelerini kapatır. İsteğe bağlı bir Hugging Face araması, cihaza sığan diğer özgür GGUF modellerini (yalnızca bilinen özgür lisanslar) bulur.
 - **Çevrimdışı ses**: Vosk küçük modelleriyle konuşma tanıma (Fransızca, İngilizce, Türkçe; Apache-2.0, her biri yaklaşık 40 MB), bir kez indirilir. Vosk modeli yoksa Android tanıma kullanılır.
 - **Yerel komutlar**: "YouTube'u aç", "sesi aç/kıs", "oynat", "duraklat", "sonraki", "geri", "ana ekran", "son uygulamalar" (FR/EN/TR).
 - **Türk dilleri desteği**: Fransızca, İngilizce ve Türkçe arayüz, Orhun runeleri logosu, Türk dillerine uyarlanmış fonetik kişi arama.

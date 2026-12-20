@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Card
@@ -58,8 +59,14 @@ import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.DeviceProfile
+import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.EngineState
+import com.harputoglu.orhun.ai.Fit
+import com.harputoglu.orhun.ai.HfModelResult
+import com.harputoglu.orhun.ai.HfSearch
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.ModelAdvisor
 import com.harputoglu.orhun.ai.ModelCatalog
 import com.harputoglu.orhun.ai.ModelInfo
 import com.harputoglu.orhun.ai.SttModel
@@ -91,6 +98,7 @@ fun AssistantScreen() {
     val listState = rememberLazyListState()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val prefs = remember { UserPreferences(context) }
+    val profile = remember { DeviceProfiles.collect(context) }
     val speech = remember { SpeechService(context, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch) }
     var showHand by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { speech.shutdown() } }
@@ -163,14 +171,29 @@ fun AssistantScreen() {
                 }
             }
         }
+        Text(
+            text = stringResource(R.string.device_profile, profile.ramGbLabel, profile.freeStorageGbLabel, profile.cores),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (!profile.supportsNativeLlm) {
+            Text(
+                text = stringResource(R.string.device_cpu_unsupported),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
 
         ModelPanel(
             context = context,
+            profile = profile,
             state = engineState,
             installed = installed,
             onChanged = { installed = LlmEngine.installedModel(context) }
         )
+        Spacer(modifier = Modifier.height(6.dp))
+        HfSearchPanel(context = context, profile = profile)
         Spacer(modifier = Modifier.height(6.dp))
         VoicePanel(context = context, state = sttState, refreshKey = sttKey) { sttKey++ }
         Spacer(modifier = Modifier.height(8.dp))
@@ -241,6 +264,7 @@ fun AssistantScreen() {
 @Composable
 private fun ModelPanel(
     context: Context,
+    profile: DeviceProfile,
     state: EngineState,
     installed: ModelInfo?,
     onChanged: () -> Unit
@@ -282,6 +306,7 @@ private fun ModelPanel(
         }
 
         else -> {
+            val ranked = remember(profile) { ModelAdvisor.rank(profile, ModelCatalog.models) }
             val current = installed
             if (current != null) {
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -316,10 +341,10 @@ private fun ModelPanel(
                     }
                 }
                 // Proposer un second modèle plus petit/grand si l'autre n'est pas installé.
-                val other = ModelCatalog.models.firstOrNull { it.id != current.id && !LlmEngine.isInstalled(context, it) }
+                val other = ranked.firstOrNull { it.first.id != current.id && !LlmEngine.isInstalled(context, it.first) }
                 if (other != null) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    ModelRow(model = other, installed = false, onChanged = onChanged, context = context)
+                    ModelRow(model = other.first, fit = other.second, installed = false, onChanged = onChanged, context = context)
                 }
             } else {
                 Text(
@@ -328,8 +353,8 @@ private fun ModelPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                ModelCatalog.models.forEach { model ->
-                    ModelRow(model = model, installed = false, onChanged = onChanged, context = context)
+                ranked.forEach { (model, fit) ->
+                    ModelRow(model = model, fit = fit, installed = false, onChanged = onChanged, context = context)
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
@@ -432,7 +457,138 @@ private fun VoiceModelRow(context: Context, model: SttModel, state: SttState, on
 }
 
 @Composable
-private fun ModelRow(model: ModelInfo, installed: Boolean, onChanged: () -> Unit, context: Context) {
+private fun HfSearchPanel(context: Context, profile: DeviceProfile) {
+    var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var searching by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<List<HfModelResult>>(emptyList()) }
+    val scope = rememberCoroutineScope()
+    val engineState by LlmEngine.state.collectAsState()
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.hf_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null
+                )
+            }
+            if (expanded) {
+                Text(
+                    text = stringResource(R.string.hf_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it.take(60) },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text(stringResource(R.string.hf_hint)) },
+                        singleLine = true,
+                        enabled = !searching
+                    )
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                searching = true
+                                failed = false
+                                searched = false
+                                val res = HfSearch.search(query, profile)
+                                searching = false
+                                searched = true
+                                failed = res.isFailure
+                                results = res.getOrNull().orEmpty()
+                            }
+                        },
+                        enabled = !searching && query.isNotBlank()
+                    ) {
+                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.hf_search))
+                    }
+                }
+                when {
+                    searching -> Row(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.hf_searching), style = MaterialTheme.typography.bodySmall)
+                    }
+                    failed -> Text(
+                        text = stringResource(R.string.hf_error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    searched && results.isEmpty() -> Text(
+                        text = stringResource(R.string.hf_no_result),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    else -> results.forEach { r ->
+                        val isInstalled = remember(r.model.id, engineState) { LlmEngine.isInstalled(context, r.model) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(r.model.displayName, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = "${r.model.sizeLabel} · ${stringResource(R.string.ai_license, r.license)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (isInstalled) {
+                                Text(
+                                    text = stringResource(R.string.voice_installed),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                IconButton(onClick = { LlmEngine.download(context, r.model) }) {
+                                    Icon(Icons.Default.Download, contentDescription = stringResource(R.string.ai_download))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModelRow(model: ModelInfo, fit: Fit, installed: Boolean, onChanged: () -> Unit, context: Context) {
+    val badge = when (fit) {
+        Fit.RECOMMENDED -> stringResource(R.string.ai_model_recommended_device)
+        Fit.COMPATIBLE -> stringResource(R.string.ai_model_compatible)
+        Fit.RAM_INSUFFICIENT -> stringResource(R.string.ai_model_ram_insufficient)
+        Fit.STORAGE_INSUFFICIENT -> stringResource(R.string.ai_model_storage_insufficient)
+        Fit.UNSUPPORTED_CPU -> stringResource(R.string.device_cpu_unsupported)
+    }
+    val badgeColor = when (fit) {
+        Fit.RECOMMENDED -> MaterialTheme.colorScheme.primary
+        Fit.COMPATIBLE -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.error
+    }
+    val usable = fit == Fit.RECOMMENDED || fit == Fit.COMPATIBLE
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -440,7 +596,7 @@ private fun ModelRow(model: ModelInfo, installed: Boolean, onChanged: () -> Unit
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = model.displayName + if (model.recommended) " · " + stringResource(R.string.ai_model_recommended) else "",
+                    text = model.displayName,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -449,8 +605,13 @@ private fun ModelRow(model: ModelInfo, installed: Boolean, onChanged: () -> Unit
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = badgeColor
+                )
             }
-            FilledTonalButton(onClick = { LlmEngine.download(context, model) }) {
+            FilledTonalButton(onClick = { LlmEngine.download(context, model) }, enabled = usable) {
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.ai_download))

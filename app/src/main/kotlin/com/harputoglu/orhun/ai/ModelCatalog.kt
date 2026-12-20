@@ -43,6 +43,16 @@ object ModelCatalog {
             nCtx = 4096,
             recommended = false,
             license = "Apache-2.0"
+        ),
+        ModelInfo(
+            id = "mistral-7b",
+            displayName = "Mistral 7B Instruct v0.3",
+            fileName = "Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
+            url = "https://huggingface.co/bartowski/Mistral-7B-Instruct-v0.3-GGUF/resolve/main/Mistral-7B-Instruct-v0.3-Q4_K_M.gguf",
+            sizeBytes = 4_372_812_000L,
+            nCtx = 4096,
+            recommended = false,
+            license = "Apache-2.0"
         )
     )
 
