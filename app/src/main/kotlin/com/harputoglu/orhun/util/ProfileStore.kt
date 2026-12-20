@@ -59,7 +59,8 @@ object ProfileStore {
                 personality = prefs.aiPersonality,
                 language = prefs.uiLanguage,
                 theme = prefs.appTheme,
-                wakeWord = prefs.wakeWord
+                wakeWord = prefs.wakeWord,
+                avatarId = AvatarCatalog.normalize(prefs.aiAvatar)
             )
             val id = dao().insert(seed)
             main = seed.copy(id = id)
@@ -91,7 +92,8 @@ object ProfileStore {
         personality: String = UserPreferences.PERSONALITY_FRIEND,
         language: String = "fr",
         theme: String = UserPreferences.THEME_SYSTEM,
-        wakeWord: String = ""
+        wakeWord: String = "",
+        avatarId: String = AvatarCatalog.DEFAULT_ID
     ): Long {
         val safeKind = if (kind == KIND_MAIN) KIND_CUSTOM else kind
         return dao().insert(
@@ -102,12 +104,25 @@ object ProfileStore {
                 personality = personality.ifBlank { UserPreferences.PERSONALITY_FRIEND },
                 language = language.ifBlank { "fr" },
                 theme = theme.ifBlank { UserPreferences.THEME_SYSTEM },
-                wakeWord = wakeWord.trim().take(60)
+                wakeWord = wakeWord.trim().take(60),
+                avatarId = AvatarCatalog.normalize(avatarId)
             )
         )
     }
 
     suspend fun update(profile: ProfileEntity) = dao().update(profile)
+
+    /**
+     * Change l'avatar d'un profil. Si c'est le profil actif, l'avatar de l'IA est mis à jour
+     * tout de suite dans les préférences (l'overlay se rafraîchit via son écouteur).
+     */
+    suspend fun setAvatar(prefs: UserPreferences, profileId: Long, avatarId: String): ProfileEntity? {
+        val profile = dao().getById(profileId) ?: return null
+        val updated = profile.copy(avatarId = AvatarCatalog.normalize(avatarId))
+        dao().update(updated)
+        applyToPrefs(prefs, updated)
+        return updated
+    }
 
     /** Enregistre les réglages actuels dans le profil. */
     suspend fun saveCurrentSettings(prefs: UserPreferences, profile: ProfileEntity) {
@@ -117,7 +132,8 @@ object ProfileStore {
                 personality = prefs.aiPersonality,
                 language = prefs.uiLanguage,
                 theme = prefs.appTheme,
-                wakeWord = prefs.wakeWord
+                wakeWord = prefs.wakeWord,
+                avatarId = AvatarCatalog.normalize(prefs.aiAvatar)
             )
         )
     }
@@ -128,6 +144,7 @@ object ProfileStore {
         prefs.uiLanguage = profile.language.ifBlank { "fr" }
         prefs.appTheme = profile.theme.ifBlank { UserPreferences.THEME_SYSTEM }
         prefs.wakeWord = profile.wakeWord
+        prefs.aiAvatar = AvatarCatalog.normalize(profile.avatarId)
         prefs.activeProfileId = profile.id
         prefs.prefs.edit().putString(KEY_ACTIVE_KIND, profile.kind).apply()
     }
@@ -275,6 +292,7 @@ object ProfileStore {
         val all = dao().getAll()
         var guest = all.firstOrNull { it.kind == KIND_GUEST }
         if (guest == null) {
+            val guestAvatar = AvatarCatalog.suggestFor(all.map { it.avatarId })
             val id = dao().insert(
                 ProfileEntity(
                     name = "Invité",
@@ -283,7 +301,8 @@ object ProfileStore {
                     personality = prefs.aiPersonality,
                     language = prefs.uiLanguage,
                     theme = prefs.appTheme,
-                    wakeWord = ""
+                    wakeWord = "",
+                    avatarId = guestAvatar
                 )
             )
             guest = ProfileEntity(
@@ -294,7 +313,8 @@ object ProfileStore {
                 personality = prefs.aiPersonality,
                 language = prefs.uiLanguage,
                 theme = prefs.appTheme,
-                wakeWord = ""
+                wakeWord = "",
+                avatarId = guestAvatar
             )
         }
         if (prefs.activeProfileId != guest.id) switchTo(context, prefs, guest, pinVerified = true)

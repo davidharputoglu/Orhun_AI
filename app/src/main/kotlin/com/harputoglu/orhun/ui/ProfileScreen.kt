@@ -1,7 +1,9 @@
 package com.harputoglu.orhun.ui
 
 import android.app.Activity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -33,7 +36,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +52,7 @@ import com.harputoglu.orhun.data.local.entity.ProfileEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.AppPermissionGate
+import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
 import kotlinx.coroutines.Dispatchers
@@ -121,8 +128,15 @@ fun ProfileScreen() {
     var newName by remember { mutableStateOf("") }
     var newKind by remember { mutableStateOf(ProfileStore.KIND_CUSTOM) }
     var newAiName by remember { mutableStateOf("") }
+    var newAvatar by remember { mutableStateOf(AvatarCatalog.DEFAULT_ID) }
+    var newAvatarTouched by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var editingId by remember { mutableLongStateOf(0L) }
+
+    // Propose un avatar libre pour chaque nouveau profil.
+    LaunchedEffect(profiles) {
+        if (!newAvatarTouched) newAvatar = AvatarCatalog.suggestFor(profiles.map { it.avatarId })
+    }
     var pinAction by remember { mutableStateOf<PinAction?>(null) }
     var pinError by remember { mutableStateOf<String?>(null) }
 
@@ -225,6 +239,15 @@ fun ProfileScreen() {
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Image(
+                                painter = painterResource(AvatarCatalog.drawableFor(profile.avatarId)),
+                                contentDescription = stringResource(AvatarCatalog.labelFor(profile.avatarId)),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = profile.name +
@@ -339,6 +362,19 @@ fun ProfileScreen() {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    text = stringResource(R.string.avatar_pick_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AvatarPicker(
+                    selectedId = newAvatar,
+                    onSelect = { id ->
+                        newAvatar = id
+                        newAvatarTouched = true
+                    },
+                    avatarSize = 52
+                )
                 Button(
                     onClick = {
                         val name = newName.trim()
@@ -353,12 +389,14 @@ fun ProfileScreen() {
                                         aiName = newAiName.trim().ifEmpty { "Orhun" },
                                         personality = prefs.aiPersonality,
                                         language = prefs.uiLanguage,
-                                        theme = prefs.appTheme
+                                        theme = prefs.appTheme,
+                                        avatarId = newAvatar
                                     )
                                 }
                                 newName = ""
                                 newAiName = ""
                                 newKind = ProfileStore.KIND_CUSTOM
+                                newAvatarTouched = false
                                 message = context.getString(R.string.profiles_created)
                                 reload()
                             }
@@ -687,6 +725,7 @@ private fun ProfileEditCard(
     var language by remember(profile.id) { mutableStateOf(profile.language) }
     var theme by remember(profile.id) { mutableStateOf(profile.theme) }
     var wakeWord by remember(profile.id) { mutableStateOf(profile.wakeWord) }
+    var avatar by remember(profile.id) { mutableStateOf(AvatarCatalog.normalize(profile.avatarId)) }
     var limitText by remember(profile.id) { mutableStateOf(profile.dailyLimitMinutes.toString()) }
     var pin by remember(profile.id) { mutableStateOf("") }
     var hasPin by remember(profile.id) { mutableStateOf(ProfileStore.hasPin(profile)) }
@@ -784,6 +823,16 @@ private fun ProfileEditCard(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+        Text(
+            text = stringResource(R.string.avatar_pick_title),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        AvatarPicker(
+            selectedId = avatar,
+            onSelect = { avatar = it },
+            avatarSize = 52
+        )
         if (profile.kind == ProfileStore.KIND_CHILD) {
             Text(
                 text = stringResource(R.string.profiles_child_limit_section),
@@ -819,7 +868,8 @@ private fun ProfileEditCard(
                                 language = language.ifBlank { "fr" },
                                 theme = theme.ifBlank { UserPreferences.THEME_SYSTEM },
                                 wakeWord = wakeWord.trim().take(60),
-                                dailyLimitMinutes = limit
+                                dailyLimitMinutes = limit,
+                                avatarId = AvatarCatalog.normalize(avatar)
                             ).also { ProfileStore.update(it) }
                         }
                         // Le profil modifié est peut-être le profil actif : appliquer tout de suite.

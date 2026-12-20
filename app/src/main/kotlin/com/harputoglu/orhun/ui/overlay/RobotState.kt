@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.AvatarCatalog
 
 /**
  * Etat partage entre le service d'overlay et l'interface Compose du robot.
@@ -14,6 +15,9 @@ object RobotState {
     var opacity by mutableStateOf(1f)
         private set
     var imagePath by mutableStateOf<String?>(null)
+        private set
+    /** Avatar intégré du profil actif (utilisé quand aucune image n'est importée). */
+    var avatarId by mutableStateOf(AvatarCatalog.DEFAULT_ID)
         private set
 
     var menuOpen by mutableStateOf(false)
@@ -29,6 +33,7 @@ object RobotState {
         }
         opacity = prefs.robotOpacity
         imagePath = prefs.robotImagePath
+        avatarId = AvatarCatalog.normalize(prefs.aiAvatar)
     }
 
     fun closePanels() {

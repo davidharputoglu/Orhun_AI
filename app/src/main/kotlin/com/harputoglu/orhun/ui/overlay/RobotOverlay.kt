@@ -115,7 +115,8 @@ fun RobotOverlay(
                 },
             contentAlignment = Alignment.Center
         ) {
-            val model: Any = RobotState.imagePath?.let { File(it) } ?: R.drawable.robot_default
+            val model: Any = RobotState.imagePath?.let { File(it) }
+                ?: com.harputoglu.orhun.util.AvatarCatalog.drawableFor(RobotState.avatarId)
             AsyncImage(
                 model = model,
                 contentDescription = stringResource(R.string.robot_desc),

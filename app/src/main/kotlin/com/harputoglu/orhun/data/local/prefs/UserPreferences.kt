@@ -102,6 +102,7 @@ class UserPreferences(context: Context) {
         private const val KEY_CHILD_USAGE_MIN = "child_usage_min"
         private const val KEY_LOCATION_CONSENT = "location_consent"
         private const val KEY_NOTIF_TRANSLATE = "notif_translate"
+        private const val KEY_AI_AVATAR = "ai_avatar"
     }
 
     var onboardingDone: Boolean
@@ -305,4 +306,9 @@ class UserPreferences(context: Context) {
     var notifTranslateEnabled: Boolean
         get() = prefs.getBoolean(KEY_NOTIF_TRANSLATE, false)
         set(value) = prefs.edit().putBoolean(KEY_NOTIF_TRANSLATE, value).apply()
+
+    /** Avatar intégré du profil d'IA actif (identifiant du catalogue). */
+    var aiAvatar: String
+        get() = prefs.getString(KEY_AI_AVATAR, "robot_default") ?: "robot_default"
+        set(value) = prefs.edit().putString(KEY_AI_AVATAR, value).apply()
 }

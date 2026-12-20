@@ -1,0 +1,3 @@
+Orhun 0.7.1
+- Avatar galerisi: 9 yerleşik avatar (Orhun robotu, 4 robot kafası, 4 mini karakter).
+- Her YZ profili için Ayarlar’dan veya profil oluştururken/düzenlerken seçilen bir avatar.

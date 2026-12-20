@@ -19,7 +19,9 @@ data class ProfileEntity(
     /** Empreinte PBKDF2 du code PIN du profil (vide = pas de verrou). */
     @ColumnInfo(defaultValue = "''") val pinHash: String = "",
     /** Limite quotidienne d'utilisation pour un profil Enfant, en minutes (0 = illimitée). */
-    @ColumnInfo(defaultValue = "0") val dailyLimitMinutes: Int = 0
+    @ColumnInfo(defaultValue = "0") val dailyLimitMinutes: Int = 0,
+    /** Avatar intégré choisi pour ce profil (voir AvatarCatalog). */
+    @ColumnInfo(defaultValue = "'robot_default'") val avatarId: String = "robot_default"
 )
 
 /** Commande vocale personnalisée : « quand je dis [phrase] alors faire [action] ». */

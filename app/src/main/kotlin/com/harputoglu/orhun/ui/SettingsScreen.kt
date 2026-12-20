@@ -58,6 +58,8 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OrhunNotificationListener
 import com.harputoglu.orhun.service.OverlayService
+import com.harputoglu.orhun.util.AvatarCatalog
+import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.service.SyncManager
 import com.harputoglu.orhun.util.PermissionUtil
 import com.harputoglu.orhun.util.SyncProtocol
@@ -103,6 +105,7 @@ fun SettingsScreen(
     var robotOpacity by remember { mutableStateOf(prefs.robotOpacity) }
     var robotSnap by remember { mutableStateOf(prefs.robotSnapToEdge) }
     var robotImagePath by remember { mutableStateOf(prefs.robotImagePath) }
+    var robotAvatar by remember { mutableStateOf(AvatarCatalog.normalize(prefs.aiAvatar)) }
     var preferredMessageApp by remember { mutableStateOf(prefs.preferredMessageApp) }
     var confirmBeforeAction by remember { mutableStateOf(prefs.confirmBeforeAction) }
     var contactLearning by remember { mutableStateOf(prefs.contactLearningEnabled) }
@@ -286,6 +289,36 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                stringResource(R.string.avatar_pick_title),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                stringResource(R.string.avatar_pick_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            AvatarPicker(
+                selectedId = robotAvatar,
+                onSelect = { id ->
+                    robotAvatar = id
+                    prefs.aiAvatar = id
+                    // Un avatar intégré remplace l'image importée pour être visible tout de suite.
+                    if (prefs.robotImagePath != null) {
+                        runCatching { File(context.filesDir, "robot").listFiles()?.forEach { it.delete() } }
+                        prefs.robotImagePath = null
+                        robotImagePath = null
+                    }
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching { ProfileStore.setAvatar(prefs, prefs.activeProfileId, id) }
+                        }
+                    }
+                }
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))

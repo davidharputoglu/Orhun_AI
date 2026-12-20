@@ -66,6 +66,7 @@ Orhun AI is an Android assistant designed to operate primarily offline, ensuring
   - Legal and docs: About screen with credits (developer, GPL-3.0, created via Emergent.sh), privacy policy and terms as PDF, 23 guides in docs/guides/.
   - Tests: 202 unit tests passing, JaCoCo coverage report, instrumented test skeleton (not run).
   - Still missing or limited: voice cloning and audio import (no free lightweight offline engine); 40+ interface languages (only FR/EN/TR); fastlane/device screenshots (no device); signed APK/AAB (needs your keystore); GitHub Releases with SHA-256 (not published); reproducible build not verified; 70% coverage not reached (UI is not covered); "RAM only" incognito and full-database encryption per profile are not strict (history/log wiped, data separated, exports encrypted); AI models and custom fonts stay in internal storage (only exports/backups move to SD); custom-command keyboard shortcuts and gestures are not done; Wi-Fi/Bluetooth/airplane cannot be toggled directly on Android 11+ (settings panels open instead).
+- v0.7.1: built-in avatar gallery (9 avatars: Orkhun robot, 4 robot heads, 4 mini characters) chosen in Settings, with one avatar per AI profile (profile cards, profile creation and edition). An imported image still overrides the avatar.
 - Not yet tested on a physical Android device.
 
 ---
@@ -130,6 +131,7 @@ Orhun AI est un assistant Android conçu pour fonctionner prioritairement hors l
   - Légal et docs : écran À propos avec crédits (développeur, GPL-3.0, créée via Emergent.sh), politique de confidentialité et conditions en PDF, 23 guides dans docs/guides/.
   - Tests : 202 tests unitaires OK, rapport de couverture JaCoCo, squelette de tests instrumentés (non exécutés).
   - Encore manquant ou limité : clonage vocal et import audio (aucun moteur libre léger) ; 40+ langues d'interface (FR/EN/TR seulement) ; captures d'écran fastlane/appareil (pas d'appareil) ; APK/AAB signé (ta clé requise) ; GitHub Releases avec SHA-256 (non publiées) ; build reproductible non vérifié ; 70 % de couverture non atteint (l'interface n'est pas couverte) ; incognito « RAM uniquement » et chiffrement de toute la base par profil non stricts (historique/journal effacés, données séparées, exports chiffrés) ; modèles IA et polices importées restent en stockage interne (seuls exports/sauvegardes vont sur la SD) ; raccourcis clavier et gestes des commandes non faits ; Wi-Fi/Bluetooth/avion ne peuvent pas être basculés directement sur Android 11+ (ouverture des panneaux de réglages).
+- v0.7.1 : galerie de 9 avatars intégrés (robot Orhun, 4 têtes de robot, 4 mini-personnages) à choisir dans les paramètres, avec un avatar par profil d’IA (liste des profils, création et édition). Une image importée reste prioritaire sur l’avatar.
 - Pas encore testé sur un appareil Android réel.
 
 ---
@@ -194,6 +196,7 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
   - Yasal ve belgeler: kredilerle Hakkında ekranı (geliştirici, GPL-3.0, Emergent.sh ile oluşturuldu), PDF olarak gizlilik politikası ve koşullar, docs/guides/ içinde 23 kılavuz.
   - Testler: 202 birim testi geçiyor, JaCoCo kapsam raporu, enstrümanlı test iskeleti (çalıştırılmadı).
   - Hâlâ eksik veya kısmi: ses klonlama ve ses dosyası içe aktarma (özgür ve hafif çevrimdışı motor yok); 40+ arayüz dili (yalnızca FR/EN/TR); fastlane/cihaz ekran görüntüleri (cihaz yok); imzalı APK/AAB (senin anahtarın gerekli); SHA-256 ile GitHub Releases (yayınlanmadı); yeniden üretilebilir derleme doğrulanmadı; %70 kapsam ulaşılmadı (arayüz kapsanmıyor); "yalnızca RAM" gizli mod ve profil başına tüm veritabanı şifrelemesi katı değil (geçmiş/günlük silinir, veriler ayrılır, dışa aktarmalar şifrelenir); YZ modelleri ve içe aktarılan yazı tipleri dahili depolamada kalır (yalnızca dışa aktarmalar/yedekler SD'ye taşınır); özel komutlar için klavye kısayolları ve hareketler yapılmadı; Wi-Fi/Bluetooth/uçak modu Android 11+ üzerinde doğrudan değiştirilemez (ayar panelleri açılır).
+- v0.7.1: ayarlarda seçilen 9 yerleşik avatarlık galeri (Orhun robotu, 4 robot kafası, 4 mini karakter); her YZ profilinin kendi avatarı var (profil listesi, oluşturma ve düzenleme). İçe aktarılan resim avatarın önüne geçer.
 - Henüz gerçek bir Android cihazda test edilmedi.
 
 ---

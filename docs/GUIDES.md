@@ -32,7 +32,7 @@ First launch: onboarding (language, AI name and personality, theme, internet mod
 - Simple tap : champ de saisie rapide (texte) + bouton micro.
 - Menu (tap long) : taille (petit, moyen, grand), image (galerie), paramètres, masquer.
 - Glisser le robot : déplacement ; il se fixe au bord si l'option est active.
-- Paramètres → Robot : taille, opacité (50–100 %), fixation au bord, image.
+- Paramètres → Robot : taille, opacité (50–100 %), fixation au bord, image importée, et galerie de 9 avatars intégrés (tête de robot par défaut, 4 têtes de robot et 4 mini-personnages). Chaque profil d’IA garde son propre avatar ; l’image importée reste prioritaire sur l’avatar.
 - En mode Incognito, l'overlay devient discret et aucune commande d'application tierce n'est permise.
 
 ## 3. Onglets principaux / Main tabs

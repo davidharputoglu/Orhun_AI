@@ -56,7 +56,7 @@ import com.harputoglu.orhun.data.local.dao.TranslationHistoryDao
         TranslationHistoryEntity::class,
         NotificationReplyEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -153,6 +153,13 @@ abstract class AppDatabase : RoomDatabase() {
                         "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, " +
                         "`appLabel` TEXT NOT NULL, `reply` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
                 )
+            }
+        }
+
+        /** v5 : avatar intégré par profil d'IA. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `profiles` ADD COLUMN `avatarId` TEXT NOT NULL DEFAULT 'robot_default'")
             }
         }
     }
