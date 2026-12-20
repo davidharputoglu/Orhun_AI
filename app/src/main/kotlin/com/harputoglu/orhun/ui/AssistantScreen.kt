@@ -3,6 +3,7 @@ package com.harputoglu.orhun.ui
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -52,7 +54,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,6 +81,7 @@ import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.entity.ChatEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
+import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.StyleStore
@@ -657,23 +663,57 @@ private fun ModelRow(model: ModelInfo, fit: Fit, installed: Boolean, onChanged: 
 
 @Composable
 private fun ChatBubble(text: String, fromUser: Boolean) {
-    val bubbleColor = if (fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-    val textColor = if (fromUser) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = if (fromUser) Alignment.CenterEnd else Alignment.CenterStart
-    ) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = bubbleColor,
-            modifier = Modifier.fillMaxWidth(0.88f)
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    if (fromUser) {
+        // Bulle de l'utilisateur : à droite, pointe vers l'extérieur.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.Top
         ) {
-            Text(
-                text = text,
-                color = textColor,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            ComicBubble(
+                modifier = Modifier.weight(0.86f, fill = false),
+                fill = MaterialTheme.colorScheme.primaryContainer,
+                ink = MaterialTheme.colorScheme.onPrimaryContainer,
+                tail = BubbleTail.END
+            ) {
+                Text(
+                    text = text,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+    } else {
+        // Bulle d'Orhun : avatar à gauche, pointe de la bulle vers l'avatar.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.Top
+        ) {
+            Image(
+                painter = painterResource(AvatarCatalog.drawableFor(prefs.aiAvatar)),
+                contentDescription = stringResource(AvatarCatalog.labelFor(prefs.aiAvatar)),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
             )
+            Spacer(modifier = Modifier.width(6.dp))
+            ComicBubble(
+                modifier = Modifier.weight(0.86f, fill = false),
+                fill = MaterialTheme.colorScheme.surface,
+                ink = MaterialTheme.colorScheme.onSurface,
+                tail = BubbleTail.START
+            ) {
+                Text(
+                    text = text,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
         }
     }
 }

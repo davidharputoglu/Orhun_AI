@@ -52,6 +52,7 @@ Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, r
 Ce n’est pas un vrai chiffrement : le texte est simplement transcrit en runes Orkhon (une rune par lettre), que seuls les utilisateurs d’Orhun lisent facilement. Dans Outils → Runes Orkhon, un texte en latin s’affiche en runes ; un message reçu en runes redevient du texte normal (détection automatique). Boutons Coller, Copier, Partager (SMS, WhatsApp…). Un message reçu peut aussi être partagé directement vers Orhun (« Orhun — runes ») ou sélectionné avec « Traiter le texte » : Orhun affiche alors la retranscription et permet de la copier ou de la renvoyer. En chat : « chiffre <texte> » et « déchiffre <runes> ».
 
 ### Assistant (IA)
+- Bulles de bande dessinée : les messages de l’utilisateur sont à droite, ceux d’Orhun à gauche avec la pointe vers son avatar. La réponse rapide du robot flottant s’affiche aussi en bulle à pointe.
 - Profil de l'appareil : RAM, stockage libre, cœurs. Modèle recommandé, compatible, ou bloqué (RAM / stockage / processeur insuffisants).
 - Liste vérifiée : Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3 (Apache-2.0, GGUF).
 - Recherche Hugging Face optionnelle : licences libres connues seulement, fichiers qui tiennent sur l'appareil.

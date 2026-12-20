@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.ui.BubbleTail
+import com.harputoglu.orhun.ui.ComicBubble
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -224,12 +227,20 @@ private fun QuickInputPanel(
         }
     }
     RobotState.statusMessage?.let { message ->
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Spacer(modifier = Modifier.height(10.dp))
+        // Réponse du robot : bulle de bande dessinée avec la pointe vers le robot.
+        ComicBubble(
+            modifier = Modifier.widthIn(max = 280.dp),
+            fill = MaterialTheme.colorScheme.surface,
+            ink = MaterialTheme.colorScheme.onSurface,
+            tail = BubbleTail.TOP
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
 

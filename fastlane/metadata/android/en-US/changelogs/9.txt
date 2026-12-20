@@ -1,0 +1,3 @@
+Orhun 0.7.2
+- Comic-style speech bubbles for Orhun and the user in the assistant screen.
+- Orhun replies in the floating robot also appear in a speech bubble with a tail pointing to the robot.
