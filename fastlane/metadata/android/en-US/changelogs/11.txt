@@ -1,0 +1,2 @@
+Orhun 0.7.4
+- Speech bubbles now appear with a small, light animation (they grow gently in about 0.2 s), in the assistant and for the floating robot.

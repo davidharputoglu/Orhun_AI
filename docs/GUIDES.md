@@ -30,7 +30,7 @@ First launch: onboarding (language, AI name and personality, theme, internet mod
 ## 2. Robot flottant / Floating overlay
 
 - Simple tap : champ de saisie rapide (texte) + bouton micro.
-- Discussion en bulles : après l’envoi (texte ou voix), la bulle du robot s’écrit progressivement sous ses yeux, puis le message de l’utilisateur s’affiche à droite. Avec la lecture vocale, la réponse s’écrit au rythme de la voix ; sinon à vitesse de lecture. Un tap sur la bulle ferme la discussion.
+- Discussion en bulles : après l’envoi (texte ou voix), la bulle du robot s’écrit progressivement sous ses yeux, puis le message de l’utilisateur s’affiche à droite. Avec la lecture vocale, la réponse s’écrit au rythme de la voix ; sinon à vitesse de lecture. La réponse apparaît avec une petite animation (la bulle grandit doucement). Un tap sur la bulle ferme la discussion.
 - Menu (tap long) : taille (petit, moyen, grand), image (galerie), paramètres, masquer.
 - Glisser le robot : déplacement ; il se fixe au bord si l'option est active.
 - Paramètres → Robot : taille, opacité (50–100 %), fixation au bord, image importée, et galerie de 9 avatars intégrés (tête de robot par défaut, 4 têtes de robot et 4 mini-personnages). Chaque profil d’IA garde son propre avatar ; l’image importée reste prioritaire sur l’avatar.
@@ -53,7 +53,7 @@ Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, r
 Ce n’est pas un vrai chiffrement : le texte est simplement transcrit en runes Orkhon (une rune par lettre), que seuls les utilisateurs d’Orhun lisent facilement. Dans Outils → Runes Orkhon, un texte en latin s’affiche en runes ; un message reçu en runes redevient du texte normal (détection automatique). Boutons Coller, Copier, Partager (SMS, WhatsApp…). Un message reçu peut aussi être partagé directement vers Orhun (« Orhun — runes ») ou sélectionné avec « Traiter le texte » : Orhun affiche alors la retranscription et permet de la copier ou de la renvoyer. En chat : « chiffre <texte> » et « déchiffre <runes> ».
 
 ### Assistant (IA)
-- Bulles de bande dessinée : les messages de l’utilisateur sont à droite, ceux d’Orhun à gauche avec la pointe vers son avatar. La réponse rapide du robot flottant s’affiche aussi en bulle à pointe.
+- Bulles de bande dessinée : les messages de l’utilisateur sont à droite, ceux d’Orhun à gauche avec la pointe vers son avatar. Chaque bulle apparaît avec une petite animation (elle grandit doucement en 0,2 s). La réponse rapide du robot flottant s’affiche aussi en bulle à pointe.
 - Profil de l'appareil : RAM, stockage libre, cœurs. Modèle recommandé, compatible, ou bloqué (RAM / stockage / processeur insuffisants).
 - Liste vérifiée : Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3 (Apache-2.0, GGUF).
 - Recherche Hugging Face optionnelle : licences libres connues seulement, fichiers qui tiennent sur l'appareil.

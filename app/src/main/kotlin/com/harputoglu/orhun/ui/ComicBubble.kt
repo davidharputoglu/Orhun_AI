@@ -1,11 +1,16 @@
 package com.harputoglu.orhun.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -16,7 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -37,8 +44,23 @@ fun ComicBubble(
     ink: Color = MaterialTheme.colorScheme.onSurface,
     tail: BubbleTail = BubbleTail.NONE,
     corner: Dp = 18.dp,
+    animateOnAppear: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Apparition douce : la bulle grandit un peu et se montre en ~0,2 s.
+    val appear = remember { Animatable(if (animateOnAppear) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (animateOnAppear) {
+            appear.animateTo(1f, animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing))
+        }
+    }
+    val origin = when (tail) {
+        BubbleTail.START -> TransformOrigin(0f, 0.3f)
+        BubbleTail.END -> TransformOrigin(1f, 0.3f)
+        BubbleTail.TOP -> TransformOrigin(0.5f, 0f)
+        BubbleTail.BOTTOM -> TransformOrigin(0.5f, 1f)
+        BubbleTail.NONE -> TransformOrigin(0.5f, 0.5f)
+    }
     val tailW = 12.dp
     val tailH = 14.dp
     val padStart = if (tail == BubbleTail.START) tailW else 0.dp
@@ -47,7 +69,16 @@ fun ComicBubble(
     val padBottom = if (tail == BubbleTail.BOTTOM) tailH else 0.dp
 
     Box(
-        modifier = modifier.drawBehind {
+        modifier = modifier
+            .graphicsLayer {
+                val p = appear.value
+                alpha = p
+                val s = 0.84f + 0.16f * p
+                scaleX = s
+                scaleY = s
+                transformOrigin = origin
+            }
+            .drawBehind {
             val w = size.width
             val h = size.height
             val tw = 12.dp.toPx()

@@ -1,0 +1,2 @@
+Orhun 0.7.4
+- Konuşma balonları artık küçük ve hafif bir animasyonla belirir (yaklaşık 0,2 saniyede yavaşça büyür); asistan ekranında ve yüzen robotta.

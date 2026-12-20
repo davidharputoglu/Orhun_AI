@@ -41,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -238,6 +239,7 @@ private fun QuickInputPanel(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            key("orhun-reply") {
             RobotState.statusMessage?.let { message ->
                 val written = RobotState.writtenChars.coerceIn(0, message.length)
                 val isWriting = written < message.length
@@ -268,6 +270,8 @@ private fun QuickInputPanel(
                     }
                 }
             }
+            }
+            key("user-said") {
             RobotState.userMessage?.let { said ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     // Bulle de l'utilisateur : à droite, comme dans l'écran Assistant.
@@ -284,6 +288,7 @@ private fun QuickInputPanel(
                         )
                     }
                 }
+            }
             }
         }
     }
