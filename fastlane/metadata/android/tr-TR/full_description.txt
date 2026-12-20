@@ -1,0 +1,15 @@
+Orhun AI, varsayılan olarak çevrimdışı çalışan özgür ve açık kaynaklı (GPL-3.0) bir kişisel asistandır.
+
+- Açılışta yüzen robot katmanı; taşınabilir, boyutlandırılabilir ve diğer uygulamaların üzerinde her zaman kullanılabilir.
+- llama.cpp ile yerel yapay zeka ve özgür GGUF modelleri (Qwen2.5, Mistral 7B). Uygulama cihazın RAM, depolama ve işlemcisini okur, uygun modeli önerir ve ağır modelleri engeller. Diğer özgür modeller için isteğe bağlı Hugging Face araması.
+- Çevrimdışı konuşma tanıma (Vosk, FR/EN/TR) ve Android sesiyle yanıt okuma.
+- El yazısı, notlar, fonetik ve bulanık aramalı kişiler, belge yazımı ve 9 formatta dışa aktarma.
+- Kullanıcı profilleri, panik düğmeli gizli mod, senaryolar ("eğer ... ise ..."), özel komutlar, hatırlatıcılar, takvim etkinlikleri.
+- Hesap makinesi, birim dönüştürme, hava durumu, haberler, web araması, yerel dosya araması ve internet izinliyse çeviri.
+- İsteğe bağlı yapay zeka klavyesi, ana ekran widget'ları (1x1, 2x2, 4x2), uygulama kısayolları, Orhun runeleri dönüştürücüsü, akıllı bildirim yanıtları ve özel uyandırma sözcüğü.
+- İşlem günlüğü, uygulama başına izinler, şifreli ZIP dışa aktarma, hata raporu ve günlük dışa aktarma.
+
+Gizlilik: reklam yok, uygulama içi satın alma yok, izleme yok, Google Play Services yok, ML Kit yok. Verileriniz cihazınızda kalır. İnternet yalnızca siz izin verdiğinizde kullanılır.
+
+Geliştirici: HARPUTOGLU David - kasparof57@gmail.com
+Kaynak: https://github.com/davidharputoglu/Orhun_AI

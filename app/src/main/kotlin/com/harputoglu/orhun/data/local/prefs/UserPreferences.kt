@@ -48,6 +48,16 @@ class UserPreferences(context: Context) {
         const val APP_SMS = "sms"
         const val APP_WHATSAPP = "whatsapp"
 
+        const val PERMISSION_ALLOW = "allow"
+        const val PERMISSION_DENY = "deny"
+        const val PERMISSION_ONCE = "once"
+        const val PERMISSION_ASK = "ask"
+
+        const val FONT_SYSTEM = "system"
+        const val FONT_ORKHON = "orkhon"
+        const val FONT_SERIF = "serif"
+        const val FONT_MONOSPACE = "monospace"
+
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_AI_NAME = "ai_name"
         private const val KEY_AI_PERSONALITY = "ai_personality"
@@ -68,6 +78,21 @@ class UserPreferences(context: Context) {
         private const val KEY_SPEAK_REPLIES = "speak_replies"
         private const val KEY_VOICE_RATE = "voice_rate"
         private const val KEY_VOICE_PITCH = "voice_pitch"
+        private const val KEY_ACTIVE_PROFILE_ID = "active_profile_id"
+        private const val KEY_INCOGNITO = "incognito"
+        private const val KEY_INCOGNITO_LAST_ACTIVITY = "incognito_last_activity"
+        private const val KEY_INCOGNITO_AUTO_CLOSE_MIN = "incognito_auto_close_min"
+        private const val KEY_WAKE_WORD_ENABLED = "wake_word_enabled"
+        private const val KEY_WAKE_WORD = "wake_word"
+        private const val KEY_STYLE_LEARNING = "style_learning"
+        private const val KEY_FONT_CHOICE = "font_choice"
+        private const val KEY_ACTION_LOG_ENABLED = "action_log_enabled"
+        private const val KEY_INTERNET_CONSENT = "internet_consent"
+        private const val KEY_NOTIFY_INTERNET = "notify_internet"
+        private const val KEY_NOTIFY_APP_CONTROL = "notify_app_control"
+        private const val KEY_SCHEDULED_EXPORT = "scheduled_export"
+        private const val KEY_TRANSLATE_LANG = "translate_lang"
+        private const val KEY_ONE_HAND = "one_hand"
     }
 
     var onboardingDone: Boolean
@@ -159,4 +184,73 @@ class UserPreferences(context: Context) {
     var voicePitch: Float
         get() = prefs.getFloat(KEY_VOICE_PITCH, 1f).coerceIn(0.5f, 2f)
         set(value) = prefs.edit().putFloat(KEY_VOICE_PITCH, value.coerceIn(0.5f, 2f)).apply()
+
+    /** Profil utilisateur actif (voir ProfileStore). */
+    var activeProfileId: Long
+        get() = prefs.getLong(KEY_ACTIVE_PROFILE_ID, 1L)
+        set(value) = prefs.edit().putLong(KEY_ACTIVE_PROFILE_ID, value).apply()
+
+    /** Mode incognito : pas d'historique, pas de journal, pas d'internet, pas de contrôle d'applications. */
+    var incognito: Boolean
+        get() = prefs.getBoolean(KEY_INCOGNITO, false)
+        set(value) = prefs.edit().putBoolean(KEY_INCOGNITO, value).apply()
+
+    var incognitoLastActivity: Long
+        get() = prefs.getLong(KEY_INCOGNITO_LAST_ACTIVITY, 0L)
+        set(value) = prefs.edit().putLong(KEY_INCOGNITO_LAST_ACTIVITY, value).apply()
+
+    /** Fermeture automatique du mode incognito après inactivité (0 = jamais). */
+    var incognitoAutoCloseMinutes: Int
+        get() = prefs.getInt(KEY_INCOGNITO_AUTO_CLOSE_MIN, 5).coerceIn(0, 120)
+        set(value) = prefs.edit().putInt(KEY_INCOGNITO_AUTO_CLOSE_MIN, value.coerceIn(0, 120)).apply()
+
+    var wakeWordEnabled: Boolean
+        get() = prefs.getBoolean(KEY_WAKE_WORD_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_WAKE_WORD_ENABLED, value).apply()
+
+    /** Mot d'activation personnalisé (séparé par des virgules pour les variantes). */
+    var wakeWord: String
+        get() = prefs.getString(KEY_WAKE_WORD, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_WAKE_WORD, value.trim().take(60)).apply()
+
+    /** Apprentissage du style d'écriture : uniquement avec consentement explicite. */
+    var styleLearningEnabled: Boolean
+        get() = prefs.getBoolean(KEY_STYLE_LEARNING, false)
+        set(value) = prefs.edit().putBoolean(KEY_STYLE_LEARNING, value).apply()
+
+    var fontChoice: String
+        get() = prefs.getString(KEY_FONT_CHOICE, FONT_SYSTEM) ?: FONT_SYSTEM
+        set(value) = prefs.edit().putString(KEY_FONT_CHOICE, value).apply()
+
+    /** Journal des actions (consultable et effaçable). */
+    var actionLogEnabled: Boolean
+        get() = prefs.getBoolean(KEY_ACTION_LOG_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_ACTION_LOG_ENABLED, value).apply()
+
+    /** Consentement donné pour la première utilisation d'internet. */
+    var internetConsent: Boolean
+        get() = prefs.getBoolean(KEY_INTERNET_CONSENT, false)
+        set(value) = prefs.edit().putBoolean(KEY_INTERNET_CONSENT, value).apply()
+
+    var notifyInternet: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_INTERNET, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFY_INTERNET, value).apply()
+
+    var notifyAppControl: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_APP_CONTROL, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFY_APP_CONTROL, value).apply()
+
+    /** Export automatique planifié (tous les X jours, 0 = désactivé). */
+    var scheduledExportDays: Int
+        get() = prefs.getInt(KEY_SCHEDULED_EXPORT, 0).coerceIn(0, 90)
+        set(value) = prefs.edit().putInt(KEY_SCHEDULED_EXPORT, value.coerceIn(0, 90)).apply()
+
+    var translateLang: String
+        get() = prefs.getString(KEY_TRANSLATE_LANG, "tr") ?: "tr"
+        set(value) = prefs.edit().putString(KEY_TRANSLATE_LANG, value).apply()
+
+    /** Mode une main : décale les commandes vers le bas sur les grands écrans. */
+    var oneHandMode: Boolean
+        get() = prefs.getBoolean(KEY_ONE_HAND, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONE_HAND, value).apply()
 }

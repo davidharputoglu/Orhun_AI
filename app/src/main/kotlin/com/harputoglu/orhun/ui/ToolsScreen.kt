@@ -1,0 +1,833 @@
+package com.harputoglu.orhun.ui
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationCompat
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.net.NewsClient
+import com.harputoglu.orhun.net.WeatherClient
+import com.harputoglu.orhun.net.WeatherInfo
+import com.harputoglu.orhun.net.WebSearchClient
+import com.harputoglu.orhun.util.ActionLogger
+import com.harputoglu.orhun.util.Calculator
+import com.harputoglu.orhun.util.FileHit
+import com.harputoglu.orhun.util.FileSearch
+import com.harputoglu.orhun.util.FormFiller
+import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.InternetDecision
+import com.harputoglu.orhun.util.InternetGate
+import com.harputoglu.orhun.util.NewsItem
+import com.harputoglu.orhun.util.OrkhonRunes
+import com.harputoglu.orhun.util.Translator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+private const val INTERNET_NOTICE_CHANNEL = "orhun_internet_notice"
+private const val INTERNET_NOTICE_ID = 4211
+
+private fun copyText(context: Context, text: String) {
+    runCatching {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("Orhun", text))
+    }
+    Toast.makeText(context, R.string.tools_copied, Toast.LENGTH_SHORT).show()
+}
+
+private fun openUrl(context: Context, url: String) {
+    runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+}
+
+private fun notifyInternetUsed(context: Context, detail: String) {
+    runCatching {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                INTERNET_NOTICE_CHANNEL,
+                context.getString(R.string.tools_notif_channel),
+                NotificationManager.IMPORTANCE_LOW
+            )
+            nm.createNotificationChannel(channel)
+        }
+        val notification = NotificationCompat.Builder(context, INTERNET_NOTICE_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(context.getString(R.string.tools_notif_channel))
+            .setContentText(context.getString(R.string.tools_notif_text, detail))
+            .setAutoCancel(true)
+            .build()
+        nm.notify(INTERNET_NOTICE_ID, notification)
+    }
+}
+
+private suspend fun logInternetUse(context: Context, prefs: UserPreferences, detail: String) {
+    runCatching { ActionLogger.log(context, prefs, ActionLogger.TYPE_INTERNET, detail) }
+    if (prefs.notifyInternet && !prefs.incognito) notifyInternetUsed(context, detail)
+}
+
+private fun formatSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024L * 1024L -> String.format(Locale.US, "%.1f Go", bytes / (1024.0 * 1024.0 * 1024.0))
+    bytes >= 1024L * 1024L -> String.format(Locale.US, "%.1f Mo", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> String.format(Locale.US, "%.1f Ko", bytes / 1024.0)
+    else -> "$bytes o"
+}
+
+@Composable
+private fun ToolsSection(title: String, content: @Composable () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun gateText(decision: InternetDecision): String? = when (decision) {
+    InternetDecision.ALLOWED -> null
+    InternetDecision.BLOCKED_OFFLINE -> stringResource(R.string.tools_blocked_offline)
+    InternetDecision.BLOCKED_INCOGNITO -> stringResource(R.string.tools_blocked_incognito)
+    InternetDecision.NEED_CONSENT -> stringResource(R.string.tools_need_consent)
+}
+
+/**
+ * Outils : calculatrice et conversions, runes Orkhon, météo, actualités,
+ * recherche internet, traduction hors ligne, recherche de fichiers et formulaires.
+ */
+@Composable
+fun ToolsScreen() {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+
+    var consent by remember { mutableStateOf(prefs.internetConsent) }
+    val childRestricted = IncognitoManager.isChildRestricted(prefs)
+    val decision = InternetGate.check(prefs.incognito, prefs.internetMode, consent, childRestricted)
+    val gate = gateText(decision)
+    val internetBlocked = gate ?: ""
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.tools_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = stringResource(R.string.tools_intro),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        // Bandeau internet
+        if (decision != InternetDecision.ALLOWED) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = internetBlocked,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    if (decision == InternetDecision.NEED_CONSENT) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FilledTonalButton(onClick = {
+                            prefs.internetConsent = true
+                            consent = true
+                        }) {
+                            Text(stringResource(R.string.tools_allow_internet))
+                        }
+                    }
+                }
+            }
+        } else {
+            Text(
+                text = stringResource(R.string.tools_internet_ok),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        CalculatorSection()
+        RunesSection()
+        WeatherSection(internetBlocked)
+        NewsSection(internetBlocked)
+        SearchSection(internetBlocked)
+        TranslateSection()
+        FilesSection()
+        FormSection()
+        Spacer(modifier = Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun CalculatorSection() {
+    var input by remember { mutableStateOf("") }
+    var resultText by remember { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
+    var showHint by remember { mutableStateOf(false) }
+
+    ToolsSection(title = stringResource(R.string.tools_calc_title)) {
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = false,
+            placeholder = { Text(stringResource(R.string.tools_calc_hint)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(onClick = {
+            val parsed = Calculator.handle(input)
+            when {
+                parsed == null -> {
+                    resultText = ""
+                    isError = false
+                    showHint = true
+                }
+                parsed.ok -> {
+                    resultText = parsed.text
+                    isError = false
+                    showHint = false
+                }
+                else -> {
+                    resultText = ""
+                    isError = true
+                    showHint = false
+                }
+            }
+        }) {
+            Text(stringResource(R.string.tools_calc_button))
+        }
+        if (showHint) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_calc_examples),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (resultText.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = resultText,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (isError) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_calc_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun RunesSection() {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    val converted = remember(text) { OrkhonRunes.toOrkhon(text) }
+
+    ToolsSection(title = stringResource(R.string.tools_runes_title)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.tools_runes_hint)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = converted.ifEmpty { " " },
+            style = MaterialTheme.typography.titleLarge,
+            fontFamily = FontFamily(Font(R.font.noto_sans_old_turkic)),
+            fontSize = 26.sp,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.tools_runes_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        TextButton(
+            onClick = { copyText(context, converted) },
+            enabled = converted.isNotEmpty()
+        ) {
+            Text(stringResource(R.string.tools_runes_copy))
+        }
+    }
+}
+
+@Composable
+private fun WeatherSection(internetBlocked: String) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+    var city by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var info by remember { mutableStateOf<WeatherInfo?>(null) }
+
+    ToolsSection(title = stringResource(R.string.tools_weather_title)) {
+        OutlinedTextField(
+            value = city,
+            onValueChange = { city = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.tools_weather_city)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(
+            onClick = {
+                if (internetBlocked.isNotEmpty()) {
+                    error = internetBlocked
+                    info = null
+                    return@Button
+                }
+                val query = city.trim()
+                if (query.isEmpty()) return@Button
+                error = ""
+                info = null
+                loading = true
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { WeatherClient.forCity(query, prefs.uiLanguage) }.getOrNull()
+                    }
+                    loading = false
+                    if (result != null && result.ok) {
+                        info = result
+                        logInternetUse(context, prefs, "Météo : ${result.city}")
+                    } else {
+                        error = context.getString(R.string.tools_weather_error)
+                    }
+                }
+            },
+            enabled = !loading
+        ) {
+            Text(stringResource(R.string.tools_weather_button))
+        }
+        if (loading) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_weather_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (error.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        info?.let { w ->
+            Spacer(modifier = Modifier.height(6.dp))
+            val temp = String.format(Locale.US, "%.1f", w.temperatureC)
+            val wind = String.format(Locale.US, "%.0f", w.windKmh)
+            Text(
+                text = stringResource(R.string.tools_weather_result, w.city, temp, w.description, wind),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun NewsSection(internetBlocked: String) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var items by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
+    var searched by remember { mutableStateOf(false) }
+
+    ToolsSection(title = stringResource(R.string.tools_news_title)) {
+        Button(
+            onClick = {
+                if (internetBlocked.isNotEmpty()) {
+                    error = internetBlocked
+                    items = emptyList()
+                    searched = false
+                    return@Button
+                }
+                error = ""
+                loading = true
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { NewsClient.top(prefs.uiLanguage, 5) }.getOrDefault(emptyList())
+                    }
+                    loading = false
+                    searched = true
+                    items = result
+                    if (result.isNotEmpty()) {
+                        logInternetUse(context, prefs, "Actualités (${prefs.uiLanguage})")
+                    }
+                }
+            },
+            enabled = !loading
+        ) {
+            Text(stringResource(R.string.tools_news_button))
+        }
+        if (loading) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_weather_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (error.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        if (searched && error.isEmpty() && items.isEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_news_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        items.forEach { item ->
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { openUrl(context, item.link) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchSection(internetBlocked: String) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var searched by remember { mutableStateOf(false) }
+
+    ToolsSection(title = stringResource(R.string.tools_search_title)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.tools_search_hint)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(
+            onClick = {
+                if (internetBlocked.isNotEmpty()) {
+                    error = internetBlocked
+                    results = emptyList()
+                    searched = false
+                    return@Button
+                }
+                val q = query.trim()
+                if (q.isEmpty()) return@Button
+                error = ""
+                loading = true
+                scope.launch {
+                    val found = withContext(Dispatchers.IO) {
+                        runCatching { WebSearchClient.search(q, 5) }.getOrDefault(emptyList())
+                    }
+                    loading = false
+                    searched = true
+                    results = found
+                    if (found.isNotEmpty()) {
+                        logInternetUse(context, prefs, "Recherche : $q")
+                    } else {
+                        error = context.getString(R.string.tools_search_error)
+                    }
+                }
+            },
+            enabled = !loading
+        ) {
+            Text(stringResource(R.string.tools_search_button))
+        }
+        if (loading) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_weather_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (searched && error.isEmpty() && results.isEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_search_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (error.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        results.forEach { (title, url) ->
+            Spacer(modifier = Modifier.height(6.dp))
+            Column(modifier = Modifier.clickable { openUrl(context, url) }) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = url,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TranslateSection() {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf("") }
+    var target by remember {
+        mutableStateOf(if (Translator.LANGUAGES.containsKey(prefs.translateLang)) prefs.translateLang else "tr")
+    }
+    var loading by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+
+    ToolsSection(title = stringResource(R.string.tools_translate_title)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.tools_translate_hint)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.tools_translate_target),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Translator.LANGUAGES.keys.forEach { code ->
+                FilterChip(
+                    selected = target == code,
+                    onClick = {
+                        target = code
+                        prefs.translateLang = code
+                    },
+                    label = { Text(code.uppercase(Locale.ROOT)) }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(
+            onClick = {
+                val input = text.trim()
+                if (input.isEmpty()) return@Button
+                message = ""
+                result = ""
+                loading = true
+                scope.launch {
+                    val translated = runCatching { Translator.translate(context, input, target) }
+                        .getOrDefault("")
+                    loading = false
+                    if (translated.isBlank()) {
+                        message = context.getString(R.string.tools_translate_need_model)
+                    } else {
+                        result = translated
+                    }
+                }
+            },
+            enabled = !loading
+        ) {
+            Text(stringResource(R.string.tools_translate_button))
+        }
+        if (loading) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_weather_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (message.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        if (result.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(
+                    R.string.tools_translate_result,
+                    Translator.LANGUAGES[target] ?: target
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = result,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            TextButton(onClick = { copyText(context, result) }) {
+                Text(stringResource(R.string.tools_copy))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilesSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var hits by remember { mutableStateOf<List<FileHit>>(emptyList()) }
+    var searched by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
+
+    ToolsSection(title = stringResource(R.string.tools_files_title)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.tools_files_hint)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(
+            onClick = {
+                val q = query.trim()
+                if (q.isEmpty()) return@Button
+                loading = true
+                searched = false
+                scope.launch {
+                    val found = withContext(Dispatchers.IO) {
+                        runCatching { FileSearch.search(context, q, 10) }.getOrDefault(emptyList())
+                    }
+                    loading = false
+                    searched = true
+                    hits = found
+                }
+            },
+            enabled = !loading
+        ) {
+            Text(stringResource(R.string.tools_files_button))
+        }
+        if (loading) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_weather_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (searched && hits.isEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_files_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        hits.forEach { hit ->
+            Spacer(modifier = Modifier.height(6.dp))
+            Column(modifier = Modifier.clickable {
+                val opened = runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(Uri.parse(hit.path), hit.mime.ifBlank { "*/*" })
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(intent)
+                }.isSuccess
+                if (!opened) {
+                    Toast.makeText(context, R.string.tools_files_open_error, Toast.LENGTH_SHORT).show()
+                }
+            }) {
+                Text(
+                    text = hit.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "${formatSize(hit.sizeBytes)} · ${hit.mime.ifBlank { "?" }}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormSection() {
+    val context = LocalContext.current
+    var template by remember { mutableStateOf("") }
+    var sources by remember { mutableStateOf("") }
+    var placeholders by remember { mutableStateOf<List<String>>(emptyList()) }
+    var answers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var filled by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+
+    ToolsSection(title = stringResource(R.string.tools_form_title)) {
+        OutlinedTextField(
+            value = template,
+            onValueChange = { template = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.tools_form_template)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedTextField(
+            value = sources,
+            onValueChange = { sources = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.tools_form_sources)) }
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(onClick = {
+            filled = ""
+            val fields = FormFiller.extractPlaceholders(template)
+            placeholders = fields
+            if (fields.isEmpty()) {
+                answers = emptyMap()
+                message = context.getString(R.string.tools_form_no_placeholders)
+            } else {
+                message = ""
+                val auto = FormFiller.autoAnswers(template, sources.lines())
+                answers = fields.associateWith { key -> auto[key] ?: "" }
+            }
+        }) {
+            Text(stringResource(R.string.tools_form_analyze))
+        }
+        if (message.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        placeholders.forEach { field ->
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = answers[field] ?: "",
+                onValueChange = { answers = answers + (field to it) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(stringResource(R.string.tools_form_answer_hint, field)) }
+            )
+        }
+        if (placeholders.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Button(onClick = {
+                filled = FormFiller.fill(template, answers)
+            }) {
+                Text(stringResource(R.string.tools_form_fill))
+            }
+        }
+        if (filled.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.tools_form_result),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = filled,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            TextButton(onClick = { copyText(context, filled) }) {
+                Text(stringResource(R.string.tools_copy))
+            }
+        }
+    }
+}

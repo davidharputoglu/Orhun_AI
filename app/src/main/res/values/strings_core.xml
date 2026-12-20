@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Commandes -->
+    <string name="cmd_app_denied">Application refusée : %1$s</string>
+    <string name="cmd_app_bank_blocked">Application bancaire bloquée par sécurité : %1$s</string>
+    <string name="cmd_app_ask">Autorisation demandée pour %1$s. Dites « autorise %1$s » ou « refuse %1$s ».</string>
+    <string name="cmd_perso_done">Commande exécutée.</string>
+    <string name="cmd_perso_failed">Commande non exécutée (action inconnue ou bloquée).</string>
+    <string name="cmd_calc_error">Calcul impossible : vérifiez l’expression.</string>
+    <string name="cmd_runes_result">Runes Orkhon : %1$s</string>
+    <string name="cmd_time">Il est %1$s.</string>
+    <string name="cmd_date">Nous sommes le %1$s.</string>
+    <string name="cmd_agenda_empty">Aucun événement aujourd’hui (ou permission calendrier manquante).</string>
+    <string name="cmd_event_opening">Ouverture du calendrier pour « %1$s ».</string>
+    <string name="cmd_event_failed">Impossible d’ouvrir le calendrier.</string>
+    <string name="cmd_reminder_set">Rappel programmé à %1$s : %2$s</string>
+    <string name="cmd_weather_ask_city">Précisez une ville, par exemple « météo à Paris ».</string>
+    <string name="cmd_weather_error">Météo indisponible pour %1$s.</string>
+    <string name="cmd_weather_fmt">%1$s : %2$s °C, %3$s, vent %4$d km/h</string>
+    <string name="cmd_news_empty">Aucune actualité trouvée.</string>
+    <string name="cmd_news_header">Actualités :</string>
+    <string name="cmd_file_empty">Aucun fichier trouvé pour « %1$s ».</string>
+    <string name="cmd_file_header">Fichiers trouvés :</string>
+    <string name="cmd_translate_need_text">Que dois-je traduire ? Exemple : « traduis bonjour en turc ».</string>
+    <string name="cmd_translate_need_model">Installez d’abord un modèle dans l’onglet Assistant pour traduire hors ligne.</string>
+    <string name="cmd_translate_error">Traduction impossible. Réessayez avec un texte plus court.</string>
+    <string name="cmd_blocked_child">Action non autorisée par le profil Enfant.</string>
+
+    <!-- Navigation -->
+    <string name="home_menu">Menu</string>
+    <string name="home_incognito">Mode incognito</string>
+    <string name="home_incognito_exit">Quitter</string>
+    <string name="home_tab_tools">Outils</string>
+    <string name="home_tab_profiles">Profils &amp; incognito</string>
+    <string name="home_tab_automation">Automatisations</string>
+    <string name="home_tab_notifications">Notifications</string>
+    <string name="home_drawer_header">Navigation</string>
+
+    <!-- Paramètres : profils, incognito -->
+    <string name="se_section_profiles">Profils &amp; incognito</string>
+    <string name="se_incognito_switch">Mode incognito</string>
+    <string name="se_incognito_note">En incognito : pas d’historique, pas de journal, pas d’internet, pas de contrôle d’applications.</string>
+    <string name="se_incognito_panic">Panic : effacer l’historique</string>
+    <string name="se_incognito_auto">Fermeture auto (minutes, 0 = jamais)</string>
+    <string name="se_profiles_open">Gérer les profils, permissions par application et journal</string>
+
+    <!-- Paramètres : mot d'activation -->
+    <string name="se_wake_title">Mot d’activation (wake word)</string>
+    <string name="se_wake_hint">Mots séparés par des virgules, ex. : Orhun, hey Orhun</string>
+    <string name="se_wake_enable">Écouter le mot d’activation</string>
+    <string name="se_wake_note">Écoute hors ligne avec Vosk. Le micro reste actif : la batterie peut baisser plus vite. Arrêt automatique si le micro, le mot ou un modèle Vosk manque.</string>
+    <string name="se_wake_no_word">Saisissez d’abord un mot d’activation.</string>
+    <string name="se_wake_no_model">Installez un modèle vocal Vosk dans l’onglet Assistant.</string>
+    <string name="se_wake_no_mic">Autorisez le microphone pour utiliser le mot d’activation.</string>
+
+    <!-- Paramètres : polices -->
+    <string name="se_font_title">Police d’écriture</string>
+    <string name="se_font_system">Système</string>
+    <string name="se_font_orkhon">Orkhon</string>
+    <string name="se_font_serif">Serif</string>
+    <string name="se_font_mono">Monospace</string>
+    <string name="se_font_note">La police Orkhon s’applique aux runes (écran Outils). Serif et Monospace s’appliquent aux documents.</string>
+
+    <!-- Paramètres : style d'écriture -->
+    <string name="se_style_title">Apprentissage du style d’écriture</string>
+    <string name="se_style_consent">J’accepte que mes textes (messages, notes, documents) soient analysés localement pour apprendre mon style. Rien n’est envoyé sur internet.</string>
+    <string name="se_style_analyze">Analyser mes textes</string>
+    <string name="se_style_result">Profil stylistique</string>
+    <string name="se_style_clear">Effacer le profil et les textes appris</string>
+    <string name="se_style_cleared">Profil stylistique effacé.</string>
+    <string name="se_style_need_consent">Activez d’abord l’apprentissage du style.</string>
+    <string name="se_style_export">Exporter (chiffré)</string>
+    <string name="se_style_import">Importer (chiffré)</string>
+    <string name="se_style_password">Mot de passe</string>
+    <string name="se_style_export_empty">Aucun profil à exporter. Lancez d’abord « Analyser mes textes ».</string>
+    <string name="se_style_import_ok">Profil stylistique importé.</string>
+    <string name="se_style_import_fail">Import impossible : texte ou mot de passe incorrect.</string>
+    <string name="se_style_paste_hint">Collez ici le profil chiffré</string>
+    <string name="se_style_exported">Profil chiffré copié. Collez-le où vous voulez.</string>
+    <string name="se_style_export_fail">Export impossible.</string>
+    <string name="se_style_copied">Copié.</string>
+
+    <!-- Paramètres : sauvegarde -->
+    <string name="se_backup_title">Sauvegarde &amp; export</string>
+    <string name="se_backup_zip">Exporter en ZIP</string>
+    <string name="se_backup_enc">Exporter chiffré (mot de passe)</string>
+    <string name="se_backup_import">Importer une sauvegarde</string>
+    <string name="se_backup_password">Mot de passe (laisser vide pour un ZIP simple)</string>
+    <string name="se_backup_done">Sauvegarde enregistrée dans Téléchargements/Orhun.</string>
+    <string name="se_backup_fail">Export impossible (mot de passe trop court ou erreur).</string>
+    <string name="se_backup_import_ok">Import terminé : %1$d note(s), %2$d document(s), %3$d commande(s), %4$d scénario(s), %5$d texte(s).</string>
+    <string name="se_backup_import_fail">Import impossible : fichier ou mot de passe incorrect.</string>
+    <string name="se_backup_pick_fail">Lecture du fichier impossible.</string>
+    <string name="se_backup_schedule">Export automatique</string>
+    <string name="se_backup_days_0">Jamais</string>
+    <string name="se_backup_days_1">Chaque jour</string>
+    <string name="se_backup_days_7">Chaque semaine</string>
+    <string name="se_backup_days_30">Chaque mois</string>
+    <string name="se_backup_note">L’export automatique crée un ZIP non chiffré dans Téléchargements/Orhun. Le ZIP contient notes, documents, commandes, scénarios, profil stylistique et historique de chat.</string>
+
+    <!-- Paramètres : journal et diagnostic -->
+    <string name="se_log_title">Journal &amp; diagnostic</string>
+    <string name="se_log_enable">Enregistrer le journal des actions</string>
+    <string name="se_log_share">Partager le rapport de bug</string>
+    <string name="se_log_clear">Effacer le journal</string>
+    <string name="se_log_cleared">Journal effacé.</string>
+
+    <!-- Paramètres : légal -->
+    <string name="se_legal_title">Confidentialité &amp; conditions</string>
+    <string name="se_privacy_btn">Politique de confidentialité</string>
+    <string name="se_terms_btn">Conditions d’utilisation</string>
+    <string name="se_privacy_text">Orhun garde toutes les données sur l’appareil : notes, contacts, documents, historique, voix, profil stylistique. Aucune donnée n’est envoyée sans action de votre part. Internet sert uniquement au téléchargement des modèles, à la recherche Hugging Face, à la météo, aux actualités et à la recherche web, et seulement si vous l’autorisez. Vous pouvez exporter vos données (ZIP) ou tout effacer. Contact : kasparof57@gmail.com. Licence GPL-3.0. © 2026 HARPUTOGLU David.</string>
+    <string name="se_terms_text">Orhun est fourni « en l’état », sans garantie. Vérifiez toujours un document rédigé par l’IA avant un usage officiel, et vérifiez le contact choisi avant un envoi ou un appel. L’IA ne contourne pas les sécurités Android et ne lit pas les données sensibles (mots de passe, données bancaires). Les applications bancaires sont bloquées par défaut. Le développeur HARPUTOGLU David ne peut être tenu responsable de l’usage fait de l’application. Licence GPL-3.0.</string>
+
+    <!-- Paramètres : stockage -->
+    <string name="se_storage_title">Stockage</string>
+    <string name="se_storage_info">%1$s libres sur %2$s.</string>
+    <string name="se_storage_low">Attention : moins de 3 Go libres. Libérez de l’espace avant de télécharger un modèle.</string>
+    <string name="se_storage_ok">Espace suffisant.</string>
+    <string name="se_storage_sd_note">L’application peut être installée sur carte SD (Android le permet). Les modèles et données restent dans le stockage de l’application.</string>
+
+    <!-- Paramètres : clavier -->
+    <string name="se_keyboard_title">Clavier AI</string>
+    <string name="se_keyboard_open">Activer le clavier Orhun</string>
+    <string name="se_keyboard_pick">Choisir le clavier</string>
+    <string name="se_keyboard_note">Le clavier Orhun est optionnel ; les claviers natifs restent disponibles. Il propose : IA, Vocal, Coller, Corriger, Traduire.</string>
+
+    <!-- Paramètres : une main -->
+    <string name="se_one_hand_title">Mode une main</string>
+    <string name="se_one_hand_note">Ajoute de l’espace en haut sur les grands écrans pour atteindre les commandes du bas.</string>
+
+    <!-- Rédaction IA -->
+    <string name="writer_ai_title">Rédiger avec l’IA</string>
+    <string name="writer_ai_prompt">Que dois-je rédiger ?</string>
+    <string name="writer_ai_style">Style</string>
+    <string name="writer_ai_normal">Normal</string>
+    <string name="writer_ai_mine">Écris comme moi</string>
+    <string name="writer_ai_formal">Soutenu</string>
+    <string name="writer_ai_casual">Familier</string>
+    <string name="writer_ai_pro">Professionnel</string>
+    <string name="writer_ai_generate">Rédiger</string>
+    <string name="writer_ai_need_model">Installez d’abord un modèle dans l’onglet Assistant.</string>
+    <string name="writer_ai_need_prompt">Écrivez votre demande.</string>
+    <string name="writer_ai_error">Rédaction impossible.</string>
+
+    <!-- Contacts : permissions -->
+    <string name="contacts_incognito_blocked">Action désactivée en mode incognito ou profil Enfant.</string>
+    <string name="contacts_perm_title">Autoriser %1$s ?</string>
+    <string name="contacts_perm_text">L’application veut utiliser %1$s pour cette action. Vous pouvez autoriser, refuser ou autoriser une seule fois.</string>
+    <string name="contacts_perm_allow">Autoriser</string>
+    <string name="contacts_perm_deny">Refuser</string>
+    <string name="contacts_perm_once">Une fois</string>
+    <string name="contacts_perm_denied">%1$s refusé.</string>
+    <string name="contacts_bank_blocked">Application bancaire bloquée par défaut.</string>
+
+    <!-- Onboarding : style et mot d'activation -->
+    <string name="onboarding_style_title">Apprentissage du style</string>
+    <string name="onboarding_style_text">Orhun peut apprendre ton style d’écriture (vocabulaire, longueur des phrases, ton) pour écrire « comme toi ». L’analyse reste sur l’appareil. Tu peux changer d’avis dans les paramètres.</string>
+    <string name="onboarding_style_accept">J’accepte l’apprentissage local de mon style d’écriture</string>
+    <string name="onboarding_wake_title">Mot d’activation</string>
+    <string name="onboarding_wake_text">Choisis un mot pour réveiller Orhun à la voix (facultatif). L’écoute se fait hors ligne avec Vosk et se règle dans Paramètres. Tu peux laisser vide.</string>
+    <string name="onboarding_wake_hint">Ex. : Orhun, hey Orhun</string>
+</resources>

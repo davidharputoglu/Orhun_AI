@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Smart notification replies -->
+    <string name="notif_title">Notification replies</string>
+    <string name="notif_note">Reply suggestions are computed on the device, without internet. Replying to the source notification needs notification access.</string>
+    <string name="notif_access_needed">Notification access is not enabled. Enable it to read notifications and suggest replies.</string>
+    <string name="notif_open_settings">Open settings</string>
+    <string name="notif_empty">No recent notification. New notifications will appear here.</string>
+    <string name="notif_reply_hint">Your reply</string>
+    <string name="notif_send">Send</string>
+    <string name="notif_sent">Reply sent.</string>
+    <string name="notif_send_failed">Could not send.</string>
+
+    <!-- Wake word -->
+    <string name="wake_channel_name">Wake word</string>
+    <string name="wake_notification_title">Orhun is listening for the wake word</string>
+    <string name="wake_notification_text">Say your wake word to open voice input.</string>
+    <string name="wake_stop">Stop</string>
+
+    <!-- Diagnostics -->
+    <string name="diag_title">Diagnostics and bug report</string>
+    <string name="diag_note">The report contains the device, version, useful settings and the local log. It is never sent automatically.</string>
+    <string name="diag_share">Share report</string>
+    <string name="diag_chooser">Share bug report</string>
+    <string name="diag_clear_log">Clear log</string>
+    <string name="diag_cleared">Log cleared.</string>
+</resources>

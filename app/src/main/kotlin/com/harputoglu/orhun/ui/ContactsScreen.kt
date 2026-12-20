@@ -62,9 +62,14 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.data.repository.Contact
 import com.harputoglu.orhun.data.repository.ContactRepository
+import com.harputoglu.orhun.util.ActionLogger
+import com.harputoglu.orhun.util.AppPermissionGate
+import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.PermissionUtil
 import com.harputoglu.orhun.util.PhoneticMatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class ContactActionKind { CALL, MESSAGE, FILE }
 
@@ -119,6 +124,7 @@ fun ContactsScreen() {
     var results by remember { mutableStateOf(listOf<Contact>()) }
     var loading by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<PendingContactAction?>(null) }
+    var pendingGate by remember { mutableStateOf<PendingContactAction?>(null) }
     var pendingFileFor by remember { mutableStateOf<String?>(null) }
 
     val corrections by remember { OrhunApp.database.contactCorrectionDao().getAllCorrections() }
@@ -161,7 +167,7 @@ fun ContactsScreen() {
         }
     }
 
-    fun execute(contact: Contact, kind: ContactActionKind) {
+    fun performAction(contact: Contact, kind: ContactActionKind) {
         when (kind) {
             ContactActionKind.CALL -> {
                 val number = contact.phoneNumber
@@ -207,6 +213,44 @@ fun ContactsScreen() {
                     .onFailure {
                         Toast.makeText(context, R.string.contacts_open_failed, Toast.LENGTH_SHORT).show()
                     }
+            }
+        }
+    }
+
+    fun permissionTarget(kind: ContactActionKind): Pair<String, String>? = when (kind) {
+        ContactActionKind.CALL -> "call" to "Téléphone"
+        ContactActionKind.MESSAGE ->
+            if (prefs.preferredMessageApp == UserPreferences.APP_WHATSAPP) "com.whatsapp" to "WhatsApp"
+            else "sms" to "SMS"
+        ContactActionKind.FILE -> null
+    }
+
+    fun execute(contact: Contact, kind: ContactActionKind) {
+        if (!IncognitoManager.allowsAppControl(prefs)) {
+            Toast.makeText(context, R.string.contacts_incognito_blocked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val target = permissionTarget(kind)
+        if (target == null) {
+            performAction(contact, kind)
+            return
+        }
+        val (pkg, label) = target
+        if (AppPermissionGate.isBankingApp(pkg, label)) {
+            Toast.makeText(context, R.string.contacts_bank_blocked, Toast.LENGTH_SHORT).show()
+            return
+        }
+        scope.launch {
+            val decision = withContext(Dispatchers.IO) { runCatching { AppPermissionGate.getDecision(pkg) }.getOrDefault(UserPreferences.PERMISSION_ASK) }
+            when (decision) {
+                UserPreferences.PERMISSION_ALLOW -> performAction(contact, kind)
+                UserPreferences.PERMISSION_DENY ->
+                    Toast.makeText(context, context.getString(R.string.contacts_perm_denied, label), Toast.LENGTH_SHORT).show()
+                UserPreferences.PERMISSION_ONCE -> {
+                    withContext(Dispatchers.IO) { runCatching { AppPermissionGate.consumeOnce(pkg) } }
+                    performAction(contact, kind)
+                }
+                else -> pendingGate = PendingContactAction(contact, kind)
             }
         }
     }
@@ -368,6 +412,58 @@ fun ContactsScreen() {
                 }
             }
         )
+    }
+
+    pendingGate?.let { action ->
+        val target = permissionTarget(action.kind)
+        if (target != null) {
+            val (pkg, label) = target
+            AlertDialog(
+                onDismissRequest = { pendingGate = null },
+                title = { Text(stringResource(R.string.contacts_perm_title, label)) },
+                text = { Text(stringResource(R.string.contacts_perm_text, label)) },
+                confirmButton = {
+                    Row {
+                        TextButton(onClick = {
+                            pendingGate = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        AppPermissionGate.setDecision(pkg, label, UserPreferences.PERMISSION_ALLOW)
+                                        ActionLogger.log(context, prefs, ActionLogger.TYPE_PERMISSION, "Autorisé : $label")
+                                    }
+                                }
+                            }
+                            performAction(action.contact, action.kind)
+                        }) { Text(stringResource(R.string.contacts_perm_allow)) }
+                        TextButton(onClick = {
+                            pendingGate = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        AppPermissionGate.setDecision(pkg, label, UserPreferences.PERMISSION_ONCE)
+                                        ActionLogger.log(context, prefs, ActionLogger.TYPE_PERMISSION, "Une fois : $label")
+                                    }
+                                }
+                            }
+                            performAction(action.contact, action.kind)
+                        }) { Text(stringResource(R.string.contacts_perm_once)) }
+                        TextButton(onClick = {
+                            pendingGate = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        AppPermissionGate.setDecision(pkg, label, UserPreferences.PERMISSION_DENY)
+                                        ActionLogger.log(context, prefs, ActionLogger.TYPE_PERMISSION, "Refusé : $label")
+                                    }
+                                }
+                                Toast.makeText(context, context.getString(R.string.contacts_perm_denied, label), Toast.LENGTH_SHORT).show()
+                            }
+                        }) { Text(stringResource(R.string.contacts_perm_deny)) }
+                    }
+                }
+            )
+        }
     }
 }
 

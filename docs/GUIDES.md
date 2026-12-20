@@ -1,0 +1,122 @@
+# Orhun AI — Guide utilisateur / User Guide
+
+Ce guide décrit les fonctions présentes dans le code (version 0.6.0). Certaines fonctions n'ont pas encore été essayées sur un appareil réel : voir « Limites connues ».
+
+This guide describes features present in the code (version 0.6.0). Some features have not yet been tried on a real device: see "Known limits".
+
+---
+
+## 1. Premier lancement / First launch
+
+1. Installer l'APK (Android 11 ou plus).
+2. L'application ne s'ouvre pas en plein écran : elle lance l'assistant. Au premier lancement, l'assistant (onboarding) demande : langue, nom et personnalité de l'IA, thème, mode internet, permissions, détection de l'appareil et carte SD, puis la clause de non-responsabilité à accepter.
+3. Après l'onboarding, un robot flottant apparaît. Il faut autoriser « Afficher par-dessus d'autres applications » (overlay) et les notifications.
+
+First launch: onboarding (language, AI name and personality, theme, internet mode, permissions, device/SD card detection, legal notice). Then the floating robot overlay starts; allow overlay and notification permissions.
+
+## 2. Robot flottant / Floating overlay
+
+- Simple tap : champ de saisie rapide (texte) + bouton micro.
+- Menu (tap long) : taille (petit, moyen, grand), image (galerie), paramètres, masquer.
+- Glisser le robot : déplacement ; il se fixe au bord si l'option est active.
+- Paramètres → Robot : taille, opacité (50–100 %), fixation au bord, image.
+- En mode Incognito, l'overlay devient discret et aucune commande d'application tierce n'est permise.
+
+## 3. Onglets principaux / Main tabs
+
+Barre du bas : Notes, Contacts, Rédaction, Assistant, Paramètres. Le menu latéral (icône ☰) donne accès aux Profils, Automatisations, Journal des actions, Notifications, Polices, Orkhon, Export, etc. (selon la version).
+
+### Notes
+Créer, modifier, rechercher, épingler, archiver, corbeille (30 jours), tags, catégories, coller, partager, exporter (PDF, TXT, DOCX, Markdown…).
+
+### Contacts
+Recherche phonétique et floue (ex. « Emre Cep » ≈ « aimerais »), appel / SMS / WhatsApp avec confirmation, application préférée par action (SMS ou WhatsApp), corrections apprises, journal des contacts contactés (effaçable), mode Incognito = pas d'apprentissage. Avant d'agir dans une application tierce, l'application demande l'autorisation (Autoriser / Refuser / Une fois). Les applications bancaires sont bloquées par défaut.
+
+### Rédaction / Writing
+Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, rédaction assistée par l'IA locale, export en 9 formats : TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF. Option « écris comme moi » : utilise le profil stylistique (apprentissage activé avec consentement).
+
+### Assistant (IA)
+- Profil de l'appareil : RAM, stockage libre, cœurs. Modèle recommandé, compatible, ou bloqué (RAM / stockage / processeur insuffisants).
+- Liste vérifiée : Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3 (Apache-2.0, GGUF).
+- Recherche Hugging Face optionnelle : licences libres connues seulement, fichiers qui tiennent sur l'appareil.
+- Voix hors ligne : Vosk FR / EN / TR (téléchargés une fois). Repli sur la reconnaissance Android si aucun modèle Vosk.
+- Écriture manuscrite : pad dans l'onglet Assistant, un caractère à la fois (chiffres 0–9, lettres A–Z).
+- Commandes comprises sans IA : ouvrir une application, volume, lecture / pause / suivant / précédent, retour, accueil, applications récentes.
+- Autres commandes : calcul et conversions, météo, actualités, recherche web, recherche de fichiers, traduction (modèle local), rappel, rendez-vous, note, profil, incognito.
+
+### Paramètres
+Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR), thème, mode internet (hors ligne, à la demande, toujours, demander), robot, overlay, IA et voix, contacts, synchronisation multi-appareils (jeton partagé + NSD/TCP), profils, incognito, wake word, style d'écriture, polices, clavier, stockage, journal, à propos (version, licence GPL-3.0, dépôt GitHub, clause de non-responsabilité).
+
+## 4. Profils et incognito / Profiles and Incognito
+
+- Profils : Principal, personnalisés, Invité (temporaire, effacé à la sortie), Enfant (contrôles limités). Chaque profil a son nom d'IA, sa personnalité, sa langue, son thème et son wake word.
+- Incognito : pas d'historique, pas de journal, pas de synchronisation, pas d'internet, pas de contrôle d'applications, pas de rédaction. Bouton « Panique » : efface immédiatement les données temporaires et sort du mode. Fermeture automatique après inactivité (réglable). Bordure rouge pour signaler le mode.
+
+## 5. Scénarios, commandes personnalisées, rappels / Automations
+
+- Scénario : « Si [condition] alors [action] ». Conditions : heure, jour, batterie, WiFi, internet, notification, application ouverte, wake word. Actions : notification, ouvrir une application, lire un texte, thème, incognito, URL, note.
+- Commandes personnalisées : « Quand je dis [phrase] alors faire [action] » (plusieurs phrases séparées par des virgules, catégories, activation / désactivation).
+- Rappels : « Rappelle-moi de [action] à [heure] » ou depuis les automatisations ; notification à l'heure dite (alarme exacte si autorisée).
+
+## 6. Outils / Tools
+
+- **Calculatrice et conversions** : tapez « calcule 12*3+5 » ou « convertis 5 km en miles ». Unités : longueur, masse, température, volume, données.
+- **Météo** : « météo à Paris » (Open-Meteo, sans clé ; internet requis).
+- **Actualités** : « actualités » ou « news » (flux RSS Google News selon la langue).
+- **Recherche web** : « cherche [sujet] » (DuckDuckGo, repli Wikipédia ; internet requis).
+- **Recherche locale** : « cherche le fichier [nom] » (documents, images, audio, vidéo de l'appareil).
+- **Traduction** : « traduis [texte] en turc » (via le modèle local ; langues : français, anglais, turc et autres langues turciques).
+- **Calendrier** : « ajoute un rendez-vous [titre] à [heure] » (ouvre l'application calendrier Android).
+
+## 7. Clavier, widgets, raccourcis / Keyboard, widgets, shortcuts
+
+- **Clavier AI** : activer dans Paramètres → Clavier, puis choisir « Orhun AI » comme clavier dans Android. Les claviers natifs restent disponibles. Barre d'outils : IA (ouvre l'assistant), micro, presse-papiers.
+- **Widgets** : 1x1, 2x2, 4x2 sur l'écran d'accueil (saisie rapide, bouton IA, bouton voice).
+- **Raccourcis** : appui long sur l'icône Orhun (Notes, IA, Voix, Incognito).
+
+## 8. Notifications et wake word
+
+- Réponses rapides : quand une notification de messagerie arrive, Orhun propose des réponses courtes et permet de répondre sans ouvrir l'application (si l'application accepte les réponses directes).
+- Wake word : mot personnalisé (plusieurs variantes séparées par des virgules), reconnaissance hors ligne via le modèle Vosk installé. Fonctionne avec l'écran allumé ; écran éteint non garanti. Consommation batterie plus élevée quand activé : laissez-le désactivé si vous ne l'utilisez pas.
+
+## 9. Export, journal, diagnostic / Export, log, diagnostics
+
+- Export des notes et documents : 9 formats.
+- Export complet : ZIP (non chiffré) ou ZIP chiffré (AES-256-GCM + PBKDF2, mot de passe choisi). Option de planification tous les X jours.
+- Journal des actions : consultable et effaçable (internet, contrôle d'applications, documents, contacts, permissions, système).
+- Rapport de bug : journal interne + version + appareil, à partager. Les journaux sont locaux.
+
+## 10. Polices et runes Orkhon
+
+- Copie de texte, choix de polices (système, serif, monospace, Orkhon).
+- Convertisseur latin turc → runes Orkhon (Unicode U+10C00, police Noto Sans Old Turkic sous licence SIL OFL).
+
+## 11. Android TV, tablettes, écrans
+
+- Interface adaptative Compose, bannière TV, navigation au focus (D-pad), mode une main, prise en charge des grands écrans, paysage, clavier physique, stylet (écriture manuscrite).
+- Android TV : les fonctions tactiles (pad manuscrit, overlay) demandent une souris ou une télécommande ; non testé sur TV.
+
+## 12. Carte SD et stockage / SD card and storage
+
+- Installation sur stockage externe possible (`installLocation="auto"`), détection de la carte SD à l'onboarding.
+- Espace utilisé et disponible affiché dans Paramètres → Stockage ; alerte si moins de 3 Go libres.
+- Les modèles d'IA et la voix sont stockés dans le dossier privé de l'application.
+
+## 13. F-Droid et builds
+
+- Dépôt : https://github.com/davidharputoglu/Orhun_AI — licence GPL-3.0.
+- Métadonnées F-Droid : `metadata/com.harputoglu.orhun.yml`. Métadonnées fastlane : `fastlane/metadata/android/`.
+- Build : `./gradlew assembleDebug testDebugUnitTest` ; release : `./gradlew assembleRelease bundleRelease` (signature via `keystore.properties` ou variables `ORHUN_KEYSTORE`, `ORHUN_KEYSTORE_PASSWORD`, `ORHUN_KEY_ALIAS`, `ORHUN_KEY_PASSWORD`).
+- Build reproductible : versions épinglées (JDK 17, NDK 26.1.10909125, CMake 3.22.1, Gradle wrapper). Les bibliothèques natives llama.cpp précompilées sont dans `app/src/main/jniLibs/` ; F-Droid demande de les reconstruire depuis les sources.
+
+## Limites connues / Known limits
+
+- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation et les tests unitaires JVM sont vérifiés.
+- **Clonage vocal : non disponible.** Aucun moteur libre et léger ne sont intégrés. La voix est celle du système Android (vitesse et hauteur réglables).
+- **Langues** : interface et voix hors ligne en FR / EN / TR. Pas 40+ langues d'interface. Les autres langues dépendent du modèle et des fonctions.
+- **Écriture manuscrite** : un caractère à la fois (chiffres + majuscules). Pas de mots en temps réel, formules ou schémas.
+- **Contrôle des applications tierces** : ouverture, volume, lecture / pause / navigation. Pas d'actions internes précises (vidéo YouTube précise, playlist Spotify).
+- **Wake word** : dépend du modèle Vosk et du microphone ; pas de garantie écran éteint.
+- **Synchronisation** : pas de découverte automatique des appareils ; jeton à saisir sur les deux appareils.
+- **Android TV** : interface non testée à la télécommande.
+- **F-Droid** : les bibliothèques natives précompilées devront être reconstruites par le serveur de build.

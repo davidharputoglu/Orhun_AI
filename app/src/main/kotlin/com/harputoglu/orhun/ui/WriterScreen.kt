@@ -2,6 +2,7 @@ package com.harputoglu.orhun.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,12 +45,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,6 +72,7 @@ fun WriterScreen() {
     var editing by remember { mutableStateOf<DocumentEntity?>(null) }
     var editorOpen by remember { mutableStateOf(false) }
     var showTemplates by remember { mutableStateOf(false) }
+    var showAi by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<DocumentEntity?>(null) }
 
     val templates = listOf(
@@ -132,6 +141,10 @@ fun WriterScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(onClick = { showAi = true }) {
+                Text(stringResource(R.string.writer_ai_title))
+            }
             Spacer(modifier = Modifier.height(10.dp))
 
             if (documents.isEmpty()) {
@@ -269,13 +282,138 @@ fun WriterScreen() {
             }
         )
     }
+
+    if (showAi) {
+        WriterAiDialog(
+            onDismiss = { showAi = false },
+            onCreated = { doc ->
+                showAi = false
+                editing = doc
+                editorOpen = true
+            }
+        )
+    }
+}
+
+@Composable
+private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+    val dao = remember { OrhunApp.database.documentDao() }
+    var prompt by remember { mutableStateOf("") }
+    var style by remember { mutableStateOf("normal") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.writer_ai_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = prompt,
+                    onValueChange = { prompt = it },
+                    label = { Text(stringResource(R.string.writer_ai_prompt)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    enabled = !busy
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(stringResource(R.string.writer_ai_style), style = MaterialTheme.typography.labelLarge)
+                val styles = listOf(
+                    "normal" to R.string.writer_ai_normal,
+                    "mine" to R.string.writer_ai_mine,
+                    "formal" to R.string.writer_ai_formal,
+                    "casual" to R.string.writer_ai_casual,
+                    "pro" to R.string.writer_ai_pro
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    styles.forEach { (key, label) ->
+                        FilterChip(
+                            selected = style == key,
+                            onClick = { style = key },
+                            label = { Text(stringResource(label)) }
+                        )
+                    }
+                }
+                error?.let {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = prompt.isNotBlank() && !busy, onClick = {
+                if (prompt.isBlank()) {
+                    error = context.getString(R.string.writer_ai_need_prompt)
+                    return@Button
+                }
+                busy = true
+                error = null
+                scope.launch {
+                    val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
+                    if (model == null) {
+                        error = context.getString(R.string.writer_ai_need_model)
+                        busy = false
+                        return@launch
+                    }
+                    val styleInstruction = when (style) {
+                        "formal" -> "Écris dans un style soutenu et formel."
+                        "casual" -> "Écris dans un style familier et décontracté."
+                        "pro" -> "Écris dans un style professionnel, clair et précis."
+                        "mine" -> withContext(Dispatchers.IO) { runCatching { StyleStore.hint(context, prefs) }.getOrDefault("") }
+                            .ifBlank { "Écris comme l’utilisateur." }
+                        else -> "Écris dans un style clair et naturel."
+                    }
+                    val ask = "$styleInstruction\n\nRédige : ${prompt.trim()}\nRéponds uniquement par le document, sans commentaire."
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { LlmEngine.generate(context, listOf(ChatTurn("user", ask)), maxTokens = 768, temperature = 0.7f) }.getOrNull()
+                    }
+                    val content = result?.text?.trim().orEmpty()
+                    if (content.isBlank()) {
+                        error = context.getString(R.string.writer_ai_error)
+                        busy = false
+                        return@launch
+                    }
+                    val now = System.currentTimeMillis()
+                    val entity = DocumentEntity(
+                        title = prompt.trim().take(60),
+                        content = content,
+                        templateId = "ai",
+                        createdAt = now,
+                        updatedAt = now
+                    )
+                    val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
+                    busy = false
+                    onCreated(entity.copy(id = id))
+                }
+            }) {
+                Text(stringResource(if (busy) R.string.ai_thinking else R.string.writer_ai_generate))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { if (!busy) onDismiss() }) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable
 private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
     val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
     val dao = remember { OrhunApp.database.documentDao() }
     val scope = rememberCoroutineScope()
+    val docFont = when (prefs.fontChoice) {
+        UserPreferences.FONT_SERIF -> FontFamily.Serif
+        UserPreferences.FONT_MONOSPACE -> FontFamily.Monospace
+        else -> FontFamily.Default
+    }
 
     var title by remember(document?.id) { mutableStateOf(document?.title ?: "") }
     var content by remember(document?.id) { mutableStateOf(document?.content ?: "") }
@@ -312,6 +450,8 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
                 )
                 scope.launch(Dispatchers.IO) {
                     if (entity.id == 0L) dao.insertDocument(entity) else dao.updateDocument(entity)
+                    runCatching { StyleStore.record(context, prefs, content, "document") }
+                    runCatching { com.harputoglu.orhun.util.ActionLogger.log(context, prefs, com.harputoglu.orhun.util.ActionLogger.TYPE_DOCUMENT, title.ifBlank { "Document" }) }
                 }
                 Toast.makeText(context, R.string.writer_saved, Toast.LENGTH_SHORT).show()
                 onClose()
@@ -335,7 +475,8 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 280.dp),
-            minLines = 12
+            minLines = 12,
+            textStyle = TextStyle(fontFamily = docFont)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

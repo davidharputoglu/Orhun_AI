@@ -1,22 +1,73 @@
 package com.harputoglu.orhun
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import androidx.room.Room
 import com.harputoglu.orhun.data.local.AppDatabase
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.BackupManager
+import com.harputoglu.orhun.util.Diagnostics
+import com.harputoglu.orhun.util.ProfileStore
+import com.harputoglu.orhun.util.ScenarioEngine
+import com.harputoglu.orhun.util.ScenarioExecutor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class OrhunApp : Application() {
-    
+
     companion object {
         lateinit var database: AppDatabase
             private set
+
+        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
     override fun onCreate() {
         super.onCreate()
+        Diagnostics.installCrashHandler(this)
         database = Room.databaseBuilder(
             applicationContext,
             AppDatabase::class.java,
             "orhun_db"
-        ).fallbackToDestructiveMigration().build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_2_3)
+            .fallbackToDestructiveMigration()
+            .build()
+
+        appScope.launch {
+            runCatching { ProfileStore.ensureDefault(UserPreferences(this@OrhunApp)) }
+            runCatching { BackupManager.ensureScheduled(this@OrhunApp) }
+        }
+
+        // Scénarios « internet / wifi » : surveille les changements de réseau.
+        runCatching {
+            val cm = getSystemService(ConnectivityManager::class.java) ?: return@runCatching
+            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    runNetworkScenarios()
+                }
+
+                override fun onLost(network: Network) {
+                    runNetworkScenarios()
+                }
+            })
+        }
+    }
+
+    private fun runNetworkScenarios() {
+        val prefs = UserPreferences(this)
+        appScope.launch {
+            runCatching {
+                val connected = runCatching {
+                    val cm = getSystemService(ConnectivityManager::class.java)
+                    cm?.activeNetwork != null
+                }.getOrDefault(false)
+                ScenarioExecutor.runForCondition(this@OrhunApp, prefs, ScenarioEngine.COND_WIFI) { connected }
+                ScenarioExecutor.runForCondition(this@OrhunApp, prefs, ScenarioEngine.COND_INTERNET) { connected }
+            }
+        }
     }
 }

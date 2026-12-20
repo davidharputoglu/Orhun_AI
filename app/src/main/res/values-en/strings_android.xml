@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Optional AI keyboard -->
+    <string name="ime_label">Orhun AI</string>
+    <string name="ime_tool_ai">AI</string>
+    <string name="ime_tool_voice">Voice</string>
+    <string name="ime_tool_paste">Paste</string>
+    <string name="ime_tool_fix">Fix</string>
+    <string name="ime_tool_translate">Translate</string>
+    <string name="ime_space">space</string>
+    <string name="ime_no_model">Install a model in the Assistant tab.</string>
+    <string name="ime_no_text">No text to process.</string>
+    <string name="ime_working">Working…</string>
+    <string name="ime_error">Could not process the text.</string>
+
+    <!-- Home screen widgets -->
+    <string name="widget_small_label">Orhun 1x1</string>
+    <string name="widget_medium_label">Orhun 2x2</string>
+    <string name="widget_wide_label">Orhun 4x2</string>
+    <string name="widget_small_desc">Orhun robot: quick access to the assistant</string>
+    <string name="widget_medium_desc">Orhun assistant: ask or talk</string>
+    <string name="widget_wide_desc">Orhun assistant: notes, AI, voice and settings</string>
+    <string name="widget_title">Orhun</string>
+    <string name="widget_ask">Ask</string>
+    <string name="widget_voice">Voice</string>
+    <string name="widget_notes">Notes</string>
+    <string name="widget_ai">Assistant</string>
+    <string name="widget_settings">Settings</string>
+
+    <!-- Static shortcuts -->
+    <string name="shortcut_notes">Notes</string>
+    <string name="shortcut_assistant">Assistant</string>
+    <string name="shortcut_voice">Voice</string>
+    <string name="shortcut_settings">Settings</string>
+</resources>

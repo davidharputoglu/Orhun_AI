@@ -1,6 +1,8 @@
 package com.harputoglu.orhun.ui.overlay
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -91,6 +93,7 @@ fun RobotOverlay(
             modifier = Modifier
                 .size(RobotState.sizeDp.dp)
                 .alpha(RobotState.opacity)
+                .then(if (prefs.incognito) Modifier.border(BorderStroke(3.dp, Color(0xFFD32F2F)), CircleShape) else Modifier)
                 .clip(CircleShape)
                 .background(Color(0x33FFFFFF))
                 .pointerInput(Unit) {

@@ -69,7 +69,7 @@ class OnboardingActivity : ComponentActivity() {
     }
 }
 
-private const val STEP_COUNT = 10
+private const val STEP_COUNT = 12
 
 @Composable
 private fun OnboardingScreen(onFinished: () -> Unit) {
@@ -83,6 +83,8 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
     var theme by rememberSaveable { mutableStateOf(prefs.appTheme) }
     var internetMode by rememberSaveable { mutableStateOf(prefs.internetMode) }
     var accepted by rememberSaveable { mutableStateOf(false) }
+    var styleConsent by rememberSaveable { mutableStateOf(prefs.styleLearningEnabled) }
+    var wakeWord by rememberSaveable { mutableStateOf(prefs.wakeWord) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -189,7 +191,17 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                             DeviceStep()
                         }
 
-                        9 -> LegalStep(
+                        9 -> StyleConsentStep(
+                            accepted = styleConsent,
+                            onAcceptedChange = { styleConsent = it }
+                        )
+
+                        10 -> WakeStep(
+                            value = wakeWord,
+                            onValueChange = { wakeWord = it.take(60) }
+                        )
+
+                        else -> LegalStep(
                             accepted = accepted,
                             onAcceptedChange = { accepted = it }
                         )
@@ -224,6 +236,8 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                 prefs.uiLanguage = language
                                 prefs.appTheme = theme
                                 prefs.internetMode = internetMode
+                                prefs.styleLearningEnabled = styleConsent
+                                prefs.wakeWord = wakeWord.trim()
                                 prefs.onboardingDone = true
                                 context.startForegroundService(
                                     Intent(context, OverlayService::class.java)
@@ -497,6 +511,44 @@ private fun InfoLine(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun StyleConsentStep(accepted: Boolean, onAcceptedChange: (Boolean) -> Unit) {
+    Column {
+        StepTitle(
+            title = stringResource(R.string.onboarding_style_title),
+            text = stringResource(R.string.onboarding_style_text)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = accepted, onCheckedChange = onAcceptedChange)
+            Text(
+                text = stringResource(R.string.onboarding_style_accept),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun WakeStep(value: String, onValueChange: (String) -> Unit) {
+    Column {
+        StepTitle(
+            title = stringResource(R.string.onboarding_wake_title),
+            text = stringResource(R.string.onboarding_wake_text)
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(stringResource(R.string.onboarding_wake_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

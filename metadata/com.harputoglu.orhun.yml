@@ -1,0 +1,51 @@
+# Métadonnées F-Droid pour Orhun AI (à placer dans fdroidserver/metadata/ ou à coller dans la demande d'inclusion).
+# Avant l'inclusion :
+#   1. remplacer « commit » par le SHA du tag de la version (le dépôt doit avoir un tag, ex. v0.6.0).
+#   2. Les bibliothèques natives llama.cpp sont précompilées dans app/src/main/jniLibs/<abi>/.
+#      F-Droid exige de construire les bibliothèques depuis les sources : ajouter une étape de build
+#      (ndk r26b, CMake 3.22.1) ou fournir le script de compilation dans le dépôt. Voir app/src/main/cpp/CMakeLists.txt.
+#   3. Signer les APK release avec une clé (keystore.properties ou secrets GitHub) pour les GitHub Releases.
+Categories:
+  - Science & Education
+  - System
+License: GPL-3.0-or-later
+AuthorName: HARPUTOGLU David
+AuthorEmail: kasparof57@gmail.com
+SourceCode: https://github.com/davidharputoglu/Orhun_AI
+IssueTracker: https://github.com/davidharputoglu/Orhun_AI/issues
+WebSite: https://github.com/davidharputoglu/Orhun_AI
+Changelog: https://github.com/davidharputoglu/Orhun_AI/releases
+Donate: https://github.com/davidharputoglu/Orhun_AI
+
+AutoName: Orhun AI
+Summary: Private offline AI assistant with floating overlay, voice and Turkic support
+Description: |
+  Orhun AI is a free and open source personal assistant (GPL-3.0) that works
+  offline by default. It includes a floating robot overlay, a local AI chat
+  using llama.cpp with free GGUF models chosen for your device, optional
+  Hugging Face model search, offline speech recognition (Vosk, FR/EN/TR),
+  handwriting pad, notes, contacts with phonetic and fuzzy search, document
+  writing and export in 9 formats, user profiles, incognito mode, scenarios,
+  custom commands, reminders, optional AI keyboard, widgets and shortcuts.
+
+  No ads, no in-app purchases, no tracking. Internet is used only when you
+  allow it (model download, weather, news, web search, translation).
+
+RepoType: git
+Repo: https://github.com/davidharputoglu/Orhun_AI.git
+
+Builds:
+  - versionName: 0.6.0
+    versionCode: 6
+    commit: v0.6.0
+    subdir: .
+    gradle:
+      - yes
+    ndk: r26b
+    prebuild: echo "NDK/CMake 3.22.1 requis pour llama.cpp"
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 0.6.0
+CurrentVersionCode: 6

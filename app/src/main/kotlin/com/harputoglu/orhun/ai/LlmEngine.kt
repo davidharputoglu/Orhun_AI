@@ -3,6 +3,7 @@ package com.harputoglu.orhun.ai
 import android.content.Context
 import android.util.Log
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -285,7 +286,11 @@ object LlmEngine {
         if (h == 0L) return GenerateResult("", errorCode = -21)
 
         val prefs = UserPreferences(context)
-        val system = PromptBuilder.systemPrompt(prefs.aiName, prefs.aiPersonality, prefs.uiLanguage)
+        var system = PromptBuilder.systemPrompt(prefs.aiName, prefs.aiPersonality, prefs.uiLanguage)
+        if (prefs.styleLearningEnabled) {
+            val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
+            if (hint.isNotBlank()) system = system + "\n" + hint
+        }
         val turns = PromptBuilder.buildTurns(system, history)
         val roles = turns.map { it.role }.toTypedArray()
         val contents = turns.map { it.content }.toTypedArray()

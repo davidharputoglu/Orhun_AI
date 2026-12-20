@@ -1,0 +1,246 @@
+package com.harputoglu.orhun.service
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.VoskCatalog
+import com.harputoglu.orhun.ai.VoskEngine
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.ui.MainActivity
+import com.harputoglu.orhun.ui.VoiceInputActivity
+import com.harputoglu.orhun.util.AppLog
+import com.harputoglu.orhun.util.ScenarioEngine
+import com.harputoglu.orhun.util.ScenarioExecutor
+import com.harputoglu.orhun.util.WakeWordMatcher
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Mot d'activation personnalisé, 100 % hors ligne.
+ * Écoute le micro avec le modèle Vosk installé, reconnaît le mot choisi dans les réglages,
+ * vibre et ouvre la saisie vocale. Ne fonctionne que si l'utilisateur l'active et si un
+ * modèle Vosk est installé. La consommation de batterie n'a pas été mesurée.
+ */
+class WakeWordService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        runCatching {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            nm?.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    getString(R.string.wake_channel_name),
+                    NotificationManager.IMPORTANCE_LOW
+                )
+            )
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            UserPreferences(applicationContext).wakeWordEnabled = false
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val prefs = UserPreferences(applicationContext)
+        val wake = prefs.wakeWord
+        if (!prefs.wakeWordEnabled || wake.isBlank()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            AppLog.log("wake", "permission micro absente")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val model = VoskEngine.installedForLanguage(this, prefs.uiLanguage)
+            ?: VoskCatalog.models.firstOrNull { VoskEngine.isInstalled(this, it) }
+        if (model == null) {
+            AppLog.log("wake", "aucun modèle Vosk installé")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val started = runCatching {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                } else {
+                    0
+                }
+            )
+        }.isSuccess
+        if (!started) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (job?.isActive != true) {
+            val modelPath = VoskEngine.modelDir(this, model).absolutePath
+            AppLog.log("wake", "écoute démarrée (${model.displayName})")
+            job = scope.launch { listenLoop(modelPath) }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        job?.cancel()
+        job = null
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun buildNotification() = NotificationCompat.Builder(this, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_stat_orhun)
+        .setContentTitle(getString(R.string.wake_notification_title))
+        .setContentText(getString(R.string.wake_notification_text))
+        .setOngoing(true)
+        .setSilent(true)
+        .setContentIntent(
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                ),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
+        .addAction(
+            0,
+            getString(R.string.wake_stop),
+            PendingIntent.getService(
+                this,
+                1,
+                Intent(this, WakeWordService::class.java).setAction(ACTION_STOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
+        .build()
+
+    private suspend fun listenLoop(modelPath: String) {
+        val prefs = UserPreferences(applicationContext)
+        while (currentCoroutineContext().isActive) {
+            if (!prefs.wakeWordEnabled) break
+            val wake = prefs.wakeWord
+            if (wake.isBlank()) break
+            val detected = listenOnce(modelPath, wake)
+            if (detected) {
+                AppLog.log("wake", "mot d'activation détecté")
+                vibrate()
+                runCatching {
+                    startActivity(
+                        Intent(this, VoiceInputActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    )
+                }
+                runCatching {
+                    ScenarioExecutor.runForCondition(
+                        applicationContext, prefs, ScenarioEngine.COND_WAKE_WORD
+                    ) { cond -> cond.isBlank() || WakeWordMatcher.matches(wake, cond) }
+                }
+                delay(5000)
+            } else {
+                delay(300)
+            }
+        }
+        stopSelf()
+    }
+
+    private suspend fun listenOnce(modelPath: String, wake: String): Boolean {
+        var detected = false
+        val finished = CompletableDeferred<Boolean>()
+        var current: OfflineSpeechRecognizer? = null
+        fun handle(text: String) {
+            if (!detected && WakeWordMatcher.matches(text, wake)) {
+                detected = true
+                runCatching { current?.cancel() }
+                finished.complete(true)
+            }
+        }
+        val recognizer = OfflineSpeechRecognizer(
+            modelPath = modelPath,
+            onPartial = { partial -> handle(partial) },
+            onResult = { result ->
+                handle(result)
+                if (!detected && !finished.isCompleted) finished.complete(false)
+            },
+            onError = { error ->
+                AppLog.log("wake", "erreur reconnaissance: $error")
+                if (!detected && !finished.isCompleted) finished.complete(false)
+            }
+        )
+        current = recognizer
+        runCatching { recognizer.start() }
+        val timedOut = withTimeoutOrNull(LISTEN_TIMEOUT_MS) { finished.await() }
+        if (timedOut == null && !detected) {
+            runCatching { recognizer.cancel() }
+        }
+        return detected
+    }
+
+    private fun vibrate() {
+        runCatching {
+            val pattern = VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE)
+            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            vibrator?.vibrate(pattern)
+        }
+    }
+
+    companion object {
+        const val CHANNEL_ID = "orhun_wake"
+        const val NOTIFICATION_ID = 4421
+        const val ACTION_STOP = "com.harputoglu.orhun.action.STOP_WAKE"
+        private const val LISTEN_TIMEOUT_MS = 15_000L
+
+        fun start(context: Context) {
+            val app = context.applicationContext
+            runCatching {
+                ContextCompat.startForegroundService(app, Intent(app, WakeWordService::class.java))
+            }
+        }
+
+        fun stop(context: Context) {
+            val app = context.applicationContext
+            runCatching { app.stopService(Intent(app, WakeWordService::class.java)) }
+        }
+    }
+}

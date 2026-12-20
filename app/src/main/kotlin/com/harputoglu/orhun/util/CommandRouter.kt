@@ -1,0 +1,502 @@
+package com.harputoglu.orhun.util
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.net.NewsClient
+import com.harputoglu.orhun.net.WeatherClient
+import com.harputoglu.orhun.net.WebSearchClient
+import com.harputoglu.orhun.ui.MainActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.Normalizer
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Routeur de commandes locales : incognito, thème, commandes personnalisées, applications,
+ * calcul, runes, météo, actualités, recherche web, traduction, rappels, agenda, fichiers.
+ * Retourne null si la demande doit être traitée par l'IA locale.
+ */
+object CommandRouter {
+
+    private fun pick(lang: String, fr: String, en: String, tr: String): String = when (lang) {
+        "en" -> en
+        "tr" -> tr
+        else -> fr
+    }
+
+    private fun stripAccents(text: String): String =
+        Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    suspend fun handle(context: Context, prefs: UserPreferences, raw: String): String? {
+        val text = raw.trim()
+        if (text.isEmpty()) return null
+        val app = context.applicationContext
+        IncognitoManager.touch(prefs)
+        val lower = text.lowercase(Locale.ROOT).trimEnd('?', '!', '.', ' ')
+        val flat = stripAccents(lower)
+        val lang = prefs.uiLanguage
+
+        // ----- Incognito / Panic -----
+        if (Regex("^(active|activer|demarre|entre en|start|enable|turn on|aç)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
+            flat == "incognito on" || flat == "mode incognito"
+        ) {
+            IncognitoManager.start(prefs)
+            return pick(lang, "Mode incognito activé. Aucun historique, aucun journal, pas d’internet ni de contrôle d’applications.", "Incognito mode on. No history, no log, no internet and no app control.", "Gizli mod açık. Geçmiş, günlük, internet ve uygulama kontrolü yok.")
+        }
+        if (Regex("^(desactive|arrete|quitte|sors du|stop|disable|turn off|kapat)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
+            flat == "incognito off"
+        ) {
+            IncognitoManager.stop(prefs)
+            return pick(lang, "Mode incognito désactivé.", "Incognito mode off.", "Gizli mod kapalı.")
+        }
+        if (flat == "panic" || flat == "mode panique" || flat == "panique" || flat == "panik") {
+            IncognitoManager.panic(app, prefs)
+            return pick(lang, "Mode Panic : historique et journal effacés, incognito arrêté.", "Panic mode: history and log erased, incognito stopped.", "Panik modu: geçmiş ve günlük silindi, gizli mod kapandı.")
+        }
+
+        // ----- Thème -----
+        if (Regex("(theme|tema)").containsMatchIn(flat) && Regex("(noir|sombre|dark|koyu)").containsMatchIn(flat) &&
+            Regex("^(change|mets|met|passe|switch|set|change le|mets le|passe en)").containsMatchIn(flat)
+        ) {
+            prefs.appTheme = UserPreferences.THEME_DARK
+            return pick(lang, "Thème sombre activé.", "Dark theme on.", "Koyu tema açık.")
+        }
+        if (Regex("(theme|tema)").containsMatchIn(flat) && Regex("(clair|light|acik)").containsMatchIn(flat) &&
+            Regex("^(change|mets|met|passe|switch|set)").containsMatchIn(flat)
+        ) {
+            prefs.appTheme = UserPreferences.THEME_LIGHT
+            return pick(lang, "Thème clair activé.", "Light theme on.", "Açık tema açık.")
+        }
+        if (Regex("(theme|tema)").containsMatchIn(flat) && Regex("(systeme|system|sistem)").containsMatchIn(flat) &&
+            Regex("^(change|mets|met|passe|switch|set)").containsMatchIn(flat)
+        ) {
+            prefs.appTheme = UserPreferences.THEME_SYSTEM
+            return pick(lang, "Thème du système activé.", "System theme on.", "Sistem teması açık.")
+        }
+
+        // ----- Autoriser / refuser une application -----
+        Regex("^(?:autorise|autoriser|allow|permet|permets|izin ver)\\s+(.+)$").find(flat)?.let { m ->
+            val resolved = resolveApp(app, m.groupValues[1].trim())
+            if (resolved != null) {
+                AppPermissionGate.setDecision(resolved.first, resolved.second, UserPreferences.PERMISSION_ALLOW)
+                ActionLogger.log(app, prefs, ActionLogger.TYPE_PERMISSION, "Autorisé : ${resolved.second}")
+                return pick(lang, "Application autorisée : ${resolved.second}.", "App allowed: ${resolved.second}.", "Uygulamaya izin verildi: ${resolved.second}.")
+            }
+        }
+        Regex("^(?:refuse|refuser|deny|bloque|bloquer|engelle)\\s+(.+)$").find(flat)?.let { m ->
+            val resolved = resolveApp(app, m.groupValues[1].trim())
+            if (resolved != null) {
+                AppPermissionGate.setDecision(resolved.first, resolved.second, UserPreferences.PERMISSION_DENY)
+                ActionLogger.log(app, prefs, ActionLogger.TYPE_PERMISSION, "Refusé : ${resolved.second}")
+                return context.getString(R.string.cmd_app_denied, resolved.second)
+            }
+        }
+
+        // ----- Commandes personnalisées -----
+        val customCommands = runCatching { OrhunApp.database.customCommandDao().getAllEnabled() }.getOrDefault(emptyList())
+        if (customCommands.isNotEmpty()) {
+            val match = CustomCommandEngine.match(text, customCommands.map { it.id to it.phrase })
+            if (match != null) {
+                val command = customCommands.firstOrNull { it.id == match.commandId }
+                val action = CustomCommandEngine.formatAction(command?.action ?: "", match.action)
+                val done = runCustomAction(app, prefs, action)
+                return context.getString(if (done) R.string.cmd_perso_done else R.string.cmd_perso_failed)
+            }
+        }
+
+        // ----- Commandes locales (ouvrir app, volume, médias, navigation) -----
+        LocalCommandParser.parse(text)?.let { command ->
+            return when (command) {
+                is LocalCommand.OpenApp -> openWithGate(app, prefs, command.query)
+                else -> {
+                    if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(app, prefs)
+                    SystemController.execute(
+                        app, command,
+                        app.getString(R.string.cmd_opened), app.getString(R.string.cmd_open_failed),
+                        app.getString(R.string.cmd_volume_up), app.getString(R.string.cmd_volume_down),
+                        app.getString(R.string.cmd_media_ok), app.getString(R.string.cmd_media_failed),
+                        app.getString(R.string.cmd_nav_ok), app.getString(R.string.cmd_nav_failed)
+                    ).also {
+                        ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "Commande : $text")
+                    }
+                }
+            }
+        }
+
+        // ----- Calcul et conversions -----
+        Calculator.handle(text)?.let { result ->
+            return if (result.ok) result.text else context.getString(R.string.cmd_calc_error)
+        }
+
+        // ----- Runes Orkhon -----
+        Regex("^(?:runes?|orkhon|orhon)\\s+(.+)$").find(text)?.let { m ->
+            return context.getString(R.string.cmd_runes_result, OrkhonRunes.toOrkhon(m.groupValues[1].trim()))
+        }
+
+        // ----- Blocage rédaction en incognito -----
+        if (prefs.incognito && Regex("^(ecris|ecrire|redige|rediger|write|draft|yaz)\\b").containsMatchIn(flat)) {
+            return pick(lang, "La rédaction de documents est désactivée en mode incognito.", "Document writing is disabled in incognito mode.", "Gizli modda belge yazma kapalıdır.")
+        }
+
+        // ----- Heure / date -----
+        if (flat in setOf("quelle heure est-il", "quelle heure il est", "il est quelle heure", "what time is it", "time", "saat kac", "saat kaç")) {
+            val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            return context.getString(R.string.cmd_time, now)
+        }
+        if (flat in setOf("quelle date sommes-nous", "on est quel jour", "quel jour sommes-nous", "what is the date", "what's the date", "today's date", "bugun ayin kaci", "bugün ayın kaçı")) {
+            val today = SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault()).format(Date())
+            return context.getString(R.string.cmd_date, today)
+        }
+
+        // ----- Agenda -----
+        if (flat in setOf("mon agenda", "agenda", "agenda du jour", "mes rendez-vous", "rendez-vous du jour", "today's events", "agenda today", "ajanda", "bugunku ajanda")) {
+            val events = runCatching { CalendarHelper.todayEvents(app) }.getOrDefault(emptyList())
+            if (events.isEmpty()) return context.getString(R.string.cmd_agenda_empty)
+            return events.joinToString("\n") { (time, title) -> "• $time  $title" }
+        }
+        parseEvent(lower)?.let { spec ->
+            val cal = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, spec.dayOffset)
+                set(Calendar.HOUR_OF_DAY, spec.hour)
+                set(Calendar.MINUTE, spec.minute)
+                set(Calendar.SECOND, 0)
+            }
+            val ok = CalendarHelper.createEvent(app, spec.title, cal.timeInMillis, cal.timeInMillis + 3600_000L)
+            return if (ok) context.getString(R.string.cmd_event_opening, spec.title) else context.getString(R.string.cmd_event_failed)
+        }
+
+        // ----- Rappels -----
+        parseReminder(lower)?.let { (what, triggerAt) ->
+            ReminderScheduler.schedule(app, what, triggerAt)
+            val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(triggerAt))
+            return context.getString(R.string.cmd_reminder_set, hm, what)
+        }
+
+        // ----- Météo -----
+        val weatherCity = parseWeatherCity(lower, flat)
+        if (weatherCity != null) {
+            if (weatherCity.isBlank()) return context.getString(R.string.cmd_weather_ask_city)
+            val decision = InternetGate.check(prefs.incognito, prefs.internetMode, prefs.internetConsent, IncognitoManager.isChildRestricted(prefs))
+            if (decision != InternetDecision.ALLOWED) return gateMessage(app, prefs, decision)
+            val info = withContext(Dispatchers.IO) { WeatherClient.forCity(weatherCity, lang) }
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_INTERNET, "Météo : $weatherCity")
+            notifyInternet(app, prefs, "Météo : $weatherCity")
+            if (info.ok) {
+                return context.getString(R.string.cmd_weather_fmt, info.city, formatTemp(info.temperatureC), info.description, info.windKmh.toInt())
+            }
+            return context.getString(R.string.cmd_weather_error, info.message.ifBlank { weatherCity })
+        }
+
+        // ----- Actualités -----
+        if (flat in setOf("actualites", "les actualites", "actualite", "news", "the news", "haberler", "haber") || flat.startsWith("actualites ")) {
+            val decision = InternetGate.check(prefs.incognito, prefs.internetMode, prefs.internetConsent, IncognitoManager.isChildRestricted(prefs))
+            if (decision != InternetDecision.ALLOWED) return gateMessage(app, prefs, decision)
+            val items = withContext(Dispatchers.IO) { NewsClient.top(lang, 5) }
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_INTERNET, "Actualités")
+            notifyInternet(app, prefs, "Actualités")
+            if (items.isEmpty()) return context.getString(R.string.cmd_news_empty)
+            return context.getString(R.string.cmd_news_header) + "\n" + items.mapIndexed { i, item -> "${i + 1}. ${item.title}" }.joinToString("\n")
+        }
+
+        // ----- Recherche de fichiers -----
+        Regex("^(?:cherche|recherche|trouve|find|search)\\s+(?:le\\s+|la\\s+|les\\s+|mon\\s+|ma\\s+|mes\\s+)?fichiers?\\s+(.+)$").find(flat)?.let { m ->
+            val query = m.groupValues[1].trim()
+            val hits = withContext(Dispatchers.IO) { FileSearch.search(app, query, 8) }
+            if (hits.isEmpty()) return context.getString(R.string.cmd_file_empty, query)
+            return context.getString(R.string.cmd_file_header) + "\n" + hits.joinToString("\n") { "• ${it.name} (${formatSize(it.sizeBytes)}) — ${it.path}" }
+        }
+
+        // ----- Traduction -----
+        if (Regex("^(?:traduis|traduire|translate|cevir|cevirir misin)\\b").containsMatchIn(flat)) {
+            val rest = text.replaceFirst(Regex("(?i)^(traduis|traduire|translate|cevir|cevirir misin)\\s*"), "").trim()
+            var body = rest
+            var language: String? = null
+            Regex("^(?:en|vers|to|into|in|→)\\s+([\\p{L}]+)\\s*[:\\-–]?\\s*(.*)$", RegexOption.DOT_MATCHES_ALL).find(rest)?.let { m ->
+                val code = langCode(m.groupValues[1])
+                if (code != null) {
+                    language = code
+                    body = m.groupValues[2].trim().ifBlank { rest }
+                }
+            }
+            if (language == null) {
+                Regex("^(.+?)\\s+(?:en|vers|to|into)\\s+([\\p{L}]+)$", RegexOption.DOT_MATCHES_ALL).find(rest)?.let { m ->
+                    val code = langCode(m.groupValues[2])
+                    if (code != null) {
+                        language = code
+                        body = m.groupValues[1].trim()
+                    }
+                }
+            }
+            val target = language ?: prefs.translateLang
+            if (body.isBlank()) return context.getString(R.string.cmd_translate_need_text)
+            val installed = runCatching { LlmEngine.installedModel(app) }.getOrNull()
+            if (installed == null) return context.getString(R.string.cmd_translate_need_model)
+            val translated = runCatching { Translator.translate(app, body, target) }.getOrDefault("")
+            if (translated.isBlank()) return context.getString(R.string.cmd_translate_error)
+            return translated
+        }
+
+        return null
+    }
+
+    // ---------- Applications ----------
+
+    private fun resolveApp(context: Context, query: String): Pair<String, String>? {
+        val pm = context.packageManager
+        val q = query.lowercase(Locale.ROOT).trim()
+        if (q.isEmpty()) return null
+        val aliases = mapOf(
+            "youtube" to "com.google.android.youtube",
+            "whatsapp" to "com.whatsapp",
+            "spotify" to "com.spotify.music",
+            "gmail" to "com.google.android.gm",
+            "mail" to "com.google.android.gm",
+            "maps" to "com.google.android.apps.maps",
+            "google maps" to "com.google.android.apps.maps",
+            "chrome" to "com.android.chrome",
+            "telegram" to "org.telegram.messenger",
+            "messenger" to "com.facebook.orca",
+            "instagram" to "com.instagram.android",
+            "signal" to "org.thoughtcrime.securesms",
+            "youtube music" to "com.google.android.apps.youtube.music",
+            "play store" to "com.android.vending",
+            "sms" to "com.android.mms",
+            "telephone" to "com.android.dialer",
+            "phone" to "com.android.dialer",
+            "photos" to "com.google.android.apps.photos",
+            "galerie" to "com.google.android.apps.photos",
+            "calendar" to "com.google.android.calendar",
+            "agenda" to "com.google.android.calendar",
+            "calculatrice" to "com.google.android.calculator",
+            "camera" to "com.google.android.GoogleCamera",
+            "appareil photo" to "com.google.android.GoogleCamera"
+        )
+        val apps = runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())
+        val candidates = ArrayList<String>()
+        aliases[stripAccents(q)]?.let { candidates.add(it) }
+        if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) candidates.add(q)
+        for (pkg in candidates) {
+            val info = apps.firstOrNull { it.packageName == pkg }
+            if (info != null) {
+                val label = runCatching { pm.getApplicationLabel(info).toString() }.getOrDefault(pkg)
+                return pkg to label
+            }
+            if (runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess) return pkg to pkg
+        }
+        val match = apps.firstOrNull { info ->
+            val label = runCatching { pm.getApplicationLabel(info).toString() }.getOrDefault("")
+            stripAccents(label.lowercase(Locale.ROOT)).contains(stripAccents(q)) && pm.getLaunchIntentForPackage(info.packageName) != null
+        } ?: return null
+        val label = runCatching { pm.getApplicationLabel(match).toString() }.getOrDefault(match.packageName)
+        return match.packageName to label
+    }
+
+    private suspend fun openWithGate(context: Context, prefs: UserPreferences, query: String): String {
+        if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        val resolved = resolveApp(context, query)
+        if (resolved == null) {
+            return if (SystemController.openApp(context, query)) "$query : ${context.getString(R.string.cmd_opened)}"
+            else "$query : ${context.getString(R.string.cmd_open_failed)}"
+        }
+        val (pkg, label) = resolved
+        if (AppPermissionGate.isBankingApp(pkg, label)) return context.getString(R.string.cmd_app_bank_blocked, label)
+        return when (AppPermissionGate.getDecision(pkg)) {
+            UserPreferences.PERMISSION_DENY -> context.getString(R.string.cmd_app_denied, label)
+            UserPreferences.PERMISSION_ALLOW -> {
+                val opened = SystemController.openApp(context, pkg)
+                if (opened) ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "Ouverture de $label")
+                "$label : ${context.getString(if (opened) R.string.cmd_opened else R.string.cmd_open_failed)}"
+            }
+            UserPreferences.PERMISSION_ONCE -> {
+                AppPermissionGate.consumeOnce(pkg)
+                val opened = SystemController.openApp(context, pkg)
+                if (opened) ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "Ouverture de $label")
+                "$label : ${context.getString(if (opened) R.string.cmd_opened else R.string.cmd_open_failed)}"
+            }
+            else -> context.getString(R.string.cmd_app_ask, label)
+        }
+    }
+
+    private fun blockedAppControl(context: Context, prefs: UserPreferences): String {
+        val lang = prefs.uiLanguage
+        return if (IncognitoManager.isChildRestricted(prefs)) context.getString(R.string.cmd_blocked_child)
+        else pick(lang, "Le contrôle d’applications est désactivé en mode incognito.", "App control is disabled in incognito mode.", "Gizli modda uygulama kontrolü kapalıdır.")
+    }
+
+    private suspend fun runCustomAction(context: Context, prefs: UserPreferences, spec: String): Boolean {
+        val idx = spec.indexOf(':')
+        val key = (if (idx >= 0) spec.substring(0, idx) else spec).trim().lowercase(Locale.ROOT)
+        val value = if (idx >= 0) spec.substring(idx + 1).trim() else ""
+        return when (key) {
+            "open", "app", "open_app" -> if (!IncognitoManager.allowsAppControl(prefs)) false
+            else ScenarioExecutor.execute(context, ScenarioEngine.ACT_OPEN_APP, value, prefs)
+            "notify", "notification" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_NOTIFY, value, prefs)
+            "speak", "say" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_SPEAK, value, prefs)
+            "url", "link" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_URL, value, prefs)
+            "note" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_NOTE, value, prefs)
+            "theme" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_THEME, value, prefs)
+            "incognito" -> ScenarioExecutor.execute(
+                context,
+                if (value.lowercase(Locale.ROOT) in setOf("on", "true", "1", "oui", "aç")) ScenarioEngine.ACT_INCOGNITO_ON else ScenarioEngine.ACT_INCOGNITO_OFF,
+                value, prefs
+            )
+            "reminder", "rappel" -> {
+                val trigger = System.currentTimeMillis() + 60_000L
+                ReminderScheduler.schedule(context, value.ifBlank { "Rappel" }, trigger)
+                true
+            }
+            else -> false
+        }
+    }
+
+    // ---------- Analyse des phrases ----------
+
+    private fun parseWeatherCity(lower: String, flat: String): String? {
+        Regex("^(?:quelle est la |quel temps fait-il a |la )?meteo(?:\\s+(?:a|pour|de|en|sur))?\\s+(.+)$").find(flat)?.let { return it.groupValues[1].trim() }
+        if (flat == "meteo" || flat == "la meteo" || flat == "weather") return ""
+        Regex("^(?:what(?:'s| is) the )?weather(?:\\s+(?:in|for|at))?\\s+(.+)$").find(lower)?.let { return it.groupValues[1].trim() }
+        Regex("^hava durumu\\s+(.+)$").find(lower)?.let { return it.groupValues[1].trim() }
+        Regex("^(.+?)\\s+hava durumu(?: nasil)?$").find(flat)?.let { return it.groupValues[1].trim() }
+        if (flat == "hava durumu") return ""
+        return null
+    }
+
+    private fun parseReminder(lower: String): Pair<String, Long>? {
+        val m1 = Regex("^(?:rappelle[- ]moi(?:\\s+de)?|rappel(?:\\s+de)?|remind me to|reminder)\\s+(.+?)\\s+(?:à|a|pour|at|for)\\s+(\\d{1,2})\\s*(?:h|:|\\.)\\s*(\\d{0,2})\\s*(am|pm)?$").find(lower)
+        if (m1 != null) {
+            var hour = m1.groupValues[2].toIntOrNull() ?: return null
+            val minute = m1.groupValues[3].toIntOrNull() ?: 0
+            val ampm = m1.groupValues[4]
+            if (ampm == "pm" && hour < 12) hour += 12
+            if (ampm == "am" && hour == 12) hour = 0
+            if (hour !in 0..23 || minute !in 0..59) return null
+            return m1.groupValues[1].trim() to nextOccurrence(hour, minute)
+        }
+        val m2 = Regex("^hatirlat\\s+(.+?)\\s+saat\\s+(\\d{1,2})[:.](\\d{2})$").find(stripAccents(lower))
+        if (m2 != null) {
+            val hour = m2.groupValues[2].toIntOrNull() ?: return null
+            val minute = m2.groupValues[3].toIntOrNull() ?: return null
+            if (hour !in 0..23 || minute !in 0..59) return null
+            return m2.groupValues[1].trim() to nextOccurrence(hour, minute)
+        }
+        val m3 = Regex("^(?:rappelle[- ]moi(?:\\s+de)?|rappel(?:\\s+de)?|remind me to)\\s+(.+?)\\s+dans\\s+(\\d+)\\s*(?:minutes?|min|heures?|hours?)$").find(lower)
+        if (m3 != null) {
+            val n = m3.groupValues[2].toLongOrNull() ?: return null
+            val unit = if (lower.contains("heure") || lower.contains("hour")) 3_600_000L else 60_000L
+            return m3.groupValues[1].trim() to (System.currentTimeMillis() + n * unit)
+        }
+        return null
+    }
+
+    private fun nextOccurrence(hour: Int, minute: Int): Long {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        if (cal.timeInMillis <= System.currentTimeMillis()) cal.add(Calendar.DAY_OF_YEAR, 1)
+        return cal.timeInMillis
+    }
+
+    private data class EventSpec(val title: String, val dayOffset: Int, val hour: Int, val minute: Int)
+
+    private fun parseEvent(lower: String): EventSpec? {
+        if (!Regex("(rendez-vous|rdv|réunion|reunion|event|meeting|randevu)").containsMatchIn(lower)) return null
+        val m = Regex("^(?:ajoute[rz]?\\s+(?:un\\s+|une\\s+)?|crée\\s+|cree\\s+|planifie\\s+|add\\s+|create\\s+|ekle\\s+)?(?:rendez-vous|rdv|réunion|reunion|event|meeting|randevu)\\s*(?:avec\\s+)?(.+?)\\s+(demain|aujourd'hui|aujourd’hui|tomorrow|today|yarın|yarin)?\\s*(?:à|a|at|saat)?\\s*(\\d{1,2})\\s*(?:h|:|\\.)\\s*(\\d{2})?\\s*$").find(lower) ?: return null
+        val title = m.groupValues[1].trim().ifBlank { "Rendez-vous" }
+        val dayWord = m.groupValues[2]
+        val dayOffset = if (dayWord in setOf("demain", "tomorrow", "yarin", "yarın")) 1 else 0
+        val hour = m.groupValues[3].toIntOrNull() ?: return null
+        val minute = m.groupValues[4].toIntOrNull() ?: 0
+        if (hour !in 0..23 || minute !in 0..59) return null
+        return EventSpec(title, dayOffset, hour, minute)
+    }
+
+    private fun langCode(raw: String): String? {
+        val key = stripAccents(raw.lowercase(Locale.ROOT)).trim()
+        val aliases = mapOf(
+            "francais" to "fr", "french" to "fr", "fransizca" to "fr", "fr" to "fr",
+            "anglais" to "en", "english" to "en", "ingilizce" to "en", "en" to "en",
+            "turc" to "tr", "turkish" to "tr", "turkce" to "tr", "tr" to "tr",
+            "espagnol" to "es", "spanish" to "es", "ispanyolca" to "es",
+            "allemand" to "de", "german" to "de", "almanca" to "de",
+            "italien" to "it", "italian" to "it", "italyanca" to "it",
+            "portugais" to "pt", "portuguese" to "pt",
+            "russe" to "ru", "russian" to "ru", "rusca" to "ru",
+            "arabe" to "ar", "arabic" to "ar", "arapca" to "ar",
+            "chinois" to "zh", "chinese" to "zh", "cince" to "zh",
+            "japonais" to "ja", "japanese" to "ja", "japonca" to "ja",
+            "coreen" to "ko", "korean" to "ko", "korece" to "ko",
+            "hindi" to "hi", "latin" to "la",
+            "azeri" to "az", "azerbaijani" to "az", "azerbaycanca" to "az", "azerbaycan" to "az",
+            "kazakh" to "kk", "kazakca" to "kk", "kazak" to "kk",
+            "ouzbek" to "uz", "uzbek" to "uz", "ozbekce" to "uz",
+            "turkmene" to "tk", "turkmen" to "tk", "turkmence" to "tk",
+            "kirghize" to "ky", "kyrgyz" to "ky", "kirgizca" to "ky",
+            "tatar" to "tt", "tatarça" to "tt", "tatarca" to "tt",
+            "bachkir" to "ba", "bashkir" to "ba",
+            "ouighour" to "ug", "uighur" to "ug", "uyghur" to "ug",
+            "yakoute" to "sah", "yakut" to "sah", "sakha" to "sah",
+            "gagaouze" to "gag", "gagauz" to "gag",
+            "karakalpak" to "kaa", "karakalpake" to "kaa"
+        )
+        aliases[key]?.let { return it }
+        if (Translator.LANGUAGES.containsKey(key)) return key
+        for ((code, name) in Translator.LANGUAGES) {
+            if (stripAccents(name.lowercase(Locale.ROOT)) == key) return code
+        }
+        return null
+    }
+
+    private fun gateMessage(context: Context, prefs: UserPreferences, decision: InternetDecision): String = when (decision) {
+        InternetDecision.BLOCKED_INCOGNITO -> if (IncognitoManager.isChildRestricted(prefs)) context.getString(R.string.cmd_blocked_child) else context.getString(R.string.web_incognito_blocked)
+        InternetDecision.BLOCKED_OFFLINE -> context.getString(R.string.web_offline)
+        InternetDecision.NEED_CONSENT -> context.getString(R.string.web_need_consent)
+        InternetDecision.ALLOWED -> ""
+    }
+
+    private fun formatTemp(value: Double): String = String.format(Locale.US, "%.1f", value)
+
+    private fun formatSize(bytes: Long): String = when {
+        bytes >= 1_000_000_000L -> String.format(Locale.US, "%.1f Go", bytes / 1_000_000_000.0)
+        bytes >= 1_000_000L -> String.format(Locale.US, "%.1f Mo", bytes / 1_000_000.0)
+        bytes >= 1_000L -> String.format(Locale.US, "%.0f Ko", bytes / 1_000.0)
+        else -> "$bytes o"
+    }
+
+    private fun notifyInternet(context: Context, prefs: UserPreferences, detail: String) {
+        if (prefs.incognito || !prefs.notifyInternet) return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+            }
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val channel = "orhun_internet_notice"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(NotificationChannel(channel, "Internet Orhun", NotificationManager.IMPORTANCE_LOW))
+            }
+            val pi = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val notification = NotificationCompat.Builder(context, channel)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(detail.take(80))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(8800 + (System.currentTimeMillis() % 100).toInt(), notification)
+        }
+    }
+}

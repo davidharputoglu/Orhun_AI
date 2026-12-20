@@ -1,0 +1,15 @@
+Orhun AI is a free and open source (GPL-3.0) personal assistant that works offline by default.
+
+- Floating robot overlay at launch, draggable and resizable, always available on top of other apps.
+- Local AI with llama.cpp and free GGUF models (Qwen2.5, Mistral 7B). The app reads your device RAM, storage and processor, recommends the right model and blocks models that are too heavy. Optional Hugging Face search for other free models.
+- Offline speech recognition (Vosk, FR/EN/TR) and voice output with the Android system voice.
+- Handwriting pad, notes, contacts with phonetic and fuzzy search, document writing and export in 9 formats.
+- User profiles, Incognito mode with panic button, scenarios ("if ... then ..."), custom commands, reminders, calendar events.
+- Calculator, unit conversions, weather, news, web search, local file search and translation when internet is allowed.
+- Optional AI keyboard, home screen widgets (1x1, 2x2, 4x2), app shortcuts, Orkhon runes converter, smart notification replies and custom wake word.
+- Action log, per-app permissions, encrypted ZIP export, bug report and log export.
+
+Privacy: no ads, no in-app purchases, no tracking, no Google Play Services, no ML Kit. Your data stays on your device. Internet is used only when you allow it.
+
+Developer: HARPUTOGLU David - kasparof57@gmail.com
+Source: https://github.com/davidharputoglu/Orhun_AI

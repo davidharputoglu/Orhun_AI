@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Scenarios -->
+    <string name="auto_title">Automations</string>
+    <string name="auto_section_scenarios">Scenarios and automations</string>
+    <string name="auto_section_commands">Custom commands</string>
+    <string name="auto_empty_scenarios">No scenario yet. Create “If condition then action”.</string>
+    <string name="auto_empty_commands">No custom command yet.</string>
+    <string name="auto_new_scenario">New scenario</string>
+    <string name="auto_name">Name</string>
+    <string name="auto_condition">Condition</string>
+    <string name="auto_action">Action</string>
+    <string name="auto_add">Add</string>
+    <string name="auto_added">Scenario added.</string>
+    <string name="auto_delete">Delete</string>
+    <string name="auto_reschedule">Reschedule</string>
+    <string name="auto_rescheduled">Scenarios rescheduled.</string>
+    <string name="auto_required">Enter a name and a value.</string>
+    <string name="auto_cond_time">Time</string>
+    <string name="auto_cond_day">Day</string>
+    <string name="auto_cond_battery">Battery</string>
+    <string name="auto_cond_wifi">Wi-Fi</string>
+    <string name="auto_cond_internet">Internet</string>
+    <string name="auto_cond_notification">Notification</string>
+    <string name="auto_cond_app_open">App opened</string>
+    <string name="auto_cond_wake_word">Wake word</string>
+    <string name="auto_act_notify">Notify</string>
+    <string name="auto_act_open_app">Open an app</string>
+    <string name="auto_act_speak">Read aloud</string>
+    <string name="auto_act_theme">Theme</string>
+    <string name="auto_act_incognito_on">Turn incognito on</string>
+    <string name="auto_act_incognito_off">Turn incognito off</string>
+    <string name="auto_act_url">Open a link</string>
+    <string name="auto_act_note">Take a note</string>
+    <string name="auto_cond_hint_time">08:00 or 08:00,18:30</string>
+    <string name="auto_cond_hint_day">monday, friday</string>
+    <string name="auto_cond_hint_battery">&lt;20 or charging</string>
+    <string name="auto_cond_hint_wifi">on or off</string>
+    <string name="auto_cond_hint_internet">on or off</string>
+    <string name="auto_cond_hint_notification">whatsapp (empty = all)</string>
+    <string name="auto_cond_hint_app_open">youtube</string>
+    <string name="auto_cond_hint_wake_word">Orhun</string>
+    <string name="auto_act_hint_notify">Notification text</string>
+    <string name="auto_act_hint_open_app">youtube</string>
+    <string name="auto_act_hint_speak">Text to read</string>
+    <string name="auto_act_hint_theme">dark, light or system</string>
+    <string name="auto_act_hint_none">No value needed</string>
+    <string name="auto_act_hint_url">https://example.org</string>
+    <string name="auto_act_hint_note">Note text</string>
+    <string name="auto_notif_title">Orhun</string>
+    <string name="auto_channel_name">Orhun scenarios</string>
+    <string name="auto_note_default_title">Scenario note</string>
+    <string name="auto_reminder_channel_name">Orhun reminders</string>
+    <string name="auto_reminder_channel_desc">Notifications for scheduled reminders.</string>
+    <string name="auto_reminder_title">Orhun reminder</string>
+
+    <!-- Custom commands -->
+    <string name="cmdperso_phrase">Phrases (separated by ;)</string>
+    <string name="cmdperso_action">Action</string>
+    <string name="cmdperso_category">Category</string>
+    <string name="cmdperso_hint_phrase">turn the lamp on</string>
+    <string name="cmdperso_hint_action">notify:Lamp on</string>
+    <string name="cmdperso_hint_category">home</string>
+    <string name="cmdperso_add">Add command</string>
+    <string name="cmdperso_added">Command added.</string>
+    <string name="cmdperso_required">Enter a phrase and an action.</string>
+    <string name="cmdperso_export">Export (copy)</string>
+    <string name="cmdperso_import">Import (paste)</string>
+    <string name="cmdperso_exported">Commands copied to the clipboard.</string>
+    <string name="cmdperso_imported">Commands imported: %1$d</string>
+    <string name="cmdperso_import_empty">Nothing to import from the clipboard.</string>
+    <string name="cmdperso_help">Actions: notify:Text, open_app:youtube, speak:Hello, url:https://…, note:Text, theme:dark, incognito_on, incognito_off. A phrase ending with * captures the rest; %s is replaced by that text.</string>
+</resources>

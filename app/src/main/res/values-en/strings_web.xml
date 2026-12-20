@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Online services (weather, news, search, translation) -->
+    <string name="web_title">Internet</string>
+    <string name="web_section">Online services (optional)</string>
+    <string name="web_offline">Internet is off (offline mode).</string>
+    <string name="web_incognito_blocked">Action blocked in incognito mode.</string>
+    <string name="web_child_blocked">Action blocked by the child profile.</string>
+    <string name="web_need_consent">Internet access needs your permission.</string>
+    <string name="web_allow_internet">Allow internet</string>
+    <string name="web_error">Connection failed. Check your internet.</string>
+
+    <string name="web_weather_title">Weather</string>
+    <string name="web_weather_city_hint">City (e.g. Paris)</string>
+    <string name="web_weather_loading">Loading weather…</string>
+    <string name="web_weather_error">Weather unavailable.</string>
+
+    <string name="web_news_title">News</string>
+    <string name="web_news_empty">No news.</string>
+    <string name="web_news_error">News unavailable.</string>
+
+    <string name="web_search_title">Web search</string>
+    <string name="web_search_hint">Topic to search</string>
+    <string name="web_search_button">Search</string>
+    <string name="web_search_empty">No result.</string>
+
+    <string name="trans_title">Translation</string>
+    <string name="trans_hint">Text to translate</string>
+    <string name="trans_target">Target language</string>
+    <string name="trans_button">Translate</string>
+    <string name="trans_need_model">First install an AI model in the Assistant tab.</string>
+    <string name="trans_empty">Nothing to translate.</string>
+    <string name="trans_result">Translation</string>
+
+    <string name="file_search_title">File search</string>
+    <string name="file_search_hint">File name</string>
+    <string name="file_no_result">No file found.</string>
+
+    <string name="form_title">Form filling</string>
+    <string name="form_template_hint">Template with {{fields}} or [fields]</string>
+    <string name="form_sources_hint">Documents or information (one “key: value” line each)</string>
+    <string name="form_fill">Fill</string>
+    <string name="form_no_placeholders">No field found in the template.</string>
+</resources>

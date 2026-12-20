@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles -->
+    <string name="profiles_title">Profiles</string>
+    <string name="profiles_section">User profiles</string>
+    <string name="profiles_note">Each profile keeps its own settings: AI name, personality, language, theme and wake word. Exports can be encrypted (AES-256).</string>
+    <string name="profiles_empty">No profile. The main profile is created on first launch.</string>
+    <string name="profiles_active">Active</string>
+    <string name="profiles_select">Select</string>
+    <string name="profiles_delete">Delete</string>
+    <string name="profiles_new_name">Profile name</string>
+    <string name="profiles_new_ai_name">AI name (optional)</string>
+    <string name="profiles_kind_main">Main</string>
+    <string name="profiles_kind_custom">Custom</string>
+    <string name="profiles_kind_child">Child</string>
+    <string name="profiles_kind_guest">Guest</string>
+    <string name="profiles_create">Create profile</string>
+    <string name="profiles_child_note">Child profile: internet and app control blocked, limited commands.</string>
+    <string name="profiles_enter_guest">Enter Guest mode</string>
+    <string name="profiles_exit_guest">Leave Guest mode</string>
+    <string name="profiles_guest_note">The Guest profile is temporary: its history is erased when you leave.</string>
+    <string name="profiles_switched">Profile changed.</string>
+    <string name="profiles_created">Profile created.</string>
+    <string name="profiles_deleted">Profile deleted.</string>
+    <string name="profiles_guest_entered">Guest mode on.</string>
+    <string name="profiles_guest_exited">Guest mode closed. Temporary data erased.</string>
+    <string name="profiles_name_required">Enter a profile name.</string>
+    <string name="profiles_main_protected">The main profile cannot be deleted.</string>
+
+    <!-- Incognito -->
+    <string name="incognito_title">Incognito mode</string>
+    <string name="incognito_toggle">Incognito mode</string>
+    <string name="incognito_auto_close">Auto close (minutes, 0 = never)</string>
+    <string name="incognito_save">Save</string>
+    <string name="incognito_panic">Panic: erase now</string>
+    <string name="incognito_on_note">Incognito on: no history, no log, no internet, no app control.</string>
+    <string name="incognito_off_note">Incognito off.</string>
+    <string name="incognito_restriction_history">History not recorded</string>
+    <string name="incognito_restriction_no_net">No internet access</string>
+    <string name="incognito_restriction_no_apps">No app control</string>
+    <string name="incognito_restriction_no_docs">No document writing</string>
+    <string name="incognito_restriction_no_learn">No contact learning</string>
+    <string name="incognito_panic_done">History, log and media erased.</string>
+    <string name="incognito_auto_saved">Timer saved.</string>
+
+    <!-- Per-app permissions -->
+    <string name="appperm_title">Per-app permissions</string>
+    <string name="appperm_note">The AI asks for permission before controlling a third-party app. Banking apps are blocked by default.</string>
+    <string name="appperm_empty">No permission saved.</string>
+    <string name="appperm_allow">Allow</string>
+    <string name="appperm_deny">Deny</string>
+    <string name="appperm_once">Once</string>
+    <string name="appperm_revoke">Revoke</string>
+    <string name="appperm_revoke_all">Revoke all</string>
+    <string name="appperm_revoked_all">Permissions revoked.</string>
+    <string name="appperm_decision_allow">Allowed</string>
+    <string name="appperm_decision_deny">Denied</string>
+    <string name="appperm_decision_once">Once only</string>
+    <string name="appperm_decision_ask">To ask</string>
+
+    <!-- Action log -->
+    <string name="actlog_title">Action log</string>
+    <string name="actlog_empty">The log is empty.</string>
+    <string name="actlog_clear">Clear log</string>
+    <string name="actlog_cleared">Log cleared.</string>
+</resources>

@@ -76,6 +76,9 @@ import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.entity.ChatEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
+import com.harputoglu.orhun.util.CommandRouter
+import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -120,11 +123,37 @@ fun AssistantScreen() {
         busy = true
         streaming = ""
         scope.launch {
-            dao.insertChat(ChatEntity(sender = "user", message = text))
-            val history = messages
+            IncognitoManager.touch(prefs)
+            val routed = withContext(Dispatchers.IO) {
+                runCatching { CommandRouter.handle(context, prefs, text) }.getOrNull()
+            }
+            if (routed != null) {
+                if (!prefs.incognito) {
+                    runCatching { dao.insertChat(ChatEntity(sender = "user", message = text)) }
+                    runCatching { dao.insertChat(ChatEntity(sender = "orhun", message = routed)) }
+                }
+                streaming = null
+                if (prefs.speakReplies) speech.speak(routed)
+                busy = false
+                return@launch
+            }
+            val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
+            if (model == null) {
+                val answer = context.getString(R.string.ai_not_installed)
+                if (!prefs.incognito) {
+                    runCatching { dao.insertChat(ChatEntity(sender = "user", message = text)) }
+                    runCatching { dao.insertChat(ChatEntity(sender = "orhun", message = answer)) }
+                }
+                streaming = null
+                busy = false
+                return@launch
+            }
+            if (!prefs.incognito) runCatching { dao.insertChat(ChatEntity(sender = "user", message = text)) }
+            withContext(Dispatchers.IO) { runCatching { StyleStore.record(context, prefs, text, "chat") } }
+            val history = (if (prefs.incognito) emptyList() else messages
                 .filter { it.sender == "user" || it.sender == "orhun" }
                 .takeLast(8)
-                .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) } +
+                .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }) +
                 ChatTurn("user", text)
             val sb = StringBuilder()
             val result = withContext(Dispatchers.IO) {
@@ -142,7 +171,7 @@ fun AssistantScreen() {
                 }
             }
             streaming = null
-            dao.insertChat(ChatEntity(sender = "orhun", message = answer))
+            if (!prefs.incognito) runCatching { dao.insertChat(ChatEntity(sender = "orhun", message = answer)) }
             if (!result.cancelled && result.text.isNotBlank() && prefs.speakReplies) {
                 speech.speak(answer)
             }
@@ -235,7 +264,7 @@ fun AssistantScreen() {
                 modifier = Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.ai_input_hint)) },
                 maxLines = 4,
-                enabled = installed != null && !busy
+                enabled = !busy
             )
             Spacer(modifier = Modifier.width(6.dp))
             if (busy) {
@@ -246,7 +275,7 @@ fun AssistantScreen() {
                 IconButton(onClick = { showHand = true }, enabled = installed != null) {
                     Icon(Icons.Default.Gesture, contentDescription = stringResource(R.string.hand_title))
                 }
-                IconButton(onClick = { send() }, enabled = input.isNotBlank() && installed != null) {
+                IconButton(onClick = { send() }, enabled = input.isNotBlank() && !busy) {
                     Icon(Icons.Default.Send, contentDescription = stringResource(R.string.overlay_send))
                 }
             }

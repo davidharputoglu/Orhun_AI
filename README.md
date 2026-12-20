@@ -41,6 +41,16 @@ Orhun AI is an Android assistant designed to operate primarily offline, ensuring
   - Multi-device sync: TCP + NSD server and signed messages (`ORHUN1|token|command|data`). Pairing is done in Settings: enter the same token on both devices, then enable sync. No automatic device discovery screen yet; not yet tested on two devices.
   - Handwriting: offline recognition of one character at a time (digits 0-9 and uppercase letters A-Z) with a built-in template matcher; a handwriting pad is in the Assistant tab.
   - Voice output: reads answers with the Android system voice; speed and pitch can be changed in Settings. **Voice cloning is not available** (no free, lightweight offline cloning engine is integrated).
+- Phase 5 (v0.6.0: profiles, incognito, automations, tools, Android extras) – done in code, not yet tried on a device:
+  - Profiles: main, custom, child and guest profiles, each with its own AI name, personality, language, theme and wake word. Settings are isolated per profile; notes, documents and chat share the same local database. Per-profile AES-256 key derivation is available for encrypted exports.
+  - Incognito: no saved chat, no action log, no internet, no app control, no document writing, no contact learning; quiet overlay with red border; auto-close after inactivity (default 5 min); Panic button erases history, log and media history.
+  - Per-app permissions: allow / deny / once / ask for third-party apps, banking apps blocked by default, action log (viewable and erasable).
+  - Automations: scenarios "if condition then action" (time, day, battery, Wi-Fi, internet, notification, wake word), custom voice commands ("when I say X then do Y"), reminders, calendar event creation and today's agenda.
+  - Tools: calculator and conversions, Orkhon rune converter (Noto Sans Old Turkic font, OFL), weather (Open-Meteo), news (RSS), web search (DuckDuckGo/Wikipedia), offline translation with the local model, file search, form filling.
+  - Style learning: opt-in analysis of the user's texts, "write like me" in AI writing and the Writer tab, encrypted export/import of the style profile.
+  - Extras: optional AI keyboard (IME), 3 home-screen widgets (1x1, 2x2, 4x2), app shortcuts, notification quick replies, offline wake-word listening (Vosk), encrypted ZIP/plain ZIP backup and restore, scheduled export, bug report and crash log, privacy policy and terms screens, fonts (Orkhon, Serif, Monospace), one-hand mode.
+  - Still partial: handwriting recognises one character at a time only; Android TV uses the same responsive UI with D-pad focus (no dedicated 10-foot layout); SD card detection and installation are supported but data migration and storage management are not; the 70% test coverage target is not measured (146 unit tests cover the pure logic, no instrumented tests).
+  - System ML Kit was replaced by free components (Vosk, llama.cpp, own code) to stay F-Droid compatible.
 - Not yet tested on a physical Android device.
 
 ---
@@ -80,6 +90,16 @@ Orhun AI est un assistant Android conçu pour fonctionner prioritairement hors l
   - Synchronisation multi-appareils : serveur TCP + NSD et messages signés (`ORHUN1|jeton|commande|données`). L'appairage se fait dans Paramètres : saisir le même jeton sur les deux appareils, puis activer la synchronisation. Pas encore d'écran de découverte automatique des appareils ; pas encore testé sur deux appareils.
   - Écriture manuscrite : reconnaissance hors ligne d'un caractère à la fois (chiffres 0-9 et lettres majuscules A-Z) par comparaison avec des modèles de tracés intégrés ; un pad d'écriture est dans l'onglet Assistant.
   - Voix : lecture des réponses avec la voix du système Android ; la vitesse et la hauteur se règlent dans Paramètres. **Le clonage vocal n'est pas disponible** (aucun moteur de clonage hors ligne libre et léger n'est intégré).
+- Phase 5 (v0.6.0 : profils, incognito, automatisations, outils, extras Android) – faite dans le code, pas encore essayée sur un appareil :
+  - Profils : principal, personnalisé, enfant et invité, chacun avec son nom d'IA, personnalité, langue, thème et mot d'activation. Les réglages sont isolés par profil ; notes, documents et chat partagent la même base locale. Une clé AES-256 par profil est disponible pour les exports chiffrés.
+  - Incognito : pas de chat enregistré, pas de journal, pas d'internet, pas de contrôle d'applications, pas de rédaction de documents, pas d'apprentissage des contacts ; overlay discret avec bordure rouge ; fermeture auto après inactivité (5 min par défaut) ; bouton Panic qui efface historique, journal et historique média.
+  - Permissions par application : autoriser / refuser / une fois / demander pour les applications tierces, applications bancaires bloquées par défaut, journal des actions (consultable et effaçable).
+  - Automatisations : scénarios « si condition alors action » (heure, jour, batterie, Wi-Fi, internet, notification, mot d'activation), commandes personnalisées (« quand je dis X alors faire Y »), rappels, ajout d'événement au calendrier et agenda du jour.
+  - Outils : calculatrice et conversions, convertisseur de runes Orkhon (police Noto Sans Old Turkic, licence OFL), météo (Open-Meteo), actualités (RSS), recherche web (DuckDuckGo/Wikipédia), traduction hors ligne avec le modèle local, recherche de fichiers, remplissage de formulaire.
+  - Apprentissage du style : analyse avec consentement des textes de l'utilisateur, « écris comme moi » dans la rédaction IA et l'onglet Rédaction, export/import chiffré du profil stylistique.
+  - Extras : clavier IA optionnel (IME), 3 widgets d'écran d'accueil (1x1, 2x2, 4x2), raccourcis d'application, réponses rapides aux notifications, écoute du mot d'activation hors ligne (Vosk), sauvegarde/restauration ZIP chiffrée ou simple, export planifié, rapport de bug et journal de crash, écrans de politique de confidentialité et conditions, polices (Orkhon, Serif, Monospace), mode une main.
+  - Encore partiel : l'écriture manuscrite reconnaît un caractère à la fois ; Android TV utilise la même interface adaptative avec navigation D-pad (pas de mise en page 10-foot dédiée) ; carte SD détectée et installation possible mais pas de migration des données ni de gestion de l'espace ; l'objectif de 70 % de couverture n'est pas mesuré (146 tests unitaires couvrent la logique pure, pas de tests instrumentés).
+  - Google ML Kit a été remplacé par des composants libres (Vosk, llama.cpp, code propre) pour rester compatible F-Droid.
 - Pas encore testé sur un appareil Android réel.
 
 ---
@@ -119,9 +139,47 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
   - Çoklu cihaz eşitleme: TCP + NSD sunucusu ve imzalı mesajlar (`ORHUN1|jeton|komut|veri`). Eşleştirme Ayarlar'da yapılır: iki cihazda aynı jetonu girin, sonra eşitlemeyi açın. Otomatik cihaz keşif ekranı henüz yok; iki cihazda test edilmedi.
   - El yazısı: tek seferde bir karakterin (0-9 rakamları ve A-Z büyük harfleri) yerleşik şablon eşleştirme ile çevrimdışı tanınması; Asistan sekmesinde bir yazı tahtası var.
   - Ses: yanıtlar Android sistem sesiyle okunur; hız ve perde Ayarlar'dan değiştirilebilir. **Ses klonlama kullanılamaz** (özgür ve hafif bir çevrimdışı klonlama motoru entegre edilmedi).
+- Aşama 5 (v0.6.0: profiller, gizli mod, otomasyonlar, araçlar, Android ekstraları) – kodda tamam, cihazda denenmedi:
+  - Profiller: ana, özel, çocuk ve misafir profilleri; her birinin kendi yapay zeka adı, kişiliği, dili, teması ve uyandırma kelimesi var. Ayarlar profil başına ayrıdır; notlar, belgeler ve sohbet aynı yerel veritabanını paylaşır. Şifreli dışa aktarma için profil başına AES-256 anahtarı vardır.
+  - Gizli mod: kaydedilen sohbet yok, eylem günlüğü yok, internet yok, uygulama kontrolü yok, belge yazma yok, kişi öğrenimi yok; kırmızı çerçeveli sade overlay; hareketsizlikten sonra otomatik kapanma (varsayılan 5 dk); geçmişi, günlüğü ve medya geçmişini silen Panik düğmesi.
+  - Uygulama başına izinler: üçüncü taraf uygulamalar için izin ver / reddet / bir kez / sor; banka uygulamaları varsayılan olarak engelli; eylem günlüğü (görüntülenebilir ve silinebilir).
+  - Otomasyonlar: “koşul ise eylem” senaryoları (saat, gün, pil, Wi-Fi, internet, bildirim, uyandırma kelimesi), özel sesli komutlar (“X dediğimde Y yap”), hatırlatıcılar, takvime etkinlik ekleme ve günün ajandası.
+  - Araçlar: hesap makinesi ve dönüştürücüler, Orkhon rune dönüştürücüsü (Noto Sans Old Turkic yazı tipi, OFL), hava durumu (Open-Meteo), haberler (RSS), web arama (DuckDuckGo/Vikipedi), yerel modelle çevrimdışı çeviri, dosya arama, form doldurma.
+  - Stil öğrenimi: kullanıcının metinlerinin izinle analizi, YZ yazımında ve Yazım sekmesinde “benim gibi yaz”, stil profilinin şifreli dışa/içe aktarımı.
+  - Ekstralar: isteğe bağlı YZ klavyesi (IME), 3 ana ekran widget'ı (1x1, 2x2, 4x2), uygulama kısayolları, bildirimlere hızlı yanıtlar, çevrimdışı uyandırma kelimesi dinleme (Vosk), şifreli ZIP/düz ZIP yedekleme ve geri yükleme, planlı dışa aktarma, hata raporu ve çökme günlüğü, gizlilik politikası ve koşullar ekranları, yazı tipleri (Orkhon, Serif, Monospace), tek elle kullanım.
+  - Hâlâ kısmi: el yazısı tek seferde bir karakter tanır; Android TV aynı uyarlanabilir arayüzü D-pad odağıyla kullanır (özel 10-foot düzen yok); SD kart algılanır ve kurulum desteklenir ama veri taşıma ve depolama yönetimi yok; %70 test kapsamı hedefi ölçülmedi (146 birim testi saf mantığı kapsar, enstrümanlı test yok).
+  - Google ML Kit, F-Droid uyumu için özgür bileşenlerle (Vosk, llama.cpp, kendi kodu) değiştirildi.
 - Henüz gerçek bir Android cihazda test edilmedi.
 
 ---
+
+## 📚 Documentation & project files
+
+- User guide: [docs/GUIDES.md](docs/GUIDES.md)
+- Privacy policy (FR/EN/TR): [PRIVACY.md](PRIVACY.md)
+- Terms of use (FR/EN/TR): [TERMS.md](TERMS.md)
+- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) — Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Security: [SECURITY.md](SECURITY.md)
+- F-Droid metadata: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml)
+- Fastlane metadata (en-US, fr-FR, tr-TR): `fastlane/metadata/android/`
+- CI: `.github/workflows/android.yml`
+
+## 🔨 Build & release
+
+- Debug and tests: `./gradlew assembleDebug testDebugUnitTest`
+- Release APK and AAB: `./gradlew assembleRelease bundleRelease`
+- Signing (optional): create a non-versioned `keystore.properties` (storeFile, storePassword, keyAlias, keyPassword) or set `ORHUN_KEYSTORE`, `ORHUN_KEYSTORE_PASSWORD`, `ORHUN_KEY_ALIAS`, `ORHUN_KEY_PASSWORD`. Without a key, the release build is unsigned.
+- Reproducible build: JDK 17, Android SDK 35, NDK 26.1.10909125 and CMake 3.22.1 are pinned. Prebuilt llama.cpp libraries are in `app/src/main/jniLibs/`. F-Droid requires rebuilding these native libraries from source.
+- F-Droid: fill the release tag in `metadata/com.harputoglu.orhun.yml` before submission. No proprietary dependencies.
+
+## 👤 Credits
+
+- **Developer / Créateur**: HARPUTOGLU David
+- **Contact**: kasparof57@gmail.com
+- **Copyright**: © 2026 HARPUTOGLU David - All rights reserved / Tous droits réservés / Tüm hakları saklıdır
+- **License**: GNU General Public License v3.0 (GPL-3.0)
+- **Repository**: https://github.com/davidharputoglu/Orhun_AI
+- **Origine**: cahier des charges fourni par le développeur (préparé via Emergent.sh) — application créée via Emergent.sh
+- **Free**: no ads, no in-app purchases, no paid version
 
 **Developer**: HARPUTOGLU David  
 **Email**: kasparof57@gmail.com  

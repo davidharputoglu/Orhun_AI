@@ -43,8 +43,9 @@ import com.harputoglu.orhun.ui.VoiceInputActivity
 import com.harputoglu.orhun.ui.overlay.RobotOverlay
 import com.harputoglu.orhun.ui.overlay.RobotState
 import com.harputoglu.orhun.ui.theme.OrhunTheme
-import com.harputoglu.orhun.util.LocalCommandParser
-import com.harputoglu.orhun.util.SystemController
+import com.harputoglu.orhun.util.CommandRouter
+import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -323,39 +324,33 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         if (text.isEmpty()) return
         RobotState.inputText = ""
         RobotState.statusMessage = null
-        val local = LocalCommandParser.parse(text)
-        if (local != null) {
-            scope.launch {
-                val reply = withContext(Dispatchers.IO) {
-                    val answer = SystemController.execute(
-                        this@OverlayService, local,
-                        getString(R.string.cmd_opened), getString(R.string.cmd_open_failed),
-                        getString(R.string.cmd_volume_up), getString(R.string.cmd_volume_down),
-                        getString(R.string.cmd_media_ok), getString(R.string.cmd_media_failed),
-                        getString(R.string.cmd_nav_ok), getString(R.string.cmd_nav_failed)
-                    )
-                    runCatching {
-                        val dao = OrhunApp.database.chatDao()
-                        dao.insertChat(ChatEntity(sender = "user", message = text))
-                        dao.insertChat(ChatEntity(sender = "orhun", message = answer))
-                    }
-                    answer
-                }
-                RobotState.statusMessage = reply
-                composeView?.postDelayed({ clampPanel() }, 120)
-            }
-            return
-        }
         val handler = Handler(Looper.getMainLooper())
         scope.launch {
+            IncognitoManager.touch(prefs)
             val chatDao = OrhunApp.database.chatDao()
+            val incognito = prefs.incognito
+            val routed = withContext(Dispatchers.IO) {
+                runCatching { CommandRouter.handle(this@OverlayService, prefs, text) }.getOrNull()
+            }
+            if (routed != null) {
+                withContext(Dispatchers.IO) {
+                    if (!incognito) runCatching {
+                        chatDao.insertChat(ChatEntity(sender = "user", message = text))
+                        chatDao.insertChat(ChatEntity(sender = "orhun", message = routed))
+                    }
+                }
+                if (prefs.speakReplies) speakText(routed)
+                RobotState.statusMessage = routed
+                composeView?.postDelayed({ clampPanel() }, 120)
+                return@launch
+            }
             val model = withContext(Dispatchers.IO) {
                 runCatching { LlmEngine.installedModel(this@OverlayService) }.getOrNull()
             }
             if (model == null) {
                 val answer = getString(R.string.ai_not_installed)
                 withContext(Dispatchers.IO) {
-                    runCatching {
+                    if (!incognito) runCatching {
                         chatDao.insertChat(ChatEntity(sender = "user", message = text))
                         chatDao.insertChat(ChatEntity(sender = "orhun", message = answer))
                     }
@@ -364,13 +359,14 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 composeView?.postDelayed({ clampPanel() }, 120)
                 return@launch
             }
+            withContext(Dispatchers.IO) { runCatching { StyleStore.record(this@OverlayService, prefs, text, "chat") } }
             RobotState.statusMessage = getString(R.string.ai_thinking)
             composeView?.postDelayed({ clampPanel() }, 120)
             var generatedText = false
             val answer = try {
                 val history = withContext(Dispatchers.IO) {
-                    chatDao.insertChat(ChatEntity(sender = "user", message = text))
-                    val previous = chatDao.getAllChats().first()
+                    if (!incognito) chatDao.insertChat(ChatEntity(sender = "user", message = text))
+                    val previous = if (incognito) emptyList() else chatDao.getAllChats().first()
                         .sortedWith(compareBy({ it.timestamp }, { it.id }))
                         .filter { it.sender == "user" || it.sender == "orhun" }
                         .takeLast(8)
@@ -398,7 +394,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 getString(R.string.ai_error_generic)
             }
             withContext(Dispatchers.IO) {
-                runCatching { chatDao.insertChat(ChatEntity(sender = "orhun", message = answer)) }
+                if (!incognito) runCatching { chatDao.insertChat(ChatEntity(sender = "orhun", message = answer)) }
             }
             if (generatedText && prefs.speakReplies) {
                 speakText(answer)

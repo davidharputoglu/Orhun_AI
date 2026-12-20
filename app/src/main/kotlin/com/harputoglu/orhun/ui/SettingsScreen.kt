@@ -87,7 +87,8 @@ fun SettingsScreen(
     focusPermissions: Boolean = false,
     openImagePicker: Boolean = false,
     onImagePickerConsumed: () -> Unit = {},
-    onClose: () -> Unit = {}
+    onClose: () -> Unit = {},
+    onOpenProfiles: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
@@ -598,6 +599,9 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+
+        // --- Sections ajoutées (profils, incognito, réveil, polices, style, sauvegarde, légal…) ---
+        SettingsExtraSections(onOpenProfiles = onOpenProfiles)
 
         // --- À propos ---
         SettingsCard(title = stringResource(R.string.settings_section_about)) {

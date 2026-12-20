@@ -1,9 +1,25 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
     alias(libs.plugins.jetbrains.kotlin.ksp)
     alias(libs.plugins.compose.compiler)
 }
+
+// Signature de version : renseigner keystore.properties (non versionné) ou les
+// variables d'environnement ORHUN_KEYSTORE, ORHUN_KEYSTORE_PASSWORD, ORHUN_KEY_ALIAS,
+// ORHUN_KEY_PASSWORD. Sans clé, la version release reste non signée.
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+fun signingValue(key: String, env: String): String? =
+    (keystoreProperties.getProperty(key) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
+val releaseStoreFile = signingValue("storeFile", "ORHUN_KEYSTORE")?.let { rootProject.file(it) }
+val hasReleaseKey = releaseStoreFile?.exists() == true
 
 android {
     namespace = "com.harputoglu.orhun"
@@ -14,8 +30,8 @@ android {
         applicationId = "com.harputoglu.orhun"
         minSdk = 30
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -27,13 +43,28 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = signingValue("storePassword", "ORHUN_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "ORHUN_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "ORHUN_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
@@ -74,6 +105,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
     implementation(libs.vosk.android)
+    implementation(libs.androidx.fragment.ktx)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

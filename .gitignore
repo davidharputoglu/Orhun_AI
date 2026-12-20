@@ -4,6 +4,7 @@ build/
 *.aar
 *.jks
 *.keystore
+keystore.properties
 
 # Kotlin / Java
 .gradle/

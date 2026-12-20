@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OverlayService
+import com.harputoglu.orhun.service.WakeWordService
 
 /**
  * Point d'entrée sans interface plein écran.
@@ -42,5 +43,9 @@ class MainActivity : ComponentActivity() {
     private fun startOverlayService() {
         val intent = Intent(this, OverlayService::class.java)
         startForegroundService(intent)
+        val prefs = UserPreferences(this)
+        if (prefs.wakeWordEnabled && prefs.wakeWord.isNotBlank()) {
+            runCatching { WakeWordService.start(this) }
+        }
     }
 }

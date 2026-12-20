@@ -1,0 +1,7 @@
+Version 0.6.0
+- Profils utilisateur, profils Invité et Enfant, mode Incognito avec bouton panique.
+- Scénarios, commandes personnalisées, rappels, rendez-vous, calculatrice et conversions.
+- Météo, actualités, recherche web, recherche de fichiers et traduction (internet autorisé par l'utilisateur).
+- Clavier AI optionnel, widgets (1x1, 2x2, 4x2), raccourcis, runes Orkhon, réponses rapides aux notifications, wake word personnalisé.
+- Journal des actions, permissions par application, export ZIP chiffré, rapport de bug et export des journaux.
+- Documentation, métadonnées F-Droid, métadonnées fastlane, politique de confidentialité et conditions d'utilisation.
