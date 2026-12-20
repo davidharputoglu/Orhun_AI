@@ -59,7 +59,7 @@
     <string name="se_font_orkhon">Orkhon</string>
     <string name="se_font_serif">Serif</string>
     <string name="se_font_mono">Monospace</string>
-    <string name="se_font_note">Orkhon yazı tipi runelerde (Araçlar ekranı) kullanılır. Serif ve Monospace belgelerde kullanılır.</string>
+    <string name="se_font_note">Orkhon yazı tipi runelerde (notlar, yazım, PDF dışa aktarma ve Araçlar ekranı) kullanılır. Serif ve Monospace belgelerde kullanılır.</string>
 
     <!-- Ayarlar: yazı stili -->
     <string name="se_style_title">Yazı stili öğrenimi</string>
@@ -160,4 +160,8 @@
     <string name="onboarding_wake_title">Uyandırma kelimesi</string>
     <string name="onboarding_wake_text">Orhun’u sesle uyandırmak için bir kelime seç (isteğe bağlı). Dinleme Vosk ile çevrimdışıdır ve Ayarlar’dan yönetilir. Boş bırakabilirsin.</string>
     <string name="onboarding_wake_hint">Örn.: Orhun, hey Orhun</string>
+
+    <!-- Notlarda ve belgelerde runler -->
+    <string name="runes_dialog_insert">Ekle</string>
+    <string name="runes_dialog_close">Kapat</string>
 </resources>

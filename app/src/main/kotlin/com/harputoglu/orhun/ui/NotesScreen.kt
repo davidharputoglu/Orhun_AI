@@ -394,6 +394,7 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
     var tags by remember(note?.id) { mutableStateOf(note?.tags ?: "") }
     var pinned by remember(note?.id) { mutableStateOf(note?.isPinned ?: false) }
     var showExport by remember { mutableStateOf(false) }
+    var showRunes by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -500,6 +501,13 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
                 Text(stringResource(R.string.notes_export))
             }
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { showRunes = true },
+            enabled = content.isNotBlank()
+        ) {
+            Text(stringResource(R.string.tools_runes_title))
+        }
     }
 
     if (showExport) {
@@ -508,6 +516,16 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
             content = content,
             onDismiss = { showExport = false },
             onFinished = {}
+        )
+    }
+
+    if (showRunes) {
+        RunesDialog(
+            text = content,
+            onDismiss = { showRunes = false },
+            onInsert = { runes ->
+                content = if (content.isBlank()) runes else content.trimEnd() + "\n" + runes
+            }
         )
     }
 }

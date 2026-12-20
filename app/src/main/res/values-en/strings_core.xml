@@ -59,7 +59,7 @@
     <string name="se_font_orkhon">Orkhon</string>
     <string name="se_font_serif">Serif</string>
     <string name="se_font_mono">Monospace</string>
-    <string name="se_font_note">The Orkhon font applies to runes (Tools screen). Serif and Monospace apply to documents.</string>
+    <string name="se_font_note">The Orkhon font applies to runes (notes, writing, PDF export and Tools screen). Serif and Monospace apply to documents.</string>
 
     <!-- Settings: writing style -->
     <string name="se_style_title">Writing style learning</string>
@@ -160,4 +160,8 @@
     <string name="onboarding_wake_title">Wake word</string>
     <string name="onboarding_wake_text">Choose a word to wake Orhun by voice (optional). Listening is offline with Vosk and is set in Settings. You can leave it empty.</string>
     <string name="onboarding_wake_hint">E.g. Orhun, hey Orhun</string>
+
+    <!-- Runes in notes and documents -->
+    <string name="runes_dialog_insert">Insert</string>
+    <string name="runes_dialog_close">Close</string>
 </resources>

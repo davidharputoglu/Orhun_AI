@@ -59,7 +59,7 @@
     <string name="se_font_orkhon">Orkhon</string>
     <string name="se_font_serif">Serif</string>
     <string name="se_font_mono">Monospace</string>
-    <string name="se_font_note">La police Orkhon s’applique aux runes (écran Outils). Serif et Monospace s’appliquent aux documents.</string>
+    <string name="se_font_note">La police Orkhon s’applique aux runes (notes, rédaction, export PDF et écran Outils). Serif et Monospace s’appliquent aux documents.</string>
 
     <!-- Paramètres : style d'écriture -->
     <string name="se_style_title">Apprentissage du style d’écriture</string>
@@ -160,4 +160,8 @@
     <string name="onboarding_wake_title">Mot d’activation</string>
     <string name="onboarding_wake_text">Choisis un mot pour réveiller Orhun à la voix (facultatif). L’écoute se fait hors ligne avec Vosk et se règle dans Paramètres. Tu peux laisser vide.</string>
     <string name="onboarding_wake_hint">Ex. : Orhun, hey Orhun</string>
+
+    <!-- Runes dans les notes et les documents -->
+    <string name="runes_dialog_insert">Insérer</string>
+    <string name="runes_dialog_close">Fermer</string>
 </resources>

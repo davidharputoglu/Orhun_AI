@@ -418,6 +418,7 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
     var title by remember(document?.id) { mutableStateOf(document?.title ?: "") }
     var content by remember(document?.id) { mutableStateOf(document?.content ?: "") }
     var showExport by remember { mutableStateOf(false) }
+    var showRunes by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -483,6 +484,12 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
             OutlinedButton(onClick = { showExport = true }) {
                 Text(stringResource(R.string.notes_export))
             }
+            OutlinedButton(
+                onClick = { showRunes = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_runes_title))
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -498,6 +505,16 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
             content = content,
             onDismiss = { showExport = false },
             onFinished = {}
+        )
+    }
+
+    if (showRunes) {
+        RunesDialog(
+            text = content,
+            onDismiss = { showRunes = false },
+            onInsert = { runes ->
+                content = if (content.isBlank()) runes else content.trimEnd() + "\n" + runes
+            }
         )
     }
 }

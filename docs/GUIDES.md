@@ -27,13 +27,13 @@ First launch: onboarding (language, AI name and personality, theme, internet mod
 Barre du bas : Notes, Contacts, Rédaction, Assistant, Paramètres. Le menu latéral (icône ☰) donne accès aux Profils, Automatisations, Journal des actions, Notifications, Polices, Orkhon, Export, etc. (selon la version).
 
 ### Notes
-Créer, modifier, rechercher, épingler, archiver, corbeille (30 jours), tags, catégories, coller, partager, exporter (PDF, TXT, DOCX, Markdown…).
+Créer, modifier, rechercher, épingler, archiver, corbeille (30 jours), tags, catégories, coller, partager, exporter (PDF, TXT, DOCX, Markdown…). Bouton « Runes Orkhon » : aperçu en runes turciques du texte, insertion à la fin de la note ou copie.
 
 ### Contacts
 Recherche phonétique et floue (ex. « Emre Cep » ≈ « aimerais »), appel / SMS / WhatsApp avec confirmation, application préférée par action (SMS ou WhatsApp), corrections apprises, journal des contacts contactés (effaçable), mode Incognito = pas d'apprentissage. Avant d'agir dans une application tierce, l'application demande l'autorisation (Autoriser / Refuser / Une fois). Les applications bancaires sont bloquées par défaut.
 
 ### Rédaction / Writing
-Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, rédaction assistée par l'IA locale, export en 9 formats : TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF. Option « écris comme moi » : utilise le profil stylistique (apprentissage activé avec consentement).
+Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, rédaction assistée par l'IA locale, export en 9 formats : TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF. Option « écris comme moi » : utilise le profil stylistique (apprentissage activé avec consentement). Bouton « Runes Orkhon » : aperçu en runes turciques, insertion dans le document ou copie (l’export PDF utilise la police Noto Sans Old Turkic si le texte contient des runes).
 
 ### Assistant (IA)
 - Profil de l'appareil : RAM, stockage libre, cœurs. Modèle recommandé, compatible, ou bloqué (RAM / stockage / processeur insuffisants).

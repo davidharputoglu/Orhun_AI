@@ -9,6 +9,8 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.core.content.res.ResourcesCompat
+import com.harputoglu.orhun.R
 import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
@@ -75,7 +77,7 @@ object DocumentExporter {
         return try {
             val safeTitle = title.trim().ifEmpty { "Document" }
             val bytes = if (format == ExportFormat.PDF) {
-                buildPdf(safeTitle, content)
+                buildPdf(context, safeTitle, content)
             } else {
                 buildBytes(format, title, content)
             }
@@ -293,20 +295,34 @@ object DocumentExporter {
         return result
     }
 
-    private fun buildPdf(title: String, content: String): ByteArray {
+    private fun buildPdf(context: Context, title: String, content: String): ByteArray {
         val document = PdfDocument()
         val pageWidth = 595
         val pageHeight = 842
         val margin = 40f
         val maxWidth = pageWidth - 2 * margin
+        // Si le texte contient des runes Orkhon, le PDF utilise la police Noto Sans Old Turkic.
+        val runeFont = runCatching {
+            ResourcesCompat.getFont(context, R.font.noto_sans_old_turkic)
+        }.getOrNull()
+        val titleTypeface = if (OrkhonRunes.containsOrkhon(title) && runeFont != null) {
+            Typeface.create(runeFont, Typeface.BOLD)
+        } else {
+            Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        }
+        val bodyTypeface = if (OrkhonRunes.containsOrkhon(content) && runeFont != null) {
+            runeFont
+        } else {
+            Typeface.SERIF
+        }
         val titlePaint = Paint().apply {
-            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            typeface = titleTypeface
             textSize = 18f
             isAntiAlias = true
             color = android.graphics.Color.BLACK
         }
         val bodyPaint = Paint().apply {
-            typeface = Typeface.SERIF
+            typeface = bodyTypeface
             textSize = 12f
             isAntiAlias = true
             color = android.graphics.Color.BLACK
