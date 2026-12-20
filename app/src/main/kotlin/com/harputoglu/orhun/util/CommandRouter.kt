@@ -220,6 +220,46 @@ object CommandRouter {
             return context.getString(R.string.cmd_reminder_set, hm, what)
         }
 
+        // ----- Messages WhatsApp / SMS (immédiats ou programmés) -----
+        MessageCommandParser.parse(text, prefs.preferredMessageApp)?.let { req ->
+            if (IncognitoManager.isChildRestricted(prefs)) {
+                return context.getString(R.string.sched_msg_child_blocked)
+            }
+            val recipient = withContext(Dispatchers.IO) { resolveMessageRecipient(app, req.target) }
+            if (recipient == null) {
+                return context.getString(R.string.sched_msg_contact_missing, req.target)
+            }
+            val name = recipient.first
+            val number = recipient.second
+            val appLabel = MessageSender.appLabel(req.app)
+            val sched = req.schedule
+            if (sched != null) {
+                val cal = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_YEAR, sched.dayOffset)
+                    set(Calendar.HOUR_OF_DAY, sched.hour)
+                    set(Calendar.MINUTE, sched.minute)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    // Heure déjà passée aujourd'hui : on programme pour demain.
+                    if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+                }
+                val item = ScheduledMessageStore.add(app, req.app, number, name, req.message, cal.timeInMillis)
+                val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.triggerAt))
+                if (!prefs.incognito) {
+                    runCatching {
+                        ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, "Message programmé ($appLabel) à $name pour $hm")
+                    }
+                }
+                return context.getString(R.string.sched_msg_scheduled_fmt, hm, name, appLabel)
+            }
+            val opened = MessageSender.open(app, req.app, number, req.message)
+            if (!opened) return context.getString(R.string.sched_msg_open_failed, appLabel)
+            if (!prefs.incognito) {
+                runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message ($appLabel) à $name") }
+            }
+            return context.getString(R.string.sched_msg_open_ok, appLabel, name)
+        }
+
         // ----- Météo -----
         val weatherCity = parseWeatherCity(lower, flat)
         if (weatherCity != null) {
@@ -600,6 +640,21 @@ object CommandRouter {
             if (stripAccents(name.lowercase(Locale.ROOT)) == key) return code
         }
         return null
+    }
+
+    /** Retrouve le nom et le numéro d'un contact (ou accepte directement un numéro). */
+    private suspend fun resolveMessageRecipient(app: Context, target: String): Pair<String, String>? {
+        val trimmed = target.trim()
+        if (trimmed.isEmpty()) return null
+        val digits = trimmed.filter { it.isDigit() }
+        val looksLikeNumber = digits.length >= 6 &&
+            trimmed.all { it.isDigit() || it == '+' || it == ' ' || it == '.' || it == '-' || it == '(' || it == ')' }
+        if (looksLikeNumber) return trimmed to trimmed
+        val contacts = runCatching {
+            com.harputoglu.orhun.data.repository.ContactRepository(app).searchContacts(trimmed)
+        }.getOrDefault(emptyList())
+        val found = contacts.firstOrNull { !it.phoneNumber.isNullOrBlank() } ?: return null
+        return found.name to found.phoneNumber.orEmpty()
     }
 
     private fun gateMessage(context: Context, prefs: UserPreferences, decision: InternetDecision): String = when (decision) {

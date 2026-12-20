@@ -223,6 +223,12 @@
             android:theme="@style/Theme.Orhun"
             android:screenOrientation="landscape"
             android:exported="false" />
+        <activity
+            android:name=".ui.SendMessageActivity"
+            android:theme="@style/Theme.Orhun"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
         <receiver android:name=".receiver.CallReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PHONE_STATE_CHANGED" />
@@ -231,6 +237,7 @@
 
         <!-- Rappels, scénarios et redémarrage -->
         <receiver android:name=".receiver.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".receiver.ScheduledMessageReceiver" android:exported="false" />
         <receiver android:name=".receiver.ExportReceiver" android:exported="false" />
         <receiver android:name=".receiver.ScenarioReceiver" android:exported="false">
             <intent-filter>

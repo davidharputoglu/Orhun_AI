@@ -1,0 +1,3 @@
+Orhun 0.7.5
+- Sohbetten WhatsApp veya SMS gönder: “envoie un whatsapp à Emre : bonjour”. Uygulama mesaj hazır olarak açılır.
+- Zamanla: “programme un message à Emre demain à 14h30 pour dire bonjour”. Seçilen saatte bir bildirim göndermeni sağlar.
