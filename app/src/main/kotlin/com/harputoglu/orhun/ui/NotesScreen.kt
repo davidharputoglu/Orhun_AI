@@ -3,8 +3,13 @@ package com.harputoglu.orhun.ui
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,22 +63,42 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.entity.NoteEntity
+import com.harputoglu.orhun.data.local.entity.NoteVersionEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.RichMarker
+import com.harputoglu.orhun.util.RichStyle
+import com.harputoglu.orhun.util.RichText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
 
 private const val MODE_ACTIVE = 0
 private const val MODE_ARCHIVED = 1
 private const val MODE_TRASH = 2
 private const val TRASH_RETENTION_MS = 30L * 24 * 3600 * 1000
+internal const val NOTE_IMAGES_DIR = "note_images"
+private const val MAX_VERSIONS = 50
 
 private fun shareText(context: Context, title: String, content: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
@@ -82,11 +109,87 @@ private fun shareText(context: Context, title: String, content: String) {
     runCatching { context.startActivity(Intent.createChooser(intent, null)) }
 }
 
+/** Copie une image choisie ou partagée dans le dossier privé des notes ; retourne son nom de fichier. */
+internal fun copyImageToNoteDir(context: Context, uri: Uri): String? = runCatching {
+    val dir = File(context.filesDir, NOTE_IMAGES_DIR).apply { mkdirs() }
+    val mime = context.contentResolver.getType(uri).orEmpty()
+    val ext = when {
+        mime.contains("png") -> "png"
+        mime.contains("webp") -> "webp"
+        mime.contains("gif") -> "gif"
+        else -> "jpg"
+    }
+    val name = "img_${UUID.randomUUID()}.$ext"
+    val out = File(dir, name)
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        out.outputStream().use { output -> input.copyTo(output) }
+    } ?: return@runCatching null
+    name
+}.getOrNull()
+
+/** Enregistre l'ancienne version d'une note (50 versions maximum par note). */
+private suspend fun recordNoteVersion(old: NoteEntity) {
+    runCatching {
+        val vDao = OrhunApp.database.noteVersionDao()
+        val existing = vDao.observeForNote(old.id).first()
+        if (existing.size >= MAX_VERSIONS) {
+            vDao.deleteForNote(old.id)
+            existing.take(MAX_VERSIONS - 1).forEach { vDao.insert(it.copy(id = 0)) }
+        }
+        vDao.insert(
+            NoteVersionEntity(
+                noteId = old.id,
+                title = old.title,
+                content = old.content,
+                imagePaths = old.imagePaths,
+                savedAt = System.currentTimeMillis()
+            )
+        )
+    }
+}
+
+/** Rendu formaté du mini-formatage des notes (**gras**, *italique*, __souligné__, couleurs). */
+@Composable
+fun RichTextView(
+    source: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium
+) {
+    val doc = remember(source) { RichText.parse(source) }
+    val annotated = remember(doc) {
+        buildAnnotatedString {
+            append(doc.text)
+            doc.spans.forEach { span ->
+                val start = span.start.coerceIn(0, doc.text.length)
+                val end = span.end.coerceIn(start, doc.text.length)
+                if (end <= start) return@forEach
+                val spanStyle = when (span.style) {
+                    RichStyle.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
+                    RichStyle.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
+                    RichStyle.UNDERLINE -> SpanStyle(textDecoration = TextDecoration.Underline)
+                    RichStyle.RED -> SpanStyle(color = Color(0xFFD32F2F))
+                    RichStyle.BLUE -> SpanStyle(color = Color(0xFF1976D2))
+                    RichStyle.GREEN -> SpanStyle(color = Color(0xFF2E7D32))
+                }
+                addStyle(spanStyle, start, end)
+            }
+        }
+    }
+    Text(
+        text = annotated,
+        modifier = modifier,
+        style = style,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+}
+
 @Composable
 fun NotesScreen() {
     val context = LocalContext.current
     val dao = remember { OrhunApp.database.noteDao() }
     val scope = rememberCoroutineScope()
+    val prefs = remember { UserPreferences(context) }
+    val profileId = prefs.activeProfileId
 
     var mode by rememberSaveable { mutableIntStateOf(MODE_ACTIVE) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -94,10 +197,14 @@ fun NotesScreen() {
     var editorOpen by remember { mutableStateOf(false) }
     var noteToDelete by remember { mutableStateOf<NoteEntity?>(null) }
 
-    val active by dao.getActiveNotes().collectAsState(initial = emptyList())
-    val archived by dao.getArchivedNotes().collectAsState(initial = emptyList())
-    val trash by dao.getTrashNotes().collectAsState(initial = emptyList())
-    val searchResults by dao.searchNotes(query).collectAsState(initial = emptyList())
+    val active by remember(profileId) { dao.getActiveNotesForProfile(profileId) }
+        .collectAsState(initial = emptyList())
+    val archived by remember(profileId) { dao.getArchivedNotesForProfile(profileId) }
+        .collectAsState(initial = emptyList())
+    val trash by remember(profileId) { dao.getTrashNotesForProfile(profileId) }
+        .collectAsState(initial = emptyList())
+    val searchResults by remember(profileId, query) { dao.searchNotesForProfile(profileId, query) }
+        .collectAsState(initial = emptyList())
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -108,6 +215,7 @@ fun NotesScreen() {
     if (editorOpen) {
         NoteEditor(
             note = editing,
+            profileId = profileId,
             onClose = {
                 editorOpen = false
                 editing = null
@@ -247,7 +355,9 @@ fun NotesScreen() {
                                     dao.updateNote(note.copy(deletedAt = null))
                                 }
                             },
-                            onShare = { shareText(context, note.title, note.content) }
+                            onShare = {
+                                shareText(context, note.title, RichText.plainText(note.content))
+                            }
                         )
                     }
                 }
@@ -288,6 +398,7 @@ private fun NoteCard(
     onRestore: () -> Unit,
     onShare: () -> Unit
 ) {
+    val preview = remember(note.content) { RichText.plainText(note.content) }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -313,10 +424,10 @@ private fun NoteCard(
                     )
                 }
             }
-            if (note.content.isNotBlank()) {
+            if (preview.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = note.content,
+                    text = preview,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium,
@@ -327,6 +438,8 @@ private fun NoteCard(
             val meta = buildString {
                 append(note.category)
                 if (note.tags.isNotBlank()) append(" • ").append(note.tags)
+                val imageCount = note.imagePaths.split('\n').count { it.isNotBlank() }
+                if (imageCount > 0) append(" • ").append(imageCount).append(" 🖼")
                 append(" • ").append(formatDateTime(note.updatedAt))
             }
             Text(
@@ -382,19 +495,81 @@ private fun NoteCard(
 }
 
 @Composable
-private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
+private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) {
     val context = LocalContext.current
     val dao = remember { OrhunApp.database.noteDao() }
     val scope = rememberCoroutineScope()
     val isNew = note == null || note.id == 0L
 
     var title by remember(note?.id) { mutableStateOf(note?.title ?: "") }
-    var content by remember(note?.id) { mutableStateOf(note?.content ?: "") }
+    var contentField by remember(note?.id) { mutableStateOf(TextFieldValue(note?.content ?: "")) }
     var category by remember(note?.id) { mutableStateOf(note?.category ?: "Général") }
     var tags by remember(note?.id) { mutableStateOf(note?.tags ?: "") }
     var pinned by remember(note?.id) { mutableStateOf(note?.isPinned ?: false) }
+    var images by remember(note?.id) {
+        mutableStateOf(note?.imagePaths?.split('\n')?.filter { it.isNotBlank() } ?: emptyList())
+    }
+    val undoStack = remember(note?.id) { mutableStateListOf<String>() }
+    val redoStack = remember(note?.id) { mutableStateListOf<String>() }
     var showExport by remember { mutableStateOf(false) }
     var showRunes by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+
+    val content = contentField.text
+
+    fun replaceContent(newText: String, selection: TextRange? = null) {
+        if (newText != contentField.text) {
+            undoStack.add(contentField.text)
+            redoStack.clear()
+        }
+        contentField = TextFieldValue(newText, selection ?: TextRange(newText.length))
+    }
+
+    fun applyMarker(marker: RichMarker) {
+        val result = RichText.wrapSelection(
+            contentField.text,
+            contentField.selection.min,
+            contentField.selection.max,
+            marker
+        )
+        undoStack.add(contentField.text)
+        redoStack.clear()
+        contentField = TextFieldValue(
+            result.text,
+            TextRange(result.selectionStart, result.selectionEnd)
+        )
+    }
+
+    fun undo() {
+        if (undoStack.isNotEmpty()) {
+            redoStack.add(contentField.text)
+            val previous = undoStack.removeAt(undoStack.lastIndex)
+            contentField = TextFieldValue(previous, TextRange(previous.length))
+        }
+    }
+
+    fun redo() {
+        if (redoStack.isNotEmpty()) {
+            undoStack.add(contentField.text)
+            val next = redoStack.removeAt(redoStack.lastIndex)
+            contentField = TextFieldValue(next, TextRange(next.length))
+        }
+    }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val name = withContext(Dispatchers.IO) { copyImageToNoteDir(context, uri) }
+                if (name != null) {
+                    images = images + name
+                } else {
+                    Toast.makeText(context, R.string.notes2_image_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -416,20 +591,28 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
                 modifier = Modifier.weight(1f)
             )
             Button(onClick = {
-                if (title.isBlank() && content.isBlank()) {
+                if (title.isBlank() && content.isBlank() && images.isEmpty()) {
                     onClose()
                 } else {
                     val now = System.currentTimeMillis()
-                    val entity = (note ?: NoteEntity(title = "", content = "")).copy(
+                    val old = note
+                    val entity = (old ?: NoteEntity(title = "", content = "")).copy(
                         title = title.trim(),
                         content = content,
                         category = category.trim().ifEmpty { "Général" },
                         tags = tags.trim(),
                         isPinned = pinned,
-                        updatedAt = now
+                        updatedAt = now,
+                        imagePaths = images.joinToString("\n"),
+                        profileId = old?.profileId?.takeIf { it != 0L } ?: profileId
                     )
                     scope.launch(Dispatchers.IO) {
-                        if (isNew) dao.insertNote(entity) else dao.updateNote(entity)
+                        if (isNew || old == null) {
+                            dao.insertNote(entity)
+                        } else {
+                            recordNoteVersion(old)
+                            dao.updateNote(entity)
+                        }
                     }
                     Toast.makeText(context, R.string.notes_saved, Toast.LENGTH_SHORT).show()
                     onClose()
@@ -448,15 +631,67 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
-            value = content,
-            onValueChange = { content = it },
+            value = contentField,
+            onValueChange = { newValue ->
+                if (newValue.text != contentField.text) {
+                    undoStack.add(contentField.text)
+                    redoStack.clear()
+                }
+                contentField = newValue
+            },
             label = { Text(stringResource(R.string.notes_content_label)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 200.dp),
             minLines = 8
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.notes2_formats_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                RichMarker.BOLD to R.string.notes2_fmt_bold,
+                RichMarker.ITALIC to R.string.notes2_fmt_italic,
+                RichMarker.UNDERLINE to R.string.notes2_fmt_underline,
+                RichMarker.RED to R.string.notes2_fmt_red,
+                RichMarker.BLUE to R.string.notes2_fmt_blue,
+                RichMarker.GREEN to R.string.notes2_fmt_green
+            ).forEach { (marker, label) ->
+                OutlinedButton(onClick = { applyMarker(marker) }) {
+                    Text(stringResource(label))
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { undo() }, enabled = undoStack.isNotEmpty()) {
+                Text(stringResource(R.string.notes2_undo))
+            }
+            TextButton(onClick = { redo() }, enabled = redoStack.isNotEmpty()) {
+                Text(stringResource(R.string.notes2_redo))
+            }
+        }
+        if (content.isNotBlank()) {
+            Text(
+                text = stringResource(R.string.notes2_preview),
+                style = MaterialTheme.typography.labelLarge
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                RichTextView(source = content, modifier = Modifier.padding(12.dp))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         OutlinedTextField(
             value = category,
             onValueChange = { category = it },
@@ -472,6 +707,7 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+        Spacer(modifier = Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.notes_pin),
@@ -480,7 +716,41 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
             Switch(checked = pinned, onCheckedChange = { pinned = it })
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            runCatching {
+                imagePicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            }
+        }) {
+            Text(stringResource(R.string.notes2_add_image))
+        }
+        if (images.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.notes2_images_label),
+                style = MaterialTheme.typography.labelLarge
+            )
+            images.forEach { name ->
+                Spacer(modifier = Modifier.height(4.dp))
+                AsyncImage(
+                    model = File(context.filesDir, "$NOTE_IMAGES_DIR/$name"),
+                    contentDescription = name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp)
+                )
+                TextButton(onClick = { images = images - name }) {
+                    Text(stringResource(R.string.notes2_remove_image))
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             OutlinedButton(onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val pasted = clipboard.primaryClip
@@ -490,7 +760,8 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
                     ?.toString()
                     .orEmpty()
                 if (pasted.isNotEmpty()) {
-                    content = if (content.isEmpty()) pasted else content + "\n" + pasted
+                    val newText = if (contentField.text.isEmpty()) pasted else contentField.text + "\n" + pasted
+                    replaceContent(newText)
                 }
             }) {
                 Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -500,20 +771,25 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
             OutlinedButton(onClick = { showExport = true }) {
                 Text(stringResource(R.string.notes_export))
             }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = { showRunes = true },
-            enabled = content.isNotBlank()
-        ) {
-            Text(stringResource(R.string.tools_runes_title))
+            OutlinedButton(
+                onClick = { showRunes = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_runes_title))
+            }
+            OutlinedButton(
+                onClick = { showHistory = true },
+                enabled = !isNew && note != null
+            ) {
+                Text(stringResource(R.string.notes2_history))
+            }
         }
     }
 
     if (showExport) {
         ExportDialog(
             title = title,
-            content = content,
+            content = RichText.plainText(contentField.text),
             onDismiss = { showExport = false },
             onFinished = {}
         )
@@ -521,11 +797,133 @@ private fun NoteEditor(note: NoteEntity?, onClose: () -> Unit) {
 
     if (showRunes) {
         RunesDialog(
-            text = content,
+            text = RichText.plainText(contentField.text),
             onDismiss = { showRunes = false },
             onInsert = { runes ->
-                content = if (content.isBlank()) runes else content.trimEnd() + "\n" + runes
+                val newText =
+                    if (contentField.text.isBlank()) runes
+                    else contentField.text.trimEnd() + "\n" + runes
+                replaceContent(newText)
             }
         )
     }
+
+    if (showHistory && note != null) {
+        NoteHistoryDialog(
+            noteId = note.id,
+            currentContent = contentField.text,
+            onRestore = { version ->
+                title = version.title
+                contentField = TextFieldValue(version.content, TextRange(version.content.length))
+                images = version.imagePaths.split('\n').filter { it.isNotBlank() }
+                if (version.content != content) {
+                    undoStack.add(content)
+                    redoStack.clear()
+                }
+                showHistory = false
+            },
+            onDismiss = { showHistory = false }
+        )
+    }
+}
+
+@Composable
+private fun NoteHistoryDialog(
+    noteId: Long,
+    currentContent: String,
+    onRestore: (NoteVersionEntity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val dao = remember { OrhunApp.database.noteVersionDao() }
+    val versions by dao.observeForNote(noteId).collectAsState(initial = emptyList())
+    var selectedId by remember { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.notes2_history_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (versions.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.notes2_history_empty),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    versions.forEach { version ->
+                        TextButton(
+                            onClick = {
+                                selectedId = if (selectedId == version.id) null else version.id
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(horizontalAlignment = Alignment.Start) {
+                                Text(
+                                    text = formatDateTime(version.savedAt),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = version.title.ifBlank {
+                                        stringResource(R.string.notes_untitled)
+                                    } + " — " + RichText.plainText(version.content).take(60),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (selectedId == version.id) {
+                            Text(
+                                text = stringResource(R.string.notes2_history_current),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                RichTextView(
+                                    source = currentContent,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.notes2_history_version),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                RichTextView(
+                                    source = version.content,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            }
+                            Row {
+                                TextButton(onClick = { onRestore(version) }) {
+                                    Text(stringResource(R.string.notes2_history_restore))
+                                }
+                                TextButton(onClick = {
+                                    scope.launch(Dispatchers.IO) { dao.deleteForNote(noteId) }
+                                    selectedId = null
+                                }) {
+                                    Text(stringResource(R.string.notes2_history_clear))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.runes_dialog_close))
+            }
+        }
+    )
 }

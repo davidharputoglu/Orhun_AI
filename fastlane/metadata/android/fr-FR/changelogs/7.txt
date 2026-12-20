@@ -1,0 +1,8 @@
+Orhun 0.7.0
+- Notes et documents : mise en forme, images, historique et restauration.
+- Profils : données séparées par profil, PIN ou empreinte, limite de temps enfant.
+- Incognito : PIN ou empreinte pour sortir, captures d’écran bloquées.
+- Scénarios et commandes : nouvelles conditions et actions, agenda modifiable et supprimable.
+- Notifications : catégories, résumé, traduction, réponse vocale, historique.
+- Clavier : thèmes et contacts, polices (Lato, Open Sans, Montserrat, Noto Sans, import), traduction en 42 langues, lecture manuscrite par ligne.
+- Recherche YouTube/Spotify, capture d’écran vers les notes, carte SD, interface tablette et TV, crédits À propos.

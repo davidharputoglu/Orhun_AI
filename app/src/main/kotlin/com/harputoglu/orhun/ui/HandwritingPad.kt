@@ -1,7 +1,17 @@
 package com.harputoglu.orhun.ui
 
+import android.content.ContentValues
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.provider.MediaStore
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,10 +21,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,34 +38,46 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Path as ComposePath
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.data.local.entity.NoteEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.HandwritingRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Fenêtre d'écriture manuscrite : écrire un caractère au doigt, l'application le
- * reconnaît hors ligne (chiffres et lettres majuscules) et propose des suggestions.
+ * Fenêtre d'écriture manuscrite : écrire un ou plusieurs caractères au doigt ou au stylet.
+ * - suggestions pour le dernier caractère (insertion caractère par caractère) ;
+ * - « Lire la ligne » reconnaît toute la ligne tracée, puis permet de l'insérer dans la
+ *   saisie, de créer une note « Écriture manuscrite » ou d'exporter le dessin en PNG.
+ * Tout est reconnu hors ligne sur l'appareil.
  */
 @Composable
 fun HandwritingDialog(
     onCharacter: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
     val scope = rememberCoroutineScope()
     val strokes = remember { mutableStateListOf<List<Pair<Float, Float>>>() }
     var current by remember { mutableStateOf<List<Pair<Float, Float>>>(emptyList()) }
     var candidates by remember { mutableStateOf<List<String>>(emptyList()) }
     var noMatch by remember { mutableStateOf(false) }
+    var lineText by remember { mutableStateOf("") }
+    var lineAttempted by remember { mutableStateOf(false) }
+    var lineBusy by remember { mutableStateOf(false) }
     val ink = MaterialTheme.colorScheme.primary
 
     fun recognize() {
@@ -73,6 +97,55 @@ fun HandwritingDialog(
         current = emptyList()
         candidates = emptyList()
         noMatch = false
+        lineText = ""
+        lineAttempted = false
+    }
+
+    fun readLine() {
+        val all = strokes.toList()
+        if (all.isEmpty() || lineBusy) return
+        lineBusy = true
+        scope.launch {
+            val recognized = withContext(Dispatchers.Default) {
+                runCatching { HandwritingRecognizer.recognizeLine(all) }.getOrDefault("")
+            }
+            lineBusy = false
+            lineAttempted = true
+            lineText = recognized
+        }
+    }
+
+    fun saveAsNote(text: String) {
+        if (text.isBlank()) return
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    OrhunApp.database.noteDao().insertNote(
+                        NoteEntity(
+                            title = context.getString(R.string.hand2_note_title),
+                            content = text,
+                            hasInk = true,
+                            profileId = prefs.activeProfileId
+                        )
+                    )
+                }.isSuccess
+            }
+            Toast.makeText(
+                context,
+                if (ok) R.string.hand2_note_saved else R.string.hand2_note_error,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    fun exportPng() {
+        if (strokes.isEmpty()) return
+        val folder = runCatching { saveStrokesPng(context, strokes.toList()) }.getOrNull()
+        if (folder != null) {
+            Toast.makeText(context, context.getString(R.string.hand2_png_saved, folder), Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(context, R.string.hand2_png_error, Toast.LENGTH_SHORT).show()
+        }
     }
 
     AlertDialog(
@@ -82,6 +155,11 @@ fun HandwritingDialog(
             Column {
                 Text(
                     text = stringResource(R.string.hand_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.hand2_line_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -98,6 +176,8 @@ fun HandwritingDialog(
                                     current = listOf(offset.x to offset.y)
                                     candidates = emptyList()
                                     noMatch = false
+                                    lineText = ""
+                                    lineAttempted = false
                                 },
                                 onDrag = { change, _ ->
                                     change.consume()
@@ -124,7 +204,7 @@ fun HandwritingDialog(
                     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                         fun drawStroke(points: List<Pair<Float, Float>>) {
                             if (points.isEmpty()) return
-                            val path = Path().apply {
+                            val path = ComposePath().apply {
                                 moveTo(points[0].first, points[0].second)
                                 for (i in 1 until points.size) {
                                     lineTo(points[i].first, points[i].second)
@@ -139,6 +219,73 @@ fun HandwritingDialog(
                         strokes.forEach { drawStroke(it) }
                         drawStroke(current)
                     }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                ) {
+                    FilledTonalButton(
+                        onClick = { readLine() },
+                        enabled = strokes.isNotEmpty() && !lineBusy,
+                        modifier = Modifier.padding(end = 6.dp)
+                    ) {
+                        Text(stringResource(R.string.hand2_line_read))
+                    }
+                    OutlinedButton(
+                        onClick = { exportPng() },
+                        enabled = strokes.isNotEmpty(),
+                        modifier = Modifier.padding(end = 6.dp)
+                    ) {
+                        Text(stringResource(R.string.hand2_export_png))
+                    }
+                }
+                if (lineBusy) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.tools_weather_loading),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (lineText.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.hand2_line_result),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Text(
+                        text = lineText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                    ) {
+                        FilledTonalButton(
+                            onClick = { onCharacter(lineText) },
+                            modifier = Modifier.padding(end = 6.dp)
+                        ) {
+                            Text(stringResource(R.string.hand2_insert_line))
+                        }
+                        OutlinedButton(
+                            onClick = { saveAsNote(lineText) },
+                            modifier = Modifier.padding(end = 6.dp)
+                        ) {
+                            Text(stringResource(R.string.hand2_save_note))
+                        }
+                    }
+                } else if (lineAttempted && !lineBusy) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.hand2_line_none),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (candidates.isNotEmpty()) {
@@ -168,8 +315,18 @@ fun HandwritingDialog(
             }
         },
         confirmButton = {
-            if (candidates.isNotEmpty()) {
-                TextButton(onClick = { onCharacter(candidates.first()); clear() }) {
+            if (lineText.isNotEmpty()) {
+                TextButton(onClick = {
+                    onCharacter(lineText)
+                    clear()
+                }) {
+                    Text(stringResource(R.string.hand_insert))
+                }
+            } else if (candidates.isNotEmpty()) {
+                TextButton(onClick = {
+                    onCharacter(candidates.first())
+                    clear()
+                }) {
                     Text(stringResource(R.string.hand_insert))
                 }
             }
@@ -186,4 +343,53 @@ fun HandwritingDialog(
             }
         }
     )
+}
+
+/**
+ * Dessine les tracés sur un bitmap blanc et enregistre un PNG dans Téléchargements/Orhun.
+ * Retourne le dossier (affiché dans le message) ou null en cas d'échec.
+ */
+private fun saveStrokesPng(context: Context, strokes: List<List<Pair<Float, Float>>>): String? {
+    val width = 800
+    val height = 400
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(Color.WHITE)
+    val paint = Paint().apply {
+        color = Color.BLACK
+        strokeWidth = 10f
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        isAntiAlias = true
+    }
+    for (stroke in strokes) {
+        if (stroke.isEmpty()) continue
+        val path = Path()
+        path.moveTo(stroke[0].first, stroke[0].second)
+        for (i in 1 until stroke.size) {
+            path.lineTo(stroke[i].first, stroke[i].second)
+        }
+        canvas.drawPath(path, paint)
+    }
+    val resolver = context.contentResolver
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "orhun_ecriture_${System.currentTimeMillis()}.png")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(MediaStore.Images.Media.RELATIVE_PATH, "Download/Orhun")
+        put(MediaStore.Images.Media.IS_PENDING, 1)
+    }
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+    try {
+        val stream = resolver.openOutputStream(uri) ?: return null
+        stream.use { out ->
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) return null
+        }
+    } finally {
+        bitmap.recycle()
+    }
+    values.clear()
+    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+    resolver.update(uri, values, null, null)
+    return "Téléchargements/Orhun"
 }

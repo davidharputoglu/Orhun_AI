@@ -32,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,9 +56,11 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
+import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -65,9 +68,13 @@ private data class TemplateOption(val id: String, val name: String, val content:
 
 @Composable
 fun WriterScreen() {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val profileId = prefs.activeProfileId
     val dao = remember { OrhunApp.database.documentDao() }
     val scope = rememberCoroutineScope()
-    val documents by dao.getAllDocuments().collectAsState(initial = emptyList())
+    val documents by remember(profileId) { dao.getAllDocumentsForProfile(profileId) }
+        .collectAsState(initial = emptyList())
 
     var editing by remember { mutableStateOf<DocumentEntity?>(null) }
     var editorOpen by remember { mutableStateOf(false) }
@@ -111,6 +118,7 @@ fun WriterScreen() {
     if (editorOpen) {
         DocumentEditor(
             document = editing,
+            profileId = profileId,
             onClose = {
                 editorOpen = false
                 editing = null
@@ -238,7 +246,8 @@ fun WriterScreen() {
                                             content = template.content,
                                             templateId = template.id,
                                             createdAt = now,
-                                            updatedAt = now
+                                            updatedAt = now,
+                                            profileId = profileId
                                         )
                                         val id = withContext(Dispatchers.IO) {
                                             dao.insertDocument(entity)
@@ -385,7 +394,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         content = content,
                         templateId = "ai",
                         createdAt = now,
-                        updatedAt = now
+                        updatedAt = now,
+                        profileId = prefs.activeProfileId
                     )
                     val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
                     busy = false
@@ -404,21 +414,19 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
 }
 
 @Composable
-private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
+private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val dao = remember { OrhunApp.database.documentDao() }
     val scope = rememberCoroutineScope()
-    val docFont = when (prefs.fontChoice) {
-        UserPreferences.FONT_SERIF -> FontFamily.Serif
-        UserPreferences.FONT_MONOSPACE -> FontFamily.Monospace
-        else -> FontFamily.Default
-    }
+    val isNew = document == null || document.id == 0L
+    val docFont = com.harputoglu.orhun.util.Fonts.resolveFontFamily(prefs.fontChoice, prefs.customFontPath)
 
     var title by remember(document?.id) { mutableStateOf(document?.title ?: "") }
     var content by remember(document?.id) { mutableStateOf(document?.content ?: "") }
     var showExport by remember { mutableStateOf(false) }
     var showRunes by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -435,8 +443,7 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
             }
             Text(
                 text = stringResource(
-                    if (document == null || document.id == 0L) R.string.writer_new
-                    else R.string.writer_edit
+                    if (isNew) R.string.writer_new else R.string.writer_edit
                 ),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
@@ -444,13 +451,20 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
             )
             Button(onClick = {
                 val now = System.currentTimeMillis()
-                val entity = (document ?: DocumentEntity(title = "", content = "")).copy(
+                val old = document
+                val entity = (old ?: DocumentEntity(title = "", content = "")).copy(
                     title = title.trim().ifEmpty { "Sans titre" },
                     content = content,
-                    updatedAt = now
+                    updatedAt = now,
+                    profileId = old?.profileId?.takeIf { it != 0L } ?: profileId
                 )
                 scope.launch(Dispatchers.IO) {
-                    if (entity.id == 0L) dao.insertDocument(entity) else dao.updateDocument(entity)
+                    if (isNew || old == null) {
+                        dao.insertDocument(entity)
+                    } else {
+                        recordDocumentVersion(old.id, old.title, old.content)
+                        dao.updateDocument(entity)
+                    }
                     runCatching { StyleStore.record(context, prefs, content, "document") }
                     runCatching { com.harputoglu.orhun.util.ActionLogger.log(context, prefs, com.harputoglu.orhun.util.ActionLogger.TYPE_DOCUMENT, title.ifBlank { "Document" }) }
                 }
@@ -480,7 +494,10 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
             textStyle = TextStyle(fontFamily = docFont)
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             OutlinedButton(onClick = { showExport = true }) {
                 Text(stringResource(R.string.notes_export))
             }
@@ -489,6 +506,12 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
                 enabled = content.isNotBlank()
             ) {
                 Text(stringResource(R.string.tools_runes_title))
+            }
+            OutlinedButton(
+                onClick = { showHistory = true },
+                enabled = !isNew && document != null
+            ) {
+                Text(stringResource(R.string.notes2_history))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -515,6 +538,140 @@ private fun DocumentEditor(document: DocumentEntity?, onClose: () -> Unit) {
             onInsert = { runes ->
                 content = if (content.isBlank()) runes else content.trimEnd() + "\n" + runes
             }
+        )
+    }
+
+    if (showHistory && document != null) {
+        DocumentHistoryDialog(
+            documentId = document.id,
+            currentContent = content,
+            currentFont = docFont,
+            onRestore = { version ->
+                title = version.title
+                content = version.content
+                showHistory = false
+            },
+            onDismiss = { showHistory = false }
+        )
+    }
+}
+
+private const val MAX_DOCUMENT_VERSIONS = 50
+
+/** Enregistre l'ancienne version d'un document (50 versions maximum par document). */
+private suspend fun recordDocumentVersion(documentId: Long, title: String, content: String) {
+    runCatching {
+        val vDao = OrhunApp.database.documentVersionDao()
+        val existing = vDao.observeForDocument(documentId).first()
+        if (existing.size >= MAX_DOCUMENT_VERSIONS) {
+            vDao.deleteForDocument(documentId)
+            existing.take(MAX_DOCUMENT_VERSIONS - 1).forEach { vDao.insert(it.copy(id = 0)) }
+        }
+        vDao.insert(
+            DocumentVersionEntity(
+                documentId = documentId,
+                title = title,
+                content = content,
+                savedAt = System.currentTimeMillis()
+            )
+        )
+    }
+}
+
+@Composable
+private fun DocumentHistoryDialog(
+    documentId: Long,
+    currentContent: String,
+    currentFont: FontFamily,
+    onRestore: (DocumentVersionEntity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val dao = remember { OrhunApp.database.documentVersionDao() }
+    val versions by dao.observeForDocument(documentId).collectAsState(initial = emptyList())
+    var selectedId by remember { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.notes2_history_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (versions.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.notes2_history_empty),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    versions.forEach { version ->
+                        TextButton(
+                            onClick = {
+                                selectedId = if (selectedId == version.id) null else version.id
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(horizontalAlignment = Alignment.Start) {
+                                Text(
+                                    text = formatDateTime(version.savedAt),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = version.title.ifBlank {
+                                        stringResource(R.string.writer_untitled)
+                                    } + " — " + version.content.take(60),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (selectedId == version.id) {
+                            Text(
+                                text = stringResource(R.string.notes2_history_current),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            VersionTextBox(currentContent, currentFont)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.notes2_history_version),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            VersionTextBox(version.content, currentFont)
+                            Row {
+                                TextButton(onClick = { onRestore(version) }) {
+                                    Text(stringResource(R.string.notes2_history_restore))
+                                }
+                                TextButton(onClick = {
+                                    scope.launch(Dispatchers.IO) { dao.deleteForDocument(documentId) }
+                                    selectedId = null
+                                }) {
+                                    Text(stringResource(R.string.notes2_history_clear))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.runes_dialog_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun VersionTextBox(text: String, font: FontFamily) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = font,
+            modifier = Modifier.padding(8.dp)
         )
     }
 }

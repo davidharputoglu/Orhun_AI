@@ -1,13 +1,17 @@
 package com.harputoglu.orhun.ime
 
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
+import android.provider.ContactsContract
 import android.text.InputType
 import android.view.Gravity
 import android.view.MotionEvent
@@ -17,6 +21,8 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.LlmEngine
@@ -27,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -35,17 +42,27 @@ import kotlinx.coroutines.withContext
  * Les claviers natifs restent disponibles : l'utilisateur active ce clavier
  * dans les paramètres Android s'il le souhaite.
  *
- * Barre supérieure : IA (ouvre l'onglet Assistant), Vocal, Coller, Corriger, Traduire.
- * Corriger et Traduire utilisent le modèle local installé (aucune donnée n'est envoyée).
+ * Barre supérieure : IA (ouvre l'onglet Assistant), Vocal, Coller, Corriger, Traduire,
+ * thème clair/sombre. Corriger et Traduire utilisent le modèle local installé (aucune
+ * donnée n'est envoyée).
+ * Bandeaux : contacts fréquents (répertoire + journal des contacts) et historique local
+ * des textes validés (effaçable), affiché quand le champ est vide.
  * Appui long sur une lettre : variante turque (ç, ğ, ı, ö, ş, ü, â).
  */
 class OrhunImeService : InputMethodService() {
 
     private companion object {
-        const val ROOT_BG = 0xFF15171C.toInt()
-        const val KEY_BG = 0xFF2A2F3A.toInt()
-        const val SPECIAL_BG = 0xFF1F232B.toInt()
-        const val ACCENT = 0xFF2979FF.toInt()
+        const val DARK_ROOT_BG = 0xFF15171C.toInt()
+        const val DARK_KEY_BG = 0xFF2A2F3A.toInt()
+        const val DARK_SPECIAL_BG = 0xFF1F232B.toInt()
+        const val DARK_ACCENT = 0xFF2979FF.toInt()
+        const val LIGHT_ROOT_BG = 0xFFECEFF4.toInt()
+        const val LIGHT_KEY_BG = 0xFFFFFFFF.toInt()
+        const val LIGHT_SPECIAL_BG = 0xFFD8DEE9.toInt()
+        const val LIGHT_ACCENT = 0xFF2979FF.toInt()
+        const val LIGHT_TEXT = 0xFF1B1F27.toInt()
+        const val PREFS_HISTORY = "ime_history"
+        const val HISTORY_MAX = 30
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -55,6 +72,21 @@ class OrhunImeService : InputMethodService() {
     private var shift = false
     private var symbols = false
     private var repeatAction: (() -> Unit)? = null
+    private var effectiveDark = true
+
+    // Couleurs résolues selon le thème du clavier (préférence keyboardTheme).
+    private var rootBg = DARK_ROOT_BG
+    private var keyBg = DARK_KEY_BG
+    private var specialBg = DARK_SPECIAL_BG
+    private var accent = DARK_ACCENT
+    private var textColor = Color.WHITE
+
+    /** Noms proposés en puces : contacts du journal + répertoire (max 8). */
+    private var contactNames: List<String> = emptyList()
+    /** Textes validés récemment (max 30), stockés localement dans les préférences. */
+    private var history: List<String> = emptyList()
+    /** Texte saisi dans le champ courant (pour l'historique). */
+    private val sessionText = StringBuilder()
 
     private val repeatRunnable = object : Runnable {
         override fun run() {
@@ -77,6 +109,7 @@ class OrhunImeService : InputMethodService() {
     override fun onCreateInputView(): View {
         val view = buildKeyboard()
         keyboardView = view
+        loadSuggestionsAsync()
         return view
     }
 
@@ -85,12 +118,19 @@ class OrhunImeService : InputMethodService() {
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         symbols = false
+        sessionText.setLength(0)
         val type = attribute?.inputType ?: 0
         shift = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
             (type and (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 InputType.TYPE_TEXT_FLAG_CAP_WORDS)) != 0
         if (keyboardView != null) refresh()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        recordHistory(sessionText.toString())
+        sessionText.setLength(0)
+        super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
@@ -117,9 +157,10 @@ class OrhunImeService : InputMethodService() {
     }
 
     private fun buildKeyboard(): View {
+        applyTheme()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ROOT_BG)
+            setBackgroundColor(rootBg)
             setPadding(dp(2), dp(4), dp(2), dp(4))
         }
         root.addView(
@@ -129,6 +170,24 @@ class OrhunImeService : InputMethodService() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         )
+        buildContactStrip()?.let { strip ->
+            root.addView(
+                strip,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        buildHistoryStrip()?.let { strip ->
+            root.addView(
+                strip,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
         val rows = if (symbols) symbolRows() else letterRows()
         for (row in rows) {
             root.addView(
@@ -159,18 +218,168 @@ class OrhunImeService : InputMethodService() {
         bar.addView(toolButton(getString(R.string.ime_tool_paste), false) { pasteClipboard() })
         bar.addView(toolButton(getString(R.string.ime_tool_fix), false) { aiTransform(correct = true) })
         bar.addView(toolButton(getString(R.string.ime_tool_translate), false) { aiTransform(correct = false) })
+        bar.addView(
+            toolButton(
+                getString(if (effectiveDark) R.string.ime2_theme_light else R.string.ime2_theme_dark),
+                false
+            ) { toggleTheme() }
+        )
         scroll.addView(bar)
         return scroll
     }
 
-    private fun toolButton(label: String, accent: Boolean, onClick: () -> Unit): TextView {
+    // ---------- Thème du clavier ----------
+
+    private fun applyTheme() {
+        val prefs = UserPreferences(this)
+        effectiveDark = when (prefs.keyboardTheme) {
+            "light" -> false
+            "dark" -> true
+            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        }
+        if (effectiveDark) {
+            rootBg = DARK_ROOT_BG
+            keyBg = DARK_KEY_BG
+            specialBg = DARK_SPECIAL_BG
+            accent = DARK_ACCENT
+            textColor = Color.WHITE
+        } else {
+            rootBg = LIGHT_ROOT_BG
+            keyBg = LIGHT_KEY_BG
+            specialBg = LIGHT_SPECIAL_BG
+            accent = LIGHT_ACCENT
+            textColor = LIGHT_TEXT
+        }
+    }
+
+    private fun toggleTheme() {
+        val prefs = UserPreferences(this)
+        prefs.keyboardTheme = if (effectiveDark) "light" else "dark"
+        refresh()
+    }
+
+    // ---------- Contacts fréquents et historique ----------
+
+    private fun loadSuggestionsAsync() {
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                val names = LinkedHashSet<String>()
+                // 1) Journal des contacts contactés (du plus récent au plus ancien).
+                runCatching {
+                    val logs = OrhunApp.database.contactLogDao().getAllLogs().first()
+                    logs.sortedByDescending { it.timestamp }.forEach { log ->
+                        val name = log.contactName.trim()
+                        if (name.isNotEmpty()) names.add(name)
+                    }
+                }
+                // 2) Répertoire de l'appareil si la permission est accordée.
+                val granted = ContextCompat.checkSelfPermission(
+                    this@OrhunImeService,
+                    Manifest.permission.READ_CONTACTS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (granted && names.size < 8) {
+                    runCatching {
+                        contentResolver.query(
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME),
+                            null,
+                            null,
+                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
+                        )?.use { cursor ->
+                            while (cursor.moveToNext() && names.size < 24) {
+                                val name = cursor.getString(0)?.trim().orEmpty()
+                                if (name.isNotEmpty() && name !in names) names.add(name)
+                            }
+                        }
+                    }
+                }
+                names.take(8) to parseHistory()
+            }
+            contactNames = loaded.first
+            history = loaded.second
+            if (keyboardView != null) refresh()
+        }
+    }
+
+    private fun parseHistory(): List<String> {
+        val raw = UserPreferences(this).prefs.getString(PREFS_HISTORY, "").orEmpty()
+        return raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(HISTORY_MAX)
+    }
+
+    private fun recordHistory(text: String) {
+        val clean = text.trim()
+        if (clean.length < 2) return
+        val updated = (listOf(clean) + parseHistory()).distinct().take(HISTORY_MAX)
+        UserPreferences(this).prefs.edit().putString(PREFS_HISTORY, updated.joinToString("\n")).apply()
+        history = updated
+    }
+
+    private fun clearHistory() {
+        UserPreferences(this).prefs.edit().remove(PREFS_HISTORY).apply()
+        history = emptyList()
+        refresh()
+    }
+
+    private fun suggestionChip(label: String, onClick: () -> Unit): TextView {
         val tv = TextView(this)
         tv.text = label
-        tv.setTextColor(Color.WHITE)
+        tv.setTextColor(textColor)
+        tv.textSize = 13f
+        tv.gravity = Gravity.CENTER
+        tv.maxLines = 1
+        tv.setPadding(dp(12), dp(6), dp(12), dp(6))
+        tv.background = rounded(specialBg, 14)
+        tv.isClickable = true
+        tv.isFocusable = false
+        tv.setOnClickListener { onClick() }
+        tv.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(dp(3), dp(2), dp(3), dp(2)) }
+        return tv
+    }
+
+    private fun buildContactStrip(): View? {
+        if (contactNames.isEmpty()) return null
+        val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(2), 0, dp(2), dp(2))
+        }
+        contactNames.forEach { name ->
+            row.addView(suggestionChip(name) { commit(name) })
+        }
+        scroll.addView(row)
+        return scroll
+    }
+
+    private fun buildHistoryStrip(): View? {
+        if (history.isEmpty()) return null
+        val fieldEmpty = sessionText.isEmpty() &&
+            (currentInputConnection?.getTextBeforeCursor(1, 0).isNullOrEmpty())
+        if (!fieldEmpty) return null
+        val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(2), 0, dp(2), dp(2))
+        }
+        history.take(8).forEach { text ->
+            row.addView(suggestionChip(text) { commit(text) })
+        }
+        row.addView(suggestionChip(getString(R.string.ime2_history_clear)) { clearHistory() })
+        scroll.addView(row)
+        return scroll
+    }
+
+    private fun toolButton(label: String, highlight: Boolean, onClick: () -> Unit): TextView {
+        val tv = TextView(this)
+        tv.text = label
+        tv.setTextColor(textColor)
         tv.textSize = 13f
         tv.gravity = Gravity.CENTER
         tv.setPadding(dp(12), dp(7), dp(12), dp(7))
-        tv.background = rounded(if (accent) ACCENT else SPECIAL_BG, 14)
+        tv.background = rounded(if (highlight) accent else specialBg, 14)
         tv.isClickable = true
         tv.isFocusable = false
         tv.layoutParams = LinearLayout.LayoutParams(
@@ -186,7 +395,7 @@ class OrhunImeService : InputMethodService() {
         weight: Float = 1f,
         heightDp: Int = 46,
         textSizeSp: Float = 17f,
-        bgColor: Int = KEY_BG,
+        bgColor: Int = keyBg,
         onClick: () -> Unit,
         onLongClick: (() -> Unit)? = null,
         onRepeat: (() -> Unit)? = null
@@ -194,7 +403,7 @@ class OrhunImeService : InputMethodService() {
         val tv = TextView(this)
         tv.text = label
         tv.gravity = Gravity.CENTER
-        tv.setTextColor(Color.WHITE)
+        tv.setTextColor(textColor)
         tv.textSize = textSizeSp
         tv.isClickable = true
         tv.isFocusable = false
@@ -273,7 +482,7 @@ class OrhunImeService : InputMethodService() {
             makeKey(
                 label = "⇧",
                 weight = 1.4f,
-                bgColor = if (shift) ACCENT else SPECIAL_BG,
+                bgColor = if (shift) accent else specialBg,
                 onClick = {
                     shift = !shift
                     refresh()
@@ -285,7 +494,7 @@ class OrhunImeService : InputMethodService() {
             makeKey(
                 label = "⌫",
                 weight = 1.4f,
-                bgColor = SPECIAL_BG,
+                bgColor = specialBg,
                 onClick = {},
                 onRepeat = { deleteBack() }
             )
@@ -316,7 +525,7 @@ class OrhunImeService : InputMethodService() {
                 label = modeLabel,
                 weight = 1.5f,
                 textSizeSp = 14f,
-                bgColor = SPECIAL_BG,
+                bgColor = specialBg,
                 onClick = {
                     symbols = toSymbols
                     shift = false
@@ -334,7 +543,7 @@ class OrhunImeService : InputMethodService() {
             )
         )
         row.addView(makeKey(label = ".", weight = 1f, onClick = { commit(".") }))
-        row.addView(makeKey(label = "↵", weight = 1.5f, bgColor = ACCENT, onClick = { enter() }))
+        row.addView(makeKey(label = "↵", weight = 1.5f, bgColor = accent, onClick = { enter() }))
         return row
     }
 
@@ -343,6 +552,7 @@ class OrhunImeService : InputMethodService() {
     private fun commit(text: String) {
         val ic = currentInputConnection ?: return
         ic.commitText(text, 1)
+        if (sessionText.length + text.length <= 2000) sessionText.append(text)
         if (!symbols && text.length == 1 && text[0].isLetter()) {
             val before = ic.getTextBeforeCursor(3, 0)?.toString().orEmpty()
             val last = before.trimEnd().lastOrNull()
@@ -359,12 +569,15 @@ class OrhunImeService : InputMethodService() {
         val selected = ic.getSelectedText(0)
         if (selected.isNullOrEmpty()) {
             ic.deleteSurroundingText(1, 0)
+            if (sessionText.isNotEmpty()) sessionText.setLength(sessionText.length - 1)
         } else {
             ic.commitText("", 1)
         }
     }
 
     private fun enter() {
+        recordHistory(sessionText.toString())
+        sessionText.setLength(0)
         if (!sendDefaultEditorAction(true)) {
             currentInputConnection?.commitText("\n", 1)
         }
@@ -375,7 +588,10 @@ class OrhunImeService : InputMethodService() {
         val clip = cm.primaryClip ?: return
         if (clip.itemCount == 0) return
         val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
-        if (text.isNotEmpty()) currentInputConnection?.commitText(text, 1)
+        if (text.isNotEmpty()) {
+            currentInputConnection?.commitText(text, 1)
+            if (sessionText.length + text.length <= 2000) sessionText.append(text)
+        }
     }
 
     private fun openHome(tab: String) {
@@ -444,6 +660,8 @@ class OrhunImeService : InputMethodService() {
                 current.deleteSurroundingText(replaceText.length, 0)
             }
             current.commitText(raw, 1)
+            sessionText.setLength(0)
+            if (raw.length <= 2000) sessionText.append(raw)
         }
     }
 

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Çeviri: sesli, geçmiş ve favoriler -->
+    <string name="tools_tr_voice">Sesli çeviri</string>
+    <string name="tools_tr_voice_prompt">Çevirmek için konuşun</string>
+    <string name="tools_tr_voice_unavailable">Bu cihazda konuşma tanıma kullanılamıyor. Android ayarlarından bir konuşma tanıma hizmeti etkinleştirin.</string>
+    <string name="tools_tr_history">Geçmiş</string>
+    <string name="tools_tr_history_title">Çeviri geçmişi</string>
+    <string name="tools_tr_history_empty">Kayıtlı çeviri yok.</string>
+    <string name="tools_tr_favorite">Favori</string>
+    <string name="tools_tr_delete">Sil</string>
+    <string name="tools_tr_clear_all">Tümünü temizle</string>
+    <string name="tools_tr_close">Kapat</string>
+
+    <!-- El yazısı: karakter satırı, not ve PNG dışa aktarma -->
+    <string name="hand2_line_hint">Yan yana birkaç karakter yazın, sonra “Satırı oku” düğmesine basın.</string>
+    <string name="hand2_line_read">Satırı oku</string>
+    <string name="hand2_line_result">Tanınan metin</string>
+    <string name="hand2_line_none">Bu satırda karakter tanınmadı.</string>
+    <string name="hand2_insert_line">Metni ekle</string>
+    <string name="hand2_save_note">Nota ekle</string>
+    <string name="hand2_note_title">El yazısı</string>
+    <string name="hand2_note_saved">Not oluşturuldu: El yazısı</string>
+    <string name="hand2_note_error">Not oluşturulamadı.</string>
+    <string name="hand2_export_png">PNG dışa aktar</string>
+    <string name="hand2_png_saved">Görsel şuraya kaydedildi: %1$s</string>
+    <string name="hand2_png_error">PNG dışa aktarma başarısız.</string>
+</resources>

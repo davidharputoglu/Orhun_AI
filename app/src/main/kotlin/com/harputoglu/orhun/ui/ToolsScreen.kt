@@ -1,5 +1,20 @@
 package com.harputoglu.orhun.ui
 
+import android.app.Activity
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.collectAsState
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.data.local.entity.TranslationHistoryEntity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ClipData
@@ -620,6 +635,54 @@ private fun TranslateSection() {
     var loading by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var showHistory by remember { mutableStateOf(false) }
+    val history by remember { OrhunApp.database.translationHistoryDao().observeRecent(100) }
+        .collectAsState(initial = emptyList())
+
+    fun translateInput(input: String) {
+        val clean = input.trim()
+        if (clean.isEmpty() || loading) return
+        message = ""
+        result = ""
+        loading = true
+        scope.launch {
+            val translated = runCatching { Translator.translate(context, clean, target) }
+                .getOrDefault("")
+            loading = false
+            if (translated.isBlank()) {
+                message = context.getString(R.string.tools_translate_need_model)
+            } else {
+                result = translated
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        OrhunApp.database.translationHistoryDao().insert(
+                            TranslationHistoryEntity(
+                                sourceText = clean,
+                                translatedText = translated,
+                                sourceLang = "auto",
+                                targetLang = target
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                .orEmpty()
+            if (spoken.isNotBlank()) {
+                text = spoken
+                translateInput(spoken)
+            }
+        }
+    }
 
     ToolsSection(title = stringResource(R.string.tools_translate_title)) {
         OutlinedTextField(
@@ -652,27 +715,54 @@ private fun TranslateSection() {
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Button(
-            onClick = {
-                val input = text.trim()
-                if (input.isEmpty()) return@Button
-                message = ""
-                result = ""
-                loading = true
-                scope.launch {
-                    val translated = runCatching { Translator.translate(context, input, target) }
-                        .getOrDefault("")
-                    loading = false
-                    if (translated.isBlank()) {
-                        message = context.getString(R.string.tools_translate_need_model)
-                    } else {
-                        result = translated
-                    }
-                }
-            },
-            enabled = !loading
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(stringResource(R.string.tools_translate_button))
+            Button(
+                onClick = { translateInput(text) },
+                enabled = !loading
+            ) {
+                Text(stringResource(R.string.tools_translate_button))
+            }
+            FilledTonalButton(
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
+                        putExtra(
+                            RecognizerIntent.EXTRA_PROMPT,
+                            context.getString(R.string.tools_tr_voice_prompt)
+                        )
+                    }
+                    if (intent.resolveActivity(context.packageManager) != null) {
+                        runCatching { voiceLauncher.launch(intent) }.onFailure {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.tools_tr_voice_unavailable),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } else {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.tools_tr_voice_unavailable),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                enabled = !loading
+            ) {
+                Text(stringResource(R.string.tools_tr_voice))
+            }
+            FilledTonalButton(onClick = { showHistory = true }) {
+                Text(stringResource(R.string.tools_tr_history))
+            }
         }
         if (loading) {
             Spacer(modifier = Modifier.height(6.dp))
@@ -709,6 +799,106 @@ private fun TranslateSection() {
                 Text(stringResource(R.string.tools_copy))
             }
         }
+    }
+
+    if (showHistory) {
+        AlertDialog(
+            onDismissRequest = { showHistory = false },
+            title = { Text(stringResource(R.string.tools_tr_history_title)) },
+            text = {
+                if (history.isEmpty()) {
+                    Text(stringResource(R.string.tools_tr_history_empty))
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        history.forEach { entry ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        text = entry.sourceText
+                                        target = entry.targetLang
+                                        result = entry.translatedText
+                                        message = ""
+                                        prefs.translateLang = entry.targetLang
+                                        showHistory = false
+                                    }
+                                    .padding(vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = entry.sourceText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = entry.translatedText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = entry.targetLang.uppercase(Locale.ROOT),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    OrhunApp.database.translationHistoryDao()
+                                                        .setFavorite(entry.id, !entry.favorite)
+                                                }
+                                            }
+                                        }
+                                    }) {
+                                        Icon(
+                                            imageVector = if (entry.favorite) Icons.Default.Star else Icons.Default.StarBorder,
+                                            contentDescription = stringResource(R.string.tools_tr_favorite),
+                                            tint = if (entry.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(onClick = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    OrhunApp.database.translationHistoryDao().deleteById(entry.id)
+                                                }
+                                            }
+                                        }
+                                    }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = stringResource(R.string.tools_tr_delete)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHistory = false }) {
+                    Text(stringResource(R.string.tools_tr_close))
+                }
+            },
+            dismissButton = {
+                if (history.isNotEmpty()) {
+                    TextButton(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                runCatching { OrhunApp.database.translationHistoryDao().clear() }
+                            }
+                        }
+                    }) {
+                        Text(stringResource(R.string.tools_tr_clear_all))
+                    }
+                }
+            }
+        )
     }
 }
 

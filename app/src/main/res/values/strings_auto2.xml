@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Scénarios : nouvelles conditions et actions -->
+    <string name="auto2_cond_location">Lieu</string>
+    <string name="auto2_cond_calendar">Événement agenda</string>
+    <string name="auto2_cond_ai_name">Nom de l’IA</string>
+    <string name="auto2_act_sms">Envoyer un SMS</string>
+    <string name="auto2_act_call">Appeler</string>
+    <string name="auto2_act_clipboard">Copier</string>
+    <string name="auto2_act_translate">Traduire</string>
+    <string name="auto2_act_read_aloud">Lire à voix haute (TTS)</string>
+    <string name="auto2_act_wifi">Réglages Wi-Fi</string>
+    <string name="auto2_act_bluetooth">Réglages Bluetooth</string>
+    <string name="auto2_act_airplane">Réglages mode avion</string>
+    <string name="auto2_act_internet_on">Réglages internet (activer)</string>
+    <string name="auto2_act_internet_off">Réglages internet (couper)</string>
+
+    <string name="auto2_cond_hint_location">Maison|48.8566|2.3522|0.5 (nom|latitude|longitude|rayon km)</string>
+    <string name="auto2_cond_hint_calendar">médecin ou any (vide = tous)</string>
+    <string name="auto2_cond_hint_ai_name">Orhun (vide = nom de l’IA)</string>
+    <string name="auto2_act_hint_sms">+33612345678|Bonjour</string>
+    <string name="auto2_act_hint_call">+33612345678</string>
+    <string name="auto2_act_hint_clipboard">Texte à copier</string>
+    <string name="auto2_act_hint_translate">Texte à traduire</string>
+    <string name="auto2_act_hint_read_aloud">Texte à lire</string>
+    <string name="auto2_act_hint_none">Aucune valeur nécessaire</string>
+    <string name="auto2_act_hint_panel">Ouvre le panneau de réglages Android (bascule manuelle)</string>
+    <string name="auto2_location_note">Lieu : active le consentement localisation dans les paramètres et accepte la permission. La position utilisée est le dernier point connu.</string>
+
+    <!-- Commandes personnalisées : catégories, variables, suggestions -->
+    <string name="auto2_category_all">Toutes</string>
+    <string name="auto2_suggestions_title">Suggestions</string>
+    <string name="auto2_cmdperso_help_extra">Actions en plus : sms:numéro|message, call:numéro, clipboard:Texte, translate:Texte, read_aloud:Texte, wifi, bluetooth, airplane, internet_on, internet_off. Variables : {texte} ou {text} (texte capturé), {langue} (langue de l’interface).</string>
+
+    <!-- Agenda du jour : lecture, modification, suppression -->
+    <string name="auto2_agenda_section">Agenda du jour</string>
+    <string name="auto2_agenda_empty">Aucun événement aujourd’hui.</string>
+    <string name="auto2_agenda_permission">L’accès à l’agenda est nécessaire pour lire, modifier ou supprimer les événements.</string>
+    <string name="auto2_agenda_allow">Autoriser l’agenda</string>
+    <string name="auto2_agenda_refresh">Actualiser</string>
+    <string name="auto2_agenda_edit">Modifier</string>
+    <string name="auto2_agenda_edit_title">Modifier l’événement</string>
+    <string name="auto2_agenda_title">Titre</string>
+    <string name="auto2_agenda_date">Date (AAAA-MM-JJ)</string>
+    <string name="auto2_agenda_start">Début (HH:MM)</string>
+    <string name="auto2_agenda_end">Fin (HH:MM)</string>
+    <string name="auto2_agenda_save">Enregistrer</string>
+    <string name="auto2_agenda_cancel">Annuler</string>
+    <string name="auto2_agenda_updated">Événement modifié.</string>
+    <string name="auto2_agenda_deleted">Événement supprimé.</string>
+    <string name="auto2_agenda_failed">Modification impossible (permission ou événement en lecture seule).</string>
+    <string name="auto2_agenda_invalid">Date ou heure invalide.</string>
+    <string name="auto2_agenda_saved_hint">Les événements Google Calendar en lecture seule ne peuvent pas être modifiés.</string>
+</resources>

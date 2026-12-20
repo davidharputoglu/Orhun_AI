@@ -4,6 +4,19 @@ Ce guide décrit les fonctions présentes dans le code (version 0.6.0). Certaine
 
 This guide describes features present in the code (version 0.6.0). Some features have not yet been tried on a real device: see "Known limits".
 
+## Guides détaillés / Detailed guides
+
+Guides séparés dans [`docs/guides/`](guides/) :
+
+- [01 — Mot d'activation](guides/01-wake-word.md) · [02 — Clonage vocal (non disponible)](guides/02-clonage-vocal.md) · [03 — Clavier AI](guides/03-clavier-ai.md) · [04 — Export et sauvegarde](guides/04-export.md)
+- [05 — Personnalités](guides/05-personnalites.md) · [06 — Nom de l'IA](guides/06-nom-ia.md) · [07 — Traduction](guides/07-traduction.md) · [08 — Permissions](guides/08-permissions.md)
+- [09 — Carte SD et stockage](guides/09-carte-sd.md) · [10 — Robot flottant](guides/10-interaction-overlay.md) · [11 — Bloc-notes](guides/11-bloc-notes.md) · [12 — Contrôle des applications](guides/12-controle-applications-tierces.md)
+- [13 — Internet hors ligne/en ligne](guides/13-internet-online-offline.md) · [14 — Rédaction de documents](guides/14-redaction-documents.md) · [15 — Remplissage de formulaires](guides/15-remplissage-formulaires.md) · [16 — Apprentissage du style](guides/16-apprentissage-style.md)
+- [17 — Contacts](guides/17-contacts.md) · [18 — Applications préférées](guides/18-applications-preferees.md) · [19 — Langues turciques](guides/19-langues-turciques.md) · [20 — Compatibilité Android 11](guides/20-compatibilite-android-11.md)
+- [21 — Déploiement](guides/21-deploiement.md) · [22 — Liste des permissions](guides/22-liste-permissions.md) · [23 — Polices et licences](guides/23-polices-et-licences.md)
+
+Documents légaux en PDF : [PRIVACY.pdf](PRIVACY.pdf) · [TERMS.pdf](TERMS.pdf) (sources Markdown à la racine : `PRIVACY.md`, `TERMS.md`).
+
 ---
 
 ## 1. Premier lancement / First launch
@@ -114,12 +127,17 @@ Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR), thème, mode internet (
 
 ## Limites connues / Known limits
 
-- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation et les tests unitaires JVM sont vérifiés.
-- **Clonage vocal : non disponible.** Aucun moteur libre et léger ne sont intégrés. La voix est celle du système Android (vitesse et hauteur réglables).
-- **Langues** : interface et voix hors ligne en FR / EN / TR. Pas 40+ langues d'interface. Les autres langues dépendent du modèle et des fonctions.
-- **Écriture manuscrite** : un caractère à la fois (chiffres + majuscules). Pas de mots en temps réel, formules ou schémas.
-- **Contrôle des applications tierces** : ouverture, volume, lecture / pause / navigation. Pas d'actions internes précises (vidéo YouTube précise, playlist Spotify).
+- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation, les tests unitaires JVM (202) et le rapport de couverture JaCoCo sont vérifiés ; les tests instrumentés ne sont pas exécutés.
+- **Clonage vocal : non disponible.** Aucun moteur libre et léger n'est intégré. L'import audio et les profils vocaux ne sont pas faits. La voix est celle du système Android (vitesse et hauteur réglables).
+- **Langues** : interface et voix hors ligne en FR / EN / TR. Pas 40+ langues d'interface. La traduction propose 42 langues (29 langues turciques, latin, langues internationales) avec le modèle local.
+- **Écriture manuscrite** : reconnaissance d'une ligne de plusieurs caractères (minuscules et chiffres), sans espaces ni ponctuation ; pas de formules mathématiques ni de schémas.
+- **Notes et documents** : mise en forme légère par marqueurs (**gras**, *italique*, __souligné__, couleurs), images dans les notes, historique de 50 versions maximum par note/document ; la comparaison est un affichage vertical, pas un diff ligne à ligne.
+- **Profils et incognito** : données séparées par profil, PIN/empreinte, limite enfant ; l'incognito n'est pas « RAM uniquement » au sens strict et la base n'est pas chiffrée en entier (exports et sauvegardes chiffrés AES-256).
+- **Contrôle des applications tierces** : ouverture, volume, lecture / pause / navigation ; recherche YouTube/Spotify avec clic sur le premier résultat si le service d'accessibilité est actif ; capture d'écran via l'accessibilité. Pas de contrôle précis garanti dans toutes les applis.
+- **Wi-Fi, Bluetooth, mode avion, internet** : les scénarios ouvrent les panneaux de réglages Android (Android 11+ interdit le basculement direct).
+- **Carte SD** : seuls les exports et sauvegardes peuvent être déplacés ; modèles IA, voix et images des notes restent en stockage interne.
 - **Wake word** : dépend du modèle Vosk et du microphone ; pas de garantie écran éteint.
 - **Synchronisation** : pas de découverte automatique des appareils ; jeton à saisir sur les deux appareils.
-- **Android TV** : interface non testée à la télécommande.
+- **Android TV / tablette** : interface adaptative (rail latéral, mise à l'échelle 10-foot, Retour D-pad), non testée à la télécommande.
+- **Distribution** : APK release non signé tant que `keystore.properties` ou les variables `ORHUN_*` ne sont pas fournis ; pas de GitHub Releases ni de captures d'écran fastlane (pas d'appareil) ; build reproductible non vérifié ; 70 % de couverture non atteint (l'interface Compose n'est pas couverte).
 - **F-Droid** : les bibliothèques natives précompilées devront être reconstruites par le serveur de build.

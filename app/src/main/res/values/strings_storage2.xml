@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stockage et carte SD (Paramètres) -->
+    <string name="storage2_title">Stockage et carte SD</string>
+    <string name="storage2_internal">Stockage interne</string>
+    <string name="storage2_sd">Carte SD</string>
+    <string name="storage2_usage">%1$s utilisés · %2$s libres · %3$s au total</string>
+    <string name="storage2_low">Espace faible : moins de 3 Go libres.</string>
+    <string name="storage2_ok">Espace suffisant.</string>
+    <string name="storage2_sd_removable">Carte SD amovible détectée.</string>
+    <string name="storage2_sd_secondary">Second volume de stockage détecté.</string>
+    <string name="storage2_no_sd">Aucune carte SD détectée. L’application utilise le stockage interne.</string>
+    <string name="storage2_sd_removed_alert">Carte SD retirée le %1$s : les exports et sauvegardes placés sur la carte ne sont plus disponibles.</string>
+    <string name="storage2_clear_alert">Effacer l’alerte</string>
+    <string name="storage2_folders_title">Dossiers de l’application</string>
+    <string name="storage2_folder_models">Modèles d’IA</string>
+    <string name="storage2_folder_voice">Voix hors ligne</string>
+    <string name="storage2_folder_notes">Images des notes</string>
+    <string name="storage2_folder_fonts">Polices</string>
+    <string name="storage2_folder_exports">Exports</string>
+    <string name="storage2_folder_backups">Sauvegardes</string>
+    <string name="storage2_folder_logs">Journaux</string>
+    <string name="storage2_folder_cache">Cache temporaire</string>
+    <string name="storage2_estimate_title">Estimation de l’espace requis</string>
+    <string name="storage2_estimate_model">Modèle d’IA local : environ 1 Go</string>
+    <string name="storage2_estimate_voice">Voix hors ligne (Vosk) : environ 50 Mo</string>
+    <string name="storage2_estimate_exports">Exports et sauvegardes : environ 15 Mo</string>
+    <string name="storage2_estimate_total">Total estimé : %1$s</string>
+    <string name="storage2_exports_location">Exports et sauvegardes enregistrés sur : %1$s</string>
+    <string name="storage2_loc_internal">stockage interne</string>
+    <string name="storage2_loc_sd">carte SD</string>
+    <string name="storage2_move_to_sd">Déplacer les exports vers la carte SD</string>
+    <string name="storage2_move_to_internal">Revenir sur le stockage interne</string>
+    <string name="storage2_move_done">%1$d fichier(s) déplacé(s).</string>
+    <string name="storage2_move_none">Aucun fichier à déplacer.</string>
+    <string name="storage2_move_no_sd">Carte SD indisponible.</string>
+    <string name="storage2_move_failed">Déplacement impossible : vérifie l’espace libre et la carte SD.</string>
+    <string name="storage2_auto_backup_note">Quand une sauvegarde ZIP est créée, une copie est aussi écrite dans le dossier des sauvegardes choisi (interne ou carte SD).</string>
+    <string name="storage2_speed_button">Tester la vitesse de la carte SD</string>
+    <string name="storage2_speed_result">Vitesse d’écriture : %1$s Mo/s</string>
+    <string name="storage2_speed_ok">Débit correct pour l’usage de l’application.</string>
+    <string name="storage2_speed_slow">Carte lente : utilise une carte classe 10 (U3 recommandée).</string>
+    <string name="storage2_speed_note">Test : écriture d’un fichier temporaire de 8 Mo sur la carte, puis suppression.</string>
+    <string name="storage2_speed_failed">Test de vitesse impossible.</string>
+    <string name="storage2_clean_button">Nettoyer les fichiers temporaires</string>
+    <string name="storage2_clean_result">%1$s libérés.</string>
+    <string name="storage2_notif_channel">Carte SD</string>
+    <string name="storage2_notif_removed_title">Carte SD retirée</string>
+    <string name="storage2_notif_removed_text">Les exports et sauvegardes sur la carte SD ne sont plus disponibles.</string>
+</resources>

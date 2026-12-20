@@ -19,6 +19,31 @@ class TranslatorTest {
     }
 
     @Test
+    fun languageListContainsAllTurkicLanguagesAndClassicalLatin() {
+        val turkic = listOf(
+            "tr", "az", "tk", "uz", "kk", "ky", "ug", "tt", "ba", "cv", "sah", "gag", "kaa",
+            "kum", "nog", "crh", "krc", "alt", "kjh", "tyv", "cjs", "dlg", "kmz", "afsh",
+            "qxq", "slr", "ybe", "klj", "argh"
+        )
+        assertEquals(29, turkic.size)
+        turkic.forEach { code ->
+            assertTrue("Langue turcique manquante : $code", Translator.LANGUAGES.containsKey(code))
+        }
+        assertTrue(Translator.TURKIC_CODES.all { Translator.LANGUAGES.containsKey(it) })
+        assertTrue(Translator.LANGUAGES.containsKey("la"))
+        assertEquals(42, Translator.LANGUAGES.size)
+        assertEquals("Latin", Translator.LANGUAGES["la"])
+        assertEquals("Tchouvache", Translator.LANGUAGES["cv"])
+    }
+
+    @Test
+    fun promptWorksForNewTurkicLanguages() {
+        assertTrue(Translator.buildPrompt("Bonjour", "cv").contains("Tchouvache"))
+        assertTrue(Translator.buildPrompt("Bonjour", "sah").contains("Yakoute"))
+        assertTrue(Translator.buildPrompt("Bonjour", "kjh").contains("Khakas"))
+    }
+
+    @Test
     fun promptNamesTargetLanguage() {
         val prompt = Translator.buildPrompt("Bonjour le monde", "en")
         assertTrue(prompt.contains("Anglais"))

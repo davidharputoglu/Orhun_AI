@@ -1,5 +1,7 @@
 package com.harputoglu.orhun.ui
 
+import android.app.Activity
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.entity.ActionLogEntity
@@ -57,6 +60,31 @@ private data class ProfileScreenData(
     val logs: List<ActionLogEntity>
 )
 
+/** Action en attente de vérification du code PIN d'un profil. */
+private sealed interface PinAction {
+    data class Switch(val profile: ProfileEntity) : PinAction
+    data object ExitGuest : PinAction
+}
+
+private val PERSONALITY_KEYS = listOf(
+    UserPreferences.PERSONALITY_FRIEND,
+    UserPreferences.PERSONALITY_PRO,
+    UserPreferences.PERSONALITY_HUMOR,
+    UserPreferences.PERSONALITY_COACH,
+    UserPreferences.PERSONALITY_EXPERT,
+    UserPreferences.PERSONALITY_MINIMAL,
+    UserPreferences.PERSONALITY_TEACHER,
+    UserPreferences.PERSONALITY_EMPATHETIC,
+    UserPreferences.PERSONALITY_CREATIVE
+)
+
+private val LANGUAGES = listOf("fr" to "Français", "en" to "English", "tr" to "Türkçe")
+private val THEMES = listOf(
+    UserPreferences.THEME_SYSTEM to R.string.profiles_theme_system,
+    UserPreferences.THEME_LIGHT to R.string.profiles_theme_light,
+    UserPreferences.THEME_DARK to R.string.profiles_theme_dark
+)
+
 @Composable
 private fun kindLabel(kind: String): String = when (kind) {
     ProfileStore.KIND_MAIN -> stringResource(R.string.profiles_kind_main)
@@ -74,8 +102,8 @@ private fun decisionLabel(decision: String): String = when (decision) {
 }
 
 /**
- * Écran Profils : profils utilisateur, mode incognito, permissions par application
- * et journal des actions.
+ * Écran Profils : profils utilisateur (édition, code PIN, limite enfant), mode incognito,
+ * permissions par application et journal des actions.
  */
 @Composable
 fun ProfileScreen() {
@@ -94,6 +122,9 @@ fun ProfileScreen() {
     var newKind by remember { mutableStateOf(ProfileStore.KIND_CUSTOM) }
     var newAiName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    var editingId by remember { mutableLongStateOf(0L) }
+    var pinAction by remember { mutableStateOf<PinAction?>(null) }
+    var pinError by remember { mutableStateOf<String?>(null) }
 
     fun reload() {
         refreshKey++
@@ -116,6 +147,38 @@ fun ProfileScreen() {
         permissions = data.permissions
         logs = data.logs
         autoCloseText = prefs.incognitoAutoCloseMinutes.toString()
+    }
+
+    fun doSwitch(profile: ProfileEntity, verified: Boolean) {
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                ProfileStore.switchTo(context, prefs, profile, pinVerified = verified)
+            }
+            message = context.getString(if (ok) R.string.profiles_switched else R.string.profiles_need_pin)
+            editingId = 0L
+            reload()
+        }
+    }
+
+    fun doExitGuest(verified: Boolean) {
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                ProfileStore.exitGuest(context, prefs, pinVerified = verified)
+            }
+            message = context.getString(
+                if (ok) R.string.profiles_guest_exited else R.string.profiles_guest_exit_locked
+            )
+            reload()
+        }
+    }
+
+    fun completePinAction(action: PinAction) {
+        pinAction = null
+        pinError = null
+        when (action) {
+            is PinAction.Switch -> doSwitch(action.profile, verified = true)
+            PinAction.ExitGuest -> doExitGuest(verified = true)
+        }
     }
 
     Column(
@@ -147,48 +210,65 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = stringResource(R.string.profiles_data_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 if (profiles.isEmpty()) {
                     Text(stringResource(R.string.profiles_empty), style = MaterialTheme.typography.bodySmall)
                 }
                 profiles.forEach { profile ->
-                    Column {
+                    val isActive = profile.id == activeId
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = profile.name,
+                                    text = profile.name +
+                                        if (ProfileStore.hasPin(profile)) " · " + stringResource(R.string.profiles_locked) else "",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
                                     text = kindLabel(profile.kind) +
-                                        if (profile.id == activeId) " · " + stringResource(R.string.profiles_active) else "",
+                                        if (isActive) " · " + stringResource(R.string.profiles_active) else "" +
+                                        if (profile.kind == ProfileStore.KIND_CHILD && profile.dailyLimitMinutes > 0)
+                                            " · " + stringResource(R.string.profiles_child_limit_short, profile.dailyLimitMinutes)
+                                        else "",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (profile.id == activeId) MaterialTheme.colorScheme.primary
+                                    color = if (isActive) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (profile.id != activeId) {
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            if (!isActive) {
                                 TextButton(onClick = {
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) {
-                                            ProfileStore.switchTo(context, prefs, profile)
-                                        }
-                                        message = context.getString(R.string.profiles_switched)
-                                        reload()
+                                    if (ProfileStore.hasPin(profile)) {
+                                        pinError = null
+                                        pinAction = PinAction.Switch(profile)
+                                    } else {
+                                        doSwitch(profile, verified = true)
                                     }
                                 }) {
                                     Text(stringResource(R.string.profiles_select))
                                 }
                             }
+                            TextButton(onClick = {
+                                editingId = if (editingId == profile.id) 0L else profile.id
+                            }) {
+                                Text(stringResource(R.string.profiles_edit))
+                            }
                             if (profile.kind != ProfileStore.KIND_MAIN) {
                                 TextButton(onClick = {
                                     scope.launch {
                                         val ok = withContext(Dispatchers.IO) {
-                                            ProfileStore.delete(profile, prefs)
+                                            ProfileStore.delete(profile, prefs, context)
                                         }
+                                        if (editingId == profile.id) editingId = 0L
                                         message = context.getString(
                                             if (ok) R.string.profiles_deleted else R.string.profiles_main_protected
                                         )
@@ -199,7 +279,30 @@ fun ProfileScreen() {
                                 }
                             }
                         }
+                        if (editingId == profile.id) {
+                            ProfileEditCard(
+                                profile = profile,
+                                onCancel = { editingId = 0L },
+                                onSaved = { msg ->
+                                    message = msg
+                                    editingId = 0L
+                                    reload()
+                                }
+                            )
+                        }
                     }
+                }
+
+                val activeProfile = profiles.firstOrNull { it.id == activeId }
+                if (activeProfile != null && activeProfile.kind == ProfileStore.KIND_CHILD && activeProfile.dailyLimitMinutes > 0) {
+                    val remaining = ProfileStore.remainingChildMinutes(prefs, activeProfile.dailyLimitMinutes)
+                    Text(
+                        text = if (remaining > 0)
+                            stringResource(R.string.profiles_child_remaining, remaining)
+                        else stringResource(R.string.profiles_child_limit_reached),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (remaining > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -276,12 +379,12 @@ fun ProfileScreen() {
                 if (inGuest) {
                     OutlinedButton(
                         onClick = {
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    ProfileStore.exitGuest(context, prefs)
-                                }
-                                message = context.getString(R.string.profiles_guest_exited)
-                                reload()
+                            val main = profiles.firstOrNull { it.kind == ProfileStore.KIND_MAIN }
+                            if (main != null && ProfileStore.hasPin(main)) {
+                                pinError = null
+                                pinAction = PinAction.ExitGuest
+                            } else {
+                                doExitGuest(verified = true)
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -517,5 +620,284 @@ fun ProfileScreen() {
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    // ----- Demande du code PIN (changement de profil protégé ou sortie du mode Invité) -----
+    val pending = pinAction
+    val pendingProfile: ProfileEntity? = when (pending) {
+        is PinAction.Switch -> profiles.firstOrNull { it.id == pending.profile.id } ?: pending.profile
+        PinAction.ExitGuest -> profiles.firstOrNull { it.kind == ProfileStore.KIND_MAIN }
+        null -> null
+    }
+    if (pending != null && pendingProfile != null) {
+        val biometricAvailable = remember { isBiometricAvailable(context) }
+        ProfilePinDialog(
+            title = stringResource(R.string.profiles_pin_title),
+            message = if (pending is PinAction.ExitGuest) {
+                stringResource(R.string.profiles_guest_exit_locked)
+            } else {
+                stringResource(R.string.profiles_pin_prompt, pendingProfile.name)
+            },
+            error = pinError,
+            biometricAvailable = biometricAvailable,
+            onDismiss = {
+                pinAction = null
+                pinError = null
+            },
+            onPinEntered = { pin ->
+                if (ProfileStore.verifyProfilePin(pendingProfile, pin)) {
+                    completePinAction(pending)
+                } else {
+                    pinError = context.getString(R.string.profiles_pin_wrong)
+                }
+            },
+            onBiometric = {
+                authenticateWithBiometric(
+                    activity = context as? Activity,
+                    title = context.getString(R.string.profiles_biometric_title),
+                    subtitle = pendingProfile.name,
+                    negativeLabel = context.getString(R.string.profiles_cancel),
+                    onSuccess = { completePinAction(pending) },
+                    onError = {
+                        pinError = context.getString(R.string.profiles_biometric_failed)
+                    }
+                )
+            }
+        )
+    }
+}
+
+/**
+ * Carte d'édition d'un profil : nom, nom de l'IA, personnalité, langue, thème, mot d'activation,
+ * code PIN et limite quotidienne (profil Enfant).
+ */
+@Composable
+private fun ProfileEditCard(
+    profile: ProfileEntity,
+    onCancel: () -> Unit,
+    onSaved: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+
+    var name by remember(profile.id) { mutableStateOf(profile.name) }
+    var aiName by remember(profile.id) { mutableStateOf(profile.aiName) }
+    var personality by remember(profile.id) { mutableStateOf(profile.personality) }
+    var language by remember(profile.id) { mutableStateOf(profile.language) }
+    var theme by remember(profile.id) { mutableStateOf(profile.theme) }
+    var wakeWord by remember(profile.id) { mutableStateOf(profile.wakeWord) }
+    var limitText by remember(profile.id) { mutableStateOf(profile.dailyLimitMinutes.toString()) }
+    var pin by remember(profile.id) { mutableStateOf("") }
+    var hasPin by remember(profile.id) { mutableStateOf(ProfileStore.hasPin(profile)) }
+    var status by remember(profile.id) { mutableStateOf<String?>(null) }
+    var statusIsError by remember(profile.id) { mutableStateOf(false) }
+
+    fun showStatus(text: String, error: Boolean = false) {
+        status = text
+        statusIsError = error
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.profiles_edit_title, profile.name),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        status?.let { msg ->
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
+        }
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.take(40) },
+            label = { Text(stringResource(R.string.profiles_name_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = aiName,
+            onValueChange = { aiName = it.take(24) },
+            label = { Text(stringResource(R.string.profiles_ai_name_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = stringResource(R.string.profiles_personality_label),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            PERSONALITY_KEYS.forEach { key ->
+                FilterChip(
+                    selected = personality == key,
+                    onClick = { personality = key },
+                    label = { Text(personalityLabel(key)) }
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.profiles_language_label),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LANGUAGES.forEach { (code, label) ->
+                FilterChip(
+                    selected = language == code,
+                    onClick = { language = code },
+                    label = { Text(label) }
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.profiles_theme_label),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            THEMES.forEach { (value, label) ->
+                FilterChip(
+                    selected = theme == value,
+                    onClick = { theme = value },
+                    label = { Text(stringResource(label)) }
+                )
+            }
+        }
+        OutlinedTextField(
+            value = wakeWord,
+            onValueChange = { wakeWord = it.take(60) },
+            label = { Text(stringResource(R.string.profiles_wake_word_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (profile.kind == ProfileStore.KIND_CHILD) {
+            Text(
+                text = stringResource(R.string.profiles_child_limit_section),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = limitText,
+                onValueChange = { value -> limitText = value.filter { it.isDigit() }.take(4) },
+                label = { Text(stringResource(R.string.profiles_child_limit_hint)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Button(
+            onClick = {
+                if (name.trim().isEmpty()) {
+                    showStatus(context.getString(R.string.profiles_name_required), error = true)
+                } else {
+                    scope.launch {
+                        val limit = if (profile.kind == ProfileStore.KIND_CHILD) {
+                            (limitText.toIntOrNull() ?: 0).coerceIn(0, 1440)
+                        } else {
+                            profile.dailyLimitMinutes
+                        }
+                        val updated = withContext(Dispatchers.IO) {
+                            val latest = ProfileStore.list().firstOrNull { it.id == profile.id } ?: profile
+                            latest.copy(
+                                name = name.trim().take(40),
+                                aiName = aiName.trim().take(24).ifEmpty { "Orhun" },
+                                personality = personality.ifBlank { UserPreferences.PERSONALITY_FRIEND },
+                                language = language.ifBlank { "fr" },
+                                theme = theme.ifBlank { UserPreferences.THEME_SYSTEM },
+                                wakeWord = wakeWord.trim().take(60),
+                                dailyLimitMinutes = limit
+                            ).also { ProfileStore.update(it) }
+                        }
+                        // Le profil modifié est peut-être le profil actif : appliquer tout de suite.
+                        ProfileStore.applyToPrefs(prefs, updated)
+                        onSaved(context.getString(R.string.profiles_saved))
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.profiles_save))
+        }
+
+        // ----- Code PIN -----
+        Text(
+            text = stringResource(R.string.profiles_pin_section),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = stringResource(R.string.profiles_pin_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { value -> pin = value.filter { it.isDigit() }.take(8) },
+                label = { Text(stringResource(R.string.profiles_pin_field)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = {
+                    if (pin.length < 4) {
+                        showStatus(context.getString(R.string.profiles_pin_too_short), error = true)
+                    } else {
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                val latest = ProfileStore.list().firstOrNull { it.id == profile.id } ?: profile
+                                ProfileStore.setProfilePin(latest, pin)
+                            }
+                            pin = ""
+                            hasPin = true
+                            showStatus(context.getString(R.string.profiles_pin_saved))
+                        }
+                    }
+                }
+            ) {
+                Text(
+                    stringResource(
+                        if (hasPin) R.string.profiles_pin_change else R.string.profiles_pin_set
+                    )
+                )
+            }
+        }
+        if (hasPin) {
+            TextButton(onClick = {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        val latest = ProfileStore.list().firstOrNull { it.id == profile.id } ?: profile
+                        ProfileStore.clearProfilePin(latest)
+                    }
+                    pin = ""
+                    hasPin = false
+                    showStatus(context.getString(R.string.profiles_pin_removed))
+                }
+            }) {
+                Text(stringResource(R.string.profiles_pin_remove))
+            }
+        }
+        TextButton(onClick = onCancel) {
+            Text(stringResource(R.string.profiles_cancel))
+        }
     }
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Verrou de sortie du mode incognito -->
+    <string name="incog2_exit_title">Quitter le mode incognito</string>
+    <string name="incog2_pin_label">Code PIN</string>
+    <string name="incog2_pin_wrong">Code PIN incorrect.</string>
+    <string name="incog2_no_pin">Aucun code PIN défini : appuie sur Déverrouiller pour quitter.</string>
+    <string name="incog2_unlock">Déverrouiller</string>
+    <string name="incog2_biometric">Empreinte / visage</string>
+    <string name="incog2_bio_title">Confirme ton identité</string>
+    <string name="incog2_cancel">Annuler</string>
+    <string name="incog2_lock_title">Verrou de sortie incognito</string>
+    <string name="incog2_lock_note">Si activé, il faut le code PIN ou la biométrie pour quitter le mode incognito. La fermeture automatique après inactivité et le mode Panic restent immédiats.</string>
+    <string name="incog2_pin_set">Définir un code PIN</string>
+    <string name="incog2_pin_change">Changer le code PIN</string>
+    <string name="incog2_pin_remove">Supprimer le code PIN</string>
+    <string name="incog2_pin_new">Nouveau code PIN (4 à 8 chiffres)</string>
+    <string name="incog2_pin_confirm">Confirme le code PIN</string>
+    <string name="incog2_pin_invalid">Le code doit contenir 4 à 8 chiffres.</string>
+    <string name="incog2_pin_mismatch">Les codes ne correspondent pas.</string>
+    <string name="incog2_pin_saved">Code PIN enregistré.</string>
+    <string name="incog2_pin_removed">Code PIN supprimé.</string>
+    <string name="incog2_remove_title">Supprimer le code PIN ?</string>
+    <string name="incog2_remove_text">Le verrou de sortie incognito sera aussi désactivé.</string>
+    <string name="incog2_save">Enregistrer</string>
+    <string name="incog2_remove">Supprimer</string>
+</resources>

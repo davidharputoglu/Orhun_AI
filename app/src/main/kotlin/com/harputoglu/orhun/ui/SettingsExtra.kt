@@ -104,7 +104,7 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             Text(stringResource(R.string.se_incognito_switch), modifier = Modifier.weight(1f))
             Switch(checked = incognito, onCheckedChange = {
                 incognito = it
-                if (it) IncognitoManager.start(prefs) else IncognitoManager.stop(prefs)
+                if (it) IncognitoManager.startAndMask(context, prefs) else IncognitoManager.stop(prefs)
             })
         }
         Text(
@@ -135,6 +135,8 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             }) { Text(stringResource(R.string.se_incognito_panic)) }
             TextButton(onClick = onOpenProfiles) { Text(stringResource(R.string.se_profiles_open)) }
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        IncognitoLockSettings(prefs)
     }
     Spacer(modifier = Modifier.height(12.dp))
 
@@ -201,35 +203,7 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     Spacer(modifier = Modifier.height(12.dp))
 
     // ---------- Polices ----------
-    var fontChoice by remember { mutableStateOf(prefs.fontChoice) }
-    ExtraCard(stringResource(R.string.se_font_title)) {
-        val options = listOf(
-            UserPreferences.FONT_SYSTEM to R.string.se_font_system,
-            UserPreferences.FONT_ORKHON to R.string.se_font_orkhon,
-            UserPreferences.FONT_SERIF to R.string.se_font_serif,
-            UserPreferences.FONT_MONOSPACE to R.string.se_font_mono
-        )
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            options.forEach { (value, label) ->
-                FilterChip(
-                    selected = fontChoice == value,
-                    onClick = {
-                        fontChoice = value
-                        prefs.fontChoice = value
-                    },
-                    label = { Text(stringResource(label)) }
-                )
-            }
-        }
-        Text(
-            stringResource(R.string.se_font_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    FontSettingsSection(prefs)
     Spacer(modifier = Modifier.height(12.dp))
 
     // ---------- Style d'écriture ----------
@@ -450,38 +424,11 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             }
         )
     }
+    AboutCreditsSection(context)
     Spacer(modifier = Modifier.height(12.dp))
 
-    // ---------- Stockage ----------
-    ExtraCard(stringResource(R.string.se_storage_title)) {
-        val storage = remember {
-            runCatching {
-                val stat = StatFs(context.filesDir.path)
-                val freeMb = stat.availableBytes / 1_000_000L
-                var totalMb = freeMb
-                runCatching {
-                    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-                    val mi = ActivityManager.MemoryInfo()
-                    if (am != null) totalMb = freeMb + stat.totalBytes / 1_000_000L
-                }
-                freeMb
-            }.getOrDefault(0L)
-        }
-        val total = remember {
-            runCatching { StatFs(context.filesDir.path).totalBytes / 1_000_000L }.getOrDefault(0L)
-        }
-        Text(stringResource(R.string.se_storage_info, gb(storage), gb(maxOf(total, storage))))
-        Text(
-            stringResource(if (storage < 3000L) R.string.se_storage_low else R.string.se_storage_ok),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (storage < 3000L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            stringResource(R.string.se_storage_sd_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    // ---------- Stockage et carte SD ----------
+    StorageSettingsSection(prefs)
     Spacer(modifier = Modifier.height(12.dp))
 
     // ---------- Clavier AI ----------

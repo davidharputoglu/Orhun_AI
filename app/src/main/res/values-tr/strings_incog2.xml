@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gizli mod çıkış kilidi -->
+    <string name="incog2_exit_title">Gizli moddan çık</string>
+    <string name="incog2_pin_label">PIN kodu</string>
+    <string name="incog2_pin_wrong">PIN kodu yanlış.</string>
+    <string name="incog2_no_pin">PIN kodu tanımlı değil: çıkmak için Kilidi aç’a bas.</string>
+    <string name="incog2_unlock">Kilidi aç</string>
+    <string name="incog2_biometric">Parmak izi / yüz</string>
+    <string name="incog2_bio_title">Kimliğini doğrula</string>
+    <string name="incog2_cancel">İptal</string>
+    <string name="incog2_lock_title">Gizli mod çıkış kilidi</string>
+    <string name="incog2_lock_note">Açıksa gizli moddan çıkmak için PIN kodu ya da biyometri gerekir. Hareketsizlikten sonra otomatik kapanma ve Panik modu hemen çalışır.</string>
+    <string name="incog2_pin_set">PIN kodu belirle</string>
+    <string name="incog2_pin_change">PIN kodunu değiştir</string>
+    <string name="incog2_pin_remove">PIN kodunu kaldır</string>
+    <string name="incog2_pin_new">Yeni PIN kodu (4-8 hane)</string>
+    <string name="incog2_pin_confirm">PIN kodunu doğrula</string>
+    <string name="incog2_pin_invalid">Kod 4-8 haneli olmalı.</string>
+    <string name="incog2_pin_mismatch">Kodlar eşleşmiyor.</string>
+    <string name="incog2_pin_saved">PIN kodu kaydedildi.</string>
+    <string name="incog2_pin_removed">PIN kodu kaldırıldı.</string>
+    <string name="incog2_remove_title">PIN kodu kaldırılsın mı?</string>
+    <string name="incog2_remove_text">Gizli mod çıkış kilidi de kapanacak.</string>
+    <string name="incog2_save">Kaydet</string>
+    <string name="incog2_remove">Kaldır</string>
+</resources>

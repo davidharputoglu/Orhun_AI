@@ -93,6 +93,15 @@ class UserPreferences(context: Context) {
         private const val KEY_SCHEDULED_EXPORT = "scheduled_export"
         private const val KEY_TRANSLATE_LANG = "translate_lang"
         private const val KEY_ONE_HAND = "one_hand"
+        private const val KEY_INCOGNITO_LOCK = "incognito_lock"
+        private const val KEY_INCOGNITO_PIN_HASH = "incognito_pin_hash"
+        private const val KEY_CUSTOM_FONT_PATH = "custom_font_path"
+        private const val KEY_CUSTOM_FONT_NAME = "custom_font_name"
+        private const val KEY_KEYBOARD_THEME = "keyboard_theme"
+        private const val KEY_CHILD_USAGE_DATE = "child_usage_date"
+        private const val KEY_CHILD_USAGE_MIN = "child_usage_min"
+        private const val KEY_LOCATION_CONSENT = "location_consent"
+        private const val KEY_NOTIF_TRANSLATE = "notif_translate"
     }
 
     var onboardingDone: Boolean
@@ -253,4 +262,47 @@ class UserPreferences(context: Context) {
     var oneHandMode: Boolean
         get() = prefs.getBoolean(KEY_ONE_HAND, false)
         set(value) = prefs.edit().putBoolean(KEY_ONE_HAND, value).apply()
+
+    /** Quitter le mode incognito demande un code PIN ou la biométrie. */
+    var incognitoLock: Boolean
+        get() = prefs.getBoolean(KEY_INCOGNITO_LOCK, false)
+        set(value) = prefs.edit().putBoolean(KEY_INCOGNITO_LOCK, value).apply()
+
+    /** Empreinte PBKDF2 du code de sortie incognito (vide = pas de code). */
+    var incognitoPinHash: String
+        get() = prefs.getString(KEY_INCOGNITO_PIN_HASH, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_INCOGNITO_PIN_HASH, value).apply()
+
+    /** Police importée par l'utilisateur (.ttf/.otf copiée dans le dossier privé). */
+    var customFontPath: String
+        get() = prefs.getString(KEY_CUSTOM_FONT_PATH, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_FONT_PATH, value).apply()
+
+    var customFontName: String
+        get() = prefs.getString(KEY_CUSTOM_FONT_NAME, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_FONT_NAME, value).apply()
+
+    /** Thème du clavier : system, light ou dark. */
+    var keyboardTheme: String
+        get() = prefs.getString(KEY_KEYBOARD_THEME, "system") ?: "system"
+        set(value) = prefs.edit().putString(KEY_KEYBOARD_THEME, value).apply()
+
+    /** Suivi du temps d'écran du profil Enfant (date AAAA-MM-JJ et minutes utilisées). */
+    var childUsageDate: String
+        get() = prefs.getString(KEY_CHILD_USAGE_DATE, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CHILD_USAGE_DATE, value).apply()
+
+    var childUsageMinutes: Int
+        get() = prefs.getInt(KEY_CHILD_USAGE_MIN, 0)
+        set(value) = prefs.edit().putInt(KEY_CHILD_USAGE_MIN, value).apply()
+
+    /** Consentement pour la localisation (condition de scénario « lieu »). */
+    var locationConsent: Boolean
+        get() = prefs.getBoolean(KEY_LOCATION_CONSENT, false)
+        set(value) = prefs.edit().putBoolean(KEY_LOCATION_CONSENT, value).apply()
+
+    /** Traduire les notifications étrangères dans l'écran Notifications. */
+    var notifTranslateEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_TRANSLATE, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_TRANSLATE, value).apply()
 }

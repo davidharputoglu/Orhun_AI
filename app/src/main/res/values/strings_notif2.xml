@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notifications : catégories, résumé, traduction, réponse vocale, historique -->
+    <string name="notif2_filter_all">Toutes</string>
+    <string name="notif2_cat_message">Messages</string>
+    <string name="notif2_cat_email">E-mails</string>
+    <string name="notif2_cat_social">Réseaux sociaux</string>
+    <string name="notif2_cat_call">Appels</string>
+    <string name="notif2_cat_system">Système</string>
+    <string name="notif2_cat_other">Autres</string>
+    <string name="notif2_translate">Traduire</string>
+    <string name="notif2_show_original">Afficher l’original</string>
+    <string name="notif2_translate_need_model">Installez un modèle dans l’onglet Assistant pour traduire hors ligne.</string>
+    <string name="notif2_translated_label">Traduction (%1$s) :</string>
+    <string name="notif2_voice_reply">Réponse vocale</string>
+    <string name="notif2_voice_unavailable">Reconnaissance vocale indisponible.</string>
+    <string name="notif2_history">Historique des réponses</string>
+    <string name="notif2_history_empty">Aucune réponse envoyée pour le moment.</string>
+    <string name="notif2_history_clear">Effacer l’historique</string>
+    <string name="notif2_history_cleared">Historique effacé.</string>
+    <string name="notif2_history_close">Fermer</string>
+</resources>

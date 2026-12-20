@@ -2,19 +2,33 @@ package com.harputoglu.orhun.util
 
 import android.content.Context
 import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.entity.ProfileEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import java.io.File
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.text.SimpleDateFormat
+import java.util.Base64
+import java.util.Date
+import java.util.Locale
+import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.flow.first
 
 /**
  * Gestion des profils utilisateur.
  *
- * Chaque profil garde ses propres réglages : nom de l'IA, personnalité, langue, thème et
- * mot d'activation. L'isolation est logique : les réglages sont stockés par profil dans la
- * base locale, et le type de profil actif est mémorisé dans une clé interne des préférences.
- * Le chiffrement des exports et sauvegardes (AES-256) est géré par l'export chiffré ;
- * [deriveProfileKey] fournit la clé AES-256 dérivée du code secret du profil.
+ * Chaque profil garde ses propres réglages (nom de l'IA, personnalité, langue, thème, mot
+ * d'activation) et ses propres données : notes, documents, chat, commandes personnalisées et
+ * scénarios portent un `profileId` et ne sont visibles que dans leur profil.
+ * Un profil peut être protégé par un code PIN (PBKDF2-HMAC-SHA256) et, pour un profil Enfant,
+ * limité à une durée d'utilisation quotidienne.
+ * Le chiffrement des exports (AES-256) est géré par l'export chiffré ; [deriveProfileKey] et
+ * [encryptProfileData] / [decryptProfileData] fournissent un chiffrement propre au profil.
  */
 object ProfileStore {
 
@@ -27,6 +41,9 @@ object ProfileStore {
     const val KEY_ACTIVE_KIND = "active_profile_kind"
     private const val DEFAULT_MAIN_NAME = "Moi"
     private const val DEFAULT_AI_NAME = "Orhun"
+    private const val PIN_ITERATIONS = 100_000
+    private const val GCM_TAG_BITS = 128
+    private const val GCM_IV_BYTES = 12
 
     private fun dao() = OrhunApp.database.profileDao()
 
@@ -115,28 +132,140 @@ object ProfileStore {
         prefs.prefs.edit().putString(KEY_ACTIVE_KIND, profile.kind).apply()
     }
 
-    /** Bascule vers [profile] après avoir enregistré les réglages du profil courant. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun switchTo(context: Context, prefs: UserPreferences, profile: ProfileEntity) {
+    /** Applique les réglages du profil actif aux préférences (après modification du profil actif). */
+    fun applyToPrefs(prefs: UserPreferences, profile: ProfileEntity) {
+        if (prefs.activeProfileId == profile.id) applyProfile(prefs, profile)
+    }
+
+    // ----- Code PIN de profil -----
+
+    private fun hashPin(profileId: Long, pin: String): String {
+        val salt = "orhun-profile-pin-$profileId".toByteArray(Charsets.UTF_8)
+        val spec = PBEKeySpec(pin.toCharArray(), salt, PIN_ITERATIONS, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+                .joinToString("") { "%02x".format(it) }
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    /** Vrai si le profil est protégé par un code PIN. */
+    fun hasPin(profile: ProfileEntity): Boolean = profile.pinHash.isNotBlank()
+
+    /**
+     * Vérifie le code PIN d'un profil. Retourne true si le profil n'a pas de code.
+     * Comparaison à temps constant sur les empreintes.
+     */
+    fun verifyProfilePin(profile: ProfileEntity, pin: String): Boolean {
+        if (profile.pinHash.isBlank()) return true
+        val candidate = hashPin(profile.id, pin)
+        return MessageDigest.isEqual(candidate.toByteArray(Charsets.UTF_8), profile.pinHash.toByteArray(Charsets.UTF_8))
+    }
+
+    /** Définit (ou remplace) le code PIN du profil. Chaîne vide = supprime le code. */
+    suspend fun setProfilePin(profile: ProfileEntity, pin: String): ProfileEntity {
+        val updated = profile.copy(pinHash = if (pin.isBlank()) "" else hashPin(profile.id, pin))
+        dao().update(updated)
+        return updated
+    }
+
+    suspend fun clearProfilePin(profile: ProfileEntity): ProfileEntity = setProfilePin(profile, "")
+
+    // ----- Changement de profil -----
+
+    /**
+     * Bascule vers [profile] après avoir enregistré les réglages du profil courant.
+     * Retourne false si le profil cible n'existe pas ou s'il est protégé par un code PIN non vérifié
+     * (l'UI appelle [verifyProfilePin] puis rappelle [switchTo] avec pinVerified = true).
+     * Si le profil quitté est le profil Invité, ses données temporaires sont effacées.
+     */
+    suspend fun switchTo(
+        context: Context,
+        prefs: UserPreferences,
+        profile: ProfileEntity,
+        pinVerified: Boolean = false
+    ): Boolean {
         val all = dao().getAll()
-        val target = all.firstOrNull { it.id == profile.id } ?: return
+        val target = all.firstOrNull { it.id == profile.id } ?: return false
+        if (target.id == prefs.activeProfileId) return true
+        if (target.pinHash.isNotBlank() && !pinVerified) return false
         val current = all.firstOrNull { it.id == prefs.activeProfileId }
-        // Les réglages de l'invité ne sont pas conservés : son profil est temporaire.
-        if (current != null && current.id != target.id && current.kind != KIND_GUEST) {
-            saveCurrentSettings(prefs, current)
+        if (current != null) {
+            // Les réglages de l'invité ne sont pas conservés : son profil est temporaire.
+            if (current.kind == KIND_GUEST) {
+                purgeProfileData(context, current.id)
+            } else {
+                saveCurrentSettings(prefs, current)
+            }
         }
         if (prefs.incognito) prefs.incognito = false
         applyProfile(prefs, target)
+        return true
+    }
+
+    /**
+     * Supprime toutes les données d'un profil : notes (et leurs images), versions de notes,
+     * documents et versions, chat, commandes personnalisées, scénarios. Ne touche pas au profil.
+     */
+    suspend fun purgeProfileData(context: Context?, profileId: Long) {
+        if (profileId <= 0L) return
+        val db = OrhunApp.database
+        // 1) Images jointes des notes et de leurs versions.
+        var notes: List<NoteEntity> = emptyList()
+        if (context != null) {
+            runCatching {
+                notes = db.noteDao().getActiveNotesForProfile(profileId).first() +
+                    db.noteDao().getArchivedNotesForProfile(profileId).first() +
+                    db.noteDao().getTrashNotesForProfile(profileId).first()
+            }
+            val paths = mutableSetOf<String>()
+            fun collect(raw: String) {
+                raw.split('\n', ',', ';').map { it.trim() }.filter { it.isNotEmpty() }.forEach { paths.add(it) }
+            }
+            runCatching {
+                notes.forEach { n -> collect(n.imagePaths) }
+                notes.forEach { n ->
+                    db.noteVersionDao().observeForNote(n.id).first().forEach { v -> collect(v.imagePaths) }
+                }
+            }
+            val baseDir = context.filesDir
+            paths.forEach { path ->
+                runCatching {
+                    val file = if (path.startsWith("/")) File(path) else {
+                        val direct = File(baseDir, path)
+                        if (direct.exists()) direct else File(File(baseDir, "note_images"), path)
+                    }
+                    if (file.exists() && file.canonicalPath.startsWith(baseDir.canonicalPath)) {
+                        file.delete()
+                    }
+                }
+            }
+        }
+        // 2) Versions des notes et des documents du profil.
+        runCatching { notes.forEach { n -> db.noteVersionDao().deleteForNote(n.id) } }
+        runCatching {
+            val docs = db.documentDao().getAllDocumentsForProfile(profileId).first()
+            docs.forEach { d -> db.documentVersionDao().deleteForDocument(d.id) }
+        }
+        // 3) Données du profil.
+        runCatching { db.noteDao().deleteAllForProfile(profileId) }
+        runCatching { db.documentDao().deleteAllForProfile(profileId) }
+        runCatching { db.chatDao().clearHistoryForProfile(profileId) }
+        runCatching { db.customCommandDao().deleteAllForProfile(profileId) }
+        runCatching { db.scenarioDao().deleteAllForProfile(profileId) }
     }
 
     /** Supprime un profil (jamais le profil principal). Retourne false si le profil est principal. */
-    suspend fun delete(profile: ProfileEntity, prefs: UserPreferences): Boolean {
+    suspend fun delete(profile: ProfileEntity, prefs: UserPreferences, context: Context? = null): Boolean {
         if (profile.kind == KIND_MAIN) return false
-        dao().delete(profile)
         if (prefs.activeProfileId == profile.id) {
             val main = ensureDefault(prefs)
             applyProfile(prefs, main)
         }
+        purgeProfileData(context, profile.id)
+        dao().delete(profile)
         return true
     }
 
@@ -168,26 +297,77 @@ object ProfileStore {
                 wakeWord = ""
             )
         }
-        if (prefs.activeProfileId != guest.id) switchTo(context, prefs, guest)
+        if (prefs.activeProfileId != guest.id) switchTo(context, prefs, guest, pinVerified = true)
         return guest
     }
 
-    /** Quitte le mode Invité : supprime les profils invités et efface l'historique temporaire. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun exitGuest(context: Context, prefs: UserPreferences): ProfileEntity {
+    /**
+     * Quitte le mode Invité : purge toutes les données des profils invités puis les supprime.
+     * Retourne false si le profil principal est protégé par un code PIN non vérifié.
+     */
+    suspend fun exitGuest(context: Context, prefs: UserPreferences, pinVerified: Boolean = false): Boolean {
         val main = ensureDefault(prefs)
+        if (main.pinHash.isNotBlank() && !pinVerified) return false
         val guests = dao().getAll().filter { it.kind == KIND_GUEST }
-        guests.forEach { runCatching { dao().delete(it) } }
-        runCatching { OrhunApp.database.chatDao().clearHistory() }
+        guests.forEach { g ->
+            purgeProfileData(context, g.id)
+            runCatching { dao().delete(g) }
+        }
         runCatching { OrhunApp.database.mediaDao().clearHistory() }
         runCatching { OrhunApp.database.actionLogDao().clearAll() }
         applyProfile(prefs, main)
-        return main
+        return true
     }
 
     /** Vrai si le profil actif est un profil Enfant (internet et contrôle d'applications bloqués). */
     fun isChildRestricted(prefs: UserPreferences): Boolean =
         prefs.prefs.getString(KEY_ACTIVE_KIND, KIND_MAIN) == KIND_CHILD
+
+    // ----- Profil Enfant : temps d'écran quotidien -----
+
+    /** Clé de date locale AAAA-MM-JJ pour le compteur d'utilisation enfant. */
+    fun todayKey(now: Long = System.currentTimeMillis()): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+
+    /** Minutes utilisées aujourd'hui par le profil Enfant (remises à zéro au changement de jour). */
+    fun usedChildMinutes(prefs: UserPreferences): Int {
+        val today = todayKey()
+        if (prefs.childUsageDate != today) {
+            prefs.childUsageDate = today
+            prefs.childUsageMinutes = 0
+        }
+        return prefs.childUsageMinutes
+    }
+
+    /** Ajoute [minutes] au compteur quotidien du profil Enfant. */
+    fun addChildUsage(prefs: UserPreferences, minutes: Int) {
+        if (minutes <= 0) return
+        usedChildMinutes(prefs)
+        prefs.childUsageMinutes = prefs.childUsageMinutes + minutes
+    }
+
+    /**
+     * Minutes restantes aujourd'hui pour une limite donnée.
+     * Retourne -1 si la limite est illimitée (dailyLimitMinutes <= 0).
+     */
+    fun remainingChildMinutes(prefs: UserPreferences, dailyLimitMinutes: Int): Int {
+        if (dailyLimitMinutes <= 0) return -1
+        return (dailyLimitMinutes - usedChildMinutes(prefs)).coerceAtLeast(0)
+    }
+
+    /** Vrai si la limite quotidienne est atteinte (illimitée = jamais atteinte). */
+    fun childLimitReached(prefs: UserPreferences, dailyLimitMinutes: Int): Boolean =
+        dailyLimitMinutes > 0 && remainingChildMinutes(prefs, dailyLimitMinutes) <= 0
+
+    /** Limite quotidienne (minutes) du profil actif s'il est de type Enfant, sinon 0. */
+    suspend fun activeChildLimitMinutes(prefs: UserPreferences): Int {
+        if (!isChildRestricted(prefs)) return 0
+        return dao().getById(prefs.activeProfileId)?.dailyLimitMinutes ?: 0
+    }
+
+    /** Vrai si le profil actif est un profil Enfant ayant atteint sa limite quotidienne. */
+    suspend fun activeChildLimitReached(prefs: UserPreferences): Boolean =
+        childLimitReached(prefs, activeChildLimitMinutes(prefs))
 
     /**
      * Dérive une clé AES-256 (32 octets) à partir du code secret du profil.
@@ -202,5 +382,43 @@ object ProfileStore {
         } finally {
             spec.clearPassword()
         }
+    }
+
+    /** Chiffre des données avec la clé AES-256 du profil (AES-GCM, format [IV 12 octets][chiffré + tag]). */
+    fun encryptProfileData(profile: ProfileEntity, pin: String, data: ByteArray): ByteArray {
+        val key = deriveProfileKey(profile, pin)
+        val iv = ByteArray(GCM_IV_BYTES).also { SecureRandom().nextBytes(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
+        return iv + cipher.doFinal(data)
+    }
+
+    /** Déchiffre des données du profil. Retourne null si le code est faux ou les données abîmées. */
+    fun decryptProfileData(profile: ProfileEntity, pin: String, data: ByteArray): ByteArray? {
+        if (data.size < GCM_IV_BYTES + 16) return null
+        return try {
+            val key = deriveProfileKey(profile, pin)
+            val iv = data.copyOfRange(0, GCM_IV_BYTES)
+            val encrypted = data.copyOfRange(GCM_IV_BYTES, data.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
+            cipher.doFinal(encrypted)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Chiffre un texte avec la clé du profil et l'encode en Base64. */
+    fun encryptProfileText(profile: ProfileEntity, pin: String, text: String): String =
+        Base64.getEncoder().encodeToString(encryptProfileData(profile, pin, text.toByteArray(Charsets.UTF_8)))
+
+    /** Déchiffre un texte Base64 chiffré avec [encryptProfileText]. */
+    fun decryptProfileText(profile: ProfileEntity, pin: String, encoded: String): String? {
+        val bytes = try {
+            Base64.getDecoder().decode(encoded)
+        } catch (e: Exception) {
+            return null
+        }
+        return decryptProfileData(profile, pin, bytes)?.toString(Charsets.UTF_8)
     }
 }

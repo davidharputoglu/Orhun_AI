@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Senaryolar: yeni koşullar ve eylemler -->
+    <string name="auto2_cond_location">Konum</string>
+    <string name="auto2_cond_calendar">Takvim etkinliği</string>
+    <string name="auto2_cond_ai_name">Yapay zeka adı</string>
+    <string name="auto2_act_sms">SMS gönder</string>
+    <string name="auto2_act_call">Ara</string>
+    <string name="auto2_act_clipboard">Kopyala</string>
+    <string name="auto2_act_translate">Çevir</string>
+    <string name="auto2_act_read_aloud">Sesli oku (TTS)</string>
+    <string name="auto2_act_wifi">Wi-Fi ayarları</string>
+    <string name="auto2_act_bluetooth">Bluetooth ayarları</string>
+    <string name="auto2_act_airplane">Uçak modu ayarları</string>
+    <string name="auto2_act_internet_on">İnternet ayarları (aç)</string>
+    <string name="auto2_act_internet_off">İnternet ayarları (kapat)</string>
+
+    <string name="auto2_cond_hint_location">Ev|41.0082|28.9784|0.5 (ad|enlem|boylam|yarıçap km)</string>
+    <string name="auto2_cond_hint_calendar">doktor veya any (boş = tümü)</string>
+    <string name="auto2_cond_hint_ai_name">Orhun (boş = yapay zeka adı)</string>
+    <string name="auto2_act_hint_sms">+905551234567|Merhaba</string>
+    <string name="auto2_act_hint_call">+905551234567</string>
+    <string name="auto2_act_hint_clipboard">Kopyalanacak metin</string>
+    <string name="auto2_act_hint_translate">Çevrilecek metin</string>
+    <string name="auto2_act_hint_read_aloud">Okunacak metin</string>
+    <string name="auto2_act_hint_none">Değer gerekmez</string>
+    <string name="auto2_act_hint_panel">Android ayarlar panelini açar (elle değiştirin)</string>
+    <string name="auto2_location_note">Konum: ayarlarda konum iznini açın ve izni kabul edin. Son bilinen konum kullanılır.</string>
+
+    <!-- Özel komutlar: kategoriler, değişkenler, öneriler -->
+    <string name="auto2_category_all">Tümü</string>
+    <string name="auto2_suggestions_title">Öneriler</string>
+    <string name="auto2_cmdperso_help_extra">Ek eylemler: sms:numara|mesaj, call:numara, clipboard:Metin, translate:Metin, read_aloud:Metin, wifi, bluetooth, airplane, internet_on, internet_off. Değişkenler: {texte} veya {text} (yakalanan metin), {langue} (arayüz dili).</string>
+
+    <!-- Günün ajandası: okuma, değiştirme, silme -->
+    <string name="auto2_agenda_section">Bugünün ajandası</string>
+    <string name="auto2_agenda_empty">Bugün etkinlik yok.</string>
+    <string name="auto2_agenda_permission">Etkinlikleri okumak, değiştirmek veya silmek için takvim erişimi gerekir.</string>
+    <string name="auto2_agenda_allow">Takvime izin ver</string>
+    <string name="auto2_agenda_refresh">Yenile</string>
+    <string name="auto2_agenda_edit">Değiştir</string>
+    <string name="auto2_agenda_edit_title">Etkinliği değiştir</string>
+    <string name="auto2_agenda_title">Başlık</string>
+    <string name="auto2_agenda_date">Tarih (YYYY-AA-GG)</string>
+    <string name="auto2_agenda_start">Başlangıç (SS:DD)</string>
+    <string name="auto2_agenda_end">Bitiş (SS:DD)</string>
+    <string name="auto2_agenda_save">Kaydet</string>
+    <string name="auto2_agenda_cancel">İptal</string>
+    <string name="auto2_agenda_updated">Etkinlik güncellendi.</string>
+    <string name="auto2_agenda_deleted">Etkinlik silindi.</string>
+    <string name="auto2_agenda_failed">Değiştirilemedi (izin veya salt okunur etkinlik).</string>
+    <string name="auto2_agenda_invalid">Geçersiz tarih veya saat.</string>
+    <string name="auto2_agenda_saved_hint">Salt okunur Google Calendar etkinlikleri değiştirilemez.</string>
+</resources>

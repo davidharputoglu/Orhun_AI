@@ -33,12 +33,20 @@ class OrhunApp : Application() {
             AppDatabase::class.java,
             "orhun_db"
         )
-            .addMigrations(AppDatabase.MIGRATION_2_3)
+            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
             .fallbackToDestructiveMigration()
             .build()
 
         appScope.launch {
             runCatching { ProfileStore.ensureDefault(UserPreferences(this@OrhunApp)) }
+            runCatching {
+                val mainId = UserPreferences(this@OrhunApp).activeProfileId
+                database.noteDao().assignOrphans(mainId)
+                database.documentDao().assignOrphans(mainId)
+                database.chatDao().assignOrphans(mainId)
+                database.customCommandDao().assignOrphans(mainId)
+                database.scenarioDao().assignOrphans(mainId)
+            }
             runCatching { BackupManager.ensureScheduled(this@OrhunApp) }
         }
 

@@ -1,15 +1,22 @@
 package com.harputoglu.orhun.util
 
+import android.app.NotificationManager
 import android.content.Context
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.service.OrhunNotificationListener
 
 /**
  * Mode incognito avancé et mode Panic.
  *
  * En incognito : pas d'historique, pas de journal, pas d'internet, pas de contrôle
- * d'applications tierces, pas de rédaction de documents, pas d'apprentissage des contacts.
- * Le mode Panic efface immédiatement l'historique, le journal et l'historique média.
+ * d'applications tierces, pas de rédaction de documents, pas d'apprentissage des contacts,
+ * notifications capturées masquées. Le mode Panic efface immédiatement l'historique,
+ * le journal et l'historique média.
+ *
+ * La sortie du mode incognito peut être protégée par un code PIN ou la biométrie
+ * (voir prefs.incognitoLock et ui/IncognitoExitGate). La fermeture automatique et Panic
+ * restent immédiates, sans vérification.
  */
 object IncognitoManager {
 
@@ -19,6 +26,24 @@ object IncognitoManager {
         prefs.incognito = true
         prefs.incognitoLastActivity = System.currentTimeMillis()
     }
+
+    /** Active l'incognito et masque les notifications déjà affichées par Orhun. */
+    fun startAndMask(context: Context, prefs: UserPreferences) {
+        start(prefs)
+        maskOwnNotifications(context)
+        runCatching { OrhunNotificationListener.clearCaptured() }
+    }
+
+    /** Annule les notifications Orhun visibles (les suivantes seront ignorées tant que l'incognito est actif). */
+    fun maskOwnNotifications(context: Context) {
+        runCatching {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            nm?.cancelAll()
+        }
+    }
+
+    /** Vrai si Orhun peut afficher / garder ses notifications (faux en incognito). */
+    fun notificationsAllowed(prefs: UserPreferences): Boolean = !prefs.incognito
 
     fun stop(prefs: UserPreferences) {
         prefs.incognito = false

@@ -10,7 +10,13 @@ import androidx.core.app.NotificationCompat
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.service.OrhunAccessibilityService
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.File
+import kotlin.coroutines.resume
 import com.harputoglu.orhun.net.NewsClient
 import com.harputoglu.orhun.net.WeatherClient
 import com.harputoglu.orhun.net.WebSearchClient
@@ -52,12 +58,15 @@ object CommandRouter {
         if (Regex("^(active|activer|demarre|entre en|start|enable|turn on|aç)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
             flat == "incognito on" || flat == "mode incognito"
         ) {
-            IncognitoManager.start(prefs)
+            IncognitoManager.startAndMask(app, prefs)
             return pick(lang, "Mode incognito activé. Aucun historique, aucun journal, pas d’internet ni de contrôle d’applications.", "Incognito mode on. No history, no log, no internet and no app control.", "Gizli mod açık. Geçmiş, günlük, internet ve uygulama kontrolü yok.")
         }
         if (Regex("^(desactive|arrete|quitte|sors du|stop|disable|turn off|kapat)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
             flat == "incognito off"
         ) {
+            if (prefs.incognitoLock && prefs.incognitoPinHash.isNotEmpty()) {
+                return pick(lang, "Le verrou incognito est actif : quitte le mode incognito depuis l’application avec ton code PIN ou l’empreinte.", "Incognito lock is on: leave incognito mode in the app with your PIN or fingerprint.", "Gizli mod kilidi açık: gizli moddan uygulamada PIN veya parmak iziyle çık.")
+            }
             IncognitoManager.stop(prefs)
             return pick(lang, "Mode incognito désactivé.", "Incognito mode off.", "Gizli mod kapalı.")
         }
@@ -104,16 +113,32 @@ object CommandRouter {
             }
         }
 
-        // ----- Commandes personnalisées -----
-        val customCommands = runCatching { OrhunApp.database.customCommandDao().getAllEnabled() }.getOrDefault(emptyList())
+        // ----- Commandes personnalisées (profil actif uniquement) -----
+        val customCommands = runCatching {
+            val dao = OrhunApp.database.customCommandDao()
+            val pid = prefs.activeProfileId
+            if (pid > 0) dao.getAllEnabledForProfile(pid) else dao.getAllEnabled()
+        }.getOrDefault(emptyList())
         if (customCommands.isNotEmpty()) {
             val match = CustomCommandEngine.match(text, customCommands.map { it.id to it.phrase })
             if (match != null) {
                 val command = customCommands.firstOrNull { it.id == match.commandId }
-                val action = CustomCommandEngine.formatAction(command?.action ?: "", match.action)
+                val action = CustomCommandEngine.formatAction(
+                    command?.action ?: "", match.action, match.action, prefs.uiLanguage
+                )
                 val done = runCustomAction(app, prefs, action)
                 return context.getString(if (done) R.string.cmd_perso_done else R.string.cmd_perso_failed)
             }
+        }
+
+        // ----- Actions précises dans YouTube et Spotify -----
+        PreciseAppCommand.parse(text)?.let { precise ->
+            return handlePreciseApp(app, prefs, precise)
+        }
+
+        // ----- Capture d'écran → note (service d'accessibilité requis) -----
+        if (isScreenshotCommand(flat)) {
+            return captureScreenshotToNote(app, prefs)
         }
 
         // ----- Commandes locales (ouvrir app, volume, médias, navigation) -----
@@ -175,7 +200,7 @@ object CommandRouter {
         if (flat in setOf("mon agenda", "agenda", "agenda du jour", "mes rendez-vous", "rendez-vous du jour", "today's events", "agenda today", "ajanda", "bugunku ajanda")) {
             val events = runCatching { CalendarHelper.todayEvents(app) }.getOrDefault(emptyList())
             if (events.isEmpty()) return context.getString(R.string.cmd_agenda_empty)
-            return events.joinToString("\n") { (time, title) -> "• $time  $title" }
+            return events.joinToString("\n") { (title, time) -> "• $time  $title" }
         }
         parseEvent(lower)?.let { spec ->
             val cal = Calendar.getInstance().apply {
@@ -260,6 +285,96 @@ object CommandRouter {
         }
 
         return null
+    }
+
+    // ---------- Actions précises et capture d'écran ----------
+
+    private fun isScreenshotCommand(flat: String): Boolean {
+        val norm = flat.replace('’', '\'').replace(Regex("\\s+"), " ").trim()
+        if (norm in setOf("capture", "capture d'ecran", "screenshot", "ekran goruntusu", "ekran resmi")) return true
+        return Regex(
+            "^(?:(?:fais|faire|prends|prendre)\\s+)?(?:une\\s+)?(?:capture(?:\\s+d'ecran)?|screenshot|ekran goruntusu|ekran resmi)" +
+                "(?:\\s+et\\s+(?:ajoute[- ]la|mets[- ]la)\\s+(?:au|dans le)\\s+bloc[- ]notes?)?$"
+        ).matches(norm)
+    }
+
+    private suspend fun handlePreciseApp(
+        context: Context,
+        prefs: UserPreferences,
+        precise: PreciseAppCommand.Result
+    ): String {
+        val lang = prefs.uiLanguage
+        if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        val isYoutube = precise.target == PreciseAppCommand.Target.YOUTUBE
+        val pkg = if (isYoutube) "com.google.android.youtube" else "com.spotify.music"
+        val label = if (isYoutube) "YouTube" else "Spotify"
+        if (AppPermissionGate.isBankingApp(pkg, label)) return context.getString(R.string.cmd_app_bank_blocked, label)
+        when (AppPermissionGate.getDecision(pkg)) {
+            UserPreferences.PERMISSION_DENY -> return context.getString(R.string.cmd_app_denied, label)
+            UserPreferences.PERMISSION_ONCE -> AppPermissionGate.consumeOnce(pkg)
+            UserPreferences.PERMISSION_ALLOW -> Unit
+            else -> return context.getString(R.string.cmd_app_ask, label)
+        }
+        val opened = if (isYoutube) SystemController.searchYouTube(context, precise.query)
+        else SystemController.searchSpotify(context, precise.query)
+        if (!opened) return "$label : ${context.getString(R.string.cmd_open_failed)}"
+        ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "$label : ${precise.query}")
+
+        // Si le service d'accessibilité est actif, tente de lancer le premier résultat
+        // dont le texte contient la recherche. Sans service, l'application reste ouverte
+        // sur les résultats : ce n'est pas bloquant.
+        val service = OrhunAccessibilityService.instance
+        if (service != null) {
+            runCatching {
+                delay(1800)
+                withContext(Dispatchers.Main) {
+                    service.clickByText(precise.query, exact = false)
+                }
+            }
+        }
+        return context.getString(R.string.about2_cmd_precise_opened, label, precise.query)
+    }
+
+    private suspend fun captureScreenshotToNote(context: Context, prefs: UserPreferences): String {
+        val lang = prefs.uiLanguage
+        if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        val service = OrhunAccessibilityService.instance
+        if (service == null || !OrhunAccessibilityService.isEnabled(context)) {
+            return pick(
+                lang,
+                "Active le service d’accessibilité Orhun dans Paramètres → Accessibilité pour faire une capture d’écran.",
+                "Enable the Orhun accessibility service in Settings → Accessibility to take a screenshot.",
+                "Ekran görüntüsü için Ayarlar → Erişilebilirlik bölümünde Orhun erişilebilirlik hizmetini aç."
+            )
+        }
+        val file: File? = suspendCancellableCoroutine { cont ->
+            service.takeScreenshot { created ->
+                if (cont.isActive) cont.resume(created)
+            }
+        }
+        if (file == null) {
+            return pick(lang, "Capture d’écran impossible.", "Screenshot failed.", "Ekran görüntüsü alınamadı.")
+        }
+        val inserted = runCatching {
+            OrhunApp.database.noteDao().insertNote(
+                NoteEntity(
+                    title = "Capture d’écran",
+                    content = "",
+                    imagePaths = file.name,
+                    profileId = prefs.activeProfileId
+                )
+            )
+        }.isSuccess
+        if (!inserted) {
+            return pick(
+                lang,
+                "Capture enregistrée, mais la note n’a pas pu être créée.",
+                "Screenshot saved, but the note could not be created.",
+                "Ekran görüntüsü kaydedildi ama not oluşturulamadı."
+            )
+        }
+        ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "Capture d’écran")
+        return pick(lang, "Capture d’écran ajoutée aux notes.", "Screenshot added to notes.", "Ekran görüntüsü notlara eklendi.")
     }
 
     // ---------- Applications ----------
@@ -363,6 +478,21 @@ object CommandRouter {
                 if (value.lowercase(Locale.ROOT) in setOf("on", "true", "1", "oui", "aç")) ScenarioEngine.ACT_INCOGNITO_ON else ScenarioEngine.ACT_INCOGNITO_OFF,
                 value, prefs
             )
+            "sms" -> if (!IncognitoManager.allowsAppControl(prefs)) false
+            else ScenarioExecutor.execute(context, ScenarioEngine.ACT_SMS, value, prefs)
+            "call", "appel", "appeler" -> if (!IncognitoManager.allowsAppControl(prefs)) false
+            else ScenarioExecutor.execute(context, ScenarioEngine.ACT_CALL, value, prefs)
+            "clipboard", "copy", "copier", "copie" ->
+                ScenarioExecutor.execute(context, ScenarioEngine.ACT_CLIPBOARD, value, prefs)
+            "translate", "traduire", "traduis" ->
+                ScenarioExecutor.execute(context, ScenarioEngine.ACT_TRANSLATE, value, prefs)
+            "read", "read_aloud", "lire" ->
+                ScenarioExecutor.execute(context, ScenarioEngine.ACT_READ_ALOUD, value, prefs)
+            "wifi" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_WIFI_PANEL, value, prefs)
+            "bluetooth" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_BLUETOOTH_PANEL, value, prefs)
+            "airplane", "avion" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_AIRPLANE_PANEL, value, prefs)
+            "internet_on" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_INTERNET_ON, value, prefs)
+            "internet_off" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_INTERNET_OFF, value, prefs)
             "reminder", "rappel" -> {
                 val trigger = System.currentTimeMillis() + 60_000L
                 ReminderScheduler.schedule(context, value.ifBlank { "Rappel" }, trigger)

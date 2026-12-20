@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Interface adaptative (tablette / TV) et limite de temps du profil Enfant -->
+    <string name="tv2_dashboard_hi">Bonjour, %1$s</string>
+    <string name="tv2_dashboard_profile">Profil : %1$s</string>
+    <string name="tv2_dashboard_incognito">Incognito</string>
+    <string name="tv2_child_block_title">Temps d’écran atteint</string>
+    <string name="tv2_child_block_text">Le temps d’écran quotidien de ce profil Enfant est terminé. Demande à un adulte de changer de profil pour continuer.</string>
+    <string name="tv2_child_block_profiles">Changer de profil</string>
+</resources>

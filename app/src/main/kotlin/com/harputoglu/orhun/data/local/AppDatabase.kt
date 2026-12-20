@@ -11,11 +11,15 @@ import com.harputoglu.orhun.data.local.entity.ContactCorrectionEntity
 import com.harputoglu.orhun.data.local.entity.ContactLogEntity
 import com.harputoglu.orhun.data.local.entity.CustomCommandEntity
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
+import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
 import com.harputoglu.orhun.data.local.entity.MediaEntity
 import com.harputoglu.orhun.data.local.entity.NoteEntity
+import com.harputoglu.orhun.data.local.entity.NoteVersionEntity
+import com.harputoglu.orhun.data.local.entity.NotificationReplyEntity
 import com.harputoglu.orhun.data.local.entity.ProfileEntity
 import com.harputoglu.orhun.data.local.entity.ScenarioEntity
 import com.harputoglu.orhun.data.local.entity.StyleSampleEntity
+import com.harputoglu.orhun.data.local.entity.TranslationHistoryEntity
 import com.harputoglu.orhun.data.local.dao.ActionLogDao
 import com.harputoglu.orhun.data.local.dao.AppPermissionDao
 import com.harputoglu.orhun.data.local.dao.ChatDao
@@ -23,11 +27,15 @@ import com.harputoglu.orhun.data.local.dao.ContactCorrectionDao
 import com.harputoglu.orhun.data.local.dao.ContactLogDao
 import com.harputoglu.orhun.data.local.dao.CustomCommandDao
 import com.harputoglu.orhun.data.local.dao.DocumentDao
+import com.harputoglu.orhun.data.local.dao.DocumentVersionDao
 import com.harputoglu.orhun.data.local.dao.MediaDao
 import com.harputoglu.orhun.data.local.dao.NoteDao
+import com.harputoglu.orhun.data.local.dao.NoteVersionDao
+import com.harputoglu.orhun.data.local.dao.NotificationReplyDao
 import com.harputoglu.orhun.data.local.dao.ProfileDao
 import com.harputoglu.orhun.data.local.dao.ScenarioDao
 import com.harputoglu.orhun.data.local.dao.StyleSampleDao
+import com.harputoglu.orhun.data.local.dao.TranslationHistoryDao
 
 @Database(
     entities = [
@@ -42,9 +50,13 @@ import com.harputoglu.orhun.data.local.dao.StyleSampleDao
         ScenarioEntity::class,
         ActionLogEntity::class,
         AppPermissionEntity::class,
-        StyleSampleEntity::class
+        StyleSampleEntity::class,
+        NoteVersionEntity::class,
+        DocumentVersionEntity::class,
+        TranslationHistoryEntity::class,
+        NotificationReplyEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -60,6 +72,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun actionLogDao(): ActionLogDao
     abstract fun appPermissionDao(): AppPermissionDao
     abstract fun styleSampleDao(): StyleSampleDao
+    abstract fun noteVersionDao(): NoteVersionDao
+    abstract fun documentVersionDao(): DocumentVersionDao
+    abstract fun translationHistoryDao(): TranslationHistoryDao
+    abstract fun notificationReplyDao(): NotificationReplyDao
 
     companion object {
         val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -98,6 +114,44 @@ abstract class AppDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `style_samples` (" +
                         "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `text` TEXT NOT NULL, " +
                         "`source` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** v4 : images/historique des notes, isolation par profil, verrou de profil, traduction et réponses. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `imagePaths` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `chat_history` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `custom_commands` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `scenarios` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `profiles` ADD COLUMN `pinHash` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `profiles` ADD COLUMN `dailyLimitMinutes` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `note_versions` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `noteId` INTEGER NOT NULL, " +
+                        "`title` TEXT NOT NULL, `content` TEXT NOT NULL, `imagePaths` TEXT NOT NULL DEFAULT '', " +
+                        "`savedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_note_versions_noteId` ON `note_versions` (`noteId`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `document_versions` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `documentId` INTEGER NOT NULL, " +
+                        "`title` TEXT NOT NULL, `content` TEXT NOT NULL, `savedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_document_versions_documentId` ON `document_versions` (`documentId`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `translation_history` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sourceText` TEXT NOT NULL, " +
+                        "`translatedText` TEXT NOT NULL, `sourceLang` TEXT NOT NULL, `targetLang` TEXT NOT NULL, " +
+                        "`favorite` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `notification_replies` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, " +
+                        "`appLabel` TEXT NOT NULL, `reply` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
                 )
             }
         }

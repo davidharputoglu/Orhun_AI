@@ -12,9 +12,12 @@ import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.text.TextUtils
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.data.local.entity.NotificationReplyEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.AppLog
 import com.harputoglu.orhun.util.ScenarioExecutor
+import com.harputoglu.orhun.util.SmartReply
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,7 +34,9 @@ data class NotifInfo(
     val title: String,
     val text: String,
     val postedAt: Long,
-    val canReply: Boolean
+    val canReply: Boolean,
+    /** Catégorie devinée localement : message, email, social, call, system ou other. */
+    val category: String = SmartReply.CAT_OTHER
 )
 
 /**
@@ -62,6 +67,12 @@ class OrhunNotificationListener : NotificationListenerService() {
         val posted = sbn ?: return
         runCatching {
             if (posted.packageName == packageName) return
+            // En mode incognito : aucune notification n'est gardée en mémoire ni traitée.
+            val prefs = UserPreferences(applicationContext)
+            if (prefs.incognito) {
+                clearCaptured()
+                return
+            }
             val n = posted.notification ?: return
             val extras = n.extras ?: Bundle()
             val title = (
@@ -88,7 +99,8 @@ class OrhunNotificationListener : NotificationListenerService() {
                 title = title,
                 text = text,
                 postedAt = posted.postTime,
-                canReply = hasRemoteInput(n)
+                canReply = hasRemoteInput(n),
+                category = SmartReply.category(posted.packageName, title, text)
             )
             synchronized(sbnMap) {
                 if (sbnMap.size >= 40) sbnMap.clear()
@@ -99,7 +111,6 @@ class OrhunNotificationListener : NotificationListenerService() {
                 .take(MAX_CAPTURED)
             scope.launch {
                 runCatching {
-                    val prefs = UserPreferences(app)
                     ScenarioExecutor.runForNotification(app, prefs, posted.packageName, title, text)
                 }
             }
@@ -115,6 +126,21 @@ class OrhunNotificationListener : NotificationListenerService() {
 
     private fun hasRemoteInput(n: Notification): Boolean =
         n.actions?.any { action -> action.remoteInputs?.isNotEmpty() == true } == true
+
+    /** Garde la réponse envoyée dans l'historique local (consultable et effaçable). */
+    private fun recordReply(info: NotifInfo?, reply: String) {
+        scope.launch {
+            runCatching {
+                OrhunApp.database.notificationReplyDao().insert(
+                    NotificationReplyEntity(
+                        packageName = info?.packageName.orEmpty(),
+                        appLabel = info?.appLabel.orEmpty(),
+                        reply = reply
+                    )
+                )
+            }
+        }
+    }
 
     /** Envoie une réponse à la notification [key] via son action RemoteInput. */
     private fun doReply(key: String, reply: String): Boolean {
@@ -135,9 +161,11 @@ class OrhunNotificationListener : NotificationListenerService() {
                 true
             }.getOrDefault(false)
             if (ok) {
+                val info = _notifications.value.firstOrNull { it.key == key }
                 runCatching { cancelNotification(key) }
                 synchronized(sbnMap) { sbnMap.remove(key) }
                 _notifications.value = _notifications.value.filterNot { it.key == key }
+                recordReply(info, text)
                 return true
             }
         }

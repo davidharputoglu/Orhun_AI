@@ -81,6 +81,50 @@ object SystemController {
         return runCatching { context.startActivity(intent) }.isSuccess
     }
 
+    /** Vrai si le paquet [pkg] est installé sur l'appareil. */
+    fun isPackageInstalled(context: Context, pkg: String): Boolean =
+        runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+
+    /**
+     * Ouvre une recherche YouTube précise : dans l'application YouTube si elle est installée
+     * (lien géré par l'application), sinon dans le navigateur.
+     */
+    fun searchYouTube(context: Context, query: String): Boolean {
+        val url = android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(query))
+        if (isPackageInstalled(context, "com.google.android.youtube")) {
+            val app = Intent(Intent.ACTION_VIEW, url).apply {
+                setPackage("com.google.android.youtube")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(app) }.isSuccess) return true
+        }
+        val web = Intent(Intent.ACTION_VIEW, url).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        return runCatching { context.startActivity(web) }.isSuccess
+    }
+
+    /**
+     * Ouvre une recherche Spotify précise : lien « spotify:search: » dans l'application
+     * si elle est installée, sinon page web open.spotify.com.
+     */
+    fun searchSpotify(context: Context, query: String): Boolean {
+        val pkg = "com.spotify.music"
+        if (isPackageInstalled(context, pkg)) {
+            val deep = Intent(
+                Intent.ACTION_VIEW,
+                android.net.Uri.parse("spotify:search:" + android.net.Uri.encode(query))
+            ).apply {
+                setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(deep) }.isSuccess) return true
+        }
+        val web = Intent(
+            Intent.ACTION_VIEW,
+            android.net.Uri.parse("https://open.spotify.com/search/" + android.net.Uri.encode(query))
+        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        return runCatching { context.startActivity(web) }.isSuccess
+    }
+
     /** Exécute une commande locale et retourne le message de réponse à afficher. */
     fun execute(context: Context, command: LocalCommand, opened: String, openFailed: String,
                 volumeUpMsg: String, volumeDownMsg: String, mediaOk: String, mediaFailed: String,

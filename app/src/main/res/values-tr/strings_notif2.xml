@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bildirimler: kategoriler, özet, çeviri, sesli yanıt, geçmiş -->
+    <string name="notif2_filter_all">Tümü</string>
+    <string name="notif2_cat_message">Mesajlar</string>
+    <string name="notif2_cat_email">E-postalar</string>
+    <string name="notif2_cat_social">Sosyal ağlar</string>
+    <string name="notif2_cat_call">Aramalar</string>
+    <string name="notif2_cat_system">Sistem</string>
+    <string name="notif2_cat_other">Diğer</string>
+    <string name="notif2_translate">Çevir</string>
+    <string name="notif2_show_original">Orijinali göster</string>
+    <string name="notif2_translate_need_model">Çevrimdışı çeviri için Asistan sekmesinden bir model yükleyin.</string>
+    <string name="notif2_translated_label">Çeviri (%1$s):</string>
+    <string name="notif2_voice_reply">Sesli yanıt</string>
+    <string name="notif2_voice_unavailable">Konuşma tanıma kullanılamıyor.</string>
+    <string name="notif2_history">Yanıt geçmişi</string>
+    <string name="notif2_history_empty">Henüz yanıt gönderilmedi.</string>
+    <string name="notif2_history_clear">Geçmişi temizle</string>
+    <string name="notif2_history_cleared">Geçmiş temizlendi.</string>
+    <string name="notif2_history_close">Kapat</string>
+</resources>

@@ -68,4 +68,117 @@ class SmartReplyTest {
         val s = SmartReply.suggestions("Qu’est-ce que tu fais ?", "fr")
         assertEquals("Oui", s.first())
     }
+
+    // ---------- Catégorisation ----------
+
+    @Test
+    fun categoryFromPackageName() {
+        assertEquals(SmartReply.CAT_EMAIL, SmartReply.category("com.google.android.gm", "Inbox", "x"))
+        assertEquals(SmartReply.CAT_MESSAGE, SmartReply.category("com.whatsapp", "Ali", "Salut"))
+        assertEquals(SmartReply.CAT_MESSAGE, SmartReply.category("com.google.android.apps.messaging", "SMS", "x"))
+        assertEquals(SmartReply.CAT_SOCIAL, SmartReply.category("com.instagram.android", "x", "x"))
+        assertEquals(SmartReply.CAT_CALL, SmartReply.category("com.android.dialer", "x", "x"))
+        assertEquals(SmartReply.CAT_SYSTEM, SmartReply.category("com.android.systemui", "x", "x"))
+        assertEquals(SmartReply.CAT_OTHER, SmartReply.category("com.example.notes", "Colis livré", "à 14h"))
+    }
+
+    @Test
+    fun categoryFromKeywordsWhenPackageIsUnknown() {
+        assertEquals(SmartReply.CAT_CALL, SmartReply.category("com.example", "Appel manqué", "Ali"))
+        assertEquals(SmartReply.CAT_EMAIL, SmartReply.category("com.example", "Nouveau courriel", "Banque"))
+        assertEquals(SmartReply.CAT_MESSAGE, SmartReply.category("com.example", "Yeni mesaj", "Merhaba"))
+        assertEquals(SmartReply.CAT_SOCIAL, SmartReply.category("com.example", "Ali vous suit", ""))
+        assertEquals(SmartReply.CAT_SYSTEM, SmartReply.category("com.example", "Batterie faible", "20 %"))
+    }
+
+    @Test
+    fun categoryFilterMatchesEverythingWhenEmptyOrAll() {
+        assertTrue(SmartReply.matchesCategory(SmartReply.CAT_MESSAGE, null))
+        assertTrue(SmartReply.matchesCategory(SmartReply.CAT_MESSAGE, ""))
+        assertTrue(SmartReply.matchesCategory(SmartReply.CAT_MESSAGE, "all"))
+        assertTrue(SmartReply.matchesCategory(SmartReply.CAT_MESSAGE, SmartReply.CAT_MESSAGE))
+        assertFalse(SmartReply.matchesCategory(SmartReply.CAT_MESSAGE, SmartReply.CAT_EMAIL))
+    }
+
+    // ---------- Résumé ----------
+
+    @Test
+    fun summaryNeedsAtLeastTwoNotifications() {
+        assertEquals("", SmartReply.summarize(emptyList()))
+        val one = listOf(SmartReply.SummaryItem("WhatsApp", "Ali", SmartReply.CAT_MESSAGE))
+        assertEquals("", SmartReply.summarize(one))
+    }
+
+    @Test
+    fun summaryInFrenchCountsCategoriesAndNames() {
+        val items = listOf(
+            SmartReply.SummaryItem("WhatsApp", "Ali", SmartReply.CAT_MESSAGE),
+            SmartReply.SummaryItem("Messages", "Ayşe", SmartReply.CAT_MESSAGE),
+            SmartReply.SummaryItem("Gmail", "Banque", SmartReply.CAT_EMAIL)
+        )
+        assertEquals(
+            "3 notifications : 2 messages, 1 e-mail — Ali, Ayşe, Banque",
+            SmartReply.summarize(items, "fr")
+        )
+    }
+
+    @Test
+    fun summaryInEnglishAndTurkish() {
+        val items = listOf(
+            SmartReply.SummaryItem("Phone", "Ali", SmartReply.CAT_CALL),
+            SmartReply.SummaryItem("System", "", SmartReply.CAT_SYSTEM)
+        )
+        assertEquals("2 notifications : 1 call, 1 system — Ali, System", SmartReply.summarize(items, "en"))
+        assertEquals("2 bildirim : 1 arama, 1 sistem — Ali, System", SmartReply.summarize(items, "tr"))
+    }
+
+    @Test
+    fun summaryLimitsNamesAndHandlesBlankTitles() {
+        val items = (1..5).map { SmartReply.SummaryItem("App", "Nom$it", SmartReply.CAT_MESSAGE) }
+        assertEquals("5 notifications : 5 messages — Nom1, Nom2", SmartReply.summarize(items, "fr", maxNames = 2))
+        val blank = listOf(
+            SmartReply.SummaryItem("App", "  ", SmartReply.CAT_OTHER),
+            SmartReply.SummaryItem("", "", SmartReply.CAT_OTHER)
+        )
+        assertEquals("2 notifications : 2 autres — App", SmartReply.summarize(blank, "fr"))
+    }
+
+    // ---------- Suggestions par catégorie ----------
+
+    @Test
+    fun callCategorySuggestions() {
+        val fr = SmartReply.suggestions("Appel manqué", "fr", SmartReply.CAT_CALL)
+        assertEquals("Je te rappelle", fr.first())
+        assertEquals(3, fr.size)
+        val tr = SmartReply.suggestions("Cevapsız arama", "tr", SmartReply.CAT_CALL)
+        assertEquals("Seni sonra arayacağım", tr.first())
+    }
+
+    @Test
+    fun emailCategorySuggestions() {
+        val fr = SmartReply.suggestions("Facture disponible", "fr", SmartReply.CAT_EMAIL)
+        assertEquals("Bien reçu, merci", fr.first())
+        val en = SmartReply.suggestions("Invoice available", "en", SmartReply.CAT_EMAIL)
+        assertEquals("Received, thank you", en.first())
+    }
+
+    @Test
+    fun socialAndSystemCategorySuggestions() {
+        assertEquals("J’aime !", SmartReply.suggestions("Ali a publié une photo", "fr", SmartReply.CAT_SOCIAL).first())
+        assertEquals(listOf("OK", "Plus tard"), SmartReply.suggestions("Batterie faible", "fr", SmartReply.CAT_SYSTEM))
+        assertEquals(listOf("Tamam", "Sonra"), SmartReply.suggestions("Güncelleme", "tr", SmartReply.CAT_SYSTEM))
+    }
+
+    @Test
+    fun questionStillWinsOverCategory() {
+        val s = SmartReply.suggestions("Tu peux venir ?", "fr", SmartReply.CAT_MESSAGE)
+        assertEquals("Oui", s.first())
+    }
+
+    @Test
+    fun messageCategoryKeepsGreetingAndAppointmentLogic() {
+        assertEquals("Bonjour", SmartReply.suggestions("Salut", "fr", SmartReply.CAT_MESSAGE).first())
+        assertEquals("D’accord", SmartReply.suggestions("Rendez-vous demain", "fr", SmartReply.CAT_MESSAGE).first())
+        assertEquals("D’accord", SmartReply.suggestions("Colis livré", "fr", SmartReply.CAT_MESSAGE).first())
+    }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clavier : thème clair/sombre, contacts fréquents, historique local -->
+    <string name="ime2_theme_light">Clair</string>
+    <string name="ime2_theme_dark">Sombre</string>
+    <string name="ime2_history_clear">Effacer l’historique</string>
+</resources>

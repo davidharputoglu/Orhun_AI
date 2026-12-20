@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notlar: biçimlendirme, resimler, geçmiş, geri al/yinele -->
+    <string name="notes2_formats_hint">Metni seç, sonra bir stil uygula: **kalın**, *italik*, __altı çizili__, {{r:kırmızı}}, {{b:mavi}}, {{g:yeşil}}.</string>
+    <string name="notes2_fmt_bold">Kalın</string>
+    <string name="notes2_fmt_italic">İtalik</string>
+    <string name="notes2_fmt_underline">Altı çizili</string>
+    <string name="notes2_fmt_red">Kırmızı</string>
+    <string name="notes2_fmt_blue">Mavi</string>
+    <string name="notes2_fmt_green">Yeşil</string>
+    <string name="notes2_preview">Önizleme</string>
+    <string name="notes2_undo">Geri al</string>
+    <string name="notes2_redo">Yinele</string>
+    <string name="notes2_add_image">Resim ekle</string>
+    <string name="notes2_remove_image">Resmi kaldır</string>
+    <string name="notes2_images_label">Resimler</string>
+    <string name="notes2_history">Geçmiş</string>
+    <string name="notes2_history_title">Sürüm geçmişi</string>
+    <string name="notes2_history_empty">Kayıtlı sürüm yok. Her kayıt önceki sürümü saklar (en fazla 50).</string>
+    <string name="notes2_history_current">Güncel sürüm</string>
+    <string name="notes2_history_version">Önceki sürüm</string>
+    <string name="notes2_history_restore">Geri yükle</string>
+    <string name="notes2_history_clear">Geçmişi temizle</string>
+    <string name="notes2_shared_image_title">Paylaşılan resim</string>
+    <string name="notes2_image_shared">Resim notlara eklendi.</string>
+    <string name="notes2_image_failed">Resim eklenemedi.</string>
+</resources>

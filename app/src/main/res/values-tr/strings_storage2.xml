@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Depolama ve SD kart (Ayarlar) -->
+    <string name="storage2_title">Depolama ve SD kart</string>
+    <string name="storage2_internal">Dahili depolama</string>
+    <string name="storage2_sd">SD kart</string>
+    <string name="storage2_usage">%1$s kullanılıyor · %2$s boş · toplam %3$s</string>
+    <string name="storage2_low">Yer az: 3 GB’tan az boş alan var.</string>
+    <string name="storage2_ok">Yeterli alan var.</string>
+    <string name="storage2_sd_removable">Çıkarılabilir SD kart algılandı.</string>
+    <string name="storage2_sd_secondary">İkincil depolama birimi algılandı.</string>
+    <string name="storage2_no_sd">SD kart algılanmadı. Uygulama dahili depolamayı kullanır.</string>
+    <string name="storage2_sd_removed_alert">SD kart %1$s tarihinde çıkarıldı: karttaki dışa aktarımlar ve yedekler artık kullanılamaz.</string>
+    <string name="storage2_clear_alert">Uyarıyı temizle</string>
+    <string name="storage2_folders_title">Uygulama klasörleri</string>
+    <string name="storage2_folder_models">Yapay zeka modelleri</string>
+    <string name="storage2_folder_voice">Çevrimdışı ses</string>
+    <string name="storage2_folder_notes">Not resimleri</string>
+    <string name="storage2_folder_fonts">Yazı tipleri</string>
+    <string name="storage2_folder_exports">Dışa aktarımlar</string>
+    <string name="storage2_folder_backups">Yedekler</string>
+    <string name="storage2_folder_logs">Günlükler</string>
+    <string name="storage2_folder_cache">Geçici önbellek</string>
+    <string name="storage2_estimate_title">Gereken alan tahmini</string>
+    <string name="storage2_estimate_model">Yerel yapay zeka modeli: yaklaşık 1 GB</string>
+    <string name="storage2_estimate_voice">Çevrimdışı ses (Vosk): yaklaşık 50 MB</string>
+    <string name="storage2_estimate_exports">Dışa aktarımlar ve yedekler: yaklaşık 15 MB</string>
+    <string name="storage2_estimate_total">Tahmini toplam: %1$s</string>
+    <string name="storage2_exports_location">Dışa aktarımlar ve yedekler şurada kaydedilir: %1$s</string>
+    <string name="storage2_loc_internal">dahili depolama</string>
+    <string name="storage2_loc_sd">SD kart</string>
+    <string name="storage2_move_to_sd">Dışa aktarımları SD karta taşı</string>
+    <string name="storage2_move_to_internal">Dahili depolamaya dön</string>
+    <string name="storage2_move_done">%1$d dosya taşındı.</string>
+    <string name="storage2_move_none">Taşınacak dosya yok.</string>
+    <string name="storage2_move_no_sd">SD kart kullanılamıyor.</string>
+    <string name="storage2_move_failed">Taşıma başarısız: boş alanı ve SD kartı kontrol edin.</string>
+    <string name="storage2_auto_backup_note">Bir ZIP yedeği oluşturulduğunda, seçilen yedek klasörüne (dahili depolama veya SD kart) bir kopya da yazılır.</string>
+    <string name="storage2_speed_button">SD kart hızını test et</string>
+    <string name="storage2_speed_result">Yazma hızı: %1$s MB/sn</string>
+    <string name="storage2_speed_ok">Uygulama için hız yeterli.</string>
+    <string name="storage2_speed_slow">Kart yavaş: sınıf 10 bir kart kullanın (U3 önerilir).</string>
+    <string name="storage2_speed_note">Test: karta 8 MB’lık geçici bir dosya yazar, ardından siler.</string>
+    <string name="storage2_speed_failed">Hız testi yapılamadı.</string>
+    <string name="storage2_clean_button">Geçici dosyaları temizle</string>
+    <string name="storage2_clean_result">%1$s boşaltıldı.</string>
+    <string name="storage2_notif_channel">SD kart</string>
+    <string name="storage2_notif_removed_title">SD kart çıkarıldı</string>
+    <string name="storage2_notif_removed_text">SD karttaki dışa aktarımlar ve yedekler artık kullanılamıyor.</string>
+</resources>

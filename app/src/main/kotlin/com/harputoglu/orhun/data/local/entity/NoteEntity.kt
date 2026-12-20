@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -15,5 +16,9 @@ data class NoteEntity(
     val isPinned: Boolean = false,
     val isArchived: Boolean = false,
     val deletedAt: Long? = null,
-    val hasInk: Boolean = false
+    val hasInk: Boolean = false,
+    /** Chemins des images jointes, séparés par des retours à la ligne (dossier privé de l'app). */
+    @ColumnInfo(defaultValue = "''") val imagePaths: String = "",
+    /** Profil propriétaire de la note (0 = ancien profil principal avant la v4). */
+    @ColumnInfo(defaultValue = "0") val profileId: Long = 0
 )

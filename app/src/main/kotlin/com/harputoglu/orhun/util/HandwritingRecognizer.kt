@@ -1,8 +1,10 @@
 package com.harputoglu.orhun.util
 
 /**
- * Reconnaissance d'écriture manuscrite hors ligne, caractère par caractère
- * (chiffres 0-9 et lettres majuscules A-Z).
+ * Reconnaissance d'écriture manuscrite hors ligne (chiffres 0-9 et lettres A-Z).
+ * Un caractère à la fois ([recognize], [recognizeBest]) ou toute une ligne de caractères
+ * tracés côte à côte ([recognizeLine]) : les tracés sont alors découpés en caractères
+ * selon les espaces horizontaux, puis chaque caractère est reconnu séparément.
  *
  * Méthode inspirée du classifieur multi-tracés « $P » :
  * 1. chaque tracé est rééchantillonné en un nombre fixe de points ;
@@ -248,4 +250,87 @@ object HandwritingRecognizer {
     /** Meilleur résultat, ou null si le tracé ne ressemble à aucun modèle. */
     fun recognizeBest(strokes: List<List<Pair<Float, Float>>>): String? =
         recognize(strokes, 1).firstOrNull()?.text
+
+    // --- Ligne de plusieurs caractères ---
+
+    /** Boîte englobante d'un trait : (minX, maxX, moyenneY). */
+    private data class StrokeBox(val minX: Float, val maxX: Float, val avgY: Float)
+
+    private fun box(stroke: Stroke): StrokeBox? {
+        if (stroke.isEmpty()) return null
+        var minX = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var sumY = 0f
+        for (p in stroke) {
+            if (p.first < minX) minX = p.first
+            if (p.first > maxX) maxX = p.first
+            sumY += p.second
+        }
+        return StrokeBox(minX, maxX, sumY / stroke.size)
+    }
+
+    /**
+     * Découpe des tracés en groupes de caractères, de gauche à droite.
+     *
+     * Les traits sont triés par bord gauche. Un trait rejoint le caractère courant s'il
+     * commence avant la fin du caractère courant, ou juste après (espace inférieur au seuil).
+     * Le seuil s'adapte à la taille de l'écriture : 45 % de la plus petite dimension moyenne
+     * d'un trait, avec un minimum de 10 pixels. Les tirets du i ou les barres du T restent
+     * ainsi dans le même caractère.
+     *
+     * Fonction pure, testable sans Android.
+     */
+    fun segmentStrokes(strokes: List<List<Pair<Float, Float>>>): List<List<List<Pair<Float, Float>>>> {
+        val valid = strokes.filter { it.isNotEmpty() }
+        if (valid.isEmpty()) return emptyList()
+        val boxes = valid.map { box(it)!! }
+        val avgWidth = boxes.map { it.maxX - it.minX }.average().toFloat()
+        var globalMinY = Float.MAX_VALUE
+        var globalMaxY = -Float.MAX_VALUE
+        for (s in valid) for (p in s) {
+            if (p.second < globalMinY) globalMinY = p.second
+            if (p.second > globalMaxY) globalMaxY = p.second
+        }
+        val avgHeight = (globalMaxY - globalMinY).coerceAtLeast(1f)
+        val threshold = maxOf(10f, 0.45f * minOf(avgWidth, avgHeight))
+
+        val order = valid.indices.sortedWith(compareBy<Int> { boxes[it].minX }.thenBy { boxes[it].avgY })
+        val groups = ArrayList<MutableList<List<Pair<Float, Float>>>>()
+        var currentMaxX = Float.NEGATIVE_INFINITY
+        for (idx in order) {
+            val b = boxes[idx]
+            if (groups.isEmpty() || b.minX > currentMaxX + threshold) {
+                groups.add(ArrayList())
+                groups.last().add(valid[idx])
+                currentMaxX = b.maxX
+            } else {
+                groups.last().add(valid[idx])
+                if (b.maxX > currentMaxX) currentMaxX = b.maxX
+            }
+        }
+        return groups
+    }
+
+    /**
+     * Reconnaît une ligne de caractères tracés côte à côte (au doigt ou au stylet).
+     * Retourne le texte reconnu (lettres en minuscules, chiffres inchangés) ; les
+     * caractères non reconnus sont ignorés.
+     */
+    fun recognizeLine(strokes: List<List<Pair<Float, Float>>>, lowercase: Boolean = true): String {
+        val groups = segmentStrokes(strokes)
+        if (groups.isEmpty()) return ""
+        val sb = StringBuilder()
+        for (group in groups) {
+            val best = recognizeBest(group) ?: continue
+            sb.append(if (lowercase) best.lowercase() else best)
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Variante avec indices des groupes : chaque élément associe le texte reconnu
+     * (ou null) au groupe de tracés, pour l'affichage ou la correction manuelle.
+     */
+    fun recognizeLineDetailed(strokes: List<List<Pair<Float, Float>>>): List<String?> =
+        segmentStrokes(strokes).map { group -> recognizeBest(group) }
 }

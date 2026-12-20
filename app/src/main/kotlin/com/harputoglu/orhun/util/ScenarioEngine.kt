@@ -2,6 +2,11 @@ package com.harputoglu.orhun.util
 
 import java.text.Normalizer
 import java.util.Locale
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Moteur des scénarios « si [condition] alors [action] ».
@@ -17,6 +22,9 @@ object ScenarioEngine {
     const val COND_NOTIFICATION = "notification"
     const val COND_APP_OPEN = "app_open"
     const val COND_WAKE_WORD = "wake_word"
+    const val COND_LOCATION = "location"
+    const val COND_CALENDAR = "calendar"
+    const val COND_AI_NAME = "ai_name"
 
     const val ACT_NOTIFY = "notify"
     const val ACT_OPEN_APP = "open_app"
@@ -26,6 +34,19 @@ object ScenarioEngine {
     const val ACT_INCOGNITO_OFF = "incognito_off"
     const val ACT_URL = "url"
     const val ACT_NOTE = "note"
+    const val ACT_SMS = "sms"
+    const val ACT_CALL = "call"
+    const val ACT_CLIPBOARD = "clipboard"
+    const val ACT_TRANSLATE = "translate"
+    const val ACT_READ_ALOUD = "read_aloud"
+    const val ACT_WIFI_PANEL = "wifi"
+    const val ACT_BLUETOOTH_PANEL = "bluetooth"
+    const val ACT_AIRPLANE_PANEL = "airplane"
+    const val ACT_INTERNET_ON = "internet_on"
+    const val ACT_INTERNET_OFF = "internet_off"
+
+    /** Lieu d'un scénario : nom lisible, coordonnées et rayon en kilomètres. */
+    data class LocationSpec(val name: String, val latitude: Double, val longitude: Double, val radiusKm: Double)
 
     private val days: Map<String, Int> = mapOf(
         "lundi" to 1, "monday" to 1, "pazartesi" to 1,
@@ -46,6 +67,8 @@ object ScenarioEngine {
         "off", "false", "0", "non", "no", "hayir", "kapali", "disconnected", "deconnecte",
         "desactive", "disabled", "yok"
     )
+
+    private val anyWords = setOf("any", "tous", "toutes", "all", "tumu", "hepsi", "n importe", "nimporte", "*")
 
     private fun norm(value: String): String =
         Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
@@ -127,6 +150,74 @@ object ScenarioEngine {
         return tokens(value).any { t -> (t in truthy && connected) || (t in falsy && !connected) }
     }
 
+    /**
+     * Lit un lieu « nom|latitude|longitude|rayonKm ».
+     * Le rayon est facultatif (1 km par défaut). La virgule décimale est acceptée.
+     */
+    fun parseLocation(value: String): LocationSpec? {
+        val parts = value.split('|').map { it.trim() }
+        if (parts.size < 3) return null
+        val name = parts[0].ifEmpty { "lieu" }
+        val lat = parts[1].replace(',', '.').toDoubleOrNull() ?: return null
+        val lng = parts[2].replace(',', '.').toDoubleOrNull() ?: return null
+        if (lat !in -90.0..90.0 || lng !in -180.0..180.0) return null
+        val radius = parts.getOrNull(3)?.replace(',', '.')?.toDoubleOrNull() ?: 1.0
+        if (radius <= 0.0) return null
+        return LocationSpec(name, lat, lng, radius)
+    }
+
+    /** Distance à vol d'oiseau (formule de Haversine) en kilomètres. */
+    fun distanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+        val earthRadius = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLng = Math.toRadians(lng2 - lng1)
+        val a = sin(dLat / 2).pow(2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).pow(2)
+        return 2 * earthRadius * asin(sqrt(a.coerceIn(0.0, 1.0)))
+    }
+
+    /** Vrai si la position connue est dans le rayon du lieu décrit par [value]. */
+    fun matchesLocation(value: String, latitude: Double?, longitude: Double?): Boolean {
+        if (latitude == null || longitude == null) return false
+        val spec = parseLocation(value) ?: return false
+        return distanceKm(spec.latitude, spec.longitude, latitude, longitude) <= spec.radiusKm
+    }
+
+    /**
+     * Agenda : vrai si un titre d'événement du jour contient le mot-clé [value]
+     * (insensible à la casse et aux accents). Vide, « any », « tous »… : vrai dès
+     * qu'il y a au moins un événement.
+     */
+    fun matchesCalendarEvent(value: String, eventTitles: List<String>): Boolean {
+        if (eventTitles.isEmpty()) return false
+        val wanted = norm(value)
+        if (wanted.isEmpty() || wanted in anyWords) return true
+        if (wanted.startsWith("any ") || wanted.startsWith("tous ")) return true
+        return eventTitles.any { norm(it).contains(wanted) }
+    }
+
+    /** Vrai si [text] contient le nom [name] (insensible à la casse, aux accents et à la ponctuation). */
+    fun matchesName(name: String, text: String): Boolean {
+        val wanted = norm(name)
+        if (wanted.isEmpty()) return false
+        val haystack = norm(text).replace(Regex("[^a-z0-9\\s]"), " ").replace(Regex("\\s+"), " ").trim()
+        if (haystack.isEmpty()) return false
+        if (haystack == wanted || haystack.split(' ').contains(wanted)) return true
+        return haystack.contains(wanted)
+    }
+
+    /** Lit « numéro|message » pour l'action SMS. Null si le numéro est vide. */
+    fun parseSmsAction(value: String): Pair<String, String>? {
+        val sep = value.indexOf('|')
+        val number = (if (sep >= 0) value.substring(0, sep) else value).trim()
+        if (number.isEmpty()) return null
+        val message = (if (sep >= 0) value.substring(sep + 1) else "").trim()
+        return number to message
+    }
+
+    /** Nettoie un numéro de téléphone pour l'action appel. Null si vide. */
+    fun parseCallAction(value: String): String? = value.trim().takeIf { it.isNotEmpty() }
+
     fun conditionLabel(type: String): String = when (type) {
         COND_TIME -> "heure"
         COND_DAY -> "jour"
@@ -136,6 +227,9 @@ object ScenarioEngine {
         COND_NOTIFICATION -> "notification"
         COND_APP_OPEN -> "application ouverte"
         COND_WAKE_WORD -> "mot d’activation"
+        COND_LOCATION -> "lieu"
+        COND_CALENDAR -> "événement du calendrier"
+        COND_AI_NAME -> "nom de l’IA"
         else -> type
     }
 
@@ -148,6 +242,16 @@ object ScenarioEngine {
         ACT_INCOGNITO_OFF -> "désactiver incognito"
         ACT_URL -> "ouvrir un lien"
         ACT_NOTE -> "prendre une note"
+        ACT_SMS -> "envoyer un SMS"
+        ACT_CALL -> "appeler"
+        ACT_CLIPBOARD -> "copier dans le presse-papiers"
+        ACT_TRANSLATE -> "traduire"
+        ACT_READ_ALOUD -> "lire à voix haute (TTS)"
+        ACT_WIFI_PANEL -> "réglages Wi-Fi"
+        ACT_BLUETOOTH_PANEL -> "réglages Bluetooth"
+        ACT_AIRPLANE_PANEL -> "réglages mode avion"
+        ACT_INTERNET_ON -> "réglages internet (activer)"
+        ACT_INTERNET_OFF -> "réglages internet (couper)"
         else -> type
     }
 

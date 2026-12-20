@@ -55,6 +55,45 @@ object BackupManager {
         val scenarios = runCatching { db.scenarioDao().getAll() }.getOrDefault(emptyList())
         val samples = runCatching { db.styleSampleDao().getAll() }.getOrDefault(emptyList())
         val chats = runCatching { db.chatDao().getAllChats().first() }.getOrDefault(emptyList())
+        val logs = runCatching { db.actionLogDao().getRecent(5000) }.getOrDefault(emptyList())
+        val permissions = runCatching { db.appPermissionDao().getAll() }.getOrDefault(emptyList())
+        val corrections = runCatching { db.contactCorrectionDao().getAllCorrections().first() }.getOrDefault(emptyList())
+        val translations = runCatching { db.translationHistoryDao().getRecent(5000) }.getOrDefault(emptyList())
+
+        val statistics = JSONObject()
+            .put("generatedAt", System.currentTimeMillis())
+            .put("notes", notes.size)
+            .put("documents", documents.size)
+            .put("chats", chats.size)
+            .put("commands", commands.size)
+            .put("scenarios", scenarios.size)
+            .put("styleSamples", samples.size)
+            .put("actionLogs", logs.size)
+            .put("appPermissions", permissions.size)
+            .put("contactCorrections", corrections.size)
+            .put("translations", translations.size)
+        val notesCsv = buildString {
+            appendLine("title,content,category,tags,isPinned,isArchived,updatedAt")
+            notes.forEach { n ->
+                appendLine(csvRow(n.title, n.content, n.category, n.tags, n.isPinned.toString(), n.isArchived.toString(), n.updatedAt.toString()))
+            }
+        }
+        val docsCsv = buildString {
+            appendLine("title,content,templateId,updatedAt")
+            documents.forEach { d ->
+                appendLine(csvRow(d.title, d.content, d.templateId, d.updatedAt.toString()))
+            }
+        }
+        val logsCsv = buildString {
+            appendLine("timestamp,type,detail")
+            logs.forEach { l -> appendLine(csvRow(l.timestamp.toString(), l.type, l.detail)) }
+        }
+        val translationsCsv = buildString {
+            appendLine("sourceLang,targetLang,sourceText,translatedText,favorite,createdAt")
+            translations.forEach { t ->
+                appendLine(csvRow(t.sourceLang, t.targetLang, t.sourceText, t.translatedText, t.favorite.toString(), t.createdAt.toString()))
+            }
+        }
 
         val notesJson = JSONArray()
         notes.forEach { n ->
@@ -117,6 +156,11 @@ object BackupManager {
             put("scenarios.json", scenariosJson.toString())
             put("samples.json", samplesJson.toString())
             put("chats.json", chatsJson.toString())
+            put("statistics.json", statistics.toString(2))
+            put("notes.csv", notesCsv)
+            put("documents.csv", docsCsv)
+            put("action_log.csv", logsCsv)
+            put("translations.csv", translationsCsv)
             if (styleRaw.isNotBlank()) put("style.json", styleRaw)
         }
         return out.toByteArray()
@@ -149,18 +193,59 @@ object BackupManager {
 
     private fun stamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
 
-    /** Export ZIP non chiffré dans Téléchargements/Orhun. */
-    suspend fun exportZip(context: Context): Uri? {
-        val bytes = runCatching { buildZip(context) }.getOrNull() ?: return null
-        return writeToDownloads(context, "orhun_backup_${stamp()}.zip", "application/zip", bytes)
+    /** Échappe une cellule CSV (guillemets doublés). */
+    private fun csvRow(vararg cells: String): String =
+        cells.joinToString(",") { cell -> "\"" + cell.replace("\"", "\"\"") + "\"" }
+
+    /** Résumé lisible des statistiques locales (affichage ou partage). */
+    suspend fun exportStatistics(context: Context): String {
+        val db = OrhunApp.database
+        val notes = runCatching { db.noteDao().getActiveNotes().first() }.getOrDefault(emptyList()).size +
+            runCatching { db.noteDao().getArchivedNotes().first() }.getOrDefault(emptyList()).size
+        val documents = runCatching { db.documentDao().getAllDocuments().first() }.getOrDefault(emptyList()).size
+        val chats = runCatching { db.chatDao().getAllChats().first() }.getOrDefault(emptyList()).size
+        val commands = runCatching { db.customCommandDao().getAll() }.getOrDefault(emptyList()).size
+        val scenarios = runCatching { db.scenarioDao().getAll() }.getOrDefault(emptyList()).size
+        val logs = runCatching { db.actionLogDao().getRecent(5000) }.getOrDefault(emptyList()).size
+        val translations = runCatching { db.translationHistoryDao().getRecent(5000) }.getOrDefault(emptyList()).size
+        val corrections = runCatching { db.contactCorrectionDao().getAllCorrections().first() }.getOrDefault(emptyList()).size
+        val permissions = runCatching { db.appPermissionDao().getAll() }.getOrDefault(emptyList()).size
+        val samples = runCatching { db.styleSampleDao().getAll() }.getOrDefault(emptyList()).size
+        return buildString {
+            appendLine("Orhun — statistiques locales")
+            appendLine("Notes : $notes")
+            appendLine("Documents : $documents")
+            appendLine("Messages de chat : $chats")
+            appendLine("Commandes personnalisées : $commands")
+            appendLine("Scénarios : $scenarios")
+            appendLine("Journal d’actions : $logs")
+            appendLine("Traductions : $translations")
+            appendLine("Corrections de contacts : $corrections")
+            appendLine("Permissions d’applications : $permissions")
+            appendLine("Échantillons de style : $samples")
+        }
     }
 
-    /** Export chiffré (AES-256-GCM, mot de passe requis) dans Téléchargements/Orhun. */
+    /**
+     * Export ZIP non chiffré dans Téléchargements/Orhun.
+     * Une copie est aussi écrite dans le dossier des sauvegardes choisi
+     * (stockage interne ou carte SD, voir [StorageManager]).
+     */
+    suspend fun exportZip(context: Context): Uri? {
+        val bytes = runCatching { buildZip(context) }.getOrNull() ?: return null
+        val name = "orhun_backup_${stamp()}.zip"
+        runCatching { StorageManager.writeExport(context, "backups", name, bytes) }
+        return writeToDownloads(context, name, "application/zip", bytes)
+    }
+
+    /** Export chiffré (AES-256-GCM, mot de passe requis) dans Téléchargements/Orhun, avec copie dans le dossier des sauvegardes. */
     suspend fun exportEncrypted(context: Context, password: String): Uri? {
         if (password.length < 4) return null
         val bytes = runCatching { buildZip(context) }.getOrNull() ?: return null
         val encrypted = runCatching { CryptoBox.encryptBytes(bytes, password) }.getOrNull() ?: return null
-        return writeToDownloads(context, "orhun_backup_${stamp()}.orhun", "application/octet-stream", encrypted)
+        val name = "orhun_backup_${stamp()}.orhun"
+        runCatching { StorageManager.writeExport(context, "backups", name, encrypted) }
+        return writeToDownloads(context, name, "application/octet-stream", encrypted)
     }
 
     private fun unzip(bytes: ByteArray): Map<String, String>? {

@@ -6,31 +6,49 @@ import com.harputoglu.orhun.ai.LlmEngine
 
 /**
  * Traduction hors ligne avec le modèle local installé.
- * Langues : français, anglais, toutes les langues turciques courantes et principales
- * langues internationales, plus le latin classique. La consigne est pure et testée.
+ * Langues : français, anglais, latin classique, principales langues internationales
+ * et TOUTES les langues turciques de la liste (turc, azéri, turkmène, ouzbek, kazakh,
+ * kirghize, ouïghour, tatar, bachkir, tchouvache, yakoute, gagaouze, karakalpak,
+ * koumyk, nogaï, tatar de Crimée, karatchaï-balkar, altaï, khakas, touva, chor,
+ * dolgan, turc khorassani, afshar, qashqai, salar, yugur occidental, khalaj, arghu).
+ * La consigne est pure et testée.
  */
 object Translator {
     val LANGUAGES: Map<String, String> = linkedMapOf(
         "fr" to "Français",
         "en" to "Anglais",
+        "la" to "Latin",
+        // Langues turciques
         "tr" to "Turc",
         "az" to "Azéri",
-        "kk" to "Kazakh",
-        "uz" to "Ouzbek",
         "tk" to "Turkmène",
+        "uz" to "Ouzbek",
+        "kk" to "Kazakh",
         "ky" to "Kirghize",
+        "ug" to "Ouïghour",
         "tt" to "Tatar",
         "ba" to "Bachkir",
-        "ug" to "Ouïghour",
-        "sah" to "Yakoute",
-        "crh" to "Tatar de Crimée",
+        "cv" to "Tchouvache",
+        "sah" to "Yakoute (sakha)",
         "gag" to "Gagaouze",
-        "krc" to "Karatchaï-Balkar",
+        "kaa" to "Karakalpak",
         "kum" to "Koumyk",
         "nog" to "Nogaï",
-        "tyv" to "Tuvan",
+        "crh" to "Tatar de Crimée",
+        "krc" to "Karatchaï-Balkar",
         "alt" to "Altaï",
-        "kaa" to "Karakalpak",
+        "kjh" to "Khakas",
+        "tyv" to "Touva",
+        "cjs" to "Chor",
+        "dlg" to "Dolgan",
+        "kmz" to "Turc khorassani",
+        "afsh" to "Afshar",
+        "qxq" to "Qashqai",
+        "slr" to "Salar",
+        "ybe" to "Yugur occidental",
+        "klj" to "Khalaj",
+        "argh" to "Arghu",
+        // Langues internationales
         "es" to "Espagnol",
         "de" to "Allemand",
         "it" to "Italien",
@@ -40,8 +58,14 @@ object Translator {
         "zh" to "Chinois",
         "ja" to "Japonais",
         "ko" to "Coréen",
-        "hi" to "Hindi",
-        "la" to "Latin"
+        "hi" to "Hindi"
+    )
+
+    /** Nombre de langues turciques proposées (hors latin et langues internationales). */
+    val TURKIC_CODES: List<String> = listOf(
+        "tr", "az", "tk", "uz", "kk", "ky", "ug", "tt", "ba", "cv", "sah", "gag", "kaa",
+        "kum", "nog", "crh", "krc", "alt", "kjh", "tyv", "cjs", "dlg", "kmz", "afsh",
+        "qxq", "slr", "ybe", "klj", "argh"
     )
 
     /** Consigne envoyée au modèle. Fonction pure, testée par TranslatorTest. */

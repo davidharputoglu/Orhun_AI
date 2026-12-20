@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive layout (tablet / TV) and child profile time limit -->
+    <string name="tv2_dashboard_hi">Hello, %1$s</string>
+    <string name="tv2_dashboard_profile">Profile: %1$s</string>
+    <string name="tv2_dashboard_incognito">Incognito</string>
+    <string name="tv2_child_block_title">Screen time is over</string>
+    <string name="tv2_child_block_text">The daily screen time for this Child profile is finished. Ask an adult to switch profile to continue.</string>
+    <string name="tv2_child_block_profiles">Switch profile</string>
+</resources>

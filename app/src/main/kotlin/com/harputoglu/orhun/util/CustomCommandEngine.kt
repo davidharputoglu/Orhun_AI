@@ -55,8 +55,21 @@ object CustomCommandEngine {
         return null
     }
 
-    /** Remplace « %s » par le texte capturé. */
-    fun formatAction(action: String, captured: String): String = action.replace("%s", captured)
+    /**
+     * Remplace « %s » par le texte capturé, puis les variables « {texte} » / « {text} »
+     * par ce même texte et « {langue} » / « {language} » par la langue fournie.
+     */
+    fun formatAction(
+        action: String,
+        captured: String,
+        text: String = captured,
+        language: String = ""
+    ): String = action
+        .replace("%s", captured)
+        .replace("{texte}", text)
+        .replace("{text}", text)
+        .replace("{langue}", language)
+        .replace("{language}", language)
 
     /**
      * Export texte : une commande par ligne, « phrases;action ».

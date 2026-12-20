@@ -1,9 +1,12 @@
 package com.harputoglu.orhun.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,6 +32,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,12 +48,19 @@ import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.entity.CustomCommandEntity
 import com.harputoglu.orhun.data.local.entity.ScenarioEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.CalendarEventInfo
+import com.harputoglu.orhun.util.CalendarHelper
 import com.harputoglu.orhun.util.CustomCommandEngine
 import com.harputoglu.orhun.util.ScenarioEngine
 import com.harputoglu.orhun.util.ScenarioScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 private val conditionTypes = listOf(
     ScenarioEngine.COND_TIME,
@@ -57,7 +70,10 @@ private val conditionTypes = listOf(
     ScenarioEngine.COND_INTERNET,
     ScenarioEngine.COND_NOTIFICATION,
     ScenarioEngine.COND_APP_OPEN,
-    ScenarioEngine.COND_WAKE_WORD
+    ScenarioEngine.COND_WAKE_WORD,
+    ScenarioEngine.COND_LOCATION,
+    ScenarioEngine.COND_CALENDAR,
+    ScenarioEngine.COND_AI_NAME
 )
 
 private val actionTypes = listOf(
@@ -68,7 +84,28 @@ private val actionTypes = listOf(
     ScenarioEngine.ACT_INCOGNITO_ON,
     ScenarioEngine.ACT_INCOGNITO_OFF,
     ScenarioEngine.ACT_URL,
-    ScenarioEngine.ACT_NOTE
+    ScenarioEngine.ACT_NOTE,
+    ScenarioEngine.ACT_SMS,
+    ScenarioEngine.ACT_CALL,
+    ScenarioEngine.ACT_CLIPBOARD,
+    ScenarioEngine.ACT_TRANSLATE,
+    ScenarioEngine.ACT_READ_ALOUD,
+    ScenarioEngine.ACT_WIFI_PANEL,
+    ScenarioEngine.ACT_BLUETOOTH_PANEL,
+    ScenarioEngine.ACT_AIRPLANE_PANEL,
+    ScenarioEngine.ACT_INTERNET_ON,
+    ScenarioEngine.ACT_INTERNET_OFF
+)
+
+/** Actions qui ne demandent aucune valeur. */
+private val noValueActions = setOf(
+    ScenarioEngine.ACT_INCOGNITO_ON,
+    ScenarioEngine.ACT_INCOGNITO_OFF,
+    ScenarioEngine.ACT_WIFI_PANEL,
+    ScenarioEngine.ACT_BLUETOOTH_PANEL,
+    ScenarioEngine.ACT_AIRPLANE_PANEL,
+    ScenarioEngine.ACT_INTERNET_ON,
+    ScenarioEngine.ACT_INTERNET_OFF
 )
 
 @Composable
@@ -82,6 +119,9 @@ private fun conditionLabel(type: String): String = stringResource(
         ScenarioEngine.COND_NOTIFICATION -> R.string.auto_cond_notification
         ScenarioEngine.COND_APP_OPEN -> R.string.auto_cond_app_open
         ScenarioEngine.COND_WAKE_WORD -> R.string.auto_cond_wake_word
+        ScenarioEngine.COND_LOCATION -> R.string.auto2_cond_location
+        ScenarioEngine.COND_CALENDAR -> R.string.auto2_cond_calendar
+        ScenarioEngine.COND_AI_NAME -> R.string.auto2_cond_ai_name
         else -> R.string.auto_condition
     }
 )
@@ -97,6 +137,16 @@ private fun actionLabel(type: String): String = stringResource(
         ScenarioEngine.ACT_INCOGNITO_OFF -> R.string.auto_act_incognito_off
         ScenarioEngine.ACT_URL -> R.string.auto_act_url
         ScenarioEngine.ACT_NOTE -> R.string.auto_act_note
+        ScenarioEngine.ACT_SMS -> R.string.auto2_act_sms
+        ScenarioEngine.ACT_CALL -> R.string.auto2_act_call
+        ScenarioEngine.ACT_CLIPBOARD -> R.string.auto2_act_clipboard
+        ScenarioEngine.ACT_TRANSLATE -> R.string.auto2_act_translate
+        ScenarioEngine.ACT_READ_ALOUD -> R.string.auto2_act_read_aloud
+        ScenarioEngine.ACT_WIFI_PANEL -> R.string.auto2_act_wifi
+        ScenarioEngine.ACT_BLUETOOTH_PANEL -> R.string.auto2_act_bluetooth
+        ScenarioEngine.ACT_AIRPLANE_PANEL -> R.string.auto2_act_airplane
+        ScenarioEngine.ACT_INTERNET_ON -> R.string.auto2_act_internet_on
+        ScenarioEngine.ACT_INTERNET_OFF -> R.string.auto2_act_internet_off
         else -> R.string.auto_action
     }
 )
@@ -112,6 +162,9 @@ private fun conditionHint(type: String): String = stringResource(
         ScenarioEngine.COND_NOTIFICATION -> R.string.auto_cond_hint_notification
         ScenarioEngine.COND_APP_OPEN -> R.string.auto_cond_hint_app_open
         ScenarioEngine.COND_WAKE_WORD -> R.string.auto_cond_hint_wake_word
+        ScenarioEngine.COND_LOCATION -> R.string.auto2_cond_hint_location
+        ScenarioEngine.COND_CALENDAR -> R.string.auto2_cond_hint_calendar
+        ScenarioEngine.COND_AI_NAME -> R.string.auto2_cond_hint_ai_name
         else -> R.string.auto_condition
     }
 )
@@ -123,12 +176,53 @@ private fun actionHint(type: String): String = stringResource(
         ScenarioEngine.ACT_OPEN_APP -> R.string.auto_act_hint_open_app
         ScenarioEngine.ACT_SPEAK -> R.string.auto_act_hint_speak
         ScenarioEngine.ACT_THEME -> R.string.auto_act_hint_theme
-        ScenarioEngine.ACT_INCOGNITO_ON, ScenarioEngine.ACT_INCOGNITO_OFF -> R.string.auto_act_hint_none
         ScenarioEngine.ACT_URL -> R.string.auto_act_hint_url
         ScenarioEngine.ACT_NOTE -> R.string.auto_act_hint_note
+        ScenarioEngine.ACT_SMS -> R.string.auto2_act_hint_sms
+        ScenarioEngine.ACT_CALL -> R.string.auto2_act_hint_call
+        ScenarioEngine.ACT_CLIPBOARD -> R.string.auto2_act_hint_clipboard
+        ScenarioEngine.ACT_TRANSLATE -> R.string.auto2_act_hint_translate
+        ScenarioEngine.ACT_READ_ALOUD -> R.string.auto2_act_hint_read_aloud
+        ScenarioEngine.ACT_WIFI_PANEL,
+        ScenarioEngine.ACT_BLUETOOTH_PANEL,
+        ScenarioEngine.ACT_AIRPLANE_PANEL,
+        ScenarioEngine.ACT_INTERNET_ON,
+        ScenarioEngine.ACT_INTERNET_OFF -> R.string.auto2_act_hint_panel
+        ScenarioEngine.ACT_INCOGNITO_ON, ScenarioEngine.ACT_INCOGNITO_OFF -> R.string.auto_act_hint_none
         else -> R.string.auto_action
     }
 )
+
+/** Phrases et actions proposées comme raccourcis de création. */
+private fun suggestionsFor(language: String): List<Pair<String, String>> = when (language) {
+    "en" -> listOf(
+        "note *" to "note:%s",
+        "read *" to "speak:%s",
+        "copy *" to "clipboard:%s",
+        "open *" to "open_app:%s",
+        "translate *" to "translate:%s",
+        "call *" to "call:%s",
+        "sms *" to "sms:%s"
+    )
+    "tr" -> listOf(
+        "not *" to "note:%s",
+        "oku *" to "speak:%s",
+        "kopyala *" to "clipboard:%s",
+        "aç *" to "open_app:%s",
+        "çevir *" to "translate:%s",
+        "ara *" to "call:%s",
+        "sms *" to "sms:%s"
+    )
+    else -> listOf(
+        "note *" to "note:%s",
+        "lis *" to "speak:%s",
+        "copie *" to "clipboard:%s",
+        "ouvre *" to "open_app:%s",
+        "traduis *" to "translate:%s",
+        "appelle *" to "call:%s",
+        "sms *" to "sms:%s"
+    )
+}
 
 @Composable
 private fun ScenarioRow(
@@ -213,19 +307,121 @@ private fun CommandRow(
 private fun clipboard(context: Context): ClipboardManager? =
     context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
 
+/** Lit une date « AAAA-MM-JJ » et une heure « HH:MM » (ou « 8h30 ») en millisecondes. */
+private fun parseDateTimeMillis(date: String, time: String): Long? {
+    val dm = Regex("^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$").find(date.trim()) ?: return null
+    val tm = Regex("^(\\d{1,2})(?:[:h.](\\d{2}))?$").find(time.trim()) ?: return null
+    val year = dm.groupValues[1].toIntOrNull() ?: return null
+    val month = dm.groupValues[2].toIntOrNull() ?: return null
+    val day = dm.groupValues[3].toIntOrNull() ?: return null
+    val hour = tm.groupValues[1].toIntOrNull() ?: return null
+    val minute = tm.groupValues[2].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
+    if (month !in 1..12 || day !in 1..31 || hour !in 0..23 || minute !in 0..59) return null
+    return runCatching {
+        val cal = Calendar.getInstance().apply {
+            isLenient = false
+            clear()
+            set(year, month - 1, day, hour, minute, 0)
+        }
+        cal.timeInMillis
+    }.getOrNull()
+}
+
+private fun formatDateMillis(millis: Long): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(millis))
+
+private fun formatTimeMillis(millis: Long): String =
+    SimpleDateFormat("HH:mm", Locale.US).format(Date(millis))
+
+@Composable
+private fun EditEventDialog(
+    event: CalendarEventInfo,
+    onDismiss: () -> Unit,
+    onSave: (title: String, begin: Long, end: Long) -> Unit
+) {
+    val context = LocalContext.current
+    var title by remember(event.id) { mutableStateOf(event.title) }
+    var date by remember(event.id) { mutableStateOf(formatDateMillis(event.startMillis)) }
+    var start by remember(event.id) { mutableStateOf(formatTimeMillis(event.startMillis)) }
+    var end by remember(event.id) { mutableStateOf(formatTimeMillis(event.endMillis)) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.auto2_agenda_edit_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.auto2_agenda_title)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = date,
+                    onValueChange = { date = it },
+                    label = { Text(stringResource(R.string.auto2_agenda_date)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = start,
+                    onValueChange = { start = it },
+                    label = { Text(stringResource(R.string.auto2_agenda_start)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = end,
+                    onValueChange = { end = it },
+                    label = { Text(stringResource(R.string.auto2_agenda_end)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val begin = parseDateTimeMillis(date, start)
+                val finish = parseDateTimeMillis(date, end)
+                if (title.isBlank() || begin == null || finish == null || finish <= begin) {
+                    Toast.makeText(context, R.string.auto2_agenda_invalid, Toast.LENGTH_SHORT).show()
+                } else {
+                    onSave(title.trim(), begin, finish)
+                }
+            }) {
+                Text(stringResource(R.string.auto2_agenda_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.auto2_agenda_cancel)) }
+        }
+    )
+}
+
 /**
- * Écran Automatisations : scénarios « si condition alors action » et
- * commandes personnalisées « quand je dis … alors faire … ».
+ * Écran Automatisations : scénarios « si condition alors action », agenda du jour
+ * (lire, modifier, supprimer) et commandes personnalisées « quand je dis … alors faire … ».
+ * Les scénarios et commandes sont filtrés par profil actif.
  */
 @Composable
 fun AutomationScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val dao = remember { OrhunApp.database }
-    val scenarios by remember { dao.scenarioDao().observeAll() }
-        .collectAsState(initial = emptyList<ScenarioEntity>())
-    val commands by remember { dao.customCommandDao().observeAll() }
-        .collectAsState(initial = emptyList<CustomCommandEntity>())
+    val prefs = remember { UserPreferences(context) }
+
+    var profileId by remember { mutableLongStateOf(prefs.activeProfileId) }
+    val scenariosFlow = remember(profileId) {
+        if (profileId > 0) dao.scenarioDao().observeAllForProfile(profileId)
+        else dao.scenarioDao().observeAll()
+    }
+    val commandsFlow = remember(profileId) {
+        if (profileId > 0) dao.customCommandDao().observeAllForProfile(profileId)
+        else dao.customCommandDao().observeAll()
+    }
+    val scenarios by scenariosFlow.collectAsState(initial = emptyList<ScenarioEntity>())
+    val commands by commandsFlow.collectAsState(initial = emptyList<CustomCommandEntity>())
 
     var name by remember { mutableStateOf("") }
     var condType by remember { mutableStateOf(ScenarioEngine.COND_TIME) }
@@ -236,13 +432,36 @@ fun AutomationScreen() {
     var phrase by remember { mutableStateOf("") }
     var action by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { ScenarioScheduler.reschedule(context) }
+    // ----- Agenda du jour -----
+    var events by remember { mutableStateOf<List<CalendarEventInfo>>(emptyList()) }
+    var canReadCalendar by remember { mutableStateOf(CalendarHelper.canRead(context)) }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var editingEvent by remember { mutableStateOf<CalendarEventInfo?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        canReadCalendar = CalendarHelper.canRead(context)
+        refreshTick++
+    }
+
+    LaunchedEffect(Unit) {
+        profileId = prefs.activeProfileId
+        ScenarioScheduler.reschedule(context)
+    }
+    LaunchedEffect(refreshTick, canReadCalendar) {
+        events = if (canReadCalendar) {
+            withContext(Dispatchers.IO) {
+                runCatching { CalendarHelper.todayEventsDetailed(context) }.getOrDefault(emptyList())
+            }
+        } else {
+            emptyList()
+        }
+    }
 
     val onAddScenario: () -> Unit = {
-        val valueOptional = actType == ScenarioEngine.ACT_INCOGNITO_ON ||
-            actType == ScenarioEngine.ACT_INCOGNITO_OFF
-        if (name.isBlank() || (actValue.isBlank() && !valueOptional)) {
+        if (name.isBlank() || (actValue.isBlank() && actType !in noValueActions)) {
             Toast.makeText(context, R.string.auto_required, Toast.LENGTH_SHORT).show()
         } else {
             val entity = ScenarioEntity(
@@ -250,7 +469,8 @@ fun AutomationScreen() {
                 conditionType = condType,
                 conditionValue = condValue.trim(),
                 actionType = actType,
-                actionValue = actValue.trim()
+                actionValue = actValue.trim(),
+                profileId = prefs.activeProfileId
             )
             scope.launch {
                 withContext(Dispatchers.IO) { dao.scenarioDao().insert(entity) }
@@ -270,7 +490,8 @@ fun AutomationScreen() {
             val entity = CustomCommandEntity(
                 phrase = phrase.trim(),
                 action = action.trim(),
-                category = category.trim().ifBlank { "general" }
+                category = category.trim().ifBlank { "general" },
+                profileId = prefs.activeProfileId
             )
             scope.launch {
                 withContext(Dispatchers.IO) { dao.customCommandDao().insert(entity) }
@@ -302,7 +523,9 @@ fun AutomationScreen() {
             scope.launch {
                 withContext(Dispatchers.IO) {
                     parsed.forEach { (p, a) ->
-                        dao.customCommandDao().insert(CustomCommandEntity(phrase = p, action = a))
+                        dao.customCommandDao().insert(
+                            CustomCommandEntity(phrase = p, action = a, profileId = prefs.activeProfileId)
+                        )
                     }
                 }
                 Toast.makeText(
@@ -313,6 +536,37 @@ fun AutomationScreen() {
             }
         }
     }
+
+    val deleteEvent: (CalendarEventInfo) -> Unit = { event ->
+        if (!CalendarHelper.canWrite(context)) {
+            Toast.makeText(context, R.string.auto2_agenda_permission, Toast.LENGTH_SHORT).show()
+            permissionLauncher.launch(
+                arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+            )
+        } else {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching { CalendarHelper.deleteEvent(context, event.id) }.getOrDefault(false)
+                }
+                Toast.makeText(
+                    context,
+                    if (ok) R.string.auto2_agenda_deleted else R.string.auto2_agenda_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+                refreshTick++
+            }
+        }
+    }
+
+    val categories = remember(commands) {
+        commands.map { it.category.ifBlank { "general" } }.distinct()
+    }
+    val visibleCommands = if (selectedCategory.isEmpty()) {
+        commands
+    } else {
+        commands.filter { it.category.ifBlank { "general" } == selectedCategory }
+    }
+    val suggestions = remember(prefs.uiLanguage) { suggestionsFor(prefs.uiLanguage) }
 
     Column(
         modifier = Modifier
@@ -411,8 +665,15 @@ fun AutomationScreen() {
                     onValueChange = { condValue = it },
                     label = { Text(conditionHint(condType)) },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    singleLine = condType != ScenarioEngine.COND_LOCATION
                 )
+                if (condType == ScenarioEngine.COND_LOCATION) {
+                    Text(
+                        text = stringResource(R.string.auto2_location_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.auto_action),
@@ -437,13 +698,89 @@ fun AutomationScreen() {
                     value = actValue,
                     onValueChange = { actValue = it },
                     label = { Text(actionHint(actType)) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = actType !in noValueActions
                 )
                 Spacer(Modifier.height(6.dp))
                 Button(onClick = onAddScenario, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.auto_add))
                 }
             }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // ----- Agenda du jour -----
+        Text(
+            text = stringResource(R.string.auto2_agenda_section),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Spacer(Modifier.height(4.dp))
+        if (!canReadCalendar) {
+            Text(
+                text = stringResource(R.string.auto2_agenda_permission),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = {
+                    permissionLauncher.launch(
+                        arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.auto2_agenda_allow)) }
+        } else {
+            if (events.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.auto2_agenda_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            events.forEach { event ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = event.title,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = event.timeLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = { editingEvent = event }) {
+                            Text(stringResource(R.string.auto2_agenda_edit))
+                        }
+                        TextButton(onClick = { deleteEvent(event) }) {
+                            Text(stringResource(R.string.auto_delete))
+                        }
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.auto2_agenda_saved_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = { refreshTick++ },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(R.string.auto2_agenda_refresh)) }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -459,14 +796,42 @@ fun AutomationScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (commands.isEmpty()) {
+        Text(
+            text = stringResource(R.string.auto2_cmdperso_help_extra),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(4.dp))
+        if (categories.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+            ) {
+                FilterChip(
+                    selected = selectedCategory.isEmpty(),
+                    onClick = { selectedCategory = "" },
+                    label = { Text(stringResource(R.string.auto2_category_all)) },
+                    modifier = Modifier.padding(end = 6.dp)
+                )
+                categories.forEach { cat ->
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat },
+                        label = { Text(cat) },
+                        modifier = Modifier.padding(end = 6.dp)
+                    )
+                }
+            }
+        }
+        if (visibleCommands.isEmpty()) {
             Text(
                 text = stringResource(R.string.auto_empty_commands),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        commands.forEach { command ->
+        visibleCommands.forEach { command ->
             CommandRow(
                 command = command,
                 onToggle = { enabled ->
@@ -494,6 +859,31 @@ fun AutomationScreen() {
             ) { Text(stringResource(R.string.cmdperso_import)) }
         }
         Spacer(Modifier.height(8.dp))
+
+        // ----- Suggestions -----
+        Text(
+            text = stringResource(R.string.auto2_suggestions_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+        ) {
+            suggestions.forEach { (suggestionPhrase, suggestionAction) ->
+                FilterChip(
+                    selected = phrase == suggestionPhrase && action == suggestionAction,
+                    onClick = {
+                        phrase = suggestionPhrase
+                        action = suggestionAction
+                    },
+                    label = { Text(suggestionPhrase) },
+                    modifier = Modifier.padding(end = 6.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(10.dp)) {
@@ -529,5 +919,35 @@ fun AutomationScreen() {
             }
         }
         Spacer(Modifier.height(16.dp))
+    }
+
+    editingEvent?.let { event ->
+        EditEventDialog(
+            event = event,
+            onDismiss = { editingEvent = null },
+            onSave = { title, begin, end ->
+                editingEvent = null
+                if (!CalendarHelper.canWrite(context)) {
+                    Toast.makeText(context, R.string.auto2_agenda_failed, Toast.LENGTH_SHORT).show()
+                    permissionLauncher.launch(
+                        arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                    )
+                } else {
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) {
+                            runCatching {
+                                CalendarHelper.updateEvent(context, event.id, title, begin, end)
+                            }.getOrDefault(false)
+                        }
+                        Toast.makeText(
+                            context,
+                            if (ok) R.string.auto2_agenda_updated else R.string.auto2_agenda_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refreshTick++
+                    }
+                }
+            }
+        )
     }
 }

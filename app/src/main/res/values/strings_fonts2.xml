@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Polices (Paramètres) -->
+    <string name="fontset_title">Polices</string>
+    <string name="fontset_preview">Orhun — écris comme moi 123</string>
+    <string name="fontset_note">Polices libres : Lato, Open Sans, Montserrat, Noto Sans (OFL) et Orkhon pour les runes. La police choisie s’applique aux documents et à l’aperçu. Vous pouvez importer votre propre fichier .ttf ou .otf.</string>
+    <string name="fontset_import">Importer une police (.ttf/.otf)</string>
+    <string name="fontset_remove">Supprimer la police importée</string>
+    <string name="fontset_imported">Police importée : %1$s</string>
+    <string name="fontset_import_error">Import impossible. Choisissez un fichier de police .ttf ou .otf valide.</string>
+    <string name="fontset_custom_missing">Aucune police importée. Importez un fichier .ttf ou .otf.</string>
+    <string name="fontset_custom_current">Police importée : %1$s</string>
+</resources>

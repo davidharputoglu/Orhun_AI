@@ -65,6 +65,47 @@ class HandwritingRecognizerTest {
     }
 
     @Test
+    fun segmentsTwoCharactersWrittenSideBySide() {
+        // A dessiné entre x=40 et 300, puis T entre x=450 et 700.
+        val a = listOf(
+            line(40f, 520f, 170f, 60f),
+            line(170f, 60f, 300f, 520f),
+            line(105f, 360f, 235f, 360f)
+        )
+        val t = listOf(line(450f, 80f, 700f, 80f), line(575f, 80f, 575f, 520f))
+        val groups = HandwritingRecognizer.segmentStrokes(a + t)
+        assertEquals(2, groups.size)
+        assertEquals(3, groups[0].size)
+        assertEquals(2, groups[1].size)
+    }
+
+    @Test
+    fun strokesOfOneCharacterStayInOneGroup() {
+        val x = listOf(line(100f, 100f, 400f, 500f), line(400f, 100f, 100f, 500f))
+        assertEquals(1, HandwritingRecognizer.segmentStrokes(x).size)
+        assertTrue(HandwritingRecognizer.segmentStrokes(emptyList()).isEmpty())
+        assertTrue(HandwritingRecognizer.segmentStrokes(listOf(emptyList())).isEmpty())
+        assertTrue(HandwritingRecognizer.recognizeLine(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun recognizesLineOfSeveralCharacters() {
+        val a = listOf(
+            line(40f, 520f, 170f, 60f),
+            line(170f, 60f, 300f, 520f),
+            line(105f, 360f, 235f, 360f)
+        )
+        val t = listOf(line(450f, 80f, 700f, 80f), line(575f, 80f, 575f, 520f))
+        val text = HandwritingRecognizer.recognizeLine(a + t)
+        assertEquals(2, text.length)
+        assertTrue("Texte: $text", text.startsWith("a"))
+        assertTrue("Texte: $text", text[1] == 't' || text[1] == '7')
+        val upper = HandwritingRecognizer.recognizeLine(a + t, lowercase = false)
+        assertEquals(text.uppercase(), upper)
+        assertEquals(2, HandwritingRecognizer.recognizeLineDetailed(a + t).size)
+    }
+
+    @Test
     fun emptyOrTinyStrokeGivesNull() {
         assertEquals(null, HandwritingRecognizer.recognizeBest(emptyList()))
         assertEquals(null, HandwritingRecognizer.recognizeBest(listOf(listOf(10f to 10f))))

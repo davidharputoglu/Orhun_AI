@@ -83,6 +83,30 @@ class CustomCommandEngineTest {
     }
 
     @Test
+    fun variablesAreReplacedInAction() {
+        val action = "speak:{texte} ({langue}) %s {text} {language}"
+        assertEquals(
+            "speak:bonjour (fr) bonjour bonjour fr",
+            CustomCommandEngine.formatAction(action, "bonjour", "bonjour", "fr")
+        )
+        // Deux arguments : le comportement d'origine est conservé et {texte} reçoit aussi le texte capturé.
+        assertEquals("note:salut salut", CustomCommandEngine.formatAction("note:%s {texte}", "salut"))
+        assertEquals("notify:ok", CustomCommandEngine.formatAction("notify:ok", ""))
+    }
+
+    @Test
+    fun wildcardMatchFeedsVariables() {
+        val cmds = listOf(20L to "traduis en *")
+        val m = CustomCommandEngine.match("Traduis en bonjour tout le monde", cmds)
+        assertEquals(20L, m?.commandId)
+        assertEquals("bonjour tout le monde", m?.action)
+        assertEquals(
+            "translate:bonjour tout le monde",
+            CustomCommandEngine.formatAction("translate:{texte}", m!!.action, m.action, "fr")
+        )
+    }
+
+    @Test
     fun phrasesSplitsBothSeparators() {
         assertEquals(listOf("a", "b", "c"), CustomCommandEngine.phrases(" a ; b | c "))
     }

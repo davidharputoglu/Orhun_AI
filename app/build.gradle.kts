@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.android)
     alias(libs.plugins.jetbrains.kotlin.ksp)
     alias(libs.plugins.compose.compiler)
+    jacoco
 }
 
 // Signature de version : renseigner keystore.properties (non versionné) ou les
@@ -30,8 +31,8 @@ android {
         applicationId = "com.harputoglu.orhun"
         minSdk = 30
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -55,6 +56,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Couverture des tests unitaires JVM (rapport : ./gradlew jacocoTestReport).
+            enableUnitTestCoverage = true
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -88,6 +93,40 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    testOptions {
+        unitTests.all {
+            it.extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
+        }
+    }
+}
+
+// Rapport de couverture : ./gradlew jacocoTestReport (HTML : app/build/reports/jacoco/jacocoTestReport/html/index.html)
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+    val buildDir = layout.buildDirectory.get().asFile
+    classDirectories.setFrom(
+        fileTree("$buildDir/tmp/kotlin-classes/debug") {
+            exclude(
+                "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
+                "**/*ComposableSingletons*.*", "**/*_Factory*.*", "**/*_Impl*.*",
+                "**/AppDatabase_Impl*.*"
+            )
+        }
+    )
+    sourceDirectories.setFrom(files("src/main/java", "src/main/kotlin"))
+    executionData.setFrom(
+        fileTree(buildDir) {
+            include("outputs/unit_test_code_coverage/**/*.exec")
+            include("jacoco/*.exec")
+        }
+    )
 }
 
 dependencies {
@@ -106,6 +145,7 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.vosk.android)
     implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.biometric)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

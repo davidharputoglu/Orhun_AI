@@ -51,6 +51,21 @@ Orhun AI is an Android assistant designed to operate primarily offline, ensuring
   - Extras: optional AI keyboard (IME), 3 home-screen widgets (1x1, 2x2, 4x2), app shortcuts, notification quick replies, offline wake-word listening (Vosk), encrypted ZIP/plain ZIP backup and restore, scheduled export, bug report and crash log, privacy policy and terms screens, fonts (Orkhon, Serif, Monospace), one-hand mode.
   - Still partial: handwriting recognises one character at a time only; Android TV uses the same responsive UI with D-pad focus (no dedicated 10-foot layout); SD card detection and installation are supported but data migration and storage management are not; the 70% test coverage target is not measured (146 unit tests cover the pure logic, no instrumented tests).
   - System ML Kit was replaced by free components (Vosk, llama.cpp, own code) to stay F-Droid compatible.
+- Phase 6 (v0.7.0: completing the specification) – done in code, not yet tried on a device:
+  - Notes and writing: light rich text (bold, italic, underline, 3 colours), image attachments (gallery or shared screenshot), undo/redo, version history with restore for notes and documents.
+  - Profiles: notes, documents, chat, custom commands and scenarios are separated per profile; guest data erased on exit; profile PIN or fingerprint; child daily time limit with a blocking screen; per-profile encrypted export (AES-256-GCM).
+  - Incognito: optional PIN or fingerprint to leave, screenshot blocking (FLAG_SECURE), Orhun notifications hidden, incoming notifications not stored.
+  - Automations: location, calendar and AI-name conditions; SMS, call, clipboard, translation, read aloud, Wi-Fi/Bluetooth/airplane/internet panels (opens Android settings); custom command variables, categories, import/export and suggestions; calendar events can be edited and deleted.
+  - Notifications: categories, filter, summary, translation with the local model, voice reply, reply history.
+  - Keyboard: light/dark themes, frequent-contact chips, quick paste, local history.
+  - Fonts: Roboto (system), Lato, Open Sans, Montserrat, Noto Sans, Orkhon, Serif, Monospace and custom .ttf/.otf import.
+  - Translation: 42 target languages (including 29 Turkic languages and Latin), history, favourites, voice input.
+  - Handwriting: multi-character line recognition (lowercase, no spaces or punctuation), insert into a note, export PNG.
+  - Apps and tools: YouTube and Spotify searches (+ click on the first result when Accessibility is on), screenshot to notes through Accessibility, storage and SD card screen (usage, speed test, SD removal alert, moving exports/backups to SD), tablet/TV adaptive layout (side rail, 10-foot scaling, D-pad Back).
+  - Export: statistics.json, notes.csv, documents.csv, action_log.csv, translations.csv added to the ZIP.
+  - Legal and docs: About screen with credits (developer, GPL-3.0, created via Emergent.sh), privacy policy and terms as PDF, 23 guides in docs/guides/.
+  - Tests: 202 unit tests passing, JaCoCo coverage report, instrumented test skeleton (not run).
+  - Still missing or limited: voice cloning and audio import (no free lightweight offline engine); 40+ interface languages (only FR/EN/TR); fastlane/device screenshots (no device); signed APK/AAB (needs your keystore); GitHub Releases with SHA-256 (not published); reproducible build not verified; 70% coverage not reached (UI is not covered); "RAM only" incognito and full-database encryption per profile are not strict (history/log wiped, data separated, exports encrypted); AI models and custom fonts stay in internal storage (only exports/backups move to SD); custom-command keyboard shortcuts and gestures are not done; Wi-Fi/Bluetooth/airplane cannot be toggled directly on Android 11+ (settings panels open instead).
 - Not yet tested on a physical Android device.
 
 ---
@@ -100,6 +115,21 @@ Orhun AI est un assistant Android conçu pour fonctionner prioritairement hors l
   - Extras : clavier IA optionnel (IME), 3 widgets d'écran d'accueil (1x1, 2x2, 4x2), raccourcis d'application, réponses rapides aux notifications, écoute du mot d'activation hors ligne (Vosk), sauvegarde/restauration ZIP chiffrée ou simple, export planifié, rapport de bug et journal de crash, écrans de politique de confidentialité et conditions, polices (Orkhon, Serif, Monospace), mode une main.
   - Encore partiel : l'écriture manuscrite reconnaît un caractère à la fois ; Android TV utilise la même interface adaptative avec navigation D-pad (pas de mise en page 10-foot dédiée) ; carte SD détectée et installation possible mais pas de migration des données ni de gestion de l'espace ; l'objectif de 70 % de couverture n'est pas mesuré (146 tests unitaires couvrent la logique pure, pas de tests instrumentés).
   - Google ML Kit a été remplacé par des composants libres (Vosk, llama.cpp, code propre) pour rester compatible F-Droid.
+- Phase 6 (v0.7.0 : fin du cahier des charges) – faite dans le code, pas encore essayée sur un appareil :
+  - Notes et rédaction : texte enrichi léger (gras, italique, souligné, 3 couleurs), images jointes (galerie ou capture partagée), annuler/rétablir, historique des versions avec restauration pour les notes et les documents.
+  - Profils : notes, documents, chat, commandes et scénarios sont séparés par profil ; données de l'invité effacées à la sortie ; PIN ou empreinte ; limite quotidienne du profil Enfant avec écran de blocage ; export chiffré par profil (AES-256-GCM).
+  - Incognito : PIN ou empreinte facultatifs pour sortir, captures d'écran bloquées (FLAG_SECURE), notifications Orhun masquées, notifications entrantes non stockées.
+  - Automatisations : conditions lieu, agenda et nom de l'IA ; actions SMS, appel, presse-papiers, traduction, lecture à voix haute, panneaux Wi-Fi/Bluetooth/avion/internet (ouvrent les réglages Android) ; variables, catégories, import/export et suggestions des commandes ; agenda modifiable et supprimable.
+  - Notifications : catégories, filtre, résumé, traduction avec le modèle local, réponse vocale, historique des réponses.
+  - Clavier : thèmes clair/sombre, contacts fréquents, collage rapide, historique local.
+  - Polices : Roboto (système), Lato, Open Sans, Montserrat, Noto Sans, Orkhon, Serif, Monospace et import .ttf/.otf.
+  - Traduction : 42 langues cibles (dont 29 langues turciques et le latin), historique, favoris, saisie vocale.
+  - Écriture manuscrite : reconnaissance d'une ligne de plusieurs caractères (minuscules, sans espaces ni ponctuation), insertion dans une note, export PNG.
+  - Applications et outils : recherche YouTube et Spotify (+ clic sur le premier résultat si l'accessibilité est active), capture d'écran vers les notes via l'accessibilité, écran stockage et carte SD (usage, test de vitesse, alerte de retrait, déplacement des exports/sauvegardes vers la SD), interface tablette/TV adaptative (rail latéral, mise à l'échelle 10-foot, Retour D-pad).
+  - Export : statistics.json, notes.csv, documents.csv, action_log.csv, translations.csv ajoutés au ZIP.
+  - Légal et docs : écran À propos avec crédits (développeur, GPL-3.0, créée via Emergent.sh), politique de confidentialité et conditions en PDF, 23 guides dans docs/guides/.
+  - Tests : 202 tests unitaires OK, rapport de couverture JaCoCo, squelette de tests instrumentés (non exécutés).
+  - Encore manquant ou limité : clonage vocal et import audio (aucun moteur libre léger) ; 40+ langues d'interface (FR/EN/TR seulement) ; captures d'écran fastlane/appareil (pas d'appareil) ; APK/AAB signé (ta clé requise) ; GitHub Releases avec SHA-256 (non publiées) ; build reproductible non vérifié ; 70 % de couverture non atteint (l'interface n'est pas couverte) ; incognito « RAM uniquement » et chiffrement de toute la base par profil non stricts (historique/journal effacés, données séparées, exports chiffrés) ; modèles IA et polices importées restent en stockage interne (seuls exports/sauvegardes vont sur la SD) ; raccourcis clavier et gestes des commandes non faits ; Wi-Fi/Bluetooth/avion ne peuvent pas être basculés directement sur Android 11+ (ouverture des panneaux de réglages).
 - Pas encore testé sur un appareil Android réel.
 
 ---
@@ -149,15 +179,30 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
   - Ekstralar: isteğe bağlı YZ klavyesi (IME), 3 ana ekran widget'ı (1x1, 2x2, 4x2), uygulama kısayolları, bildirimlere hızlı yanıtlar, çevrimdışı uyandırma kelimesi dinleme (Vosk), şifreli ZIP/düz ZIP yedekleme ve geri yükleme, planlı dışa aktarma, hata raporu ve çökme günlüğü, gizlilik politikası ve koşullar ekranları, yazı tipleri (Orkhon, Serif, Monospace), tek elle kullanım.
   - Hâlâ kısmi: el yazısı tek seferde bir karakter tanır; Android TV aynı uyarlanabilir arayüzü D-pad odağıyla kullanır (özel 10-foot düzen yok); SD kart algılanır ve kurulum desteklenir ama veri taşıma ve depolama yönetimi yok; %70 test kapsamı hedefi ölçülmedi (146 birim testi saf mantığı kapsar, enstrümanlı test yok).
   - Google ML Kit, F-Droid uyumu için özgür bileşenlerle (Vosk, llama.cpp, kendi kodu) değiştirildi.
+- Aşama 6 (v0.7.0: şartnamenin tamamlanması) – kodda tamam, cihazda denenmedi:
+  - Notlar ve yazım: hafif zengin metin (kalın, eğik, altı çizili, 3 renk), resim ekleri (galeri veya paylaşılan ekran görüntüsü), geri al/yinele, notlar ve belgeler için sürüm geçmişi ve geri yükleme.
+  - Profiller: notlar, belgeler, sohbet, komutlar ve senaryolar profil başına ayrıdır; misafir verileri çıkışta silinir; profil PIN veya parmak izi; çocuk profili için günlük süre sınırı ve engelleme ekranı; profil başına şifreli dışa aktarma (AES-256-GCM).
+  - Gizli mod: çıkmak için isteğe bağlı PIN veya parmak izi, ekran görüntüsü engelleme (FLAG_SECURE), Orhun bildirimleri gizlenir, gelen bildirimler kaydedilmez.
+  - Otomasyonlar: konum, takvim ve YZ adı koşulları; SMS, arama, pano, çeviri, sesli okuma, Wi-Fi/Bluetooth/uçak/internet panelleri (Android ayarlarını açar); özel komut değişkenleri, kategoriler, içe/dışa aktarma ve öneriler; takvim etkinlikleri düzenlenebilir ve silinebilir.
+  - Bildirimler: kategoriler, filtre, özet, yerel modelle çeviri, sesli yanıt, yanıt geçmişi.
+  - Klavye: açık/koyu temalar, sık kişiler, hızlı yapıştırma, yerel geçmiş.
+  - Yazı tipleri: Roboto (sistem), Lato, Open Sans, Montserrat, Noto Sans, Orkhon, Serif, Monospace ve özel .ttf/.otf içe aktarma.
+  - Çeviri: 42 hedef dil (29 Türk dili ve Latince dahil), geçmiş, favoriler, sesli giriş.
+  - El yazısı: birden çok karakterden oluşan satır tanıma (küçük harfler, boşluk ve noktalama yok), nota ekleme, PNG dışa aktarma.
+  - Uygulamalar ve araçlar: YouTube ve Spotify araması (+ erişilebilirlik açıksa ilk sonuca tıklama), erişilebilirlik ile notlara ekran görüntüsü, depolama ve SD kart ekranı (kullanım, hız testi, SD çıkarma uyarısı, dışa aktarmaların/yedeklerin SD'ye taşınması), tablet/TV uyarlanabilir arayüz (yan çubuk, 10-foot ölçekleme, D-pad geri).
+  - Dışa aktarma: ZIP'e statistics.json, notes.csv, documents.csv, action_log.csv, translations.csv eklendi.
+  - Yasal ve belgeler: kredilerle Hakkında ekranı (geliştirici, GPL-3.0, Emergent.sh ile oluşturuldu), PDF olarak gizlilik politikası ve koşullar, docs/guides/ içinde 23 kılavuz.
+  - Testler: 202 birim testi geçiyor, JaCoCo kapsam raporu, enstrümanlı test iskeleti (çalıştırılmadı).
+  - Hâlâ eksik veya kısmi: ses klonlama ve ses dosyası içe aktarma (özgür ve hafif çevrimdışı motor yok); 40+ arayüz dili (yalnızca FR/EN/TR); fastlane/cihaz ekran görüntüleri (cihaz yok); imzalı APK/AAB (senin anahtarın gerekli); SHA-256 ile GitHub Releases (yayınlanmadı); yeniden üretilebilir derleme doğrulanmadı; %70 kapsam ulaşılmadı (arayüz kapsanmıyor); "yalnızca RAM" gizli mod ve profil başına tüm veritabanı şifrelemesi katı değil (geçmiş/günlük silinir, veriler ayrılır, dışa aktarmalar şifrelenir); YZ modelleri ve içe aktarılan yazı tipleri dahili depolamada kalır (yalnızca dışa aktarmalar/yedekler SD'ye taşınır); özel komutlar için klavye kısayolları ve hareketler yapılmadı; Wi-Fi/Bluetooth/uçak modu Android 11+ üzerinde doğrudan değiştirilemez (ayar panelleri açılır).
 - Henüz gerçek bir Android cihazda test edilmedi.
 
 ---
 
 ## 📚 Documentation & project files
 
-- User guide: [docs/GUIDES.md](docs/GUIDES.md)
-- Privacy policy (FR/EN/TR): [PRIVACY.md](PRIVACY.md)
-- Terms of use (FR/EN/TR): [TERMS.md](TERMS.md)
+- User guide: [docs/GUIDES.md](docs/GUIDES.md) — detailed guides: [docs/guides/](docs/guides/)
+- Privacy policy (FR/EN/TR): [PRIVACY.md](PRIVACY.md) — PDF: [docs/PRIVACY.pdf](docs/PRIVACY.pdf)
+- Terms of use (FR/EN/TR): [TERMS.md](TERMS.md) — PDF: [docs/TERMS.pdf](docs/TERMS.pdf)
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) — Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Security: [SECURITY.md](SECURITY.md)
 - F-Droid metadata: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml)
 - Fastlane metadata (en-US, fr-FR, tr-TR): `fastlane/metadata/android/`

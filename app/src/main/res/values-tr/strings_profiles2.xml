@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiller: düzenleme, PIN kilidi, çocuk sınırı -->
+    <string name="profiles_edit">Düzenle</string>
+    <string name="profiles_edit_title">“%1$s” profilini düzenle</string>
+    <string name="profiles_save">Kaydet</string>
+    <string name="profiles_cancel">İptal</string>
+    <string name="profiles_saved">Profil kaydedildi.</string>
+    <string name="profiles_name_label">Profil adı</string>
+    <string name="profiles_ai_name_label">YZ adı</string>
+    <string name="profiles_personality_label">YZ kişiliği</string>
+    <string name="profiles_language_label">Dil</string>
+    <string name="profiles_theme_label">Tema</string>
+    <string name="profiles_theme_system">Sistem</string>
+    <string name="profiles_theme_light">Açık</string>
+    <string name="profiles_theme_dark">Koyu</string>
+    <string name="profiles_wake_word_label">Uyandırma kelimesi</string>
+    <string name="profiles_locked">Kilitli</string>
+    <string name="profiles_need_pin">Bu profil bir PIN koduyla korunuyor.</string>
+    <string name="profiles_pin_section">Profil PIN kodu</string>
+    <string name="profiles_pin_note">Kod, profile erişimi korur. Kodu kaldırmak için boş bırakın.</string>
+    <string name="profiles_pin_field">PIN kodu (4-8 rakam)</string>
+    <string name="profiles_pin_set">Kodu belirle</string>
+    <string name="profiles_pin_change">Kodu değiştir</string>
+    <string name="profiles_pin_remove">Kodu kaldır</string>
+    <string name="profiles_pin_saved">PIN kodu kaydedildi.</string>
+    <string name="profiles_pin_removed">PIN kodu kaldırıldı.</string>
+    <string name="profiles_pin_too_short">Kod en az 4 rakam içermelidir.</string>
+    <string name="profiles_pin_wrong">Kod yanlış.</string>
+    <string name="profiles_pin_title">Korumalı profil</string>
+    <string name="profiles_pin_prompt">“%1$s” profilinin PIN kodunu girin.</string>
+    <string name="profiles_pin_validate">Onayla</string>
+    <string name="profiles_pin_cancel">İptal</string>
+    <string name="profiles_biometric">Parmak izi veya yüz kullan</string>
+    <string name="profiles_biometric_title">Profilin kilidini aç</string>
+    <string name="profiles_biometric_failed">Biyometri kullanılamıyor veya reddedildi. PIN kodunu kullanın.</string>
+    <string name="profiles_guest_exit_locked">Ana profil korumalı: Misafir modundan çıkmak için kodunu girin.</string>
+    <string name="profiles_child_limit_section">Günlük sınır (çocuk profili)</string>
+    <string name="profiles_child_limit_short">Sınır: %1$d dk/gün</string>
+    <string name="profiles_child_limit_hint">Günlük dakika (0 = sınırsız)</string>
+    <string name="profiles_child_limit_saved">Sınır kaydedildi.</string>
+    <string name="profiles_child_remaining">Bugün kalan ekran süresi: %1$d dk</string>
+    <string name="profiles_child_unlimited">Günlük sınır yok.</string>
+    <string name="profiles_child_limit_reached">Bugün için günlük sınır aşıldı.</string>
+    <string name="profiles_data_note">Her profil kendi notlarını, belgelerini, sohbetini, komutlarını ve senaryolarını tutar. Silinen veya misafir profilin verileri silinir.</string>
+</resources>

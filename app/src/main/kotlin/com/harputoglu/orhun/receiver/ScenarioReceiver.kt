@@ -96,6 +96,7 @@ class ScenarioReceiver : BroadcastReceiver() {
                                 ScenarioEngine.matchesBattery(it, level, charging)
                             }
                         }
+                        runCatching { ScenarioExecutor.runLocationAndCalendarChecks(app, prefs) }
                     }
                 }
             } catch (e: Exception) {

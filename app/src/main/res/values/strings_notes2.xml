@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notes : formatage, images, historique, annuler/rétablir -->
+    <string name="notes2_formats_hint">Sélectionne du texte puis applique un style : **gras**, *italique*, __souligné__, {{r:rouge}}, {{b:bleu}}, {{g:vert}}.</string>
+    <string name="notes2_fmt_bold">Gras</string>
+    <string name="notes2_fmt_italic">Italique</string>
+    <string name="notes2_fmt_underline">Souligné</string>
+    <string name="notes2_fmt_red">Rouge</string>
+    <string name="notes2_fmt_blue">Bleu</string>
+    <string name="notes2_fmt_green">Vert</string>
+    <string name="notes2_preview">Aperçu</string>
+    <string name="notes2_undo">Annuler</string>
+    <string name="notes2_redo">Rétablir</string>
+    <string name="notes2_add_image">Ajouter une image</string>
+    <string name="notes2_remove_image">Retirer l’image</string>
+    <string name="notes2_images_label">Images</string>
+    <string name="notes2_history">Historique</string>
+    <string name="notes2_history_title">Historique des versions</string>
+    <string name="notes2_history_empty">Aucune version enregistrée. Chaque sauvegarde garde la version précédente (50 maximum).</string>
+    <string name="notes2_history_current">Version actuelle</string>
+    <string name="notes2_history_version">Ancienne version</string>
+    <string name="notes2_history_restore">Restaurer</string>
+    <string name="notes2_history_clear">Effacer l’historique</string>
+    <string name="notes2_shared_image_title">Image partagée</string>
+    <string name="notes2_image_shared">Image ajoutée aux notes.</string>
+    <string name="notes2_image_failed">Impossible d’ajouter l’image.</string>
+</resources>

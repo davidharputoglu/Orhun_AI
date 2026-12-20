@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Incognito exit lock -->
+    <string name="incog2_exit_title">Leave incognito mode</string>
+    <string name="incog2_pin_label">PIN code</string>
+    <string name="incog2_pin_wrong">Wrong PIN code.</string>
+    <string name="incog2_no_pin">No PIN set: tap Unlock to leave.</string>
+    <string name="incog2_unlock">Unlock</string>
+    <string name="incog2_biometric">Fingerprint / face</string>
+    <string name="incog2_bio_title">Confirm your identity</string>
+    <string name="incog2_cancel">Cancel</string>
+    <string name="incog2_lock_title">Incognito exit lock</string>
+    <string name="incog2_lock_note">When on, the PIN code or biometrics is needed to leave incognito mode. Auto-close after inactivity and Panic mode stay immediate.</string>
+    <string name="incog2_pin_set">Set a PIN code</string>
+    <string name="incog2_pin_change">Change PIN code</string>
+    <string name="incog2_pin_remove">Remove PIN code</string>
+    <string name="incog2_pin_new">New PIN code (4 to 8 digits)</string>
+    <string name="incog2_pin_confirm">Confirm PIN code</string>
+    <string name="incog2_pin_invalid">The code must have 4 to 8 digits.</string>
+    <string name="incog2_pin_mismatch">The codes do not match.</string>
+    <string name="incog2_pin_saved">PIN code saved.</string>
+    <string name="incog2_pin_removed">PIN code removed.</string>
+    <string name="incog2_remove_title">Remove the PIN code?</string>
+    <string name="incog2_remove_text">The incognito exit lock will also be turned off.</string>
+    <string name="incog2_save">Save</string>
+    <string name="incog2_remove">Remove</string>
+</resources>
