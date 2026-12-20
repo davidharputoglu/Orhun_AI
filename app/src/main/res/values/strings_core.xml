@@ -164,4 +164,6 @@
     <!-- Runes dans les notes et les documents -->
     <string name="runes_dialog_insert">Insérer</string>
     <string name="runes_dialog_close">Fermer</string>
+    <string name="runes_clear">Effacer</string>
+    <string name="cmd_runes_decoded">Texte retranscrit : %1$s</string>
 </resources>

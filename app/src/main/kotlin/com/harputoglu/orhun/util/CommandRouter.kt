@@ -140,8 +140,19 @@ object CommandRouter {
             return if (result.ok) result.text else context.getString(R.string.cmd_calc_error)
         }
 
-        // ----- Runes Orkhon -----
-        Regex("^(?:runes?|orkhon|orhon)\\s+(.+)$").find(text)?.let { m ->
+        // ----- Runes Orkhon : retranscription (runes -> texte normal) -----
+        Regex(
+            "^(?:déchiffre|déchiffrer|dechiffre|dechiffrer|décrypte|decrypte|décrypter|decrypter|retranscris|retranscrire|transcris|transcrire|décode|decode|décoder|decoder|çöz|coz|çözümle|cozumle)\\s+(.+)$",
+            RegexOption.IGNORE_CASE
+        ).find(text)?.let { m ->
+            return context.getString(R.string.cmd_runes_decoded, OrkhonRunes.fromOrkhon(m.groupValues[1].trim()))
+        }
+
+        // ----- Runes Orkhon : chiffrement (texte -> runes) -----
+        Regex(
+            "^(?:runes?|orkhon|orhon|chiffre|chiffrer|chiffrez|crypte|crypter|cryptez|şifre|sifre|şifrele|sifrele)\\s+(.+)$",
+            RegexOption.IGNORE_CASE
+        ).find(text)?.let { m ->
             return context.getString(R.string.cmd_runes_result, OrkhonRunes.toOrkhon(m.groupValues[1].trim()))
         }
 

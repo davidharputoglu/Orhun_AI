@@ -50,6 +50,30 @@ class OrkhonRunesTest {
     }
 
     @Test
+    fun runesAreTranscribedBackToLatinLetters() {
+        assertEquals("orman", OrkhonRunes.fromOrkhon(OrkhonRunes.toOrkhon("orman")))
+        assertEquals("merhaba", OrkhonRunes.fromOrkhon(OrkhonRunes.toOrkhon("merhaba")))
+        assertEquals("törk", OrkhonRunes.fromOrkhon(OrkhonRunes.toOrkhon("Türk")))
+        assertEquals("boyor", OrkhonRunes.fromOrkhon(OrkhonRunes.toOrkhon("buyur")))
+    }
+
+    @Test
+    fun fromOrkhonKeepsSpacesDigitsAndUnknownCharacters() {
+        val runes = r(0x10C22) + r(0x10C02) + r(0x10C3A) + " 2026!"
+        assertEquals("mer 2026!", OrkhonRunes.fromOrkhon(runes))
+        assertEquals("", OrkhonRunes.fromOrkhon(""))
+        assertEquals("abc", OrkhonRunes.fromOrkhon("abc"))
+    }
+
+    @Test
+    fun transcribeChoosesDirectionFromTheText() {
+        val runes = OrkhonRunes.toOrkhon("Orhun")
+        assertEquals(runes, OrkhonRunes.transcribe("Orhun"))
+        // u partage sa rune avec o : la retranscription donne « orhon ».
+        assertEquals("orhon", OrkhonRunes.transcribe(runes))
+    }
+
+    @Test
     fun detectionHelpersWork() {
         assertTrue(OrkhonRunes.containsOrkhon(r(0x10C00)))
         assertTrue(OrkhonRunes.containsOrkhon(OrkhonRunes.toOrkhon("Orhun")))

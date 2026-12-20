@@ -35,6 +35,9 @@ Recherche phonétique et floue (ex. « Emre Cep » ≈ « aimerais »), appel / 
 ### Rédaction / Writing
 Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, rédaction assistée par l'IA locale, export en 9 formats : TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF. Option « écris comme moi » : utilise le profil stylistique (apprentissage activé avec consentement). Bouton « Runes Orkhon » : aperçu en runes turciques, insertion dans le document ou copie (l’export PDF utilise la police Noto Sans Old Turkic si le texte contient des runes).
 
+### Messages « chiffrés » en runes
+Ce n’est pas un vrai chiffrement : le texte est simplement transcrit en runes Orkhon (une rune par lettre), que seuls les utilisateurs d’Orhun lisent facilement. Dans Outils → Runes Orkhon, un texte en latin s’affiche en runes ; un message reçu en runes redevient du texte normal (détection automatique). Boutons Coller, Copier, Partager (SMS, WhatsApp…). Un message reçu peut aussi être partagé directement vers Orhun (« Orhun — runes ») ou sélectionné avec « Traiter le texte » : Orhun affiche alors la retranscription et permet de la copier ou de la renvoyer. En chat : « chiffre <texte> » et « déchiffre <runes> ».
+
 ### Assistant (IA)
 - Profil de l'appareil : RAM, stockage libre, cœurs. Modèle recommandé, compatible, ou bloqué (RAM / stockage / processeur insuffisants).
 - Liste vérifiée : Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3 (Apache-2.0, GGUF).

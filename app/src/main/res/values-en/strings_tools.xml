@@ -18,9 +18,20 @@
     <string name="tools_calc_examples">Examples: “2 + 2”, “15 * 4”, “convert 10 kg to pounds”, “100 fahrenheit to celsius”.</string>
 
     <string name="tools_runes_title">Orkhon runes</string>
-    <string name="tools_runes_hint">Text in Turkish or Latin</string>
+    <string name="tools_runes_hint">Text in Latin letters or rune message</string>
     <string name="tools_runes_note">Simplified transcription: one rune per letter, based on the Orkhon alphabet.</string>
-    <string name="tools_runes_copy">Copy runes</string>
+    <string name="tools_runes_copy">Copy</string>
+    <string name="runes_mode_encode">Text to encode (into runes)</string>
+    <string name="runes_mode_decode">Rune message (to transcribe)</string>
+    <string name="runes_note_decode">Transcription to normal text: runes become Latin letters again (a, ı, o, ö, c, ş…).</string>
+    <string name="runes_paste">Paste</string>
+    <string name="runes_share">Share</string>
+    <string name="runes_share_chooser">Send by SMS, WhatsApp…</string>
+    <string name="runes_share_label">Orhun — runes</string>
+    <string name="runes_encode_title">Encode a message in runes</string>
+    <string name="runes_decode_title">Transcribe a rune message</string>
+    <string name="runes_message_label">Message</string>
+    <string name="runes_result_label">Result</string>
 
     <string name="tools_weather_title">Weather</string>
     <string name="tools_weather_city">City (e.g. Paris)</string>

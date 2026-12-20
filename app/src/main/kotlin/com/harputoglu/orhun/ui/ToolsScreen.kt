@@ -286,12 +286,22 @@ private fun CalculatorSection() {
 private fun RunesSection() {
     val context = LocalContext.current
     var text by remember { mutableStateOf("") }
-    val converted = remember(text) { OrkhonRunes.toOrkhon(text) }
+    val isRunes = remember(text) { OrkhonRunes.containsOrkhon(text) }
+    val converted = remember(text) {
+        if (isRunes) OrkhonRunes.fromOrkhon(text) else OrkhonRunes.toOrkhon(text)
+    }
 
     ToolsSection(title = stringResource(R.string.tools_runes_title)) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
+            label = {
+                Text(
+                    stringResource(
+                        if (isRunes) R.string.runes_mode_decode else R.string.runes_mode_encode
+                    )
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.tools_runes_hint)) }
         )
@@ -299,23 +309,60 @@ private fun RunesSection() {
         Text(
             text = converted.ifEmpty { " " },
             style = MaterialTheme.typography.titleLarge,
-            fontFamily = FontFamily(Font(R.font.noto_sans_old_turkic)),
-            fontSize = 26.sp,
+            fontFamily = if (isRunes) FontFamily.Default else FontFamily(Font(R.font.noto_sans_old_turkic)),
+            fontSize = if (isRunes) 18.sp else 26.sp,
             color = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = stringResource(R.string.tools_runes_note),
+            text = stringResource(
+                if (isRunes) R.string.runes_note_decode else R.string.tools_runes_note
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(6.dp))
-        TextButton(
-            onClick = { copyText(context, converted) },
-            enabled = converted.isNotEmpty()
-        ) {
-            Text(stringResource(R.string.tools_runes_copy))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val pasted = clipboard.primaryClip
+                    ?.takeIf { it.itemCount > 0 }
+                    ?.getItemAt(0)
+                    ?.coerceToText(context)
+                    ?.toString()
+                    .orEmpty()
+                if (pasted.isNotBlank()) {
+                    text = if (text.isBlank()) pasted else text.trimEnd() + "\n" + pasted
+                }
+            }) {
+                Text(stringResource(R.string.runes_paste))
+            }
+            TextButton(
+                onClick = { copyText(context, converted) },
+                enabled = converted.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_runes_copy))
+            }
+            TextButton(
+                onClick = { shareRunes(context, converted) },
+                enabled = converted.isNotBlank()
+            ) {
+                Text(stringResource(R.string.runes_share))
+            }
         }
+    }
+}
+
+/** Partage le texte converti vers SMS, WhatsApp ou une autre application. */
+private fun shareRunes(context: Context, text: String) {
+    runCatching {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(
+            Intent.createChooser(send, context.getString(R.string.runes_share_chooser))
+        )
     }
 }
 

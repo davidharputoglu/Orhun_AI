@@ -18,9 +18,20 @@
     <string name="tools_calc_examples">Örnekler: “2 + 2”, “15 * 4”, “10 kg’yi pound’a çevir”, “100 fahrenheit kaç celsius”.</string>
 
     <string name="tools_runes_title">Orhun runları</string>
-    <string name="tools_runes_hint">Türkçe veya Latin metin</string>
+    <string name="tools_runes_hint">Latin harfli metin veya run mesajı</string>
     <string name="tools_runes_note">Basitleştirilmiş yazı çevrimi: Orhun alfabesine göre her harf için bir run.</string>
-    <string name="tools_runes_copy">Runları kopyala</string>
+    <string name="tools_runes_copy">Kopyala</string>
+    <string name="runes_mode_encode">Runlere çevrilecek metin</string>
+    <string name="runes_mode_decode">Run mesajı (çevrilecek)</string>
+    <string name="runes_note_decode">Normal metne çeviri: runlar yeniden Latin harflerine döner (a, ı, o, ö, c, ş…).</string>
+    <string name="runes_paste">Yapıştır</string>
+    <string name="runes_share">Paylaş</string>
+    <string name="runes_share_chooser">SMS, WhatsApp… ile gönder</string>
+    <string name="runes_share_label">Orhun — runlar</string>
+    <string name="runes_encode_title">Mesajı runlere çevir</string>
+    <string name="runes_decode_title">Run mesajını çevir</string>
+    <string name="runes_message_label">Mesaj</string>
+    <string name="runes_result_label">Sonuç</string>
 
     <string name="tools_weather_title">Hava durumu</string>
     <string name="tools_weather_city">Şehir (örn.: Paris)</string>

@@ -36,6 +36,15 @@ object OrkhonRunes {
         't' to 0x10C43
     )
 
+    /** Table inverse : rune -> lettre latine par défaut (a, ı, o, ö, c, g pour les runes partagées). */
+    private val RUNES_TO_LETTER: Map<Int, Char> = mapOf(
+        0x10C00 to 'a', 0x10C02 to 'e', 0x10C03 to 'ı', 0x10C06 to 'o', 0x10C07 to 'ö',
+        0x10C09 to 'b', 0x10C0D to 'g', 0x10C11 to 'd', 0x10C14 to 'z', 0x10C16 to 'y',
+        0x10C1A to 'k', 0x10C1E to 'l', 0x10C22 to 'm', 0x10C23 to 'n', 0x10C2D to 'ñ',
+        0x10C2F to 'p', 0x10C32 to 'c', 0x10C34 to 'q', 0x10C3A to 'r', 0x10C3D to 's',
+        0x10C3F to 'ş', 0x10C43 to 't'
+    )
+
     /** Rune Unicode pour un point de code (ex. rune(0x10C00) = 𐰀). */
     fun rune(codePoint: Int): String = String(Character.toChars(codePoint))
 
@@ -69,4 +78,21 @@ object OrkhonRunes {
         }
         return sb.toString()
     }
+
+    /** Retranscrit des runes Orkhon en lettres latines (les autres caractères restent tels quels). */
+    fun fromOrkhon(text: String): String {
+        val sb = StringBuilder()
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            val letter = RUNES_TO_LETTER[cp]
+            if (letter != null) sb.append(letter) else sb.appendCodePoint(cp)
+            i += Character.charCount(cp)
+        }
+        return sb.toString()
+    }
+
+    /** Conversion automatique : runes -> latin si le texte contient des runes, sinon latin -> runes. */
+    fun transcribe(text: String): String =
+        if (containsOrkhon(text)) fromOrkhon(text) else toOrkhon(text)
 }
