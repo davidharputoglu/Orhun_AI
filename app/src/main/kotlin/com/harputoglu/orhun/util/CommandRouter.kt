@@ -79,18 +79,21 @@ object CommandRouter {
         if (Regex("(theme|tema)").containsMatchIn(flat) && Regex("(noir|sombre|dark|koyu)").containsMatchIn(flat) &&
             Regex("^(change|mets|met|passe|switch|set|change le|mets le|passe en)").containsMatchIn(flat)
         ) {
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
             prefs.appTheme = UserPreferences.THEME_DARK
             return pick(lang, "Thème sombre activé.", "Dark theme on.", "Koyu tema açık.")
         }
         if (Regex("(theme|tema)").containsMatchIn(flat) && Regex("(clair|light|acik)").containsMatchIn(flat) &&
             Regex("^(change|mets|met|passe|switch|set)").containsMatchIn(flat)
         ) {
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
             prefs.appTheme = UserPreferences.THEME_LIGHT
             return pick(lang, "Thème clair activé.", "Light theme on.", "Açık tema açık.")
         }
         if (Regex("(theme|tema)").containsMatchIn(flat) && Regex("(systeme|system|sistem)").containsMatchIn(flat) &&
             Regex("^(change|mets|met|passe|switch|set)").containsMatchIn(flat)
         ) {
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
             prefs.appTheme = UserPreferences.THEME_SYSTEM
             return pick(lang, "Thème du système activé.", "System theme on.", "Sistem teması açık.")
         }
@@ -99,6 +102,7 @@ object CommandRouter {
         Regex("^(?:autorise|autoriser|allow|permet|permets|izin ver)\\s+(.+)$").find(flat)?.let { m ->
             val resolved = resolveApp(app, m.groupValues[1].trim())
             if (resolved != null) {
+                if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
                 AppPermissionGate.setDecision(resolved.first, resolved.second, UserPreferences.PERMISSION_ALLOW)
                 ActionLogger.log(app, prefs, ActionLogger.TYPE_PERMISSION, "Autorisé : ${resolved.second}")
                 return pick(lang, "Application autorisée : ${resolved.second}.", "App allowed: ${resolved.second}.", "Uygulamaya izin verildi: ${resolved.second}.")
@@ -107,6 +111,7 @@ object CommandRouter {
         Regex("^(?:refuse|refuser|deny|bloque|bloquer|engelle)\\s+(.+)$").find(flat)?.let { m ->
             val resolved = resolveApp(app, m.groupValues[1].trim())
             if (resolved != null) {
+                if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
                 AppPermissionGate.setDecision(resolved.first, resolved.second, UserPreferences.PERMISSION_DENY)
                 ActionLogger.log(app, prefs, ActionLogger.TYPE_PERMISSION, "Refusé : ${resolved.second}")
                 return context.getString(R.string.cmd_app_denied, resolved.second)
@@ -203,6 +208,7 @@ object CommandRouter {
             return events.joinToString("\n") { (title, time) -> "• $time  $title" }
         }
         parseEvent(lower)?.let { spec ->
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
             val cal = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_YEAR, spec.dayOffset)
                 set(Calendar.HOUR_OF_DAY, spec.hour)
@@ -215,6 +221,7 @@ object CommandRouter {
 
         // ----- Rappels -----
         parseReminder(lower)?.let { (what, triggerAt) ->
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
             ReminderScheduler.schedule(app, what, triggerAt)
             val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(triggerAt))
             return context.getString(R.string.cmd_reminder_set, hm, what)
@@ -227,6 +234,9 @@ object CommandRouter {
         }
         val messageReq = MessageCommandParser.parse(text, prefs.preferredMessageApp)
             ?: packCommands?.let { MessageCommandParser.parseWithPack(text, prefs.preferredMessageApp, it) }
+        if (messageReq != null && IncognitoWriteGate.blocks(app, prefs)) {
+            return context.getString(R.string.incognito_write_blocked)
+        }
         messageReq?.let { req ->
             if (IncognitoManager.isChildRestricted(prefs)) {
                 return context.getString(R.string.sched_msg_child_blocked)
@@ -578,9 +588,12 @@ object CommandRouter {
             "internet_on" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_INTERNET_ON, value, prefs)
             "internet_off" -> ScenarioExecutor.execute(context, ScenarioEngine.ACT_INTERNET_OFF, value, prefs)
             "reminder", "rappel" -> {
-                val trigger = System.currentTimeMillis() + 60_000L
-                ReminderScheduler.schedule(context, value.ifBlank { "Rappel" }, trigger)
-                true
+                if (IncognitoWriteGate.blocks(context, prefs)) false
+                else {
+                    val trigger = System.currentTimeMillis() + 60_000L
+                    ReminderScheduler.schedule(context, value.ifBlank { "Rappel" }, trigger)
+                    true
+                }
             }
             else -> false
         }

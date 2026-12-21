@@ -59,6 +59,7 @@ import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.BackupManager
 import com.harputoglu.orhun.util.Diagnostics
 import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.StyleAnalyzer
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.Dispatchers
@@ -95,6 +96,7 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val scope = rememberCoroutineScope()
+    fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
 
     // ---------- Profils & incognito ----------
     var incognito by remember { mutableStateOf(prefs.incognito) }
@@ -116,9 +118,11 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         OutlinedTextField(
             value = autoClose,
             onValueChange = { v ->
-                val digits = v.filter { it.isDigit() }.take(3)
-                autoClose = digits
-                prefs.incognitoAutoCloseMinutes = digits.toIntOrNull() ?: 0
+                if (!blocked()) {
+                    val digits = v.filter { it.isDigit() }.take(3)
+                    autoClose = digits
+                    prefs.incognitoAutoCloseMinutes = digits.toIntOrNull() ?: 0
+                }
             },
             label = { Text(stringResource(R.string.se_incognito_auto)) },
             singleLine = true,
@@ -144,7 +148,9 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     var wake by remember { mutableStateOf(prefs.wakeWord) }
     var wakeEnabled by remember { mutableStateOf(prefs.wakeWordEnabled) }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
+        if (blocked()) {
+            // Message affiché par le garde d'écriture incognito.
+        } else if (granted) {
             prefs.wakeWord = wake.trim()
             WakeWordService.start(context)
             prefs.wakeWordEnabled = true
@@ -154,6 +160,7 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         }
     }
     fun enableWake() {
+        if (blocked()) return
         if (wake.isBlank()) {
             toast(context, context.getString(R.string.se_wake_no_word))
             return
@@ -176,8 +183,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         OutlinedTextField(
             value = wake,
             onValueChange = {
-                wake = it
-                prefs.wakeWord = it.trim()
+                if (!blocked()) {
+                    wake = it
+                    prefs.wakeWord = it.trim()
+                }
             },
             label = { Text(stringResource(R.string.se_wake_hint)) },
             singleLine = true,
@@ -187,10 +196,12 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.se_wake_enable), modifier = Modifier.weight(1f))
             Switch(checked = wakeEnabled, onCheckedChange = { checked ->
-                if (checked) enableWake() else {
-                    prefs.wakeWordEnabled = false
-                    wakeEnabled = false
-                    WakeWordService.stop(context)
+                if (!blocked()) {
+                    if (checked) enableWake() else {
+                        prefs.wakeWordEnabled = false
+                        wakeEnabled = false
+                        WakeWordService.stop(context)
+                    }
                 }
             })
         }
@@ -217,8 +228,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.se_style_consent), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             Switch(checked = styleConsent, onCheckedChange = {
-                styleConsent = it
-                prefs.styleLearningEnabled = it
+                if (!blocked()) {
+                    styleConsent = it
+                    prefs.styleLearningEnabled = it
+                }
             })
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -237,10 +250,7 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                     return@Button
                 }
                 // Incognito : aucun apprentissage ni écriture du profil stylistique.
-                if (prefs.incognito) {
-                    toast(context, context.getString(R.string.contacts_incognito_blocked))
-                    return@Button
-                }
+                if (blocked()) return@Button
                 scope.launch {
                     val profile = withContext(Dispatchers.IO) {
                         runCatching { StyleStore.analyzeAll(context) }.getOrNull()
@@ -279,11 +289,13 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         Spacer(modifier = Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
+                if (blocked()) return@OutlinedButton
                 val ok = StyleStore.importEncrypted(context, styleImportText, stylePassword)
                 toast(context, context.getString(if (ok) R.string.se_style_import_ok else R.string.se_style_import_fail))
                 if (ok) styleSummary = StyleStore.load(context)?.let { StyleAnalyzer.summary(it) }
             }) { Text(stringResource(R.string.se_style_import)) }
             TextButton(onClick = {
+                if (blocked()) return@TextButton
                 scope.launch {
                     withContext(Dispatchers.IO) { StyleStore.clear(context) }
                     styleSummary = null
@@ -406,8 +418,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.se_log_enable), modifier = Modifier.weight(1f))
             Switch(checked = logEnabled, onCheckedChange = {
-                logEnabled = it
-                prefs.actionLogEnabled = it
+                if (!blocked()) {
+                    logEnabled = it
+                    prefs.actionLogEnabled = it
+                }
             })
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -420,6 +434,7 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                 }
             }) { Text(stringResource(R.string.se_log_share)) }
             TextButton(onClick = {
+                if (blocked()) return@TextButton
                 scope.launch {
                     withContext(Dispatchers.IO) { ActionLogger.clear() }
                     toast(context, context.getString(R.string.se_log_cleared))
@@ -482,8 +497,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.se_one_hand_title), modifier = Modifier.weight(1f))
             Switch(checked = oneHand, onCheckedChange = {
-                oneHand = it
-                prefs.oneHandMode = it
+                if (!blocked()) {
+                    oneHand = it
+                    prefs.oneHandMode = it
+                }
             })
         }
         Text(

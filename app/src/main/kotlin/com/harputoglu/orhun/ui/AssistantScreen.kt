@@ -439,8 +439,10 @@ private fun ModelPanel(
                             }
                         }
                         IconButton(onClick = {
-                            LlmEngine.deleteModel(context, current)
-                            onChanged()
+                            if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, UserPreferences(context))) {
+                                LlmEngine.deleteModel(context, current)
+                                onChanged()
+                            }
                         }) {
                             Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.ai_delete_model))
                         }
@@ -549,8 +551,10 @@ private fun VoiceModelRow(context: Context, model: SttModel, state: SttState, on
             }
         } else if (installed) {
             IconButton(onClick = {
-                VoskEngine.delete(context, model)
-                onChanged()
+                if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, UserPreferences(context))) {
+                    VoskEngine.delete(context, model)
+                    onChanged()
+                }
             }) {
                 Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.ai_delete_model))
             }

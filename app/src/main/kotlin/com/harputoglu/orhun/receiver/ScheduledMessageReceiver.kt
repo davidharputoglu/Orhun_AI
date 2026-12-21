@@ -33,6 +33,7 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
+        if (UserPreferences(app).incognito) return
         val id = intent.getIntExtra(ScheduledMessageScheduler.EXTRA_ID, 0)
         val stored = ScheduledMessageStore.byId(app, id)
         val msgApp = stored?.app ?: intent.getStringExtra(ScheduledMessageScheduler.EXTRA_APP) ?: return

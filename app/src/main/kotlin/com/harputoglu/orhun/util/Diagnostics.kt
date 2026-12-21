@@ -37,7 +37,9 @@ object AppLog {
  */
 object Diagnostics {
 
-    fun logsDir(context: Context): File = File(context.filesDir, "logs").apply { mkdirs() }
+    fun logsDir(context: Context): File = File(context.filesDir, "logs").apply {
+        if (!IncognitoWriteGate.isIncognito(context)) runCatching { mkdirs() }
+    }
 
     fun installCrashHandler(context: Context) {
         val app = context.applicationContext
@@ -55,8 +57,10 @@ object Diagnostics {
                 val sw = StringWriter()
                 throwable.printStackTrace(PrintWriter(sw))
                 AppLog.log("crash", throwable.toString())
-                val file = File(logsDir(app), "crash_${System.currentTimeMillis()}.txt")
-                file.writeText("Thread: ${thread.name}\n$sw\n\n--- Journal ---\n${AppLog.dump()}")
+                if (!IncognitoWriteGate.isIncognito(app)) {
+                    val file = File(logsDir(app), "crash_${System.currentTimeMillis()}.txt")
+                    file.writeText("Thread: ${thread.name}\n$sw\n\n--- Journal ---\n${AppLog.dump()}")
+                }
             }
             previous?.uncaughtException(thread, throwable)
         }
@@ -108,8 +112,12 @@ object Diagnostics {
     }
 
     /** Écrit le rapport dans le cache de l'application. */
-    fun exportReport(context: Context): File {
+    fun exportReport(context: Context): File? {
         val app = context.applicationContext
+        if (IncognitoWriteGate.isIncognito(app)) {
+            IncognitoWriteGate.notifyBlocked(app)
+            return null
+        }
         val dir = File(app.cacheDir, "logs").apply { mkdirs() }
         val file = File(dir, "orhun_bugreport_${System.currentTimeMillis()}.txt")
         file.writeText(buildBugReport(app))

@@ -846,11 +846,13 @@ private fun TranslateSection() {
                                         modifier = Modifier.weight(1f)
                                     )
                                     IconButton(onClick = {
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) {
-                                                runCatching {
-                                                    OrhunApp.database.translationHistoryDao()
-                                                        .setFavorite(entry.id, !entry.favorite)
+                                        if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    runCatching {
+                                                        OrhunApp.database.translationHistoryDao()
+                                                            .setFavorite(entry.id, !entry.favorite)
+                                                    }
                                                 }
                                             }
                                         }
@@ -862,10 +864,12 @@ private fun TranslateSection() {
                                         )
                                     }
                                     IconButton(onClick = {
-                                        scope.launch {
-                                            withContext(Dispatchers.IO) {
-                                                runCatching {
-                                                    OrhunApp.database.translationHistoryDao().deleteById(entry.id)
+                                        if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                                            scope.launch {
+                                                withContext(Dispatchers.IO) {
+                                                    runCatching {
+                                                        OrhunApp.database.translationHistoryDao().deleteById(entry.id)
+                                                    }
                                                 }
                                             }
                                         }
@@ -889,9 +893,11 @@ private fun TranslateSection() {
             dismissButton = {
                 if (history.isNotEmpty()) {
                     TextButton(onClick = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                runCatching { OrhunApp.database.translationHistoryDao().clear() }
+                        if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    runCatching { OrhunApp.database.translationHistoryDao().clear() }
+                                }
                             }
                         }
                     }) {

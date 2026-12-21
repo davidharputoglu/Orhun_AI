@@ -358,7 +358,11 @@ fun ContactsScreen() {
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            IconButton(onClick = { scope.launch { repo.deleteCorrection(correction) } }) {
+                            IconButton(onClick = {
+                                if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                                    scope.launch { repo.deleteCorrection(correction) }
+                                }
+                            }) {
                                 Icon(
                                     Icons.Default.Delete,
                                     contentDescription = stringResource(R.string.action_delete)
@@ -372,7 +376,11 @@ fun ContactsScreen() {
                     item(key = "logs_header") {
                         SectionHeader(
                             title = stringResource(R.string.contacts_log),
-                            onClear = { scope.launch { repo.clearLogs() } }
+                            onClear = {
+                                if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                                    scope.launch { repo.clearLogs() }
+                                }
+                            }
                         )
                     }
                     items(logs, key = { "log_${it.id}" }) { log ->
@@ -429,6 +437,7 @@ fun ContactsScreen() {
                 confirmButton = {
                     Row {
                         TextButton(onClick = {
+                            if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@TextButton
                             pendingGate = null
                             scope.launch {
                                 withContext(Dispatchers.IO) {
@@ -441,6 +450,7 @@ fun ContactsScreen() {
                             performAction(action.contact, action.kind)
                         }) { Text(stringResource(R.string.contacts_perm_allow)) }
                         TextButton(onClick = {
+                            if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@TextButton
                             pendingGate = null
                             scope.launch {
                                 withContext(Dispatchers.IO) {
@@ -453,6 +463,7 @@ fun ContactsScreen() {
                             performAction(action.contact, action.kind)
                         }) { Text(stringResource(R.string.contacts_perm_once)) }
                         TextButton(onClick = {
+                            if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@TextButton
                             pendingGate = null
                             scope.launch {
                                 withContext(Dispatchers.IO) {

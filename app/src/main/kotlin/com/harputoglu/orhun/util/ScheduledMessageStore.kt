@@ -51,6 +51,10 @@ object ScheduledMessageStore {
     }
 
     private fun save(context: Context, list: List<ScheduledMessage>) {
+        if (IncognitoWriteGate.isIncognito(context)) {
+            IncognitoWriteGate.notifyBlocked(context)
+            return
+        }
         val arr = JSONArray()
         list.forEach { item ->
             arr.put(
@@ -75,6 +79,10 @@ object ScheduledMessageStore {
         message: String,
         triggerAt: Long
     ): ScheduledMessage {
+        if (IncognitoWriteGate.isIncognito(context)) {
+            IncognitoWriteGate.notifyBlocked(context)
+            return ScheduledMessage(0, app, number, contactName, message, triggerAt)
+        }
         val existing = all(context)
         var id = (System.currentTimeMillis() and 0x7FFF).toInt().let { if (it == 0) 1 else it }
         while (existing.any { it.id == id }) id = ((id + 1) and 0x7FFF).let { if (it == 0) 1 else it }
@@ -87,11 +95,13 @@ object ScheduledMessageStore {
     fun byId(context: Context, id: Int): ScheduledMessage? = all(context).firstOrNull { it.id == id }
 
     fun remove(context: Context, id: Int) {
+        if (IncognitoWriteGate.isIncognito(context)) return
         save(context, all(context).filter { it.id != id })
     }
 
     /** Après un redémarrage : repose les alarmes des messages encore à venir. */
     fun rescheduleAll(context: Context) {
+        if (IncognitoWriteGate.isIncognito(context)) return
         val now = System.currentTimeMillis()
         val future = all(context).filter { it.triggerAt > now }
         save(context, future)

@@ -448,7 +448,7 @@ fun AutomationScreen() {
 
     LaunchedEffect(Unit) {
         profileId = prefs.activeProfileId
-        ScenarioScheduler.reschedule(context)
+        if (!prefs.incognito) ScenarioScheduler.reschedule(context)
     }
     LaunchedEffect(refreshTick, canReadCalendar) {
         events = if (canReadCalendar) {
@@ -461,7 +461,9 @@ fun AutomationScreen() {
     }
 
     val onAddScenario: () -> Unit = {
-        if (name.isBlank() || (actValue.isBlank() && actType !in noValueActions)) {
+        if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+            // Message affiché par le garde d'écriture.
+        } else if (name.isBlank() || (actValue.isBlank() && actType !in noValueActions)) {
             Toast.makeText(context, R.string.auto_required, Toast.LENGTH_SHORT).show()
         } else {
             val entity = ScenarioEntity(
@@ -484,7 +486,9 @@ fun AutomationScreen() {
     }
 
     val onAddCommand: () -> Unit = {
-        if (phrase.isBlank() || action.isBlank()) {
+        if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+            // Message affiché par le garde d'écriture.
+        } else if (phrase.isBlank() || action.isBlank()) {
             Toast.makeText(context, R.string.cmdperso_required, Toast.LENGTH_SHORT).show()
         } else {
             val entity = CustomCommandEntity(
@@ -521,6 +525,7 @@ fun AutomationScreen() {
             Toast.makeText(context, R.string.cmdperso_import_empty, Toast.LENGTH_SHORT).show()
         } else {
             scope.launch {
+                if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@launch
                 withContext(Dispatchers.IO) {
                     parsed.forEach { (p, a) ->
                         dao.customCommandDao().insert(
@@ -538,7 +543,9 @@ fun AutomationScreen() {
     }
 
     val deleteEvent: (CalendarEventInfo) -> Unit = { event ->
-        if (!CalendarHelper.canWrite(context)) {
+        if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+            // Message affiché par le garde d'écriture.
+        } else if (!CalendarHelper.canWrite(context)) {
             Toast.makeText(context, R.string.auto2_agenda_permission, Toast.LENGTH_SHORT).show()
             permissionLauncher.launch(
                 arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
@@ -599,6 +606,7 @@ fun AutomationScreen() {
                 scenario = scenario,
                 onToggle = { enabled ->
                     scope.launch {
+                        if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@launch
                         withContext(Dispatchers.IO) {
                             dao.scenarioDao().update(scenario.copy(enabled = enabled))
                         }
@@ -607,6 +615,7 @@ fun AutomationScreen() {
                 },
                 onDelete = {
                     scope.launch {
+                        if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@launch
                         withContext(Dispatchers.IO) {
                             dao.scenarioDao().delete(scenario)
                             ScenarioScheduler.cancel(context, scenario.id)
@@ -618,6 +627,7 @@ fun AutomationScreen() {
         }
         OutlinedButton(
             onClick = {
+                if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@OutlinedButton
                 ScenarioScheduler.reschedule(context)
                 Toast.makeText(context, R.string.auto_rescheduled, Toast.LENGTH_SHORT).show()
             },
@@ -836,6 +846,7 @@ fun AutomationScreen() {
                 command = command,
                 onToggle = { enabled ->
                     scope.launch {
+                        if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@launch
                         withContext(Dispatchers.IO) {
                             dao.customCommandDao().update(command.copy(enabled = enabled))
                         }
@@ -843,6 +854,7 @@ fun AutomationScreen() {
                 },
                 onDelete = {
                     scope.launch {
+                        if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@launch
                         withContext(Dispatchers.IO) { dao.customCommandDao().delete(command) }
                     }
                 }
@@ -927,7 +939,9 @@ fun AutomationScreen() {
             onDismiss = { editingEvent = null },
             onSave = { title, begin, end ->
                 editingEvent = null
-                if (!CalendarHelper.canWrite(context)) {
+                if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                    // Message affiché par le garde d'écriture.
+                } else if (!CalendarHelper.canWrite(context)) {
                     Toast.makeText(context, R.string.auto2_agenda_failed, Toast.LENGTH_SHORT).show()
                     permissionLauncher.launch(
                         arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)

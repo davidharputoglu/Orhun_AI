@@ -322,6 +322,10 @@ class OrhunImeService : InputMethodService() {
     }
 
     private fun clearHistory() {
+        if (UserPreferences(this).incognito) {
+            com.harputoglu.orhun.util.IncognitoWriteGate.notifyBlocked(this)
+            return
+        }
         UserPreferences(this).prefs.edit().remove(PREFS_HISTORY).apply()
         history = emptyList()
         refresh()

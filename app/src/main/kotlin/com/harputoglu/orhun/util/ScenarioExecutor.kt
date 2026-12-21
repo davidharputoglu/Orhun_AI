@@ -54,15 +54,19 @@ object ScenarioExecutor {
             ScenarioEngine.ACT_OPEN_APP -> SystemController.openApp(app, actionValue)
             ScenarioEngine.ACT_SPEAK, ScenarioEngine.ACT_READ_ALOUD -> speak(app, actionValue, prefs)
             ScenarioEngine.ACT_THEME -> {
-                val theme = actionValue.trim().lowercase()
-                if (theme == UserPreferences.THEME_SYSTEM ||
-                    theme == UserPreferences.THEME_LIGHT ||
-                    theme == UserPreferences.THEME_DARK
-                ) {
-                    prefs.appTheme = theme
-                    true
-                } else {
+                if (IncognitoWriteGate.blocks(app, prefs)) {
                     false
+                } else {
+                    val theme = actionValue.trim().lowercase()
+                    if (theme == UserPreferences.THEME_SYSTEM ||
+                        theme == UserPreferences.THEME_LIGHT ||
+                        theme == UserPreferences.THEME_DARK
+                    ) {
+                        prefs.appTheme = theme
+                        true
+                    } else {
+                        false
+                    }
                 }
             }
 

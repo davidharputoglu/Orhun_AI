@@ -39,6 +39,10 @@ object ActionLogger {
         runCatching { OrhunApp.database.actionLogDao().getRecent(limit) }.getOrDefault(emptyList())
 
     suspend fun clear() {
+        if (IncognitoWriteGate.isIncognito(OrhunApp.appContext)) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return
+        }
         runCatching { OrhunApp.database.actionLogDao().clearAll() }
     }
 

@@ -39,6 +39,7 @@
     <string name="incognito_restriction_no_net">No internet access</string>
     <string name="incognito_restriction_no_apps">No app control</string>
     <string name="incognito_restriction_no_docs">Notes and documents not saved or exported</string>
+    <string name="incognito_write_blocked">Action blocked in incognito mode: nothing is written to the phone.</string>
     <string name="incognito_save_blocked">Saving is blocked in incognito mode: no note or document is written to the phone.</string>
     <string name="incognito_edit_blocked">Action blocked in incognito mode: existing notes and documents cannot be changed, pinned, archived, deleted or restored.</string>
     <string name="incognito_export_blocked">Export is blocked in incognito mode: no file is written to the phone.</string>

@@ -230,6 +230,10 @@ class OrhunAccessibilityService : AccessibilityService() {
      * [onDone] reçoit le fichier créé, ou null en cas d'échec.
      */
     fun takeScreenshot(onDone: (File?) -> Unit) {
+        if (com.harputoglu.orhun.util.IncognitoWriteGate.isIncognito(this)) {
+            onDone(null)
+            return
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             onDone(null)
             return

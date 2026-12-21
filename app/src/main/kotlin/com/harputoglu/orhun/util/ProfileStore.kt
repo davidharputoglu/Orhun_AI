@@ -49,6 +49,11 @@ object ProfileStore {
 
     /** Crée le profil principal s'il n'existe pas et vérifie que le profil actif existe. */
     suspend fun ensureDefault(prefs: UserPreferences): ProfileEntity {
+        if (prefs.incognito) {
+            val all = dao().getAll()
+            return all.firstOrNull { it.kind == KIND_MAIN } ?: all.firstOrNull()
+                ?: ProfileEntity(name = DEFAULT_MAIN_NAME, kind = KIND_MAIN)
+        }
         val all = dao().getAll()
         val main: ProfileEntity
         if (all.none { it.kind == KIND_MAIN }) {
@@ -95,6 +100,10 @@ object ProfileStore {
         wakeWord: String = "",
         avatarId: String = AvatarCatalog.DEFAULT_ID
     ): Long {
+        if (IncognitoWriteGate.isIncognito(OrhunApp.appContext)) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return 0L
+        }
         val safeKind = if (kind == KIND_MAIN) KIND_CUSTOM else kind
         return dao().insert(
             ProfileEntity(
@@ -110,13 +119,20 @@ object ProfileStore {
         )
     }
 
-    suspend fun update(profile: ProfileEntity) = dao().update(profile)
+    suspend fun update(profile: ProfileEntity) {
+        if (IncognitoWriteGate.isIncognito(OrhunApp.appContext)) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return
+        }
+        dao().update(profile)
+    }
 
     /**
      * Change l'avatar d'un profil. Si c'est le profil actif, l'avatar de l'IA est mis à jour
      * tout de suite dans les préférences (l'overlay se rafraîchit via son écouteur).
      */
     suspend fun setAvatar(prefs: UserPreferences, profileId: Long, avatarId: String): ProfileEntity? {
+        if (IncognitoWriteGate.blocks(OrhunApp.appContext, prefs)) return null
         val profile = dao().getById(profileId) ?: return null
         val updated = profile.copy(avatarId = AvatarCatalog.normalize(avatarId))
         dao().update(updated)
@@ -126,6 +142,7 @@ object ProfileStore {
 
     /** Enregistre les réglages actuels dans le profil. */
     suspend fun saveCurrentSettings(prefs: UserPreferences, profile: ProfileEntity) {
+        if (IncognitoWriteGate.blocks(OrhunApp.appContext, prefs)) return
         dao().update(
             profile.copy(
                 aiName = prefs.aiName,
@@ -139,6 +156,7 @@ object ProfileStore {
     }
 
     private fun applyProfile(prefs: UserPreferences, profile: ProfileEntity) {
+        if (IncognitoWriteGate.blocks(OrhunApp.appContext, prefs)) return
         prefs.aiName = profile.aiName.ifBlank { DEFAULT_AI_NAME }
         prefs.aiPersonality = profile.personality.ifBlank { UserPreferences.PERSONALITY_FRIEND }
         prefs.uiLanguage = profile.language.ifBlank { "fr" }
@@ -183,6 +201,10 @@ object ProfileStore {
 
     /** Définit (ou remplace) le code PIN du profil. Chaîne vide = supprime le code. */
     suspend fun setProfilePin(profile: ProfileEntity, pin: String): ProfileEntity {
+        if (IncognitoWriteGate.isIncognito(OrhunApp.appContext)) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return profile
+        }
         val updated = profile.copy(pinHash = if (pin.isBlank()) "" else hashPin(profile.id, pin))
         dao().update(updated)
         return updated
@@ -204,6 +226,7 @@ object ProfileStore {
         profile: ProfileEntity,
         pinVerified: Boolean = false
     ): Boolean {
+        if (IncognitoWriteGate.blocks(context, prefs)) return false
         val all = dao().getAll()
         val target = all.firstOrNull { it.id == profile.id } ?: return false
         if (target.id == prefs.activeProfileId) return true
@@ -217,7 +240,6 @@ object ProfileStore {
                 saveCurrentSettings(prefs, current)
             }
         }
-        if (prefs.incognito) IncognitoManager.stop(prefs)
         applyProfile(prefs, target)
         return true
     }
@@ -228,6 +250,10 @@ object ProfileStore {
      */
     suspend fun purgeProfileData(context: Context?, profileId: Long) {
         if (profileId <= 0L) return
+        if (IncognitoWriteGate.isIncognito(OrhunApp.appContext)) {
+            IncognitoWriteGate.notifyBlocked(context ?: OrhunApp.appContext)
+            return
+        }
         val db = OrhunApp.database
         // 1) Images jointes des notes et de leurs versions.
         var notes: List<NoteEntity> = emptyList()
@@ -276,6 +302,7 @@ object ProfileStore {
 
     /** Supprime un profil (jamais le profil principal). Retourne false si le profil est principal. */
     suspend fun delete(profile: ProfileEntity, prefs: UserPreferences, context: Context? = null): Boolean {
+        if (IncognitoWriteGate.blocks(context ?: OrhunApp.appContext, prefs)) return false
         if (profile.kind == KIND_MAIN) return false
         if (prefs.activeProfileId == profile.id) {
             val main = ensureDefault(prefs)
@@ -288,6 +315,7 @@ object ProfileStore {
 
     /** Crée (ou réutilise) un profil Invité temporaire et bascule dessus. */
     suspend fun enterGuest(context: Context, prefs: UserPreferences): ProfileEntity {
+        IncognitoWriteGate.blocks(context, prefs)
         ensureDefault(prefs)
         val all = dao().getAll()
         var guest = all.firstOrNull { it.kind == KIND_GUEST }
@@ -326,6 +354,7 @@ object ProfileStore {
      * Retourne false si le profil principal est protégé par un code PIN non vérifié.
      */
     suspend fun exitGuest(context: Context, prefs: UserPreferences, pinVerified: Boolean = false): Boolean {
+        if (IncognitoWriteGate.blocks(context, prefs)) return false
         val main = ensureDefault(prefs)
         if (main.pinHash.isNotBlank() && !pinVerified) return false
         val guests = dao().getAll().filter { it.kind == KIND_GUEST }

@@ -20,7 +20,7 @@ Orhun AI est conçue pour fonctionner hors ligne par défaut. Vos données reste
 - Aucune connexion n'est faite sans votre accord.
 - Internet sert uniquement aux fonctions que vous lancez : télécharger un modèle d'IA ou vocal, recherche et téléchargement de modèles sur Hugging Face, météo, actualités, recherche web et traduction en ligne si vous les utilisez.
 - Aucun outil de suivi, aucune publicité, aucune analyse d'audience.
-- En mode Incognito : pas d'internet, pas de synchronisation, pas de journal, pas d'historique ; les notes et documents ne peuvent être enregistrés, modifiés ni exportés ; les sauvegardes (manuelles et planifiées), la restauration et l’export PNG de l’écriture manuscrite sont bloqués ; la conversation et les données temporaires restent en RAM uniquement et sont effacées à la sortie.
+- En mode Incognito : pas d'internet, pas de synchronisation, pas de journal, pas d'historique ; les notes et documents ne peuvent être enregistrés, modifiés ni exportés ; les sauvegardes (manuelles et planifiées), la restauration et l’export PNG de l’écriture manuscrite sont bloqués ; toutes les écritures locales sont bloquées avec un message clair : réglages et préférences, profil de style, import de police et d’image, profils et permissions, automatisations, agenda, rappels et messages programmés, historique (traduction, clavier, médias, contacts), stockage et carte SD, journaux et diagnostics ; la conversation et les données temporaires restent en RAM uniquement et sont effacées à la sortie.
 
 **Vos droits (RGPD)**
 - Accès et rectification : consultez et modifiez vos données dans l'application.
@@ -51,7 +51,7 @@ Orhun AI works offline by default. Your data stays on your device.
 - No connection is made without your agreement.
 - Internet is used only for the features you start: downloading an AI or voice model, Hugging Face search and model download, weather, news, web search and online translation if you use them.
 - No tracking, no advertising, no analytics.
-- In Incognito mode: no internet, no sync, no logs, no history; notes and documents cannot be saved, changed or exported; backups (manual and scheduled), restore and handwriting PNG export are blocked; the conversation and temporary data stay in RAM only and are erased on exit.
+- In Incognito mode: no internet, no sync, no logs, no history; notes and documents cannot be saved, changed or exported; backups (manual and scheduled), restore and handwriting PNG export are blocked; all local writes are blocked with a clear message: settings and preferences, style profile, font and image import, profiles and permissions, automations, calendar, reminders and scheduled messages, history (translation, keyboard, media, contacts), storage and SD card, logs and diagnostics; the conversation and temporary data stay in RAM only and are erased on exit.
 
 **Your rights (GDPR)**
 - Access and rectification: view and change your data in the app.

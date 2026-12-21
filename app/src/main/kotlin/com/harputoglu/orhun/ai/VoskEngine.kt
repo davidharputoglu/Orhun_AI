@@ -153,6 +153,10 @@ object VoskEngine {
     }
 
     fun delete(context: Context, model: SttModel) {
+        if (com.harputoglu.orhun.util.IncognitoWriteGate.isIncognito(context)) {
+            com.harputoglu.orhun.util.IncognitoWriteGate.notifyBlocked(context)
+            return
+        }
         job?.cancel()
         modelDir(context, model).deleteRecursively()
         File(rootDir(context), model.folderName + ".zip.part").delete()

@@ -5,6 +5,8 @@ import android.provider.ContactsContract
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.data.local.entity.ContactCorrectionEntity
 import com.harputoglu.orhun.data.local.entity.ContactLogEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.PhoneticMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -85,6 +87,7 @@ class ContactRepository(private val context: Context) {
     }
 
     suspend fun learnCorrection(query: String, contact: Contact) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         val key = PhoneticMatcher.correctionKey(query)
         if (key.isEmpty()) return
         withContext(Dispatchers.IO) {
@@ -99,18 +102,21 @@ class ContactRepository(private val context: Context) {
     }
 
     suspend fun clearCorrections() {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         withContext(Dispatchers.IO) {
             OrhunApp.database.contactCorrectionDao().clearCorrections()
         }
     }
 
     suspend fun deleteCorrection(correction: ContactCorrectionEntity) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         withContext(Dispatchers.IO) {
             OrhunApp.database.contactCorrectionDao().delete(correction)
         }
     }
 
     suspend fun logContactAction(contactName: String, action: String) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         withContext(Dispatchers.IO) {
             OrhunApp.database.contactLogDao().insertLog(
                 ContactLogEntity(contactName = contactName, action = action)
@@ -119,6 +125,7 @@ class ContactRepository(private val context: Context) {
     }
 
     suspend fun clearLogs() {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         withContext(Dispatchers.IO) {
             OrhunApp.database.contactLogDao().clearLogs()
         }

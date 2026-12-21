@@ -47,6 +47,7 @@ class CommandProcessor(private val context: Context) {
     }
 
     private fun saveToHistory(title: String, type: String, url: String) {
+        if (IncognitoWriteGate.isIncognito(context)) return
         val entity = com.harputoglu.orhun.data.local.entity.MediaEntity(
             title = title,
             type = type,

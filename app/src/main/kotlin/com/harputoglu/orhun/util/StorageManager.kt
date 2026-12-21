@@ -222,7 +222,7 @@ object StorageManager {
         val dirs = runCatching { context.getExternalFilesDirs(null).filterNotNull() }.getOrDefault(emptyList())
         if (dirs.size < 2) return null
         val candidate = dirs[1]
-        val ready = if (!candidate.exists()) runCatching { candidate.mkdirs() }.getOrDefault(false) else true
+        val ready = if (candidate.exists()) true else if (IncognitoWriteGate.isIncognito(context)) false else runCatching { candidate.mkdirs() }.getOrDefault(false)
         return if (ready && candidate.canWrite()) candidate else null
     }
 
@@ -278,7 +278,7 @@ object StorageManager {
             context.filesDir
         }
         val dir = File(base, kind)
-        runCatching { dir.mkdirs() }
+        if (!IncognitoWriteGate.isIncognito(context)) runCatching { dir.mkdirs() }
         return dir
     }
 
@@ -297,17 +297,20 @@ object StorageManager {
             context.filesDir
         }
         val dir = File(base, kind)
-        runCatching { dir.mkdirs() }
+        if (!IncognitoWriteGate.isIncognito(context)) runCatching { dir.mkdirs() }
         return dir
     }
 
     /** Écrit un fichier d'export ou de sauvegarde dans le stockage choisi (copie sur la carte SD si sélectionnée). */
-    fun writeExport(context: Context, kind: String, name: String, bytes: ByteArray): Boolean = runCatching {
-        val dir = exportDir(context, kind)
-        val out = File(dir, name)
-        out.outputStream().use { it.write(bytes) }
-        out.length() == bytes.size.toLong()
-    }.getOrDefault(false)
+    fun writeExport(context: Context, kind: String, name: String, bytes: ByteArray): Boolean {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return false
+        return runCatching {
+            val dir = exportDir(context, kind)
+            val out = File(dir, name)
+            out.outputStream().use { it.write(bytes) }
+            out.length() == bytes.size.toLong()
+        }.getOrDefault(false)
+    }
 
     /**
      * Test de vitesse d'écriture : écrit un fichier de [bytes] octets dans [dir],
@@ -336,12 +339,14 @@ object StorageManager {
 
     /** Test de vitesse sur la carte SD ; null si aucune carte SD n'est disponible. */
     suspend fun testSdSpeed(context: Context): Double? {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return null
         val dir = sdDir(context) ?: return null
         return measureSpeed(dir)
     }
 
     /** Déplace exports et sauvegardes du stockage interne vers la carte SD (réversible). */
     suspend fun migrateExportsToSd(context: Context): MoveResult = withContext(Dispatchers.IO) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return@withContext MoveResult(0, false)
         val sd = sdDir(context) ?: return@withContext MoveResult(0, false)
         val result = moveDirs(context.filesDir, sd, listOf("exports", "backups"))
         if (result.ok) {
@@ -352,6 +357,7 @@ object StorageManager {
 
     /** Ramène exports et sauvegardes de la carte SD vers le stockage interne (retour en arrière). */
     suspend fun migrateExportsToInternal(context: Context): MoveResult = withContext(Dispatchers.IO) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return@withContext MoveResult(0, false)
         val prefs = UserPreferences(context)
         val sd = sdDir(context)
         val result = if (sd == null) {
@@ -393,6 +399,7 @@ object StorageManager {
      * annule les téléchargements en cours avant la copie.
      */
     suspend fun migrateBigToSd(context: Context): MoveResult = withContext(Dispatchers.IO) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return@withContext MoveResult(0, false)
         val sd = sdDir(context) ?: return@withContext MoveResult(0, false)
         val needed = BIG_KINDS.sumOf { dirSizeBytes(File(context.filesDir, it)) }
         if (needed > 0L && freeSpaceFor(sd.path) < needed + 1_000_000L) {
@@ -417,6 +424,7 @@ object StorageManager {
 
     /** Ramène modèles, voix et polices de la carte SD vers le stockage interne. */
     suspend fun migrateBigToInternal(context: Context): MoveResult = withContext(Dispatchers.IO) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return@withContext MoveResult(0, false)
         runCatching { LlmEngine.cancelDownload() }
         runCatching { VoskEngine.cancelDownload() }
         runCatching { LlmEngine.unloadNow() }
@@ -491,10 +499,12 @@ object StorageManager {
     }
 
     fun markSdRemoved(context: Context, at: Long = System.currentTimeMillis()) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         UserPreferences(context).prefs.edit().putLong(KEY_SD_REMOVED_AT, at).apply()
     }
 
     fun clearSdRemoved(context: Context) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         UserPreferences(context).prefs.edit().remove(KEY_SD_REMOVED_AT).apply()
     }
 

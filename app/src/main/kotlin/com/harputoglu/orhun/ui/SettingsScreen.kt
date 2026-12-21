@@ -60,6 +60,7 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OrhunNotificationListener
 import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.util.AvatarCatalog
+import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.service.SyncDiscovery
 import com.harputoglu.orhun.service.SyncManager
@@ -103,6 +104,7 @@ fun SettingsScreen(
         onDispose { SyncDiscovery.stop() }
     }
     val scrollState = rememberScrollState()
+    fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
 
     var aiName by remember { mutableStateOf(prefs.aiName) }
     var personality by remember { mutableStateOf(prefs.aiPersonality) }
@@ -137,13 +139,15 @@ fun SettingsScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            scope.launch {
-                val saved = withContext(Dispatchers.IO) {
-                    copyRobotImage(context.applicationContext, uri)
-                }
-                if (saved != null) {
-                    prefs.robotImagePath = saved.absolutePath
-                    robotImagePath = saved.absolutePath
+            if (!blocked()) {
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        copyRobotImage(context.applicationContext, uri)
+                    }
+                    if (saved != null) {
+                        prefs.robotImagePath = saved.absolutePath
+                        robotImagePath = saved.absolutePath
+                    }
                 }
             }
         }
@@ -152,7 +156,7 @@ fun SettingsScreen(
     LaunchedEffect(openImagePicker) {
         if (openImagePicker) {
             onImagePickerConsumed()
-            if (PermissionUtil.hasOverlay(context)) {
+            if (PermissionUtil.hasOverlay(context) && !blocked()) {
                 imagePicker.launch(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
@@ -275,11 +279,13 @@ fun SettingsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
-                        imagePicker.launch(
-                            PickVisualMediaRequest(
-                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                        if (!blocked()) {
+                            imagePicker.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
                             )
-                        )
+                        }
                     }
                 ) {
                     Text(stringResource(R.string.action_change_image))
@@ -287,9 +293,11 @@ fun SettingsScreen(
                 if (robotImagePath != null) {
                     OutlinedButton(
                         onClick = {
-                            File(context.filesDir, "robot").listFiles()?.forEach { it.delete() }
-                            prefs.robotImagePath = null
-                            robotImagePath = null
+                            if (!blocked()) {
+                                File(context.filesDir, "robot").listFiles()?.forEach { it.delete() }
+                                prefs.robotImagePath = null
+                                robotImagePath = null
+                            }
                         }
                     ) {
                         Text(stringResource(R.string.action_default_image))
@@ -311,17 +319,19 @@ fun SettingsScreen(
             AvatarPicker(
                 selectedId = robotAvatar,
                 onSelect = { id ->
-                    robotAvatar = id
-                    prefs.aiAvatar = id
-                    // Un avatar intégré remplace l'image importée pour être visible tout de suite.
-                    if (prefs.robotImagePath != null) {
-                        runCatching { File(context.filesDir, "robot").listFiles()?.forEach { it.delete() } }
-                        prefs.robotImagePath = null
-                        robotImagePath = null
-                    }
-                    scope.launch {
-                        withContext(Dispatchers.IO) {
-                            runCatching { ProfileStore.setAvatar(prefs, prefs.activeProfileId, id) }
+                    if (!blocked()) {
+                        robotAvatar = id
+                        prefs.aiAvatar = id
+                        // Un avatar intégré remplace l'image importée pour être visible tout de suite.
+                        if (prefs.robotImagePath != null) {
+                            runCatching { File(context.filesDir, "robot").listFiles()?.forEach { it.delete() } }
+                            prefs.robotImagePath = null
+                            robotImagePath = null
+                        }
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                runCatching { ProfileStore.setAvatar(prefs, prefs.activeProfileId, id) }
+                            }
                         }
                     }
                 }

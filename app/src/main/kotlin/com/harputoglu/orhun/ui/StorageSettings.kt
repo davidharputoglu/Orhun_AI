@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.WakeWordService
+import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.StorageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ import java.util.Locale
 fun StorageSettingsSection(prefs: UserPreferences) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
 
     var info by remember { mutableStateOf(StorageManager.info(context)) }
     var usage by remember { mutableStateOf(StorageManager.folderUsage(context)) }
@@ -168,8 +170,10 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                     color = MaterialTheme.colorScheme.error
                 )
                 TextButton(onClick = {
-                    StorageManager.clearSdRemoved(context)
-                    refresh()
+                    if (!blocked()) {
+                        StorageManager.clearSdRemoved(context)
+                        refresh()
+                    }
                 }) {
                     Text(stringResource(R.string.storage2_clear_alert))
                 }
@@ -236,6 +240,7 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                 OutlinedButton(
                     onClick = {
                         if (busy) return@OutlinedButton
+                        if (blocked()) return@OutlinedButton
                         busy = true
                         message = ""
                         scope.launch {
@@ -259,6 +264,7 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                 OutlinedButton(
                     onClick = {
                         if (busy) return@OutlinedButton
+                        if (blocked()) return@OutlinedButton
                         busy = true
                         message = ""
                         scope.launch {
@@ -302,6 +308,7 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                 OutlinedButton(
                     onClick = {
                         if (busy) return@OutlinedButton
+                        if (blocked()) return@OutlinedButton
                         busy = true
                         message = ""
                         scope.launch {
@@ -328,6 +335,7 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                 OutlinedButton(
                     onClick = {
                         if (busy) return@OutlinedButton
+                        if (blocked()) return@OutlinedButton
                         busy = true
                         message = ""
                         scope.launch {
@@ -363,6 +371,7 @@ fun StorageSettingsSection(prefs: UserPreferences) {
             OutlinedButton(
                 onClick = {
                     if (busy) return@OutlinedButton
+                    if (blocked()) return@OutlinedButton
                     busy = true
                     message = ""
                     scope.launch {

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.Fonts
+import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.StorageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,12 +63,14 @@ private fun displayName(context: android.content.Context, uri: Uri): String? {
 fun FontSettingsSection(prefs: UserPreferences) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
     var choice by remember { mutableStateOf(Fonts.normalize(prefs.fontChoice)) }
     var customPath by remember { mutableStateOf(prefs.customFontPath) }
     var customName by remember { mutableStateOf(prefs.customFontName) }
     val previewFont = Fonts.resolveFontFamily(choice, customPath)
 
     fun importFont(uri: Uri) {
+        if (blocked()) return
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -120,16 +123,20 @@ fun FontSettingsSection(prefs: UserPreferences) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                prefs.fontChoice = option.id
-                                choice = option.id
+                                if (!blocked()) {
+                                    prefs.fontChoice = option.id
+                                    choice = option.id
+                                }
                             }
                             .padding(vertical = 2.dp)
                     ) {
                         RadioButton(
                             selected = choice == option.id,
                             onClick = {
-                                prefs.fontChoice = option.id
-                                choice = option.id
+                                if (!blocked()) {
+                                    prefs.fontChoice = option.id
+                                    choice = option.id
+                                }
                             }
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -167,20 +174,24 @@ fun FontSettingsSection(prefs: UserPreferences) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { picker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream", "*/*")) }) {
+                OutlinedButton(onClick = {
+                    if (!blocked()) picker.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream", "*/*"))
+                }) {
                     Text(stringResource(R.string.fontset_import))
                 }
                 if (Fonts.customFileExists(customPath)) {
                     Spacer(modifier = Modifier.width(8.dp))
                     TextButton(onClick = {
-                        runCatching { File(customPath).delete() }
-                        prefs.customFontPath = ""
-                        prefs.customFontName = ""
-                        customPath = ""
-                        customName = ""
-                        if (prefs.fontChoice == Fonts.CUSTOM) {
-                            prefs.fontChoice = Fonts.SYSTEM
-                            choice = Fonts.SYSTEM
+                        if (!blocked()) {
+                            runCatching { File(customPath).delete() }
+                            prefs.customFontPath = ""
+                            prefs.customFontName = ""
+                            customPath = ""
+                            customName = ""
+                            if (prefs.fontChoice == Fonts.CUSTOM) {
+                                prefs.fontChoice = Fonts.SYSTEM
+                                choice = Fonts.SYSTEM
+                            }
                         }
                     }) {
                         Text(stringResource(R.string.fontset_remove))

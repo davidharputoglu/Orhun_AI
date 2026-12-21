@@ -433,6 +433,7 @@ fun NotificationsScreen() {
                     }
                     OutlinedButton(onClick = {
                         scope.launch {
+                            if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@launch
                             withContext(Dispatchers.IO) { ActionLogger.clear() }
                             Toast.makeText(context, R.string.diag_cleared, Toast.LENGTH_SHORT).show()
                         }
@@ -482,6 +483,7 @@ fun NotificationsScreen() {
                 TextButton(
                     onClick = {
                         scope.launch {
+                            if (com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) return@launch
                             withContext(Dispatchers.IO) {
                                 runCatching { OrhunApp.database.notificationReplyDao().clear() }
                             }

@@ -111,6 +111,7 @@ private fun shareText(context: Context, title: String, content: String) {
 
 /** Copie une image choisie ou partagée dans le dossier privé des notes ; retourne son nom de fichier. */
 internal fun copyImageToNoteDir(context: Context, uri: Uri): String? = runCatching {
+    if (com.harputoglu.orhun.util.IncognitoWriteGate.isIncognito(context)) return null
     val dir = File(context.filesDir, NOTE_IMAGES_DIR).apply { mkdirs() }
     val mime = context.contentResolver.getType(uri).orEmpty()
     val ext = when {

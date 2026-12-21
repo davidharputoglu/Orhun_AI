@@ -229,6 +229,10 @@ object LlmEngine {
     }
 
     fun deleteModel(context: Context, model: ModelInfo) {
+        if (com.harputoglu.orhun.util.IncognitoWriteGate.isIncognito(context)) {
+            com.harputoglu.orhun.util.IncognitoWriteGate.notifyBlocked(context)
+            return
+        }
         scope.launch {
             loadMutex.withLock {
                 unloadLocked()

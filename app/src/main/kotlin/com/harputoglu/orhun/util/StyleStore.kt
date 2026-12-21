@@ -35,6 +35,9 @@ object StyleStore {
 
     /** Analyse les notes, documents et textes enregistrés, puis sauvegarde le profil. */
     suspend fun analyzeAll(context: Context): StyleProfile {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) {
+            return load(context) ?: StyleProfile()
+        }
         val db = OrhunApp.database
         val notes = runCatching { db.noteDao().getActiveNotes().first().map { it.content } }.getOrDefault(emptyList())
         val docs = runCatching { db.documentDao().getAllDocuments().first().map { it.content } }.getOrDefault(emptyList())
@@ -50,6 +53,7 @@ object StyleStore {
     }.getOrNull()
 
     fun save(context: Context, profile: StyleProfile) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         runCatching { file(context).writeText(StyleAnalyzer.toJson(profile)) }
     }
 
@@ -60,6 +64,7 @@ object StyleStore {
     }
 
     fun importEncrypted(context: Context, encrypted: String, password: String): Boolean {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return false
         val json = CryptoBox.decryptText(encrypted.trim(), password) ?: return false
         val profile = StyleAnalyzer.fromJson(json) ?: return false
         save(context, profile)
@@ -77,6 +82,7 @@ object StyleStore {
     }
 
     suspend fun clear(context: Context) {
+        if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return
         runCatching { OrhunApp.database.styleSampleDao().clear() }
         runCatching { file(context).delete() }
     }

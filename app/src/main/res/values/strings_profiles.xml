@@ -39,6 +39,7 @@
     <string name="incognito_restriction_no_net">Pas d’accès internet</string>
     <string name="incognito_restriction_no_apps">Pas de contrôle d’applications</string>
     <string name="incognito_restriction_no_docs">Notes et documents non enregistrés ni exportés</string>
+    <string name="incognito_write_blocked">Action impossible en mode incognito : aucune écriture n’est enregistrée sur le téléphone.</string>
     <string name="incognito_save_blocked">Enregistrement impossible en mode incognito : aucune note ni aucun document n’est écrit sur le téléphone.</string>
     <string name="incognito_edit_blocked">Action impossible en mode incognito : les notes et documents existants ne peuvent pas être modifiés, épinglés, archivés, supprimés ni restaurés.</string>
     <string name="incognito_export_blocked">Export impossible en mode incognito : aucun fichier n’est écrit sur le téléphone.</string>

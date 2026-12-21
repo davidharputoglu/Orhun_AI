@@ -39,6 +39,7 @@
     <string name="incognito_restriction_no_net">İnternet erişimi yok</string>
     <string name="incognito_restriction_no_apps">Uygulama kontrolü yok</string>
     <string name="incognito_restriction_no_docs">Notlar ve belgeler kaydedilmez veya dışa aktarılmaz</string>
+    <string name="incognito_write_blocked">Gizli modda işlem engellendi: telefona hiçbir şey yazılmaz.</string>
     <string name="incognito_save_blocked">Gizli modda kaydetme engellendi: telefona hiçbir not veya belge yazılmaz.</string>
     <string name="incognito_edit_blocked">Gizli modda işlem engellendi: mevcut notlar ve belgeler değiştirilemez, sabitlenemez, arşivlenemez, silinemez veya geri yüklenemez.</string>
     <string name="incognito_export_blocked">Gizli modda dışa aktarma engellendi: telefona hiçbir dosya yazılmaz.</string>

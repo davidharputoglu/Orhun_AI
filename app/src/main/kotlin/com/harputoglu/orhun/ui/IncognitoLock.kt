@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.PinLock
 
 /** Accès à la biométrie du système (API 30+, sans dépendre d'une FragmentActivity). */
@@ -155,6 +156,7 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
     var hasPin by remember { mutableStateOf(prefs.incognitoPinHash.isNotEmpty()) }
     var showPinDialog by remember { mutableStateOf(false) }
     var showRemoveDialog by remember { mutableStateOf(false) }
+    fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,8 +167,10 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
             Switch(
                 checked = lock,
                 onCheckedChange = { checked ->
-                    lock = checked
-                    prefs.incognitoLock = checked
+                    if (!blocked()) {
+                        lock = checked
+                        prefs.incognitoLock = checked
+                    }
                 }
             )
         }
@@ -177,7 +181,7 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { showPinDialog = true }) {
+            OutlinedButton(onClick = { if (!blocked()) showPinDialog = true }) {
                 Text(
                     stringResource(
                         if (hasPin) R.string.incog2_pin_change else R.string.incog2_pin_set
@@ -185,7 +189,7 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
                 )
             }
             if (hasPin) {
-                TextButton(onClick = { showRemoveDialog = true }) {
+                TextButton(onClick = { if (!blocked()) showRemoveDialog = true }) {
                     Text(stringResource(R.string.incog2_pin_remove))
                 }
             }
@@ -196,12 +200,16 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
         PinSetupDialog(
             onDismiss = { showPinDialog = false },
             onSaved = { pin ->
-                prefs.incognitoPinHash = PinLock.hashPin(pin)
-                prefs.incognitoLock = true
-                lock = true
-                hasPin = true
-                showPinDialog = false
-                Toast.makeText(context, R.string.incog2_pin_saved, Toast.LENGTH_SHORT).show()
+                if (blocked()) {
+                    showPinDialog = false
+                } else {
+                    prefs.incognitoPinHash = PinLock.hashPin(pin)
+                    prefs.incognitoLock = true
+                    lock = true
+                    hasPin = true
+                    showPinDialog = false
+                    Toast.makeText(context, R.string.incog2_pin_saved, Toast.LENGTH_SHORT).show()
+                }
             }
         )
     }
@@ -213,12 +221,16 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
             text = { Text(stringResource(R.string.incog2_remove_text)) },
             confirmButton = {
                 TextButton(onClick = {
-                    prefs.incognitoPinHash = ""
-                    prefs.incognitoLock = false
-                    lock = false
-                    hasPin = false
-                    showRemoveDialog = false
-                    Toast.makeText(context, R.string.incog2_pin_removed, Toast.LENGTH_SHORT).show()
+                    if (blocked()) {
+                        showRemoveDialog = false
+                    } else {
+                        prefs.incognitoPinHash = ""
+                        prefs.incognitoLock = false
+                        lock = false
+                        hasPin = false
+                        showRemoveDialog = false
+                        Toast.makeText(context, R.string.incog2_pin_removed, Toast.LENGTH_SHORT).show()
+                    }
                 }) {
                     Text(stringResource(R.string.incog2_remove))
                 }

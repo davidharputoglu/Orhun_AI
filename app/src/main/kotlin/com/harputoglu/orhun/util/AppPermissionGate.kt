@@ -29,7 +29,10 @@ object AppPermissionGate {
         runCatching { dao().get(pkg)?.decision }.getOrNull() ?: UserPreferences.PERMISSION_ASK
 
     suspend fun setDecision(pkg: String, label: String, decision: String) {
-        if (incognito()) return
+        if (incognito()) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return
+        }
         val safe = decision.takeIf {
             it == UserPreferences.PERMISSION_ALLOW || it == UserPreferences.PERMISSION_DENY ||
                 it == UserPreferences.PERMISSION_ONCE || it == UserPreferences.PERMISSION_ASK
@@ -47,10 +50,18 @@ object AppPermissionGate {
     }
 
     suspend fun revoke(pkg: String) {
+        if (incognito()) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return
+        }
         runCatching { dao().delete(pkg) }
     }
 
     suspend fun revokeAll() {
+        if (incognito()) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return
+        }
         runCatching { dao().clear() }
     }
 
@@ -65,7 +76,10 @@ object AppPermissionGate {
 
     /** Autorisation « une seule fois » : la décision redevient « à demander » après usage. */
     suspend fun consumeOnce(pkg: String) {
-        if (incognito()) return
+        if (incognito()) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return
+        }
         val current = runCatching { dao().get(pkg) }.getOrNull() ?: return
         if (current.decision == UserPreferences.PERMISSION_ONCE) {
             runCatching {

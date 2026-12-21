@@ -74,6 +74,10 @@ object DocumentExporter {
         title: String,
         content: String
     ): Uri? {
+        if (IncognitoWriteGate.isIncognito(context)) {
+            IncognitoWriteGate.notifyBlocked(context)
+            return null
+        }
         return try {
             val safeTitle = title.trim().ifEmpty { "Document" }
             val bytes = if (format == ExportFormat.PDF) {

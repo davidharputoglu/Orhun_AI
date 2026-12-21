@@ -54,6 +54,7 @@ import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.AppPermissionGate
 import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.ProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -140,6 +141,8 @@ fun ProfileScreen() {
     var pinAction by remember { mutableStateOf<PinAction?>(null) }
     var pinError by remember { mutableStateOf<String?>(null) }
 
+    fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
+
     fun reload() {
         refreshKey++
     }
@@ -165,6 +168,10 @@ fun ProfileScreen() {
 
     fun doSwitch(profile: ProfileEntity, verified: Boolean) {
         scope.launch {
+            if (blocked()) {
+                message = context.getString(R.string.incognito_write_blocked)
+                return@launch
+            }
             val ok = withContext(Dispatchers.IO) {
                 ProfileStore.switchTo(context, prefs, profile, pinVerified = verified)
             }
@@ -176,6 +183,10 @@ fun ProfileScreen() {
 
     fun doExitGuest(verified: Boolean) {
         scope.launch {
+            if (blocked()) {
+                message = context.getString(R.string.incognito_write_blocked)
+                return@launch
+            }
             val ok = withContext(Dispatchers.IO) {
                 ProfileStore.exitGuest(context, prefs, pinVerified = verified)
             }
@@ -288,6 +299,10 @@ fun ProfileScreen() {
                             if (profile.kind != ProfileStore.KIND_MAIN) {
                                 TextButton(onClick = {
                                     scope.launch {
+                                        if (blocked()) {
+                                            message = context.getString(R.string.incognito_write_blocked)
+                                            return@launch
+                                        }
                                         val ok = withContext(Dispatchers.IO) {
                                             ProfileStore.delete(profile, prefs, context)
                                         }
@@ -377,6 +392,10 @@ fun ProfileScreen() {
                 )
                 Button(
                     onClick = {
+                        if (blocked()) {
+                            message = context.getString(R.string.incognito_write_blocked)
+                            return@Button
+                        }
                         val name = newName.trim()
                         if (name.isEmpty()) {
                             message = context.getString(R.string.profiles_name_required)
@@ -433,6 +452,10 @@ fun ProfileScreen() {
                     OutlinedButton(
                         onClick = {
                             scope.launch {
+                                if (blocked()) {
+                                    message = context.getString(R.string.incognito_write_blocked)
+                                    return@launch
+                                }
                                 withContext(Dispatchers.IO) {
                                     ProfileStore.enterGuest(context, prefs)
                                 }
@@ -563,6 +586,7 @@ fun ProfileScreen() {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = {
                                 scope.launch {
+                                    if (blocked()) return@launch
                                     withContext(Dispatchers.IO) {
                                         AppPermissionGate.setDecision(
                                             perm.packageName, perm.label, UserPreferences.PERMISSION_ALLOW
@@ -573,6 +597,7 @@ fun ProfileScreen() {
                             }) { Text(stringResource(R.string.appperm_allow)) }
                             TextButton(onClick = {
                                 scope.launch {
+                                    if (blocked()) return@launch
                                     withContext(Dispatchers.IO) {
                                         AppPermissionGate.setDecision(
                                             perm.packageName, perm.label, UserPreferences.PERMISSION_DENY
@@ -583,6 +608,7 @@ fun ProfileScreen() {
                             }) { Text(stringResource(R.string.appperm_deny)) }
                             TextButton(onClick = {
                                 scope.launch {
+                                    if (blocked()) return@launch
                                     withContext(Dispatchers.IO) {
                                         AppPermissionGate.setDecision(
                                             perm.packageName, perm.label, UserPreferences.PERMISSION_ONCE
@@ -593,6 +619,7 @@ fun ProfileScreen() {
                             }) { Text(stringResource(R.string.appperm_once)) }
                             TextButton(onClick = {
                                 scope.launch {
+                                    if (blocked()) return@launch
                                     withContext(Dispatchers.IO) {
                                         AppPermissionGate.revoke(perm.packageName)
                                     }
@@ -606,6 +633,7 @@ fun ProfileScreen() {
                     OutlinedButton(
                         onClick = {
                             scope.launch {
+                                if (blocked()) return@launch
                                 withContext(Dispatchers.IO) {
                                     AppPermissionGate.revokeAll()
                                 }
@@ -643,6 +671,7 @@ fun ProfileScreen() {
                     OutlinedButton(
                         onClick = {
                             scope.launch {
+                                if (blocked()) return@launch
                                 withContext(Dispatchers.IO) {
                                     ActionLogger.clear()
                                 }
@@ -719,6 +748,7 @@ private fun ProfileEditCard(
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val scope = rememberCoroutineScope()
+    fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
 
     var name by remember(profile.id) { mutableStateOf(profile.name) }
     var aiName by remember(profile.id) { mutableStateOf(profile.aiName) }
@@ -851,6 +881,10 @@ private fun ProfileEditCard(
         }
         Button(
             onClick = {
+                if (blocked()) {
+                    showStatus(context.getString(R.string.incognito_write_blocked), error = true)
+                    return@Button
+                }
                 if (name.trim().isEmpty()) {
                     showStatus(context.getString(R.string.profiles_name_required), error = true)
                 } else {
@@ -910,6 +944,10 @@ private fun ProfileEditCard(
             )
             TextButton(
                 onClick = {
+                    if (blocked()) {
+                        showStatus(context.getString(R.string.incognito_write_blocked), error = true)
+                        return@TextButton
+                    }
                     if (pin.length < 4) {
                         showStatus(context.getString(R.string.profiles_pin_too_short), error = true)
                     } else {
@@ -935,6 +973,7 @@ private fun ProfileEditCard(
         if (hasPin) {
             TextButton(onClick = {
                 scope.launch {
+                    if (blocked()) return@launch
                     withContext(Dispatchers.IO) {
                         val latest = ProfileStore.list().firstOrNull { it.id == profile.id } ?: profile
                         ProfileStore.clearProfilePin(latest)

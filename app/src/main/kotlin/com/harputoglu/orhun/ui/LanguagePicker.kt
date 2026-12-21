@@ -66,6 +66,7 @@ fun LanguagePicker(
         if (downloading != null) return
         // Incognito : pas d'internet, donc pas de téléchargement de pack.
         if (prefs.incognito) {
+            com.harputoglu.orhun.util.IncognitoWriteGate.notifyBlocked(context)
             failedName = lang.nativeName
             return
         }
