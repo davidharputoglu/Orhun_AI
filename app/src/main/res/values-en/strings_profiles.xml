@@ -42,6 +42,8 @@
     <string name="incognito_save_blocked">Saving is blocked in incognito mode: no note or document is written to the phone.</string>
     <string name="incognito_edit_blocked">Action blocked in incognito mode: existing notes and documents cannot be changed, pinned, archived, deleted or restored.</string>
     <string name="incognito_export_blocked">Export is blocked in incognito mode: no file is written to the phone.</string>
+    <string name="incognito_backup_blocked">Backup is blocked in incognito mode: no file or copy is written to the phone.</string>
+    <string name="incognito_restore_blocked">Restore is blocked in incognito mode: no data is written to the phone.</string>
     <string name="incognito_restriction_no_learn">No contact learning</string>
     <string name="incognito_restriction_ram">Temporary data in RAM only</string>
     <string name="incognito_panic_done">History, log and media erased.</string>

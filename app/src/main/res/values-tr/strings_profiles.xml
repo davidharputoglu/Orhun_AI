@@ -42,6 +42,8 @@
     <string name="incognito_save_blocked">Gizli modda kaydetme engellendi: telefona hiçbir not veya belge yazılmaz.</string>
     <string name="incognito_edit_blocked">Gizli modda işlem engellendi: mevcut notlar ve belgeler değiştirilemez, sabitlenemez, arşivlenemez, silinemez veya geri yüklenemez.</string>
     <string name="incognito_export_blocked">Gizli modda dışa aktarma engellendi: telefona hiçbir dosya yazılmaz.</string>
+    <string name="incognito_backup_blocked">Gizli modda yedekleme engellendi: telefona hiçbir dosya veya kopya yazılmaz.</string>
+    <string name="incognito_restore_blocked">Gizli modda geri yükleme engellendi: telefona hiçbir veri yazılmaz.</string>
     <string name="incognito_restriction_no_learn">Kişi öğrenimi yok</string>
     <string name="incognito_restriction_ram">Geçici veriler yalnızca RAM’de</string>
     <string name="incognito_panic_done">Geçmiş, günlük ve medya silindi.</string>

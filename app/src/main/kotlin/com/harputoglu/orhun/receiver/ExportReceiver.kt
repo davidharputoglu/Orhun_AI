@@ -23,6 +23,7 @@ class ExportReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val prefs = UserPreferences(app)
+                if (prefs.incognito) return@launch
                 val uri = BackupManager.exportZip(app)
                 ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, if (uri != null) "Export automatique effectué" else "Export automatique échoué")
             } finally {

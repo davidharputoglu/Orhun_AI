@@ -144,6 +144,10 @@ fun HandwritingDialog(
 
     fun exportPng() {
         if (strokes.isEmpty()) return
+        if (prefs.incognito) {
+            Toast.makeText(context, R.string.incognito_export_blocked, Toast.LENGTH_SHORT).show()
+            return
+        }
         val folder = runCatching { saveStrokesPng(context, strokes.toList()) }.getOrNull()
         if (folder != null) {
             Toast.makeText(context, context.getString(R.string.hand2_png_saved, folder), Toast.LENGTH_LONG).show()

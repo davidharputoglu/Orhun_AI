@@ -300,6 +300,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     var exportDays by remember { mutableIntStateOf(prefs.scheduledExportDays) }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
+        if (prefs.incognito) {
+            toast(context, context.getString(R.string.incognito_restore_blocked))
+            return@rememberLauncherForActivityResult
+        }
         scope.launch {
             val bytes = withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
@@ -333,12 +337,20 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(onClick = {
+                if (prefs.incognito) {
+                    toast(context, context.getString(R.string.incognito_backup_blocked))
+                    return@Button
+                }
                 scope.launch {
                     val uri = withContext(Dispatchers.IO) { BackupManager.exportZip(context) }
                     toast(context, context.getString(if (uri != null) R.string.se_backup_done else R.string.se_backup_fail))
                 }
             }) { Text(stringResource(R.string.se_backup_zip)) }
             Button(onClick = {
+                if (prefs.incognito) {
+                    toast(context, context.getString(R.string.incognito_backup_blocked))
+                    return@Button
+                }
                 if (backupPassword.length < 4) {
                     toast(context, context.getString(R.string.se_backup_fail))
                     return@Button
@@ -348,7 +360,13 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                     toast(context, context.getString(if (uri != null) R.string.se_backup_done else R.string.se_backup_fail))
                 }
             }) { Text(stringResource(R.string.se_backup_enc)) }
-            OutlinedButton(onClick = { runCatching { importLauncher.launch(arrayOf("*/*")) } }) {
+            OutlinedButton(onClick = {
+                if (prefs.incognito) {
+                    toast(context, context.getString(R.string.incognito_restore_blocked))
+                } else {
+                    runCatching { importLauncher.launch(arrayOf("*/*")) }
+                }
+            }) {
                 Text(stringResource(R.string.se_backup_import))
             }
         }
@@ -362,9 +380,13 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                 FilterChip(
                     selected = exportDays == days,
                     onClick = {
-                        exportDays = days
-                        prefs.scheduledExportDays = days
-                        BackupManager.schedule(context, prefs)
+                        if (prefs.incognito) {
+                            toast(context, context.getString(R.string.incognito_backup_blocked))
+                        } else {
+                            exportDays = days
+                            prefs.scheduledExportDays = days
+                            BackupManager.schedule(context, prefs)
+                        }
                     },
                     label = { Text(stringResource(label)) }
                 )

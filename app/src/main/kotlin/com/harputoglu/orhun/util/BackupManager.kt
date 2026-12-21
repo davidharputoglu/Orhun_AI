@@ -232,6 +232,7 @@ object BackupManager {
      * (stockage interne ou carte SD, voir [StorageManager]).
      */
     suspend fun exportZip(context: Context): Uri? {
+        if (UserPreferences(context.applicationContext).incognito) return null
         val bytes = runCatching { buildZip(context) }.getOrNull() ?: return null
         val name = "orhun_backup_${stamp()}.zip"
         runCatching { StorageManager.writeExport(context, "backups", name, bytes) }
@@ -240,6 +241,7 @@ object BackupManager {
 
     /** Export chiffré (AES-256-GCM, mot de passe requis) dans Téléchargements/Orhun, avec copie dans le dossier des sauvegardes. */
     suspend fun exportEncrypted(context: Context, password: String): Uri? {
+        if (UserPreferences(context.applicationContext).incognito) return null
         if (password.length < 4) return null
         val bytes = runCatching { buildZip(context) }.getOrNull() ?: return null
         val encrypted = runCatching { CryptoBox.encryptBytes(bytes, password) }.getOrNull() ?: return null
@@ -268,6 +270,7 @@ object BackupManager {
 
     /** Restaure une sauvegarde (ZIP clair ou fichier .orhun chiffré). */
     suspend fun importBytes(context: Context, bytes: ByteArray, password: String?): ImportResult {
+        if (UserPreferences(context.applicationContext).incognito) return ImportResult(false, message = "incognito")
         val files = unzip(bytes) ?: run {
             val decrypted = password?.let { CryptoBox.decryptBytes(bytes, it) } ?: return ImportResult(false, message = "bad")
             unzip(decrypted) ?: return ImportResult(false, message = "bad")
@@ -391,6 +394,7 @@ object BackupManager {
     fun schedule(context: Context, prefs: UserPreferences = UserPreferences(context)) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val pi = pendingIntent(context)
+        if (prefs.incognito) return
         am.cancel(pi)
         val days = prefs.scheduledExportDays
         if (days <= 0) return
