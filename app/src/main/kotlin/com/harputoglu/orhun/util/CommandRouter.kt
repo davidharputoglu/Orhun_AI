@@ -232,6 +232,18 @@ object CommandRouter {
             val name = recipient.first
             val number = recipient.second
             val appLabel = MessageSender.appLabel(req.app)
+            // Envoi automatique WhatsApp : service d'accessibilité Orhun actif + WhatsApp autorisé.
+            val isWhatsApp = req.app == MessageCommandParser.APP_WHATSAPP
+            val accessibilityOn = OrhunAccessibilityService.instance != null && OrhunAccessibilityService.isEnabled(app)
+            val whatsappInstalled = SystemController.isPackageInstalled(app, "com.whatsapp") ||
+                SystemController.isPackageInstalled(app, "com.whatsapp.w4b")
+            val whatsappDecision = if (isWhatsApp) {
+                runCatching { AppPermissionGate.getDecision("com.whatsapp") }
+                    .getOrDefault(UserPreferences.PERMISSION_ASK)
+            } else ""
+            val permissionOk = whatsappDecision == UserPreferences.PERMISSION_ALLOW ||
+                whatsappDecision == UserPreferences.PERMISSION_ONCE
+            val autoReady = isWhatsApp && accessibilityOn && whatsappInstalled && permissionOk
             val sched = req.schedule
             if (sched != null) {
                 val cal = Calendar.getInstance().apply {
@@ -250,7 +262,32 @@ object CommandRouter {
                         ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, "Message programmé ($appLabel) à $name pour $hm")
                     }
                 }
-                return context.getString(R.string.sched_msg_scheduled_fmt, hm, name, appLabel)
+                return if (isWhatsApp && autoReady) {
+                    context.getString(R.string.sched_msg_scheduled_auto, hm, name, appLabel)
+                } else {
+                    val base = context.getString(R.string.sched_msg_scheduled_fmt, hm, name, appLabel)
+                    if (isWhatsApp) base + " " + context.getString(R.string.sched_msg_auto_needs) else base
+                }
+            }
+            // Envoi immédiat.
+            if (isWhatsApp && accessibilityOn && whatsappInstalled && whatsappDecision == UserPreferences.PERMISSION_ASK) {
+                return context.getString(R.string.cmd_app_ask, appLabel)
+            }
+            if (isWhatsApp && accessibilityOn && whatsappInstalled && whatsappDecision == UserPreferences.PERMISSION_DENY) {
+                return context.getString(R.string.cmd_app_denied, appLabel)
+            }
+            if (autoReady) {
+                val service = OrhunAccessibilityService.instance
+                if (service != null) {
+                    if (whatsappDecision == UserPreferences.PERMISSION_ONCE) {
+                        runCatching { AppPermissionGate.consumeOnce("com.whatsapp") }
+                    }
+                    service.sendWhatsAppAuto(number, req.message) { }
+                    if (!prefs.incognito) {
+                        runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message WhatsApp automatique à $name") }
+                    }
+                    return context.getString(R.string.sched_msg_sending_auto, name, appLabel)
+                }
             }
             val opened = MessageSender.open(app, req.app, number, req.message)
             if (!opened) return context.getString(R.string.sched_msg_open_failed, appLabel)

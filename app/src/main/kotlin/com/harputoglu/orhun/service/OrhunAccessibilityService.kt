@@ -6,7 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
 import android.view.Display
@@ -14,6 +19,12 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.RequiresApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -33,6 +44,9 @@ class OrhunAccessibilityService : AccessibilityService() {
 
         /** Dossier des images de notes (captures d'écran comprises). */
         const val SCREENSHOT_DIR = "note_images"
+
+        /** Identifiants de WhatsApp (version normale et WhatsApp Business). */
+        val WHATSAPP_PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
 
         /** Vrai si le service Orhun est activé dans les paramètres d'accessibilité Android. */
         fun isEnabled(context: Context): Boolean {
@@ -58,6 +72,8 @@ class OrhunAccessibilityService : AccessibilityService() {
             }
         }
     }
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -100,6 +116,113 @@ class OrhunAccessibilityService : AccessibilityService() {
             res == id || res.endsWith(":id/$id")
         } ?: return false
         return clickNodeOrParent(node)
+    }
+
+    private fun activeRootPackage(): String? =
+        runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+
+    /** Vrai si WhatsApp est l'application affichée au premier plan. */
+    fun isWhatsAppForeground(): Boolean = activeRootPackage() in WHATSAPP_PACKAGES
+
+    /**
+     * Remplit le champ de saisie de WhatsApp avec [text].
+     * Sert quand le lien wa.me n'a pas pré-rempli le message (selon la version de WhatsApp).
+     */
+    fun setWhatsAppInputText(text: String): Boolean {
+        if (!isWhatsAppForeground()) return false
+        val node = findNode { n ->
+            n.packageName?.toString() in WHATSAPP_PACKAGES && n.isEditable &&
+                (n.viewIdResourceName ?: "").let {
+                    it.endsWith(":id/entry") || it.endsWith(":id/message_entry") || it.endsWith(":id/input")
+                }
+        } ?: findNode { n ->
+            // Repli : autre champ de saisie WhatsApp dont l'identifiant ressemble au champ de message.
+            n.packageName?.toString() in WHATSAPP_PACKAGES && n.isEditable &&
+                (n.viewIdResourceName ?: "").let { it.contains("entry") || it.contains("input") }
+        } ?: return false
+        runCatching { node.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        return runCatching { node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args) }.getOrDefault(false)
+    }
+
+    /**
+     * Clique sur le bouton Envoyer de WhatsApp (identifiant de vue « send », ou libellé
+     * Envoyer / Send / Gönder… selon la langue du téléphone).
+     */
+    fun clickWhatsAppSend(): Boolean {
+        if (!isWhatsAppForeground()) return false
+        val byId = findNode { n ->
+            n.packageName?.toString() in WHATSAPP_PACKAGES &&
+                (n.viewIdResourceName ?: "").let { it == "send" || it.endsWith(":id/send") }
+        }
+        if (byId != null) return clickNodeOrParent(byId)
+        val labels = setOf("send", "envoyer", "gönder", "enviar", "senden", "invia")
+        val node = findNode { n ->
+            if (n.packageName?.toString() !in WHATSAPP_PACKAGES) return@findNode false
+            val desc = n.contentDescription?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val txt = n.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            desc in labels || txt in labels
+        } ?: return false
+        return clickNodeOrParent(node)
+    }
+
+    /**
+     * Envoie réellement un message WhatsApp : ouvre la conversation avec le texte pré-rempli
+     * (lien wa.me), attend l'affichage de WhatsApp, remplit le champ si besoin, puis appuie
+     * sur Envoyer. [onResult] reçoit true si le bouton Envoyer a été actionné.
+     * Nécessite que l'écran soit déverrouillé et WhatsApp installé.
+     */
+    fun sendWhatsAppAuto(number: String, message: String, onResult: (Boolean) -> Unit) {
+        val digits = number.filter { it.isDigit() }
+        if (digits.isEmpty() || message.isBlank()) {
+            onResult(false)
+            return
+        }
+        val app = applicationContext
+        val pkg = when {
+            runCatching { app.packageManager.getPackageInfo("com.whatsapp", 0) }.isSuccess -> "com.whatsapp"
+            runCatching { app.packageManager.getPackageInfo("com.whatsapp.w4b", 0) }.isSuccess -> "com.whatsapp.w4b"
+            else -> {
+                onResult(false)
+                return
+            }
+        }
+        Handler(Looper.getMainLooper()).post {
+            val uri = Uri.parse("https://wa.me/$digits?text=" + Uri.encode(message))
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage(pkg)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+            }
+            val launched = runCatching { startActivity(intent) }.isSuccess
+            if (!launched) {
+                onResult(false)
+                return@post
+            }
+            serviceScope.launch {
+                var sent = false
+                var lastFillAt = 0L
+                // Jusqu'à ~30 s : attendre WhatsApp, écrire le texte si besoin, puis appuyer sur Envoyer.
+                for (step in 0 until 60) {
+                    delay(500)
+                    if (!isWhatsAppForeground()) continue
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastFillAt > 2500L) {
+                        setWhatsAppInputText(message)
+                        lastFillAt = now
+                    }
+                    if (step >= 2 && clickWhatsAppSend()) {
+                        sent = true
+                        break
+                    }
+                }
+                onResult(sent)
+            }
+        }
     }
 
     /**
@@ -220,6 +343,7 @@ class OrhunAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        serviceScope.cancel()
         if (instance === this) instance = null
     }
 }

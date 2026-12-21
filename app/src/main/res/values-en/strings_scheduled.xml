@@ -11,4 +11,9 @@
     <string name="sched_msg_open_ok">%1$s opens on the conversation with %2$s with your message filled in. Tap Send to confirm.</string>
     <string name="sched_msg_open_failed">Could not open %1$s.</string>
     <string name="sched_msg_child_blocked">Action not available with the Child profile.</string>
+    <string name="sched_msg_scheduled_auto">Message scheduled at %1$s for %2$s via %3$s. It will be sent automatically at that time.</string>
+    <string name="sched_msg_sending_auto">Sending the message to %1$s on %2$s.</string>
+    <string name="sched_msg_auto_sent_title">Message sent to %1$s</string>
+    <string name="sched_msg_auto_failed_text">Tap here to open %1$s with the message ready, then tap Send.</string>
+    <string name="sched_msg_auto_needs">For automatic sending, turn on the Orhun accessibility service and allow WhatsApp (say “autorise WhatsApp”).</string>
 </resources>
