@@ -33,12 +33,13 @@
     <string name="incognito_auto_close">Fermeture auto (minutes, 0 = jamais)</string>
     <string name="incognito_save">Enregistrer</string>
     <string name="incognito_panic">Panic : effacer maintenant</string>
-    <string name="incognito_on_note">Incognito actif : rien n’est écrit sur le disque, pas d’internet, pas de contrôle d’applications.</string>
+    <string name="incognito_on_note">Incognito actif : rien n’est écrit sur le disque, pas d’internet, pas de contrôle d’applications, notes et documents non enregistrables.</string>
     <string name="incognito_off_note">Incognito inactif.</string>
     <string name="incognito_restriction_history">Historique non enregistré</string>
     <string name="incognito_restriction_no_net">Pas d’accès internet</string>
     <string name="incognito_restriction_no_apps">Pas de contrôle d’applications</string>
-    <string name="incognito_restriction_no_docs">Pas de rédaction de documents</string>
+    <string name="incognito_restriction_no_docs">Notes et documents non enregistrés</string>
+    <string name="incognito_save_blocked">Enregistrement impossible en mode incognito : aucune note ni aucun document n’est écrit sur le téléphone.</string>
     <string name="incognito_restriction_no_learn">Pas d’apprentissage des contacts</string>
     <string name="incognito_restriction_ram">Données temporaires en RAM uniquement</string>
     <string name="incognito_panic_done">Historique, journal et médias effacés.</string>

@@ -420,6 +420,7 @@ object CommandRouter {
 
     private suspend fun captureScreenshotToNote(context: Context, prefs: UserPreferences): String {
         val lang = prefs.uiLanguage
+        if (prefs.incognito) return context.getString(R.string.incognito_save_blocked)
         if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
         val service = OrhunAccessibilityService.instance
         if (service == null || !OrhunAccessibilityService.isEnabled(context)) {

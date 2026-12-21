@@ -117,6 +117,10 @@ fun HandwritingDialog(
 
     fun saveAsNote(text: String) {
         if (text.isBlank()) return
+        if (prefs.incognito) {
+            Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+            return
+        }
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {

@@ -20,7 +20,7 @@ Orhun AI est conçue pour fonctionner hors ligne par défaut. Vos données reste
 - Aucune connexion n'est faite sans votre accord.
 - Internet sert uniquement aux fonctions que vous lancez : télécharger un modèle d'IA ou vocal, recherche et téléchargement de modèles sur Hugging Face, météo, actualités, recherche web et traduction en ligne si vous les utilisez.
 - Aucun outil de suivi, aucune publicité, aucune analyse d'audience.
-- En mode Incognito : pas d'internet, pas de synchronisation, pas de journal, pas d'historique ; la conversation et les données temporaires restent en RAM uniquement et sont effacées à la sortie.
+- En mode Incognito : pas d'internet, pas de synchronisation, pas de journal, pas d'historique ; les notes et documents ne peuvent pas être enregistrés ; la conversation et les données temporaires restent en RAM uniquement et sont effacées à la sortie.
 
 **Vos droits (RGPD)**
 - Accès et rectification : consultez et modifiez vos données dans l'application.
@@ -51,7 +51,7 @@ Orhun AI works offline by default. Your data stays on your device.
 - No connection is made without your agreement.
 - Internet is used only for the features you start: downloading an AI or voice model, Hugging Face search and model download, weather, news, web search and online translation if you use them.
 - No tracking, no advertising, no analytics.
-- In Incognito mode: no internet, no sync, no logs, no history; the conversation and temporary data stay in RAM only and are erased on exit.
+- In Incognito mode: no internet, no sync, no logs, no history; notes and documents cannot be saved; the conversation and temporary data stay in RAM only and are erased on exit.
 
 **Your rights (GDPR)**
 - Access and rectification: view and change your data in the app.
@@ -82,7 +82,7 @@ Orhun AI varsayılan olarak çevrimdışı çalışır. Verileriniz cihazınızd
 - Onayınız olmadan bağlantı kurulmaz.
 - İnternet yalnızca başlattığınız işlevler için kullanılır: yapay zeka veya ses modeli indirme, Hugging Face araması ve model indirme, hava durumu, haberler, web araması ve çevrimiçi çeviri.
 - Takip yok, reklam yok, analiz yok.
-- Gizli modda: internet yok, eşitleme yok, günlük yok, geçmiş yok; sohbet ve geçici veriler yalnızca RAM’de kalır ve çıkışta silinir.
+- Gizli modda: internet yok, eşitleme yok, günlük yok, geçmiş yok; notlar ve belgeler kaydedilemez; sohbet ve geçici veriler yalnızca RAM’de kalır ve çıkışta silinir.
 
 **Haklarınız (GDPR)**
 - Erişim ve düzeltme: verilerinizi uygulamada görün ve değiştirin.

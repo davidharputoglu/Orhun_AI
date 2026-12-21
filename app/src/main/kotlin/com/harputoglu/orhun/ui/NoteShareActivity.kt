@@ -42,12 +42,17 @@ class NoteShareActivity : ComponentActivity() {
         }
         val sharedTitle = shared?.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
         val app = applicationContext
+        val prefs = UserPreferences(app)
+        if (prefs.incognito) {
+            Toast.makeText(app, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
         lifecycleScope.launch {
             val name = withContext(Dispatchers.IO) { copyImageToNoteDir(app, uri) }
             if (name == null) {
                 Toast.makeText(app, R.string.notes2_image_failed, Toast.LENGTH_SHORT).show()
             } else {
-                val prefs = UserPreferences(app)
                 val title = sharedTitle.take(60).ifBlank { app.getString(R.string.notes2_shared_image_title) }
                 withContext(Dispatchers.IO) {
                     runCatching {

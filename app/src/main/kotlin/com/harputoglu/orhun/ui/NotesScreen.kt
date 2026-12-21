@@ -499,6 +499,7 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
     val context = LocalContext.current
     val dao = remember { OrhunApp.database.noteDao() }
     val scope = rememberCoroutineScope()
+    val prefs = remember { UserPreferences(context) }
     val isNew = note == null || note.id == 0L
 
     var title by remember(note?.id) { mutableStateOf(note?.title ?: "") }
@@ -560,12 +561,16 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            scope.launch {
-                val name = withContext(Dispatchers.IO) { copyImageToNoteDir(context, uri) }
-                if (name != null) {
-                    images = images + name
-                } else {
-                    Toast.makeText(context, R.string.notes2_image_failed, Toast.LENGTH_SHORT).show()
+            if (prefs.incognito) {
+                Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+            } else {
+                scope.launch {
+                    val name = withContext(Dispatchers.IO) { copyImageToNoteDir(context, uri) }
+                    if (name != null) {
+                        images = images + name
+                    } else {
+                        Toast.makeText(context, R.string.notes2_image_failed, Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -593,6 +598,8 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
             Button(onClick = {
                 if (title.isBlank() && content.isBlank() && images.isEmpty()) {
                     onClose()
+                } else if (prefs.incognito) {
+                    Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
                 } else {
                     val now = System.currentTimeMillis()
                     val old = note
@@ -717,10 +724,14 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
         }
         Spacer(modifier = Modifier.height(4.dp))
         OutlinedButton(onClick = {
-            runCatching {
-                imagePicker.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
+            if (prefs.incognito) {
+                Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+            } else {
+                runCatching {
+                    imagePicker.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }
             }
         }) {
             Text(stringResource(R.string.notes2_add_image))

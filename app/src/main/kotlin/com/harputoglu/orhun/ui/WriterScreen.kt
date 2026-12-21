@@ -238,6 +238,8 @@ fun WriterScreen() {
                                 if (template.id == "blank") {
                                     editing = null
                                     editorOpen = true
+                                } else if (prefs.incognito) {
+                                    Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
                                 } else {
                                     scope.launch {
                                         val now = System.currentTimeMillis()
@@ -454,6 +456,10 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: 
                 modifier = Modifier.weight(1f)
             )
             Button(onClick = {
+                if (prefs.incognito) {
+                    Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+                    return@Button
+                }
                 val now = System.currentTimeMillis()
                 val old = document
                 val entity = (old ?: DocumentEntity(title = "", content = "")).copy(

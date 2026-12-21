@@ -18,6 +18,10 @@ Le bloc-notes est intégré à Orhun. Les notes sont stockées localement (base 
 - Les notes sont visibles dans l'onglet Notes et l'écran d'accueil lit les dernières notes.
 - Raccourci Android : appui long sur l'icône Orhun → Notes.
 
+## Incognito
+
+- En mode incognito, l’enregistrement d’une note est refusé avec un message clair. Rien n’est écrit sur le téléphone. C’est aussi le cas pour l’ajout d’une image dans une note, une image partagée vers Orhun et une note créée depuis l’écriture manuscrite.
+
 ## Limites
 
 - La mise en forme riche (gras, italique, souligné, couleurs), les images jointes et l'historique des versions ne sont pas garantis dans toutes les versions.

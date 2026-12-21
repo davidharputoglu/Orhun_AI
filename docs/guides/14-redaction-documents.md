@@ -19,6 +19,10 @@ Lettre, e-mail, rapport, motivation, réseaux sociaux, texte libre. Tu peux part
 - Bouton **Runes Orkhon** : aperçu en runes et insertion dans le document.
 - Export en 9 formats : TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF (police Orkhon dans le PDF si le texte contient des runes).
 
+## Incognito
+
+- En mode incognito, l’enregistrement d’un document est refusé avec un message clair. Rien n’est écrit sur le téléphone. La création depuis un modèle est aussi refusée.
+
 ## Limites
 
 - Les documents rédigés sont des brouillons : vérifie-les avant usage officiel, juridique ou administratif.

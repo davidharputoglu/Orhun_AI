@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.OrhunApp
@@ -76,7 +77,12 @@ object ScenarioExecutor {
             }
 
             ScenarioEngine.ACT_URL -> openUrl(app, actionValue)
-            ScenarioEngine.ACT_NOTE -> addNote(app, prefs, actionValue)
+            ScenarioEngine.ACT_NOTE -> if (prefs.incognito) {
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(app, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+                }
+                false
+            } else addNote(app, prefs, actionValue)
             ScenarioEngine.ACT_SMS -> openSms(app, actionValue)
             ScenarioEngine.ACT_CALL -> openDial(app, actionValue)
             ScenarioEngine.ACT_CLIPBOARD -> copyToClipboard(app, actionValue)
@@ -298,6 +304,7 @@ object ScenarioExecutor {
     }
 
     private suspend fun addNote(app: Context, prefs: UserPreferences, text: String): Boolean {
+        if (prefs.incognito) return false
         if (text.isBlank()) return false
         val fallback = app.getString(R.string.auto_note_default_title)
         val title = text.lineSequence().firstOrNull()?.trim()?.take(40)?.ifBlank { fallback } ?: fallback

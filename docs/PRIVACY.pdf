@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 4230 >>
+<< /Length 4290 >>
 stream
 BT /F2 15 Tf 1 0 0 1 52 790 Tm (Privacy Policy / Politique de confidentialit\351 / Gizlilik) Tj ET
 BT /F2 15 Tf 1 0 0 1 52 770 Tm (Politikasi) Tj ET
@@ -36,8 +36,8 @@ BT /F1 10 Tf 1 0 0 1 52 475 Tm (vocal, recherche et t\351l\351chargement de mod\
 BT /F1 10 Tf 1 0 0 1 52 461 Tm (web et traduction en ligne si vous les utilisez.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 447 Tm (\225 Aucun outil de suivi, aucune publicit\351, aucune analyse d'audience.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 433 Tm (\225 En mode Incognito : pas d'internet, pas de synchronisation, pas de journal, pas) Tj ET
-BT /F1 10 Tf 1 0 0 1 52 419 Tm (d'historique ; la conversation et les donn\351es temporaires restent en RAM uniquement et sont) Tj ET
-BT /F1 10 Tf 1 0 0 1 52 405 Tm (effac\351es \340 la sortie.) Tj ET
+BT /F1 10 Tf 1 0 0 1 52 419 Tm (d'historique ; les notes et documents ne peuvent pas etre enregistr\351s ; la conversation et) Tj ET
+BT /F1 10 Tf 1 0 0 1 52 405 Tm (les donn\351es temporaires restent en RAM uniquement et sont effac\351es \340 la sortie.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 385 Tm (Vos droits \(RGPD\)) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 371 Tm (\225 Acc\350s et rectification : consultez et modifiez vos donn\351es dans l'application.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 357 Tm (\225 Effacement : supprimez vos donn\351es dans les param\350tres \(journaux, corrections, notes,) Tj ET
@@ -63,7 +63,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 4258 >>
+<< /Length 4328 >>
 stream
 BT /F1 10 Tf 1 0 0 1 52 790 Tm (Data stored locally) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 776 Tm (\225 Notes, written documents, contacts \(read from the Android address book\), chat history,) Tj ET
@@ -77,8 +77,8 @@ BT /F1 10 Tf 1 0 0 1 52 672 Tm (\225 Internet is used only for the features you 
 BT /F1 10 Tf 1 0 0 1 52 658 Tm (Hugging Face search and model download, weather, news, web search and online translation if) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 644 Tm (you use them.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 630 Tm (\225 No tracking, no advertising, no analytics.) Tj ET
-BT /F1 10 Tf 1 0 0 1 52 616 Tm (\225 In Incognito mode: no internet, no sync, no logs, no history; the conversation and) Tj ET
-BT /F1 10 Tf 1 0 0 1 52 602 Tm (temporary data stay in RAM only and are erased on exit.) Tj ET
+BT /F1 10 Tf 1 0 0 1 52 616 Tm (\225 In Incognito mode: no internet, no sync, no logs, no history; notes and documents cannot) Tj ET
+BT /F1 10 Tf 1 0 0 1 52 602 Tm (be saved; the conversation and temporary data stay in RAM only and are erased on exit.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 582 Tm (Your rights \(GDPR\)) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 568 Tm (\225 Access and rectification: view and change your data in the app.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 554 Tm (\225 Erasure: delete your data in the settings \(logs, corrections, notes, profiles\) or) Tj ET
@@ -108,8 +108,8 @@ BT /F1 10 Tf 1 0 0 1 52 171 Tm (\225 Internet yalnizca baslattiginiz islevler ic
 BT /F1 10 Tf 1 0 0 1 52 157 Tm (indirme, Hugging Face aramasi ve model indirme, hava durumu, haberler, web aramasi ve) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 143 Tm (cevrimici ceviri.) Tj ET
 BT /F1 10 Tf 1 0 0 1 52 129 Tm (\225 Takip yok, reklam yok, analiz yok.) Tj ET
-BT /F1 10 Tf 1 0 0 1 52 115 Tm (\225 Gizli modda: internet yok, esitleme yok, gunluk yok, gecmis yok; sohbet ve gecici veriler) Tj ET
-BT /F1 10 Tf 1 0 0 1 52 101 Tm (yalnizca RAM\222de kalir ve cikista silinir.) Tj ET
+BT /F1 10 Tf 1 0 0 1 52 115 Tm (\225 Gizli modda: internet yok, esitleme yok, gunluk yok, gecmis yok; notlar ve belgeler) Tj ET
+BT /F1 10 Tf 1 0 0 1 52 101 Tm (kaydedilemez; sohbet ve gecici veriler yalnizca RAM\222de kalir ve cikista silinir.) Tj ET
 BT /F1 8 Tf 0.45 0.45 0.45 rg 1 0 0 1 52 34 Tm (Orhun AI  -  page 2 / 3) Tj ET
 endstream
 endobj
@@ -147,13 +147,13 @@ xref
 0000000134 00000 n 
 0000000231 00000 n 
 0000000333 00000 n 
-0000004615 00000 n 
-0000004751 00000 n 
-0000009061 00000 n 
-0000009197 00000 n 
-0000010596 00000 n 
+0000004675 00000 n 
+0000004811 00000 n 
+0000009191 00000 n 
+0000009327 00000 n 
+0000010726 00000 n 
 trailer
 << /Size 11 /Root 1 0 R >>
 startxref
-10733
+10863
 %%EOF
