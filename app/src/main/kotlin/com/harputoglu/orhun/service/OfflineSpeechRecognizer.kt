@@ -17,7 +17,9 @@ class OfflineSpeechRecognizer(
     private val modelPath: String,
     private val onPartial: (String) -> Unit = {},
     private val onResult: (String) -> Unit,
-    private val onError: (String) -> Unit = {}
+    private val onError: (String) -> Unit = {},
+    /** Gain appliqué aux échantillons captés (mode chuchotement : > 1f). */
+    private val gain: Float = 1f
 ) {
     private companion object {
         const val SAMPLE_RATE = 16000
@@ -78,6 +80,13 @@ class OfflineSpeechRecognizer(
             while (running && !done) {
                 val n = rec.read(buffer, 0, buffer.size)
                 if (n <= 0) continue
+                if (gain != 1f) {
+                    val g = gain.coerceIn(1f, 4f)
+                    for (i in 0 until n) {
+                        val scaled = (buffer[i].toFloat() * g).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                        buffer[i] = scaled.toShort()
+                    }
+                }
                 if (recognizer.acceptWaveForm(buffer, n)) {
                     val text = JSONObject(recognizer.result).optString("text").trim()
                     if (text.isNotEmpty()) {

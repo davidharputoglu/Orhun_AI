@@ -124,6 +124,17 @@ object HandwritingRecognizer {
         add("Y", line(0.5f to 0.5f, 0.5f to 0.95f), poly(0.1f to 0.05f, 0.5f to 0.5f, 0.9f to 0.05f))
         add("Z", poly(0.12f to 0.05f, 0.88f to 0.05f, 0.12f to 0.95f, 0.88f to 0.95f))
         add("Z", line(0.12f to 0.05f, 0.88f to 0.05f), line(0.88f to 0.05f, 0.12f to 0.95f), line(0.12f to 0.95f, 0.88f to 0.95f))
+
+        // Opérateurs mathématiques pour les expressions simples (12+3, 4-1, 2x3, 8/2).
+        add("+", line(0.5f to 0.08f, 0.5f to 0.92f), line(0.08f to 0.5f, 0.92f to 0.5f))
+        add("+", line(0.5f to 0.12f, 0.5f to 0.88f), line(0.12f to 0.5f, 0.88f to 0.5f))
+        add("-", line(0.1f to 0.5f, 0.9f to 0.5f))
+        add("-", line(0.18f to 0.5f, 0.82f to 0.5f))
+        add("=", line(0.1f to 0.35f, 0.9f to 0.35f), line(0.1f to 0.65f, 0.9f to 0.65f))
+        add("=", line(0.14f to 0.32f, 0.86f to 0.32f), line(0.14f to 0.68f, 0.86f to 0.68f))
+        add("/", line(0.78f to 0.05f, 0.22f to 0.95f))
+        add("(", poly(0.7f to 0.05f, 0.45f to 0.2f, 0.3f to 0.5f, 0.45f to 0.8f, 0.7f to 0.95f))
+        add(")", poly(0.3f to 0.05f, 0.55f to 0.2f, 0.7f to 0.5f, 0.55f to 0.8f, 0.3f to 0.95f))
         g
     }
 
@@ -333,4 +344,233 @@ object HandwritingRecognizer {
      */
     fun recognizeLineDetailed(strokes: List<List<Pair<Float, Float>>>): List<String?> =
         segmentStrokes(strokes).map { group -> recognizeBest(group) }
+
+    // --- Formes simples (schémas / diagrammes) ---
+
+    private fun distance(a: Pair<Float, Float>, b: Pair<Float, Float>): Float {
+        val dx = a.first - b.first
+        val dy = a.second - b.second
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    private fun strokeLength(s: Stroke): Float {
+        var total = 0f
+        for (i in 1 until s.size) total += distance(s[i - 1], s[i])
+        return total
+    }
+
+    private fun isClosedShape(strokes: List<Stroke>, diag: Float): Boolean {
+        if (strokes.isEmpty()) return false
+        if (strokes.size == 1) {
+            val s = strokes[0]
+            if (s.size < 2) return false
+            return distance(s.first(), s.last()) <= 0.2f * diag && strokeLength(s) >= 0.4f * diag
+        }
+        val ends = strokes.filter { it.size >= 2 }.flatMap { listOf(it.first(), it.last()) }
+        if (ends.size < 4) return false
+        val tol = 0.2f * diag
+        for (i in ends.indices) {
+            var hasPartner = false
+            for (j in ends.indices) {
+                if (i != j && distance(ends[i], ends[j]) <= tol) {
+                    hasPartner = true
+                    break
+                }
+            }
+            if (!hasPartner) return false
+        }
+        return true
+    }
+
+    private fun convexHull(points: List<Pt>): List<Pt> {
+        if (points.size <= 2) return points
+        val sorted = points.distinct().sortedWith(compareBy<Pt> { it.first }.thenBy { it.second })
+        if (sorted.size <= 2) return sorted
+        fun cross(o: Pt, a: Pt, b: Pt): Float =
+            (a.first - o.first) * (b.second - o.second) - (a.second - o.second) * (b.first - o.first)
+        val lower = ArrayList<Pt>()
+        for (p in sorted) {
+            while (lower.size >= 2 && cross(lower[lower.size - 2], lower[lower.size - 1], p) <= 0f) lower.removeAt(lower.size - 1)
+            lower.add(p)
+        }
+        val upper = ArrayList<Pt>()
+        for (p in sorted.asReversed()) {
+            while (upper.size >= 2 && cross(upper[upper.size - 2], upper[upper.size - 1], p) <= 0f) upper.removeAt(upper.size - 1)
+            upper.add(p)
+        }
+        lower.removeAt(lower.size - 1)
+        upper.removeAt(upper.size - 1)
+        return lower + upper
+    }
+
+    /** Simplification Ramer-Douglas-Peucker d'une polyligne (garde les sommets utiles). */
+    private fun simplify(points: List<Pt>, epsilon: Float): List<Pt> {
+        if (points.size <= 2) return points
+        val start = points.first()
+        val end = points.last()
+        val dx = end.first - start.first
+        val dy = end.second - start.second
+        val len = kotlin.math.sqrt(dx * dx + dy * dy)
+        var maxDist = -1f
+        var index = 0
+        for (i in 1 until points.size - 1) {
+            val p = points[i]
+            val d = if (len < 1e-6f) {
+                distance(start, p)
+            } else {
+                kotlin.math.abs(dy * p.first - dx * p.second + end.first * start.second - end.second * start.first) / len
+            }
+            if (d > maxDist) {
+                maxDist = d
+                index = i
+            }
+        }
+        if (maxDist <= epsilon) return listOf(start, end)
+        val left = simplify(points.subList(0, index + 1), epsilon)
+        val right = simplify(points.subList(index, points.size), epsilon)
+        return left.dropLast(1) + right
+    }
+
+    /**
+     * Reconnaît une forme géométrique simple à partir des tracés :
+     * "line", "circle" (cercle ou ovale), "rectangle" (quadrilatère fermé) ou "triangle".
+     * Retourne null si le tracé ne forme pas une forme fermée reconnaissable.
+     */
+    fun recognizeShape(strokes: List<List<Pair<Float, Float>>>): String? {
+        val valid = strokes.filter { it.size >= 2 }
+        if (valid.isEmpty()) return null
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        var totalLength = 0f
+        for (s in valid) {
+            totalLength += strokeLength(s)
+            for (p in s) {
+                if (p.first < minX) minX = p.first
+                if (p.first > maxX) maxX = p.first
+                if (p.second < minY) minY = p.second
+                if (p.second > maxY) maxY = p.second
+            }
+        }
+        val width = maxX - minX
+        val height = maxY - minY
+        val diag = kotlin.math.sqrt(width * width + height * height)
+        if (diag < 1e-3f || totalLength < 1e-2f) return null
+
+        // Ligne : un seul tracé ouvert presque droit.
+        if (valid.size == 1) {
+            val s = valid[0]
+            val sLen = strokeLength(s)
+            val chord = distance(s.first(), s.last())
+            if (sLen > 0f && chord > 0.15f * diag && chord / sLen >= 0.88f) return "line"
+        }
+
+        if (!isClosedShape(valid, diag)) return null
+
+        // Cercle / ovale : un seul tracé fermé, points à distance régulière du centre.
+        if (valid.size == 1) {
+            val pts = resample(valid[0], 24)
+            val cx = pts.sumOf { it.first.toDouble() }.toFloat() / pts.size
+            val cy = pts.sumOf { it.second.toDouble() }.toFloat() / pts.size
+            val radii = pts.map { distance(it, cx to cy) }
+            val mean = radii.sum() / radii.size
+            if (mean > 0f) {
+                val variance = radii.sumOf { v -> ((v - mean) * (v - mean)).toDouble() } / radii.size
+                val cv = kotlin.math.sqrt(variance).toFloat() / mean
+                val aspect = if (height > 1e-3f) width / height else 0f
+                if (cv <= 0.22f && aspect in 0.5f..2f) return "circle"
+            }
+        }
+
+        // Polygone : enveloppe convexe simplifiée, 3 sommets = triangle, 4 = rectangle.
+        val hull = convexHull(valid.flatten())
+        if (hull.size >= 3) {
+            val simplified = simplify(hull + hull.first(), 0.07f * diag).dropLast(1).distinct()
+            when (simplified.size) {
+                3 -> return "triangle"
+                4 -> return "rectangle"
+            }
+        }
+        return null
+    }
+
+    // --- Calcul d'expressions simples reconnues ---
+
+    private class ExprParser(private val s: String) {
+        private var pos = 0
+
+        fun parse(): Double {
+            val value = expression()
+            if (pos != s.length) throw IllegalArgumentException("reste")
+            return value
+        }
+
+        private fun expression(): Double {
+            var value = term()
+            while (pos < s.length) {
+                when (s[pos]) {
+                    '+' -> { pos++; value += term() }
+                    '-' -> { pos++; value -= term() }
+                    else -> break
+                }
+            }
+            return value
+        }
+
+        private fun term(): Double {
+            var value = factor()
+            while (pos < s.length) {
+                when (s[pos]) {
+                    '*' -> { pos++; value *= factor() }
+                    '/' -> {
+                        pos++
+                        val d = factor()
+                        if (d == 0.0) throw ArithmeticException("division par zéro")
+                        value /= d
+                    }
+                    else -> break
+                }
+            }
+            return value
+        }
+
+        private fun factor(): Double {
+            if (pos < s.length && s[pos] == '-') { pos++; return -factor() }
+            if (pos < s.length && s[pos] == '+') { pos++; return factor() }
+            if (pos < s.length && s[pos] == '(') {
+                pos++
+                val value = expression()
+                if (pos >= s.length || s[pos] != ')') throw IllegalArgumentException("parenthèse")
+                pos++
+                return value
+            }
+            val start = pos
+            while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
+            if (pos == start) throw IllegalArgumentException("nombre")
+            return s.substring(start, pos).toDouble()
+        }
+    }
+
+    /**
+     * Évalue une expression arithmétique simple reconnue (chiffres, + - * / x et parenthèses).
+     * Retourne le résultat formaté, ou null si ce n'est pas une expression valide.
+     */
+    fun evaluateExpression(text: String): String? {
+        val clean = text.trim().replace(" ", "").replace("×", "*").replace("÷", "/").lowercase()
+        if (clean.isEmpty() || clean.length > 64) return null
+        if (clean.any { it !in "0123456789+-*/()x." }) return null
+        val expr = clean.replace('x', '*')
+        if (expr.none { it.isDigit() }) return null
+        val hasBinaryMinus = expr.indexOf('-') > 0
+        if (expr.none { it == '+' || it == '*' || it == '/' } && !hasBinaryMinus) return null
+        val value = runCatching { ExprParser(expr).parse() }.getOrNull() ?: return null
+        if (!value.isFinite() || kotlin.math.abs(value) > 1e15) return null
+        val rounded = Math.round(value * 1_000_000.0) / 1_000_000.0
+        return if (rounded == Math.floor(rounded) && kotlin.math.abs(rounded) < 9e15) {
+            rounded.toLong().toString()
+        } else {
+            java.math.BigDecimal.valueOf(rounded).stripTrailingZeros().toPlainString()
+        }
+    }
 }

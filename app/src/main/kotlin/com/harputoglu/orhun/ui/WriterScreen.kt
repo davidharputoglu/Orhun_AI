@@ -324,6 +324,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
     val dao = remember { OrhunApp.database.documentDao() }
     var prompt by remember { mutableStateOf("") }
     var style by remember { mutableStateOf("normal") }
+    var customStyle by remember { mutableStateOf(prefs.writerCustomStyle) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -347,7 +348,11 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     "mine" to R.string.writer_ai_mine,
                     "formal" to R.string.writer_ai_formal,
                     "casual" to R.string.writer_ai_casual,
-                    "pro" to R.string.writer_ai_pro
+                    "pro" to R.string.writer_ai_pro,
+                    "legal" to R.string.sec2_write_style_legal,
+                    "creative" to R.string.sec2_write_style_creative,
+                    "academic" to R.string.sec2_write_style_academic,
+                    "custom" to R.string.sec2_write_style_custom
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -360,6 +365,21 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                             label = { Text(stringResource(label)) }
                         )
                     }
+                }
+                if (style == "custom") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = customStyle,
+                        onValueChange = {
+                            customStyle = it.take(500)
+                            if (!prefs.incognito) prefs.writerCustomStyle = customStyle
+                        },
+                        label = { Text(stringResource(R.string.sec2_write_custom_label)) },
+                        placeholder = { Text(stringResource(R.string.sec2_write_custom_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        enabled = !busy
+                    )
                 }
                 error?.let {
                     Spacer(modifier = Modifier.height(6.dp))
@@ -390,6 +410,11 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         "formal" -> "Écris dans un style soutenu et formel."
                         "casual" -> "Écris dans un style familier et décontracté."
                         "pro" -> "Écris dans un style professionnel, clair et précis."
+                        "legal" -> "Écris dans un style juridique, précis et formel, adapté à un document officiel."
+                        "creative" -> "Écris dans un style créatif et original."
+                        "academic" -> "Écris dans un style académique, structuré et rigoureux."
+                        "custom" -> customStyle.trim().ifBlank { "Écris dans un style clair et naturel." }
+                            .let { "Respecte cette consigne de style : $it" }
                         "mine" -> withContext(Dispatchers.IO) { runCatching { StyleStore.hint(context, prefs) }.getOrDefault("") }
                             .ifBlank { "Écris comme l’utilisateur." }
                         else -> "Écris dans un style clair et naturel."
@@ -582,17 +607,10 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: 
     }
 }
 
-private const val MAX_DOCUMENT_VERSIONS = 50
-
-/** Enregistre l'ancienne version d'un document (50 versions maximum par document). */
+/** Enregistre l'ancienne version d'un document (historique illimité). */
 private suspend fun recordDocumentVersion(documentId: Long, title: String, content: String) {
     runCatching {
         val vDao = OrhunApp.database.documentVersionDao()
-        val existing = vDao.observeForDocument(documentId).first()
-        if (existing.size >= MAX_DOCUMENT_VERSIONS) {
-            vDao.deleteForDocument(documentId)
-            existing.take(MAX_DOCUMENT_VERSIONS - 1).forEach { vDao.insert(it.copy(id = 0)) }
-        }
         vDao.insert(
             DocumentVersionEntity(
                 documentId = documentId,

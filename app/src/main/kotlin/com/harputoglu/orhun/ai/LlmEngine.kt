@@ -290,8 +290,8 @@ object LlmEngine {
     suspend fun generate(
         context: Context,
         history: List<ChatTurn>,
-        maxTokens: Int = 256,
-        temperature: Float = 0.7f,
+        maxTokens: Int = -1,
+        temperature: Float = -1f,
         onToken: (String) -> Unit = {}
     ): GenerateResult {
         val model = installedModel(context) ?: return GenerateResult("", errorCode = -20)
@@ -299,7 +299,11 @@ object LlmEngine {
         if (h == 0L) return GenerateResult("", errorCode = -21)
 
         val prefs = UserPreferences(context)
-        var system = PromptBuilder.systemPrompt(prefs.aiName, prefs.aiPersonality, prefs.uiLanguage)
+        val effectiveMaxTokens = if (maxTokens > 0) maxTokens else prefs.aiMaxTokens
+        val effectiveTemperature = if (temperature >= 0f) temperature else prefs.aiTemperature
+        var system = PromptBuilder.systemPrompt(
+            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
+        )
         if (prefs.styleLearningEnabled && !prefs.incognito) {
             val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
             if (hint.isNotBlank()) system = system + "\n" + hint
@@ -314,7 +318,7 @@ object LlmEngine {
             if (handle != h) return@withLock GenerateResult("", errorCode = -21)
             val buffer = StringBuilder()
             val rc = LlmNative.nativeGenerate(
-                h, prompt, maxTokens, temperature, 0.9f, 40,
+                h, prompt, effectiveMaxTokens, effectiveTemperature, 0.9f, 40,
                 object : LlmNative.TokenCallback {
                     override fun onToken(bytes: ByteArray) {
                         val piece = String(bytes, Charsets.UTF_8)

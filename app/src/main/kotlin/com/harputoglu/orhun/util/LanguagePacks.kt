@@ -46,6 +46,10 @@ object LanguagePacks {
         PackLanguage("ug", "ئۇيغۇرچە"),
         PackLanguage("tt", "Татарча"),
         PackLanguage("ba", "Башҡортса"),
+        PackLanguage("cv", "Чӑвашла"),
+        PackLanguage("sah", "Саха тыла"),
+        PackLanguage("crh", "Qırımtatarca"),
+        PackLanguage("tyv", "Тыва дыл"),
         PackLanguage("la", "Latina")
     )
 
@@ -58,14 +62,20 @@ object LanguagePacks {
         (BUILT_IN + DOWNLOADABLE).firstOrNull { it.code == code }?.nativeName ?: code
 
     fun file(context: Context, code: String): File =
-        File(File(context.filesDir, "language-packs").apply { mkdirs() }, "$code.json")
+        File(File(context.filesDir, "language-packs"), "$code.json")
+
+    /** Lit un pack livré dans l'APK (assets/language-packs/<code>.json). */
+    private fun bundledJson(context: Context, code: String): String? = runCatching {
+        context.applicationContext.assets.open("language-packs/$code.json")
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }.getOrNull()
 
     fun pack(context: Context, code: String): LanguagePack? {
         if (isBuiltIn(code)) return null
         cache[code]?.let { return it }
         val f = file(context, code)
-        if (!f.isFile) return null
-        val parsed = runCatching { LanguagePackFormat.parse(f.readText(), code) }.getOrNull()
+        val json = if (f.isFile) runCatching { f.readText() }.getOrNull() else bundledJson(context, code)
+        val parsed = json?.let { runCatching { LanguagePackFormat.parse(it, code) }.getOrNull() }
         if (parsed != null) cache[code] = parsed
         return parsed
     }
@@ -94,6 +104,7 @@ object LanguagePacks {
         val parsed = LanguagePackFormat.parse(json, code) ?: return@withContext false
         val result = runCatching {
             val dest = file(app, code)
+            dest.parentFile?.mkdirs()
             val tmp = File(dest.parentFile, "$code.json.part")
             tmp.writeText(json)
             if (dest.exists()) dest.delete()

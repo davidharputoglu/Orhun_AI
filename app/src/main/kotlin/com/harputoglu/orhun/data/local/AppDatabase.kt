@@ -56,7 +56,7 @@ import com.harputoglu.orhun.data.local.dao.TranslationHistoryDao
         TranslationHistoryEntity::class,
         NotificationReplyEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -160,6 +160,25 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `profiles` ADD COLUMN `avatarId` TEXT NOT NULL DEFAULT 'robot_default'")
+            }
+        }
+
+        /** v6 : permissions et échantillons de style propres à chaque profil. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_permissions_new` (" +
+                        "`profileId` INTEGER NOT NULL DEFAULT 0, `packageName` TEXT NOT NULL, `label` TEXT NOT NULL, " +
+                        "`decision` TEXT NOT NULL, `decidedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`profileId`, `packageName`))"
+                )
+                db.execSQL(
+                    "INSERT OR REPLACE INTO `app_permissions_new` (`profileId`, `packageName`, `label`, `decision`, `decidedAt`) " +
+                        "SELECT 1, `packageName`, `label`, `decision`, `decidedAt` FROM `app_permissions`"
+                )
+                db.execSQL("DROP TABLE `app_permissions`")
+                db.execSQL("ALTER TABLE `app_permissions_new` RENAME TO `app_permissions`")
+                db.execSQL("ALTER TABLE `style_samples` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 1")
             }
         }
     }

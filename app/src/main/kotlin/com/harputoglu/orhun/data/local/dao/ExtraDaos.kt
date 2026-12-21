@@ -134,41 +134,47 @@ interface ActionLogDao {
 
 @Dao
 interface AppPermissionDao {
-    @Query("SELECT * FROM app_permissions ORDER BY label")
-    fun observeAll(): Flow<List<AppPermissionEntity>>
+    @Query("SELECT * FROM app_permissions WHERE profileId = :profileId ORDER BY label")
+    fun observeAll(profileId: Long): Flow<List<AppPermissionEntity>>
+
+    @Query("SELECT * FROM app_permissions WHERE profileId = :profileId ORDER BY label")
+    suspend fun getAll(profileId: Long): List<AppPermissionEntity>
 
     @Query("SELECT * FROM app_permissions ORDER BY label")
-    suspend fun getAll(): List<AppPermissionEntity>
+    suspend fun getAllRows(): List<AppPermissionEntity>
 
-    @Query("SELECT * FROM app_permissions WHERE packageName = :packageName LIMIT 1")
-    suspend fun get(packageName: String): AppPermissionEntity?
+    @Query("SELECT * FROM app_permissions WHERE profileId = :profileId AND packageName = :packageName LIMIT 1")
+    suspend fun get(profileId: Long, packageName: String): AppPermissionEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(permission: AppPermissionEntity)
 
-    @Query("DELETE FROM app_permissions WHERE packageName = :packageName")
-    suspend fun delete(packageName: String)
+    @Query("DELETE FROM app_permissions WHERE profileId = :profileId AND packageName = :packageName")
+    suspend fun delete(profileId: Long, packageName: String)
 
-    @Query("DELETE FROM app_permissions")
-    suspend fun clear()
+    @Query("DELETE FROM app_permissions WHERE profileId = :profileId")
+    suspend fun clear(profileId: Long)
 }
 
 @Dao
 interface StyleSampleDao {
-    @Query("SELECT * FROM style_samples ORDER BY createdAt DESC")
-    fun observeAll(): Flow<List<StyleSampleEntity>>
+    @Query("SELECT * FROM style_samples WHERE profileId = :profileId ORDER BY createdAt DESC")
+    fun observeAll(profileId: Long): Flow<List<StyleSampleEntity>>
+
+    @Query("SELECT * FROM style_samples WHERE profileId = :profileId ORDER BY createdAt DESC")
+    suspend fun getAll(profileId: Long): List<StyleSampleEntity>
 
     @Query("SELECT * FROM style_samples ORDER BY createdAt DESC")
-    suspend fun getAll(): List<StyleSampleEntity>
+    suspend fun getAllRows(): List<StyleSampleEntity>
 
     @Insert
     suspend fun insert(sample: StyleSampleEntity): Long
 
-    @Query("DELETE FROM style_samples WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    @Query("DELETE FROM style_samples WHERE id = :id AND profileId = :profileId")
+    suspend fun deleteById(id: Long, profileId: Long)
 
-    @Query("DELETE FROM style_samples")
-    suspend fun clear()
+    @Query("DELETE FROM style_samples WHERE profileId = :profileId")
+    suspend fun clear(profileId: Long)
 }
 
 @Dao

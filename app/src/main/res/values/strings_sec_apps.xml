@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sec2_apps_notif_channel">Activité Orhun</string>
+    <string name="sec2_apps_notif_internet_title">Internet utilisé par Orhun</string>
+    <string name="sec2_apps_notif_internet_text">Orhun a utilisé internet : %1$s</string>
+    <string name="sec2_apps_notif_app_title">Application contrôlée par Orhun</string>
+    <string name="sec2_apps_notif_app_text">Orhun a contrôlé une application : %1$s</string>
+    <string name="sec2_apps_email_unknown">Aucune adresse email trouvée pour « %1$s ».</string>
+    <string name="sec2_apps_email_opened">Email ouvert pour %1$s.</string>
+    <string name="sec2_apps_email_failed">Impossible d’ouvrir l’application email.</string>
+    <string name="sec2_apps_nav_opened">Itinéraire ouvert vers %1$s.</string>
+    <string name="sec2_apps_nav_failed">Impossible d’ouvrir la navigation.</string>
+    <string name="sec2_apps_browser_opened">Recherche ouverte dans le navigateur : %1$s</string>
+    <string name="sec2_apps_browser_open">Navigateur ouvert.</string>
+    <string name="sec2_apps_browser_failed">Impossible d’ouvrir le navigateur.</string>
+    <string name="sec2_apps_youtube_opened">YouTube ouvert pour : %1$s</string>
+    <string name="sec2_apps_spotify_opened">Spotify ouvert pour la playlist : %1$s</string>
+    <string name="sec2_apps_action_failed">Action impossible dans %1$s.</string>
+</resources>

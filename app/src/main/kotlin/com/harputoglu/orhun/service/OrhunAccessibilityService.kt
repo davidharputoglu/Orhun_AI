@@ -19,6 +19,8 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.RequiresApi
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.ActionLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -204,6 +206,14 @@ class OrhunAccessibilityService : AccessibilityService() {
                 return@post
             }
             serviceScope.launch {
+                runCatching {
+                    ActionLogger.log(
+                        applicationContext,
+                        UserPreferences(applicationContext),
+                        ActionLogger.TYPE_APP_CONTROL,
+                        "WhatsApp : envoi automatique"
+                    )
+                }
                 var sent = false
                 var lastFillAt = 0L
                 // Jusqu'à ~30 s : attendre WhatsApp, écrire le texte si besoin, puis appuyer sur Envoyer.

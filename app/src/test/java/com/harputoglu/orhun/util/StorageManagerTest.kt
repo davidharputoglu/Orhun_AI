@@ -39,6 +39,15 @@ class StorageManagerTest {
         assertFalse(StorageManager.isLowStorage(3_000_000_000))
         assertFalse(StorageManager.isLowStorage(-1))
         assertTrue(StorageManager.isLowStorage(500, thresholdBytes = 1000))
+        assertTrue(StorageManager.isLowSpace(2_999_999_999))
+        assertFalse(StorageManager.isLowSpace(3_000_000_000))
+        assertTrue(StorageManager.isLowSpace(500, thresholdBytes = 1000))
+    }
+
+    @Test
+    fun bigKindsIncludeNoteImages() {
+        assertTrue(StorageManager.BIG_KINDS.contains(StorageManager.NOTE_IMAGES_KIND))
+        assertTrue(StorageManager.BIG_KINDS.containsAll(listOf("models", "vosk", "fonts")))
     }
 
     @Test

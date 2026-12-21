@@ -31,6 +31,7 @@ import com.harputoglu.orhun.ui.HomeActivity
 import com.harputoglu.orhun.ui.VoiceInputActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -88,6 +89,12 @@ class OrhunImeService : InputMethodService() {
     /** Texte saisi dans le champ courant (pour l'historique). */
     private val sessionText = StringBuilder()
 
+    // Suggestion de continuation générée par le modèle local.
+    private var aiSuggestion: String? = null
+    private var aiSuggestionLoading = false
+    private var aiSuggestionSource: String = ""
+    private var suggestionJob: Job? = null
+
     private val repeatRunnable = object : Runnable {
         override fun run() {
             repeatAction?.invoke()
@@ -119,6 +126,7 @@ class OrhunImeService : InputMethodService() {
         super.onStartInput(attribute, restarting)
         symbols = false
         sessionText.setLength(0)
+        clearAiSuggestionState()
         val type = attribute?.inputType ?: 0
         shift = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
             (type and (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
@@ -130,6 +138,7 @@ class OrhunImeService : InputMethodService() {
     override fun onFinishInputView(finishingInput: Boolean) {
         recordHistory(sessionText.toString())
         sessionText.setLength(0)
+        clearAiSuggestionState()
         super.onFinishInputView(finishingInput)
     }
 
@@ -188,6 +197,15 @@ class OrhunImeService : InputMethodService() {
                 )
             )
         }
+        buildAiSuggestionStrip()?.let { strip ->
+            root.addView(
+                strip,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
         val rows = if (symbols) symbolRows() else letterRows()
         for (row in rows) {
             root.addView(
@@ -218,6 +236,7 @@ class OrhunImeService : InputMethodService() {
         bar.addView(toolButton(getString(R.string.ime_tool_paste), false) { pasteClipboard() })
         bar.addView(toolButton(getString(R.string.ime_tool_fix), false) { aiTransform(correct = true) })
         bar.addView(toolButton(getString(R.string.ime_tool_translate), false) { aiTransform(correct = false) })
+        bar.addView(toolButton(getString(R.string.sec2_wake_ime_suggest), false) { requestAiSuggestion() })
         bar.addView(
             toolButton(
                 getString(if (effectiveDark) R.string.ime2_theme_light else R.string.ime2_theme_dark),
@@ -380,6 +399,97 @@ class OrhunImeService : InputMethodService() {
         row.addView(suggestionChip(getString(R.string.ime2_history_clear)) { clearHistory() })
         scroll.addView(row)
         return scroll
+    }
+
+    private fun clearAiSuggestionState() {
+        suggestionJob?.cancel()
+        suggestionJob = null
+        aiSuggestionLoading = false
+        aiSuggestion = null
+        aiSuggestionSource = ""
+    }
+
+    private fun cancelAiSuggestion(rebuild: Boolean) {
+        val had = aiSuggestionLoading || aiSuggestion != null
+        clearAiSuggestionState()
+        if (rebuild && had && keyboardView != null) refresh()
+    }
+
+    private fun buildAiSuggestionStrip(): View? {
+        if (UserPreferences(this).incognito) return null
+        if (!aiSuggestionLoading && aiSuggestion.isNullOrBlank()) return null
+        val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(2), 0, dp(2), dp(2))
+        }
+        if (aiSuggestionLoading) {
+            row.addView(suggestionChip(getString(R.string.sec2_wake_ime_suggest_loading)) {})
+        } else {
+            val text = aiSuggestion.orEmpty()
+            if (text.isNotEmpty()) {
+                row.addView(suggestionChip(text) {
+                    clearAiSuggestionState()
+                    commit(text)
+                    if (keyboardView != null) refresh()
+                })
+                row.addView(suggestionChip("✕") { cancelAiSuggestion(rebuild = true) })
+            }
+        }
+        scroll.addView(row)
+        return scroll
+    }
+
+    private fun requestAiSuggestion() {
+        val prefs = UserPreferences(this)
+        if (prefs.incognito) {
+            Toast.makeText(this, R.string.sec2_wake_ime_suggest_incognito, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val ic = currentInputConnection ?: return
+        val source = ic.getTextBeforeCursor(2000, 0)?.toString().orEmpty().trim()
+        if (source.length < 3) {
+            Toast.makeText(this, R.string.sec2_wake_ime_suggest_short, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val model = runCatching { LlmEngine.installedModel(this) }.getOrNull()
+        if (model == null) {
+            Toast.makeText(this, R.string.ime_no_model, Toast.LENGTH_SHORT).show()
+            return
+        }
+        suggestionJob?.cancel()
+        aiSuggestion = null
+        aiSuggestionSource = source
+        aiSuggestionLoading = true
+        if (keyboardView != null) refresh()
+        val instruction = "Continue uniquement la phrase suivante dans la même langue, en une seule phrase courte, sans guillemets et sans répéter le début :"
+        suggestionJob = scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    LlmEngine.generate(
+                        this@OrhunImeService,
+                        listOf(ChatTurn("user", "$instruction\n$source")),
+                        maxTokens = 40,
+                        temperature = 0.5f
+                    )
+                }.getOrNull()
+            }
+            if (aiSuggestionSource != source || prefs.incognito) return@launch
+            val rawResult = result?.text?.trim()?.lines()?.firstOrNull()?.trim()
+                ?.trim('"', '`', '«', '»', '\'')?.trim()
+            var continuation = rawResult.orEmpty()
+            if (continuation.startsWith(source, ignoreCase = true)) {
+                continuation = continuation.substring(source.length).trimStart()
+            }
+            aiSuggestionLoading = false
+            if (continuation.isBlank()) {
+                aiSuggestion = null
+                Toast.makeText(this@OrhunImeService, R.string.sec2_wake_ime_suggest_error, Toast.LENGTH_SHORT).show()
+            } else {
+                aiSuggestion = continuation.take(160)
+            }
+            if (keyboardView != null) refresh()
+        }
     }
 
     private fun toolButton(label: String, highlight: Boolean, onClick: () -> Unit): TextView {
@@ -560,9 +670,12 @@ class OrhunImeService : InputMethodService() {
     // ---------- Saisie ----------
 
     private fun commit(text: String) {
+        val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        clearAiSuggestionState()
         val ic = currentInputConnection ?: return
         ic.commitText(text, 1)
         if (sessionText.length + text.length <= 2000) sessionText.append(text)
+        var refreshed = false
         if (!symbols && text.length == 1 && text[0].isLetter()) {
             val before = ic.getTextBeforeCursor(3, 0)?.toString().orEmpty()
             val last = before.trimEnd().lastOrNull()
@@ -570,11 +683,15 @@ class OrhunImeService : InputMethodService() {
             if (autoShift != shift) {
                 shift = autoShift
                 refresh()
+                refreshed = true
             }
         }
+        if (hadSuggestion && !refreshed && keyboardView != null) refresh()
     }
 
     private fun deleteBack() {
+        val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        clearAiSuggestionState()
         val ic = currentInputConnection ?: return
         val selected = ic.getSelectedText(0)
         if (selected.isNullOrEmpty()) {
@@ -583,17 +700,23 @@ class OrhunImeService : InputMethodService() {
         } else {
             ic.commitText("", 1)
         }
+        if (hadSuggestion && keyboardView != null) refresh()
     }
 
     private fun enter() {
+        val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        clearAiSuggestionState()
         recordHistory(sessionText.toString())
         sessionText.setLength(0)
+        if (hadSuggestion && keyboardView != null) refresh()
         if (!sendDefaultEditorAction(true)) {
             currentInputConnection?.commitText("\n", 1)
         }
     }
 
     private fun pasteClipboard() {
+        val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        clearAiSuggestionState()
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         val clip = cm.primaryClip ?: return
         if (clip.itemCount == 0) return
@@ -602,6 +725,7 @@ class OrhunImeService : InputMethodService() {
             currentInputConnection?.commitText(text, 1)
             if (sessionText.length + text.length <= 2000) sessionText.append(text)
         }
+        if (hadSuggestion && keyboardView != null) refresh()
     }
 
     private fun openHome(tab: String) {

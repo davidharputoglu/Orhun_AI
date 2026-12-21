@@ -78,6 +78,8 @@ fun HandwritingDialog(
     var lineText by remember { mutableStateOf("") }
     var lineAttempted by remember { mutableStateOf(false) }
     var lineBusy by remember { mutableStateOf(false) }
+    var lineShape by remember { mutableStateOf<String?>(null) }
+    var mathResult by remember { mutableStateOf<String?>(null) }
     val ink = MaterialTheme.colorScheme.primary
 
     fun recognize() {
@@ -99,6 +101,8 @@ fun HandwritingDialog(
         noMatch = false
         lineText = ""
         lineAttempted = false
+        lineShape = null
+        mathResult = null
     }
 
     fun readLine() {
@@ -106,12 +110,17 @@ fun HandwritingDialog(
         if (all.isEmpty() || lineBusy) return
         lineBusy = true
         scope.launch {
-            val recognized = withContext(Dispatchers.Default) {
-                runCatching { HandwritingRecognizer.recognizeLine(all) }.getOrDefault("")
+            val outcome = withContext(Dispatchers.Default) {
+                val recognized = runCatching { HandwritingRecognizer.recognizeLine(all) }.getOrDefault("")
+                val shape = runCatching { HandwritingRecognizer.recognizeShape(all) }.getOrNull()
+                val math = runCatching { HandwritingRecognizer.evaluateExpression(recognized) }.getOrNull()
+                Triple(recognized, shape, math)
             }
             lineBusy = false
             lineAttempted = true
-            lineText = recognized
+            lineText = outcome.first
+            lineShape = outcome.second
+            mathResult = outcome.third
         }
     }
 
@@ -186,6 +195,8 @@ fun HandwritingDialog(
                                     noMatch = false
                                     lineText = ""
                                     lineAttempted = false
+                                    lineShape = null
+                                    mathResult = null
                                 },
                                 onDrag = { change, _ ->
                                     change.consume()
@@ -268,6 +279,14 @@ fun HandwritingDialog(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
+                    mathResult?.let { result ->
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.sec2_wake_hand_math_result, result),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
                         modifier = Modifier
@@ -287,12 +306,27 @@ fun HandwritingDialog(
                             Text(stringResource(R.string.hand2_save_note))
                         }
                     }
-                } else if (lineAttempted && !lineBusy) {
+                } else if (lineAttempted && !lineBusy && lineShape == null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.hand2_line_none),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
+                    )
+                }
+                lineShape?.let { shape ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    val label = when (shape) {
+                        "line" -> stringResource(R.string.sec2_wake_hand_shape_line)
+                        "circle" -> stringResource(R.string.sec2_wake_hand_shape_circle)
+                        "rectangle" -> stringResource(R.string.sec2_wake_hand_shape_rectangle)
+                        "triangle" -> stringResource(R.string.sec2_wake_hand_shape_triangle)
+                        else -> shape
+                    }
+                    Text(
+                        text = stringResource(R.string.sec2_wake_hand_shape, label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))

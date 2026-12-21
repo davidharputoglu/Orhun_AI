@@ -59,10 +59,11 @@ data class ActionLogEntity(
     val detail: String
 )
 
-/** Permission par application tierce : allow, deny, once ou ask. */
-@Entity(tableName = "app_permissions")
+/** Permission par application tierce : allow, deny, once ou ask (propre à chaque profil). */
+@Entity(tableName = "app_permissions", primaryKeys = ["profileId", "packageName"])
 data class AppPermissionEntity(
-    @PrimaryKey val packageName: String,
+    @ColumnInfo(defaultValue = "0") val profileId: Long = 0,
+    val packageName: String,
     val label: String = "",
     val decision: String = "ask",
     val decidedAt: Long = System.currentTimeMillis()
@@ -74,7 +75,8 @@ data class StyleSampleEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val text: String,
     val source: String = "manual",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "1") val profileId: Long = 1
 )
 
 /** Version enregistrée d'une note (historique, comparaison, restauration). */

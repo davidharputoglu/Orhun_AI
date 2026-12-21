@@ -32,6 +32,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +58,7 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.BackupManager
+import com.harputoglu.orhun.util.DataWipeManager
 import com.harputoglu.orhun.util.Diagnostics
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.IncognitoWriteGate
@@ -179,6 +181,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         prefs.wakeWordEnabled = true
         wakeEnabled = true
     }
+    var wakeSensitivity by remember { mutableStateOf(prefs.wakeSensitivity) }
+    var wakeWhisper by remember { mutableStateOf(prefs.wakeWhisperMode) }
+    var wakeHaptic by remember { mutableStateOf(prefs.wakeHaptic) }
+    var wakeHistory by remember { mutableStateOf(prefs.wakeHistory) }
     ExtraCard(stringResource(R.string.se_wake_title)) {
         OutlinedTextField(
             value = wake,
@@ -210,6 +216,56 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.sec2_core_wake_sensitivity, (wakeSensitivity * 100).toInt()),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Slider(
+            value = wakeSensitivity,
+            onValueChange = {
+                if (blocked()) return@Slider
+                val value = (it * 10).toInt() / 10f
+                wakeSensitivity = value
+                prefs.wakeSensitivity = value
+            },
+            valueRange = 0f..1f,
+            steps = 9
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.sec2_core_wake_whisper), modifier = Modifier.weight(1f))
+            Switch(checked = wakeWhisper, onCheckedChange = {
+                if (!blocked()) {
+                    wakeWhisper = it
+                    prefs.wakeWhisperMode = it
+                }
+            })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.sec2_core_wake_haptic), modifier = Modifier.weight(1f))
+            Switch(checked = wakeHaptic, onCheckedChange = {
+                if (!blocked()) {
+                    wakeHaptic = it
+                    prefs.wakeHaptic = it
+                }
+            })
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(stringResource(R.string.sec2_core_wake_history_title), style = MaterialTheme.typography.titleSmall)
+        if (wakeHistory.isBlank()) {
+            Text(
+                stringResource(R.string.sec2_core_wake_history_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text(wakeHistory, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = {
+                if (blocked()) return@TextButton
+                prefs.wakeHistory = ""
+                wakeHistory = ""
+            }) { Text(stringResource(R.string.sec2_core_wake_history_clear)) }
+        }
     }
     Spacer(modifier = Modifier.height(12.dp))
 
@@ -224,6 +280,14 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     }
     var stylePassword by remember { mutableStateOf("") }
     var styleImportText by remember { mutableStateOf("") }
+    var styleProfiles by remember { mutableStateOf(StyleStore.listProfiles(context)) }
+    var activeStyleProfile by remember { mutableStateOf(StyleStore.activeProfile(context)) }
+    var newStyleName by remember { mutableStateOf("") }
+    fun refreshStyleProfiles() {
+        styleProfiles = StyleStore.listProfiles(context)
+        activeStyleProfile = StyleStore.activeProfile(context)
+        styleSummary = StyleStore.load(context)?.let { StyleAnalyzer.summary(it) }
+    }
     ExtraCard(stringResource(R.string.se_style_title)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.se_style_consent), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -233,6 +297,58 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                     prefs.styleLearningEnabled = it
                 }
             })
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(stringResource(R.string.sec2_core_style_profiles_title), style = MaterialTheme.typography.titleSmall)
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            styleProfiles.forEach { name ->
+                FilterChip(
+                    selected = activeStyleProfile == name,
+                    onClick = {
+                        if (blocked()) return@FilterChip
+                        if (StyleStore.selectProfile(context, name)) {
+                            refreshStyleProfiles()
+                        } else {
+                            toast(context, context.getString(R.string.sec2_core_style_profile_fail))
+                        }
+                    },
+                    label = { Text(name) }
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(
+                value = newStyleName,
+                onValueChange = { newStyleName = it.take(20) },
+                label = { Text(stringResource(R.string.sec2_core_style_profile_new_hint)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(onClick = {
+                if (blocked()) return@OutlinedButton
+                if (newStyleName.isBlank()) return@OutlinedButton
+                val ok = StyleStore.createProfile(context, newStyleName)
+                if (ok) {
+                    StyleStore.selectProfile(context, newStyleName)
+                    newStyleName = ""
+                    refreshStyleProfiles()
+                } else {
+                    toast(context, context.getString(R.string.sec2_core_style_profile_fail))
+                }
+            }) { Text(stringResource(R.string.sec2_core_style_profile_create)) }
+        }
+        if (styleProfiles.size > 1) {
+            TextButton(onClick = {
+                if (blocked()) return@TextButton
+                if (StyleStore.deleteProfile(context, activeStyleProfile)) {
+                    refreshStyleProfiles()
+                } else {
+                    toast(context, context.getString(R.string.sec2_core_style_profile_fail))
+                }
+            }) { Text(stringResource(R.string.sec2_core_style_profile_delete)) }
         }
         Spacer(modifier = Modifier.height(6.dp))
         OutlinedTextField(
@@ -507,6 +623,59 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             stringResource(R.string.se_one_hand_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+
+    // ---------- Avancé : effacer toutes les données ----------
+    var showWipeConfirm by remember { mutableStateOf(false) }
+    var wipeBusy by remember { mutableStateOf(false) }
+    ExtraCard(stringResource(R.string.sec2_core_wipe_title)) {
+        Text(
+            stringResource(R.string.sec2_core_wipe_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(
+            onClick = { if (!blocked()) showWipeConfirm = true },
+            enabled = !wipeBusy
+        ) { Text(stringResource(R.string.sec2_core_wipe_button)) }
+    }
+    if (showWipeConfirm) {
+        AlertDialog(
+            onDismissRequest = { if (!wipeBusy) showWipeConfirm = false },
+            title = { Text(stringResource(R.string.sec2_core_wipe_confirm_title)) },
+            text = { Text(stringResource(R.string.sec2_core_wipe_confirm_text)) },
+            confirmButton = {
+                TextButton(enabled = !wipeBusy, onClick = {
+                    if (blocked()) {
+                        showWipeConfirm = false
+                        return@TextButton
+                    }
+                    wipeBusy = true
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { DataWipeManager.wipeAll(context) }
+                        wipeBusy = false
+                        showWipeConfirm = false
+                        toast(context, context.getString(if (ok) R.string.sec2_core_wipe_done else R.string.sec2_core_wipe_failed))
+                        if (ok) {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(context, MainActivity::class.java).addFlags(
+                                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }) { Text(stringResource(R.string.sec2_core_wipe_confirm_button)) }
+            },
+            dismissButton = {
+                TextButton(enabled = !wipeBusy, onClick = { showWipeConfirm = false }) {
+                    Text(stringResource(R.string.sec2_core_wipe_cancel))
+                }
+            }
         )
     }
     Spacer(modifier = Modifier.height(12.dp))

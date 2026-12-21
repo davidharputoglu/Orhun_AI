@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -123,6 +125,13 @@ fun SettingsScreen(
     var speakReplies by remember { mutableStateOf(prefs.speakReplies) }
     var voiceRate by remember { mutableStateOf(prefs.voiceRate) }
     var voicePitch by remember { mutableStateOf(prefs.voicePitch) }
+    var aiAppellations by remember { mutableStateOf(prefs.aiAppellations) }
+    var aiTemperature by remember { mutableStateOf(prefs.aiTemperature) }
+    var aiMaxTokensText by remember { mutableStateOf(prefs.aiMaxTokens.toString()) }
+    var brightness by remember { mutableStateOf(prefs.screenBrightness) }
+    var dataLimitText by remember { mutableStateOf(prefs.internetDataLimitMb.toString()) }
+    var notifyInternet by remember { mutableStateOf(prefs.notifyInternet) }
+    var notifyAppControl by remember { mutableStateOf(prefs.notifyAppControl) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -345,12 +354,55 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = aiName,
                 onValueChange = {
+                    if (blocked()) return@OutlinedTextField
                     val name = it.take(24)
                     aiName = name
                     prefs.aiName = name
                 },
                 label = { Text(stringResource(R.string.onboarding_ai_name_label)) },
                 singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = aiAppellations,
+                onValueChange = {
+                    if (blocked()) return@OutlinedTextField
+                    val value = it.take(200)
+                    aiAppellations = value
+                    prefs.aiAppellations = value
+                },
+                label = { Text(stringResource(R.string.sec2_core_appellations_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.sec2_core_temperature, aiTemperature),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Slider(
+                value = aiTemperature,
+                onValueChange = {
+                    if (blocked()) return@Slider
+                    val value = (it * 20).toInt() / 20f
+                    aiTemperature = value
+                    prefs.aiTemperature = value
+                },
+                valueRange = 0f..2f,
+                steps = 19
+            )
+            OutlinedTextField(
+                value = aiMaxTokensText,
+                onValueChange = {
+                    if (blocked()) return@OutlinedTextField
+                    val digits = it.filter { c -> c.isDigit() }.take(4)
+                    aiMaxTokensText = digits
+                    digits.toIntOrNull()?.let { v -> prefs.aiMaxTokens = v }
+                },
+                label = { Text(stringResource(R.string.sec2_core_max_tokens_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -407,6 +459,48 @@ fun SettingsScreen(
                     internetMode = it
                     prefs.internetMode = it
                 }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = dataLimitText,
+                onValueChange = {
+                    if (blocked()) return@OutlinedTextField
+                    val digits = it.filter { c -> c.isDigit() }.take(6)
+                    dataLimitText = digits
+                    prefs.internetDataLimitMb = digits.toIntOrNull() ?: 0
+                },
+                label = { Text(stringResource(R.string.sec2_core_data_limit_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.sec2_core_notify_internet),
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = notifyInternet,
+                    onCheckedChange = {
+                        if (blocked()) return@Switch
+                        notifyInternet = it
+                        prefs.notifyInternet = it
+                    }
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.sec2_core_notify_app),
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = notifyAppControl,
+                    onCheckedChange = {
+                        if (blocked()) return@Switch
+                        notifyAppControl = it
+                        prefs.notifyAppControl = it
+                    }
+                )
             }
         }
 
@@ -612,6 +706,22 @@ fun SettingsScreen(
                 ThemeChip(UserPreferences.THEME_LIGHT, theme) { onThemeSelected(it) }
                 ThemeChip(UserPreferences.THEME_DARK, theme) { onThemeSelected(it) }
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.sec2_core_brightness, (brightness * 100).toInt()),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Slider(
+                value = brightness,
+                onValueChange = {
+                    if (blocked()) return@Slider
+                    val value = (it * 10).toInt() / 10f
+                    brightness = value.coerceIn(0.3f, 1f)
+                    prefs.screenBrightness = brightness
+                },
+                valueRange = 0.3f..1f,
+                steps = 6
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))

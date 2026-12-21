@@ -185,6 +185,22 @@ class HomeActivity : ComponentActivity() {
                 }
             }
 
+            // Luminosité de l'application (réglage dans Paramètres).
+            var appBrightness by remember { mutableStateOf(prefs.screenBrightness) }
+            DisposableEffect(Unit) {
+                val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sp, key ->
+                    if (key == "screen_brightness") appBrightness = sp.getFloat(key, 1f).coerceIn(0.3f, 1f)
+                }
+                prefs.prefs.registerOnSharedPreferenceChangeListener(listener)
+                onDispose { prefs.prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+            }
+            LaunchedEffect(appBrightness) {
+                window.attributes = window.attributes.apply {
+                    screenBrightness = if (appBrightness >= 0.99f) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                    else appBrightness
+                }
+            }
+
             // Incognito : bloque les captures d'écran et l'aperçu dans les applications récentes.
             DisposableEffect(incognito) {
                 if (incognito) {

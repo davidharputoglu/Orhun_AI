@@ -73,6 +73,15 @@ fun StorageSettingsSection(prefs: UserPreferences) {
     val msgFailed = stringResource(R.string.storage2_move_failed)
     val msgSpeedFailed = stringResource(R.string.storage2_speed_failed)
     val removeAlert = stringResource(R.string.storage2_sd_removed_alert, formatRemovedDate(removedAt))
+    val sdFreeValue = info.sdFree
+    val lowSpaceStorage = if (StorageManager.isLowSpace(info.internalFree)) "__internal"
+        else if (bigChosen == StorageManager.LOCATION_SD && sdFreeValue != null && StorageManager.isLowSpace(sdFreeValue)) "__sd"
+        else ""
+    val lowSpaceLabel = when (lowSpaceStorage) {
+        "__internal" -> StorageManager.formatBytes(info.internalFree)
+        "__sd" -> StorageManager.formatBytes(info.sdFree ?: 0L)
+        else -> ""
+    }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -80,6 +89,30 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                 text = stringResource(R.string.storage2_title),
                 style = MaterialTheme.typography.titleMedium
             )
+            if (lowSpaceStorage.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.sec2_onboard_low_space, lowSpaceLabel),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+            if (busy) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.sec2_onboard_migrating),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
 
             // ----- Stockage interne -----
@@ -222,6 +255,14 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                text = stringResource(
+                    R.string.sec2_onboard_free_estimate,
+                    StorageManager.formatBytes(StorageManager.freeSpaceBytes(context, bigLocation))
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             // ----- Emplacement des exports -----
@@ -360,6 +401,17 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                     Text(stringResource(R.string.storage2_move_big_to_internal))
                 }
             }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.sec2_onboard_move_scope_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = stringResource(R.string.sec2_onboard_rollback_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(
                 text = stringResource(R.string.storage2_big_note),
                 style = MaterialTheme.typography.bodySmall,

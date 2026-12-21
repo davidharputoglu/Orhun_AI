@@ -98,7 +98,6 @@ private const val MODE_ARCHIVED = 1
 private const val MODE_TRASH = 2
 private const val TRASH_RETENTION_MS = 30L * 24 * 3600 * 1000
 internal const val NOTE_IMAGES_DIR = "note_images"
-private const val MAX_VERSIONS = 50
 
 private fun shareText(context: Context, title: String, content: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
@@ -112,7 +111,7 @@ private fun shareText(context: Context, title: String, content: String) {
 /** Copie une image choisie ou partagée dans le dossier privé des notes ; retourne son nom de fichier. */
 internal fun copyImageToNoteDir(context: Context, uri: Uri): String? = runCatching {
     if (com.harputoglu.orhun.util.IncognitoWriteGate.isIncognito(context)) return null
-    val dir = File(context.filesDir, NOTE_IMAGES_DIR).apply { mkdirs() }
+    val dir = com.harputoglu.orhun.util.StorageManager.noteImagesDir(context).apply { mkdirs() }
     val mime = context.contentResolver.getType(uri).orEmpty()
     val ext = when {
         mime.contains("png") -> "png"
@@ -128,15 +127,10 @@ internal fun copyImageToNoteDir(context: Context, uri: Uri): String? = runCatchi
     name
 }.getOrNull()
 
-/** Enregistre l'ancienne version d'une note (50 versions maximum par note). */
+/** Enregistre l'ancienne version d'une note (historique illimité). */
 private suspend fun recordNoteVersion(old: NoteEntity) {
     runCatching {
         val vDao = OrhunApp.database.noteVersionDao()
-        val existing = vDao.observeForNote(old.id).first()
-        if (existing.size >= MAX_VERSIONS) {
-            vDao.deleteForNote(old.id)
-            existing.take(MAX_VERSIONS - 1).forEach { vDao.insert(it.copy(id = 0)) }
-        }
         vDao.insert(
             NoteVersionEntity(
                 noteId = old.id,
@@ -766,7 +760,7 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
             images.forEach { name ->
                 Spacer(modifier = Modifier.height(4.dp))
                 AsyncImage(
-                    model = File(context.filesDir, "$NOTE_IMAGES_DIR/$name"),
+                    model = File(com.harputoglu.orhun.util.StorageManager.noteImagesDir(context), name),
                     contentDescription = name,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
@@ -799,6 +793,35 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
                 Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.notes_paste))
+            }
+            OutlinedButton(onClick = {
+                if (prefs.incognito) {
+                    Toast.makeText(context, R.string.sec2_write_incognito_note, Toast.LENGTH_SHORT).show()
+                    return@OutlinedButton
+                }
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val pasted = clipboard.primaryClip
+                    ?.takeIf { it.itemCount > 0 }
+                    ?.getItemAt(0)
+                    ?.coerceToText(context)
+                    ?.toString()
+                    ?.trim()
+                    .orEmpty()
+                if (pasted.isEmpty()) {
+                    Toast.makeText(context, R.string.sec2_write_clipboard_empty, Toast.LENGTH_SHORT).show()
+                } else {
+                    val start = contentField.selection.min.coerceIn(0, contentField.text.length)
+                    val before = contentField.text.substring(0, start)
+                    val after = contentField.text.substring(start)
+                    val prefix = if (before.isNotEmpty() && !before.endsWith("\n") && !before.endsWith(" ")) "\n" else ""
+                    val suffix = if (after.isNotEmpty() && !after.startsWith("\n")) "\n" else ""
+                    val insertion = prefix + pasted + suffix
+                    val newText = before + insertion + after
+                    replaceContent(newText, TextRange((before + insertion).length))
+                    Toast.makeText(context, R.string.sec2_write_link_pasted, Toast.LENGTH_SHORT).show()
+                }
+            }) {
+                Text(stringResource(R.string.sec2_write_paste_link))
             }
             OutlinedButton(onClick = {
                 if (prefs.incognito) {

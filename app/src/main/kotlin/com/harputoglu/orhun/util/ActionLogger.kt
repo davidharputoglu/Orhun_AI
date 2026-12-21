@@ -25,14 +25,16 @@ object ActionLogger {
     private const val MAX_AGE_MS = 30L * 24 * 3600 * 1000
     private const val MAX_DETAIL = 500
 
-    @Suppress("UNUSED_PARAMETER")
     suspend fun log(context: Context, prefs: UserPreferences, type: String, detail: String) {
         if (prefs.incognito || !prefs.actionLogEnabled) return
+        val clean = detail.trim().take(MAX_DETAIL)
         runCatching {
             val dao = OrhunApp.database.actionLogDao()
-            dao.insert(ActionLogEntity(type = type, detail = detail.trim().take(MAX_DETAIL)))
+            dao.insert(ActionLogEntity(type = type, detail = clean))
             dao.deleteOlderThan(System.currentTimeMillis() - MAX_AGE_MS)
         }
+        // Notification visible pour l'usage d'internet et le contrôle d'applications.
+        ActivityNotifier.notifyActivity(context, prefs, type, clean)
     }
 
     suspend fun recent(limit: Int = 300): List<ActionLogEntity> =

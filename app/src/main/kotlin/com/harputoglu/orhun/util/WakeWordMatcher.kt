@@ -28,18 +28,31 @@ object WakeWordMatcher {
      *   (résultats partiels ou petite erreur de reconnaissance) ;
      * - texte partiel : au moins la variante moins un caractère.
      */
-    fun matches(text: String, wakeWords: String): Boolean {
+    fun matches(text: String, wakeWords: String, sensitivity: Float = 0.5f): Boolean {
         val variants = phraseVariants(wakeWords)
         if (variants.isEmpty()) return false
         val norm = normalize(text)
         if (norm.isEmpty()) return false
+        val level = sensitivity.coerceIn(0f, 1f)
+        val maxDistance = when {
+            level < 0.35f -> 0
+            level <= 0.7f -> 1
+            else -> 2
+        }
         val padded = " $norm "
         val words = norm.split(' ').filter { it.isNotEmpty() }
         for (v in variants) {
             if (padded.contains(" $v ")) return true
             if (v.length >= 4) {
-                for (w in words) {
-                    if (w.length >= 3 && w.length <= v.length + 2 && levenshtein(w, v) <= 1) return true
+                if (maxDistance > 0) {
+                    val minWord = if (maxDistance >= 2) maxOf(3, v.length - 3) else 3
+                    val maxWord = v.length + maxDistance + 1
+                    val minVariant = if (maxDistance >= 2) 5 else 4
+                    if (v.length >= minVariant) {
+                        for (w in words) {
+                            if (w.length >= minWord && w.length <= maxWord && levenshtein(w, v) <= maxDistance) return true
+                        }
+                    }
                 }
                 // texte partiel : la variante sans son dernier caractère forme un mot reconnu
                 val shortened = v.dropLast(1)

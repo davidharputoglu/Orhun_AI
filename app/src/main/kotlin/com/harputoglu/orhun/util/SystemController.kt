@@ -90,7 +90,7 @@ object SystemController {
      * (lien géré par l'application), sinon dans le navigateur.
      */
     fun searchYouTube(context: Context, query: String): Boolean {
-        val url = android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(query))
+        val url = android.net.Uri.parse(AppIntents.youtubeSearchUrl(query))
         if (isPackageInstalled(context, "com.google.android.youtube")) {
             val app = Intent(Intent.ACTION_VIEW, url).apply {
                 setPackage("com.google.android.youtube")
@@ -111,7 +111,7 @@ object SystemController {
         if (isPackageInstalled(context, pkg)) {
             val deep = Intent(
                 Intent.ACTION_VIEW,
-                android.net.Uri.parse("spotify:search:" + android.net.Uri.encode(query))
+                android.net.Uri.parse(AppIntents.spotifySearchUri(query))
             ).apply {
                 setPackage(pkg)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -120,9 +120,16 @@ object SystemController {
         }
         val web = Intent(
             Intent.ACTION_VIEW,
-            android.net.Uri.parse("https://open.spotify.com/search/" + android.net.Uri.encode(query))
+            android.net.Uri.parse(AppIntents.spotifyWebUrl(query))
         ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         return runCatching { context.startActivity(web) }.isSuccess
+    }
+
+    /** Recherche une playlist Spotify (mot « playlist » ajouté à la requête). */
+    fun searchSpotifyPlaylist(context: Context, name: String): Boolean {
+        val clean = name.trim()
+        if (clean.isEmpty()) return false
+        return searchSpotify(context, "$clean playlist")
     }
 
     /** Exécute une commande locale et retourne le message de réponse à afficher. */

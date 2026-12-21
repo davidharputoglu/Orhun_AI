@@ -22,6 +22,17 @@ object Fonts {
     const val OPEN_SANS = "open_sans"
     const val MONTSERRAT = "montserrat"
     const val NOTO_SANS = "noto_sans"
+    const val EB_GARAMOND = "latin_classical"
+    const val NOTO_SERIF = "noto_serif"
+    const val NOTO_ARABIC = "noto_sans_arabic"
+    const val YENISEI = "yenisei"
+    const val NOTO_TR = "noto_tr"
+    const val NOTO_AZ = "noto_az"
+    const val NOTO_KK = "noto_kk"
+    const val NOTO_UZ = "noto_uz"
+    const val NOTO_TK = "noto_tk"
+    const val NOTO_KY = "noto_ky"
+    const val NOTO_TT = "noto_tt"
     const val ORKHON = UserPreferences.FONT_ORKHON
     const val SERIF = UserPreferences.FONT_SERIF
     const val MONOSPACE = UserPreferences.FONT_MONOSPACE
@@ -36,7 +47,18 @@ object Fonts {
         Option(OPEN_SANS, "Open Sans"),
         Option(MONTSERRAT, "Montserrat"),
         Option(NOTO_SANS, "Noto Sans"),
+        Option(NOTO_TR, "Noto Sans Turkish"),
+        Option(NOTO_AZ, "Noto Sans Azerbaijani"),
+        Option(NOTO_KK, "Noto Sans Kazakh"),
+        Option(NOTO_UZ, "Noto Sans Uzbek"),
+        Option(NOTO_TK, "Noto Sans Turkmen"),
+        Option(NOTO_KY, "Noto Sans Kyrgyz"),
+        Option(NOTO_TT, "Noto Sans Tatar"),
+        Option(NOTO_ARABIC, "Noto Sans Arabe"),
+        Option(EB_GARAMOND, "Latin Classical (EB Garamond)"),
+        Option(NOTO_SERIF, "Noto Serif"),
         Option(ORKHON, "Orkhon (runes)"),
+        Option(YENISEI, "Yenisei (runes)"),
         Option(SERIF, "Serif"),
         Option(MONOSPACE, "Monospace"),
         Option(CUSTOM, "Personnalisée (.ttf/.otf)")
@@ -64,7 +86,12 @@ object Fonts {
             OPEN_SANS -> FontFamily(Font(R.font.open_sans))
             MONTSERRAT -> FontFamily(Font(R.font.montserrat))
             NOTO_SANS -> FontFamily(Font(R.font.noto_sans))
-            ORKHON -> FontFamily(Font(R.font.noto_sans_old_turkic))
+            NOTO_TR, NOTO_AZ, NOTO_KK, NOTO_UZ, NOTO_TK, NOTO_KY, NOTO_TT ->
+                FontFamily(Font(R.font.noto_sans))
+            NOTO_ARABIC -> FontFamily(Font(R.font.noto_sans_arabic))
+            EB_GARAMOND -> FontFamily(Font(R.font.eb_garamond))
+            NOTO_SERIF -> FontFamily(Font(R.font.noto_serif))
+            ORKHON, YENISEI -> FontFamily(Font(R.font.noto_sans_old_turkic))
             SERIF -> FontFamily.Serif
             MONOSPACE -> FontFamily.Monospace
             CUSTOM -> customFamily(customPath)
@@ -87,7 +114,12 @@ object Fonts {
             OPEN_SANS -> runCatching { ResourcesCompat.getFont(context, R.font.open_sans) }.getOrNull()
             MONTSERRAT -> runCatching { ResourcesCompat.getFont(context, R.font.montserrat) }.getOrNull()
             NOTO_SANS -> runCatching { ResourcesCompat.getFont(context, R.font.noto_sans) }.getOrNull()
-            ORKHON -> runCatching { ResourcesCompat.getFont(context, R.font.noto_sans_old_turkic) }.getOrNull()
+            NOTO_TR, NOTO_AZ, NOTO_KK, NOTO_UZ, NOTO_TK, NOTO_KY, NOTO_TT ->
+                runCatching { ResourcesCompat.getFont(context, R.font.noto_sans) }.getOrNull()
+            NOTO_ARABIC -> runCatching { ResourcesCompat.getFont(context, R.font.noto_sans_arabic) }.getOrNull()
+            EB_GARAMOND -> runCatching { ResourcesCompat.getFont(context, R.font.eb_garamond) }.getOrNull()
+            NOTO_SERIF -> runCatching { ResourcesCompat.getFont(context, R.font.noto_serif) }.getOrNull()
+            ORKHON, YENISEI -> runCatching { ResourcesCompat.getFont(context, R.font.noto_sans_old_turkic) }.getOrNull()
             SERIF -> Typeface.SERIF
             MONOSPACE -> Typeface.MONOSPACE
             CUSTOM -> if (customFileExists(customPath)) {

@@ -15,14 +15,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.collectAsState
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.data.local.entity.TranslationHistoryEntity
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -41,6 +40,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,7 +59,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.app.NotificationCompat
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.net.NewsClient
@@ -75,15 +74,13 @@ import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.InternetDecision
 import com.harputoglu.orhun.util.InternetGate
 import com.harputoglu.orhun.util.NewsItem
+import com.harputoglu.orhun.util.OfficeFormFiller
 import com.harputoglu.orhun.util.OrkhonRunes
 import com.harputoglu.orhun.util.Translator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-
-private const val INTERNET_NOTICE_CHANNEL = "orhun_internet_notice"
-private const val INTERNET_NOTICE_ID = 4211
 
 private fun copyText(context: Context, text: String) {
     runCatching {
@@ -102,30 +99,9 @@ private fun openUrl(context: Context, url: String) {
     }
 }
 
-private fun notifyInternetUsed(context: Context, detail: String) {
-    runCatching {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                INTERNET_NOTICE_CHANNEL,
-                context.getString(R.string.tools_notif_channel),
-                NotificationManager.IMPORTANCE_LOW
-            )
-            nm.createNotificationChannel(channel)
-        }
-        val notification = NotificationCompat.Builder(context, INTERNET_NOTICE_CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(context.getString(R.string.tools_notif_channel))
-            .setContentText(context.getString(R.string.tools_notif_text, detail))
-            .setAutoCancel(true)
-            .build()
-        nm.notify(INTERNET_NOTICE_ID, notification)
-    }
-}
-
 private suspend fun logInternetUse(context: Context, prefs: UserPreferences, detail: String) {
+    // Le journal des actions affiche aussi la notification d'usage internet (voir ActionLogger).
     runCatching { ActionLogger.log(context, prefs, ActionLogger.TYPE_INTERNET, detail) }
-    if (prefs.notifyInternet && !prefs.incognito) notifyInternetUsed(context, detail)
 }
 
 private fun formatSize(bytes: Long): String = when {
@@ -991,17 +967,85 @@ private fun FilesSection() {
     }
 }
 
+private fun saveFilledFile(context: Context, originalName: String, bytes: ByteArray): String? = runCatching {
+    val base = originalName.substringBeforeLast('.', originalName).ifBlank { "document" }
+    val ext = originalName.substringAfterLast('.', "")
+    val name = "rempli_$base" + if (ext.isNotBlank()) ".$ext" else ""
+    val resolver = context.contentResolver
+    val values = ContentValues().apply {
+        put(MediaStore.Downloads.DISPLAY_NAME, name)
+        put(MediaStore.Downloads.MIME_TYPE, OfficeFormFiller.mimeType(originalName))
+        put(MediaStore.Downloads.RELATIVE_PATH, "Download/Orhun")
+        put(MediaStore.Downloads.IS_PENDING, 1)
+    }
+    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching null
+    resolver.openOutputStream(uri)?.use { out -> out.write(bytes) } ?: return@runCatching null
+    values.clear()
+    values.put(MediaStore.Downloads.IS_PENDING, 0)
+    resolver.update(uri, values, null, null)
+    "Téléchargements/Orhun/$name"
+}.getOrNull()
+
 @Composable
 private fun FormSection() {
     val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
     var template by remember { mutableStateOf("") }
     var sources by remember { mutableStateOf("") }
     var placeholders by remember { mutableStateOf<List<String>>(emptyList()) }
     var answers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var filled by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    var pickedName by remember { mutableStateOf("") }
+    var pickedIsPdf by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val name = OfficeFormFiller.displayName(context, uri)
+        pickedUri = uri
+        pickedName = name
+        pickedIsPdf = OfficeFormFiller.isPdf(name)
+        filled = ""
+        placeholders = emptyList()
+        answers = emptyMap()
+        if (pickedIsPdf || !OfficeFormFiller.isSupported(name)) {
+            template = ""
+            message = context.getString(R.string.sec2_write_form_pdf_unsupported)
+        } else {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) { OfficeFormFiller.readTemplateText(context, uri) }
+                if (text == null) {
+                    template = ""
+                    message = context.getString(R.string.sec2_write_form_file_failed)
+                } else {
+                    template = text
+                    message = context.getString(R.string.sec2_write_form_file_loaded, name)
+                }
+            }
+        }
+    }
 
     ToolsSection(title = stringResource(R.string.tools_form_title)) {
+        OutlinedButton(
+            onClick = {
+                runCatching { picker.launch(arrayOf("*/*")) }
+            },
+            enabled = !saving
+        ) {
+            Text(stringResource(R.string.sec2_write_form_pick_file))
+        }
+        if (pickedName.isNotBlank()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = pickedName,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
         OutlinedTextField(
             value = template,
             onValueChange = { template = it },
@@ -1036,7 +1080,7 @@ private fun FormSection() {
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         placeholders.forEach { field ->
@@ -1051,8 +1095,33 @@ private fun FormSection() {
         }
         if (placeholders.isNotEmpty()) {
             Spacer(modifier = Modifier.height(6.dp))
-            Button(onClick = {
-                filled = FormFiller.fill(template, answers)
+            Button(enabled = !saving, onClick = {
+                val uri = pickedUri
+                if (uri != null && !pickedIsPdf) {
+                    if (prefs.incognito) {
+                        message = context.getString(R.string.sec2_write_form_incognito)
+                        return@Button
+                    }
+                    val name = pickedName
+                    val currentAnswers = answers
+                    saving = true
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) {
+                            val bytes = OfficeFormFiller.fillDocument(context, uri, name, currentAnswers)
+                            if (bytes == null) null else saveFilledFile(context, name, bytes)
+                        }
+                        saving = false
+                        if (saved != null) {
+                            filled = ""
+                            message = context.getString(R.string.sec2_write_form_saved, saved)
+                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                        } else {
+                            message = context.getString(R.string.sec2_write_form_save_failed)
+                        }
+                    }
+                } else {
+                    filled = FormFiller.fill(template, answers)
+                }
             }) {
                 Text(stringResource(R.string.tools_form_fill))
             }

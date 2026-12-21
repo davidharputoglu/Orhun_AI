@@ -152,8 +152,13 @@ object ScenarioExecutor {
      */
     suspend fun runForAiNameMentioned(context: Context, prefs: UserPreferences, text: String) {
         val aiName = prefs.aiName
+        val names = (listOf(aiName) + prefs.aiAppellations.split(',', ';', '\n'))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
         runForCondition(context.applicationContext, prefs, ScenarioEngine.COND_AI_NAME) { cond ->
-            ScenarioEngine.matchesName(cond.ifBlank { aiName }, text)
+            val wanted = cond.ifBlank { aiName }
+            ScenarioEngine.matchesName(wanted, text) || names.any { ScenarioEngine.matchesName(it, text) }
         }
     }
 
@@ -321,11 +326,18 @@ object ScenarioExecutor {
     }
 
     private suspend fun log(prefs: UserPreferences, actionType: String, actionValue: String) {
-        if (prefs.incognito || !prefs.actionLogEnabled) return
-        runCatching {
-            OrhunApp.database.actionLogDao().insert(
-                ActionLogEntity(type = "system", detail = "scenario:$actionType $actionValue".trim())
-            )
+        val type = when (actionType) {
+            ScenarioEngine.ACT_OPEN_APP,
+            ScenarioEngine.ACT_SMS,
+            ScenarioEngine.ACT_CALL -> ActionLogger.TYPE_APP_CONTROL
+            else -> ActionLogger.TYPE_SYSTEM
         }
+        // ActionLogger applique le mode incognito, le journal et les notifications visibles.
+        ActionLogger.log(
+            OrhunApp.appContext,
+            prefs,
+            type,
+            "scenario:$actionType $actionValue".trim()
+        )
     }
 }

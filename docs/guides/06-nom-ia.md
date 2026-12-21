@@ -14,7 +14,8 @@ Le nom de l'IA est personnalisable. Par défaut : « Orhun ».
 - Il apparaît dans l'interface (assistant).
 - Le mot d'activation vocale est un réglage séparé (Paramètres → Mot d'activation).
 
-## Limites
+## Appellations multiples
 
-- Les « appellations multiples » ne sont pas configurables séparément ; tu peux mettre plusieurs variantes dans le mot d'activation, séparées par des virgules.
+- Dans **Paramètres → Nom de l'IA**, un champ « Appellations » accepte plusieurs noms séparés par des virgules (par exemple Orhun, Petit Orhun, Assistant).
+- Ces appellations sont ajoutées à la consigne système et reconnues dans les scénarios « nom de l'IA prononcé ».
 - **Non testé sur un appareil réel.**

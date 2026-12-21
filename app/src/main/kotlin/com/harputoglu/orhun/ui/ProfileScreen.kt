@@ -240,6 +240,11 @@ fun ProfileScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = stringResource(R.string.sec2_core_profiles_isolated_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 if (profiles.isEmpty()) {
                     Text(stringResource(R.string.profiles_empty), style = MaterialTheme.typography.bodySmall)
                 }

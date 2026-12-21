@@ -8,6 +8,7 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
  * Permissions par application tierce : l'IA doit demander l'autorisation avant de
  * contrôler une application. Décisions : allow, deny, once, ask.
  * Les applications bancaires sont bloquées par défaut.
+ * Les décisions sont propres à chaque profil utilisateur.
  */
 object AppPermissionGate {
 
@@ -20,13 +21,18 @@ object AppPermissionGate {
 
     private fun dao() = OrhunApp.database.appPermissionDao()
 
+    /** Identifiant du profil actif (les permissions sont isolées par profil). */
+    private fun profileId(): Long = runCatching {
+        UserPreferences(OrhunApp.appContext).activeProfileId
+    }.getOrDefault(1L)
+
     /** En incognito, aucune décision de permission n'est mémorisée. */
     private fun incognito(): Boolean = runCatching {
         UserPreferences(OrhunApp.appContext).incognito
     }.getOrDefault(false)
 
     suspend fun getDecision(pkg: String): String =
-        runCatching { dao().get(pkg)?.decision }.getOrNull() ?: UserPreferences.PERMISSION_ASK
+        runCatching { dao().get(profileId(), pkg)?.decision }.getOrNull() ?: UserPreferences.PERMISSION_ASK
 
     suspend fun setDecision(pkg: String, label: String, decision: String) {
         if (incognito()) {
@@ -40,6 +46,7 @@ object AppPermissionGate {
         runCatching {
             dao().upsert(
                 AppPermissionEntity(
+                    profileId = profileId(),
                     packageName = pkg,
                     label = label.trim().take(80),
                     decision = safe,
@@ -54,7 +61,7 @@ object AppPermissionGate {
             IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
             return
         }
-        runCatching { dao().delete(pkg) }
+        runCatching { dao().delete(profileId(), pkg) }
     }
 
     suspend fun revokeAll() {
@@ -62,11 +69,11 @@ object AppPermissionGate {
             IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
             return
         }
-        runCatching { dao().clear() }
+        runCatching { dao().clear(profileId()) }
     }
 
     suspend fun list(): List<AppPermissionEntity> =
-        runCatching { dao().getAll() }.getOrDefault(emptyList())
+        runCatching { dao().getAll(profileId()) }.getOrDefault(emptyList())
 
     /** Vrai si l'application ressemble à une application bancaire (bloquée par défaut). */
     fun isBankingApp(pkg: String, label: String): Boolean {
@@ -80,7 +87,8 @@ object AppPermissionGate {
             IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
             return
         }
-        val current = runCatching { dao().get(pkg) }.getOrNull() ?: return
+        val pid = profileId()
+        val current = runCatching { dao().get(pid, pkg) }.getOrNull() ?: return
         if (current.decision == UserPreferences.PERMISSION_ONCE) {
             runCatching {
                 dao().upsert(current.copy(decision = UserPreferences.PERMISSION_ASK, decidedAt = System.currentTimeMillis()))

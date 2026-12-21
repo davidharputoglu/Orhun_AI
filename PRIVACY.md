@@ -24,7 +24,7 @@ Orhun AI est conçue pour fonctionner hors ligne par défaut. Vos données reste
 
 **Vos droits (RGPD)**
 - Accès et rectification : consultez et modifiez vos données dans l'application.
-- Effacement : supprimez vos données dans les paramètres (journaux, corrections, notes, profils) ou désinstallez l'application.
+- Effacement : bouton « Effacer toutes mes données » dans Réglages → Avancé (base, préférences, fichiers, caches), suppression de profils ou de journaux, ou désinstallation de l'application.
 - Portabilité : exportez vos données aux formats PDF, TXT, JSON, CSV, MD, HTML, DOCX, ODT, RTF, ou via l'export chiffré ZIP.
 - Consentement : l'apprentissage du style d'écriture, l'apprentissage des contacts et l'utilisation d'internet demandent votre accord explicite et sont révocables à tout moment.
 - Un journal local de votre consentement est conservé sur l'appareil (réglages).
@@ -55,7 +55,7 @@ Orhun AI works offline by default. Your data stays on your device.
 
 **Your rights (GDPR)**
 - Access and rectification: view and change your data in the app.
-- Erasure: delete your data in the settings (logs, corrections, notes, profiles) or uninstall the app.
+- Erasure: “Erase all my data” button in Settings → Advanced (database, preferences, files, caches), delete profiles or logs, or uninstall the app.
 - Portability: export your data in PDF, TXT, JSON, CSV, MD, HTML, DOCX, ODT, RTF, or with the encrypted ZIP export.
 - Consent: writing-style learning, contact learning and internet use need your explicit agreement and can be revoked at any time.
 - A local consent log is kept on the device (settings).
@@ -86,7 +86,7 @@ Orhun AI varsayılan olarak çevrimdışı çalışır. Verileriniz cihazınızd
 
 **Haklarınız (GDPR)**
 - Erişim ve düzeltme: verilerinizi uygulamada görün ve değiştirin.
-- Silme: ayarlardan verilerinizi silin veya uygulamayı kaldırın.
+- Silme: Ayarlar → Gelişmiş bölümündeki 'Tüm verilerimi sil' düğmesi (veritabanı, tercihler, dosyalar, önbellekler), profilleri veya günlükleri silme ya da uygulamayı kaldırma.
 - Taşınabilirlik: verilerinizi PDF, TXT, JSON, CSV, MD, HTML, DOCX, ODT, RTF veya şifreli ZIP olarak dışa aktarın.
 - İzin: yazma stili öğrenimi, kişi öğrenimi ve internet kullanımı açık onay ister ve her zaman geri alınabilir.
 - Yerel izin günlüğü cihazda tutulur (ayarlar).

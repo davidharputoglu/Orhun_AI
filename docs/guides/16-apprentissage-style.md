@@ -15,11 +15,11 @@ Orhun peut apprendre ton style (vocabulaire, longueur des phrases, ponctuation, 
 - En chat : demande « écris comme moi… » ou « écris comme si c'était moi ».
 - Le profil est ajouté comme consigne au modèle local.
 
-## Gérer le profil
+## Gérer les profils stylistiques
 
-- **Export chiffré** du profil (mot de passe) et **import** pour restaurer ou transférer.
+- **Profils stylistiques nommés** : dans **Paramètres → Style d'écriture**, crée plusieurs profils (par exemple Pro, Perso, Famille), choisis le profil actif et supprime ceux dont tu n'as plus besoin. Chaque profil utilisateur a ses propres profils stylistiques.
+- **Export chiffré** du profil actif (mot de passe) et **import** pour restaurer ou transférer.
 - **Effacer** l'apprentissage à tout moment.
-- Un seul profil stylistique global (pas de profils « Pro », « Perso » séparés).
 
 ## Limites
 

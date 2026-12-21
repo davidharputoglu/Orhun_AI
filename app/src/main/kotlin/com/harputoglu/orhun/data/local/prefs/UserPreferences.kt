@@ -22,29 +22,54 @@ class UserPreferences(context: Context) {
         return true
     }
 
+    /**
+     * Certains réglages sont propres à chaque profil utilisateur : pour le profil principal
+     * (identifiant 1), la clé reste inchangée ; pour les autres profils, un suffixe est ajouté.
+     */
+    private fun scopedKey(key: String): String {
+        if (key !in PROFILE_SCOPED_KEYS) return key
+        val pid = prefs.getLong(KEY_ACTIVE_PROFILE_ID, 1L)
+        return if (pid <= 1L) key else "${key}_p$pid"
+    }
+
+    private fun getBoolean(key: String, default: Boolean): Boolean =
+        prefs.getBoolean(scopedKey(key), default)
+
+    private fun getString(key: String, default: String?): String? =
+        prefs.getString(scopedKey(key), default)
+
+    private fun getInt(key: String, default: Int): Int =
+        prefs.getInt(scopedKey(key), default)
+
+    private fun getLong(key: String, default: Long): Long =
+        prefs.getLong(scopedKey(key), default)
+
+    private fun getFloat(key: String, default: Float): Float =
+        prefs.getFloat(scopedKey(key), default)
+
     private fun putBoolean(key: String, value: Boolean) {
         if (!canWrite(key)) return
-        prefs.edit().putBoolean(key, value).apply()
+        prefs.edit().putBoolean(scopedKey(key), value).apply()
     }
 
     private fun putString(key: String, value: String?) {
         if (!canWrite(key)) return
-        prefs.edit().putString(key, value).apply()
+        prefs.edit().putString(scopedKey(key), value).apply()
     }
 
     private fun putInt(key: String, value: Int) {
         if (!canWrite(key)) return
-        prefs.edit().putInt(key, value).apply()
+        prefs.edit().putInt(scopedKey(key), value).apply()
     }
 
     private fun putLong(key: String, value: Long) {
         if (!canWrite(key)) return
-        prefs.edit().putLong(key, value).apply()
+        prefs.edit().putLong(scopedKey(key), value).apply()
     }
 
     private fun putFloat(key: String, value: Float) {
         if (!canWrite(key)) return
-        prefs.edit().putFloat(key, value).apply()
+        prefs.edit().putFloat(scopedKey(key), value).apply()
     }
 
     companion object {
@@ -143,66 +168,138 @@ class UserPreferences(context: Context) {
         private const val KEY_LOCATION_CONSENT = "location_consent"
         private const val KEY_NOTIF_TRANSLATE = "notif_translate"
         private const val KEY_AI_AVATAR = "ai_avatar"
+        private const val KEY_AI_APPELLATIONS = "ai_appellations"
+        private const val KEY_AI_TEMPERATURE = "ai_temperature"
+        private const val KEY_AI_MAX_TOKENS = "ai_max_tokens"
+        private const val KEY_SCREEN_BRIGHTNESS = "screen_brightness"
+        private const val KEY_INTERNET_DATA_LIMIT = "internet_data_limit_mb"
+        private const val KEY_INTERNET_DATA_USED = "internet_data_used_bytes"
+        private const val KEY_INTERNET_DATA_DATE = "internet_data_date"
+        private const val KEY_WRITER_CUSTOM_STYLE = "writer_custom_style"
+        private const val KEY_ACTIVE_STYLE_PROFILE = "active_style_profile"
+        private const val KEY_WAKE_SENSITIVITY = "wake_sensitivity"
+        private const val KEY_WAKE_WHISPER = "wake_whisper_mode"
+        private const val KEY_WAKE_HAPTIC = "wake_haptic"
+        private const val KEY_WAKE_HISTORY = "wake_history"
+
+        /** Clés dont la valeur est propre à chaque profil utilisateur. */
+        private val PROFILE_SCOPED_KEYS = setOf(
+            KEY_PREFERRED_MESSAGE_APP,
+            KEY_INTERNET_MODE,
+            KEY_INTERNET_CONSENT,
+            KEY_CONFIRM_BEFORE_ACTION,
+            KEY_CONTACT_LEARNING,
+            KEY_STYLE_LEARNING,
+            KEY_TRANSLATE_LANG,
+            KEY_NOTIFY_INTERNET,
+            KEY_NOTIFY_APP_CONTROL,
+            KEY_AI_APPELLATIONS,
+            KEY_AI_TEMPERATURE,
+            KEY_AI_MAX_TOKENS,
+            KEY_WRITER_CUSTOM_STYLE,
+            KEY_ACTIVE_STYLE_PROFILE,
+            KEY_WAKE_SENSITIVITY,
+            KEY_WAKE_WHISPER,
+            KEY_WAKE_HAPTIC,
+            KEY_WAKE_HISTORY
+        )
+
+        /** Calcule la clé effective d'un réglage pour un identifiant de profil donné (fonction pure). */
+        fun scopedKeyFor(key: String, profileId: Long): String =
+            if (key in PROFILE_SCOPED_KEYS && profileId > 1L) "${key}_p$profileId" else key
     }
 
     var onboardingDone: Boolean
-        get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+        get() = getBoolean(KEY_ONBOARDING_DONE, false)
         set(value) = putBoolean(KEY_ONBOARDING_DONE, value)
 
     var aiName: String
-        get() = prefs.getString(KEY_AI_NAME, null)?.takeIf { it.isNotBlank() } ?: "Orhun"
+        get() = getString(KEY_AI_NAME, null)?.takeIf { it.isNotBlank() } ?: "Orhun"
         set(value) = putString(KEY_AI_NAME, value.trim().take(24))
 
+    /** Appellations multiples de l'IA, séparées par des virgules ou des points-virgules. */
+    var aiAppellations: String
+        get() = getString(KEY_AI_APPELLATIONS, "") ?: ""
+        set(value) = putString(KEY_AI_APPELLATIONS, value.trim().take(200))
+
     var aiPersonality: String
-        get() = prefs.getString(KEY_AI_PERSONALITY, PERSONALITY_FRIEND) ?: PERSONALITY_FRIEND
+        get() = getString(KEY_AI_PERSONALITY, PERSONALITY_FRIEND) ?: PERSONALITY_FRIEND
         set(value) = putString(KEY_AI_PERSONALITY, value)
 
+    /** Température du modèle local (0 = très déterministe, 2 = très créatif). */
+    var aiTemperature: Float
+        get() = getFloat(KEY_AI_TEMPERATURE, 0.7f).coerceIn(0f, 2f)
+        set(value) = putFloat(KEY_AI_TEMPERATURE, value.coerceIn(0f, 2f))
+
+    /** Nombre maximal de tokens générés par réponse (64 à 2048). */
+    var aiMaxTokens: Int
+        get() = getInt(KEY_AI_MAX_TOKENS, 256).coerceIn(64, 2048)
+        set(value) = putInt(KEY_AI_MAX_TOKENS, value.coerceIn(64, 2048))
+
     var uiLanguage: String
-        get() = prefs.getString(KEY_UI_LANGUAGE, "fr") ?: "fr"
+        get() = getString(KEY_UI_LANGUAGE, "fr") ?: "fr"
         set(value) = putString(KEY_UI_LANGUAGE, value)
 
     var appTheme: String
-        get() = prefs.getString(KEY_APP_THEME, THEME_SYSTEM) ?: THEME_SYSTEM
+        get() = getString(KEY_APP_THEME, THEME_SYSTEM) ?: THEME_SYSTEM
         set(value) = putString(KEY_APP_THEME, value)
 
+    /** Luminosité des écrans de l'application (0,3 à 1,0 ; 1,0 = luminosité système). */
+    var screenBrightness: Float
+        get() = getFloat(KEY_SCREEN_BRIGHTNESS, 1f).coerceIn(0.3f, 1f)
+        set(value) = putFloat(KEY_SCREEN_BRIGHTNESS, value.coerceIn(0.3f, 1f))
+
     var internetMode: String
-        get() = prefs.getString(KEY_INTERNET_MODE, INTERNET_OFFLINE) ?: INTERNET_OFFLINE
+        get() = getString(KEY_INTERNET_MODE, INTERNET_OFFLINE) ?: INTERNET_OFFLINE
         set(value) = putString(KEY_INTERNET_MODE, value)
 
+    /** Limite de données internet par jour en Mo (0 = illimitée). */
+    var internetDataLimitMb: Int
+        get() = getInt(KEY_INTERNET_DATA_LIMIT, 0).coerceIn(0, 100000)
+        set(value) = putInt(KEY_INTERNET_DATA_LIMIT, value.coerceIn(0, 100000))
+
+    var internetDataUsedBytes: Long
+        get() = getLong(KEY_INTERNET_DATA_USED, 0L).coerceAtLeast(0L)
+        set(value) = putLong(KEY_INTERNET_DATA_USED, value.coerceAtLeast(0L))
+
+    var internetDataDate: String
+        get() = getString(KEY_INTERNET_DATA_DATE, "") ?: ""
+        set(value) = putString(KEY_INTERNET_DATA_DATE, value)
+
     var robotSize: String
-        get() = prefs.getString(KEY_ROBOT_SIZE, ROBOT_MEDIUM) ?: ROBOT_MEDIUM
+        get() = getString(KEY_ROBOT_SIZE, ROBOT_MEDIUM) ?: ROBOT_MEDIUM
         set(value) = putString(KEY_ROBOT_SIZE, value)
 
     var robotOpacity: Float
-        get() = prefs.getFloat(KEY_ROBOT_OPACITY, 1f).coerceIn(0.5f, 1f)
+        get() = getFloat(KEY_ROBOT_OPACITY, 1f).coerceIn(0.5f, 1f)
         set(value) = putFloat(KEY_ROBOT_OPACITY, value.coerceIn(0.5f, 1f))
 
     var robotImagePath: String?
-        get() = prefs.getString(KEY_ROBOT_IMAGE, null)
+        get() = getString(KEY_ROBOT_IMAGE, null)
         set(value) = putString(KEY_ROBOT_IMAGE, value)
 
     var robotSnapToEdge: Boolean
-        get() = prefs.getBoolean(KEY_ROBOT_SNAP, true)
+        get() = getBoolean(KEY_ROBOT_SNAP, true)
         set(value) = putBoolean(KEY_ROBOT_SNAP, value)
 
     var robotX: Int
-        get() = prefs.getInt(KEY_ROBOT_X, -1)
+        get() = getInt(KEY_ROBOT_X, -1)
         set(value) = putInt(KEY_ROBOT_X, value)
 
     var robotY: Int
-        get() = prefs.getInt(KEY_ROBOT_Y, -1)
+        get() = getInt(KEY_ROBOT_Y, -1)
         set(value) = putInt(KEY_ROBOT_Y, value)
 
     var preferredMessageApp: String
-        get() = prefs.getString(KEY_PREFERRED_MESSAGE_APP, APP_SMS) ?: APP_SMS
+        get() = getString(KEY_PREFERRED_MESSAGE_APP, APP_SMS) ?: APP_SMS
         set(value) = putString(KEY_PREFERRED_MESSAGE_APP, value)
 
     var confirmBeforeAction: Boolean
-        get() = prefs.getBoolean(KEY_CONFIRM_BEFORE_ACTION, true)
+        get() = getBoolean(KEY_CONFIRM_BEFORE_ACTION, true)
         set(value) = putBoolean(KEY_CONFIRM_BEFORE_ACTION, value)
 
     var contactLearningEnabled: Boolean
-        get() = prefs.getBoolean(KEY_CONTACT_LEARNING, true)
+        get() = getBoolean(KEY_CONTACT_LEARNING, true)
         set(value) = putBoolean(KEY_CONTACT_LEARNING, value)
 
     /** Jeton partagé entre les appareils Orhun pour signer les commandes de synchronisation. */
@@ -217,20 +314,20 @@ class UserPreferences(context: Context) {
         set(value) = putString(KEY_SYNC_TOKEN, value.trim().take(com.harputoglu.orhun.util.SyncProtocol.MAX_TOKEN_LENGTH))
 
     var syncEnabled: Boolean
-        get() = prefs.getBoolean(KEY_SYNC_ENABLED, false)
+        get() = getBoolean(KEY_SYNC_ENABLED, false)
         set(value) = putBoolean(KEY_SYNC_ENABLED, value)
 
     /** Lire les réponses de l'assistant à voix haute (synthèse vocale Android). */
     var speakReplies: Boolean
-        get() = prefs.getBoolean(KEY_SPEAK_REPLIES, false)
+        get() = getBoolean(KEY_SPEAK_REPLIES, false)
         set(value) = putBoolean(KEY_SPEAK_REPLIES, value)
 
     var voiceRate: Float
-        get() = prefs.getFloat(KEY_VOICE_RATE, 1f).coerceIn(0.5f, 2f)
+        get() = getFloat(KEY_VOICE_RATE, 1f).coerceIn(0.5f, 2f)
         set(value) = putFloat(KEY_VOICE_RATE, value.coerceIn(0.5f, 2f))
 
     var voicePitch: Float
-        get() = prefs.getFloat(KEY_VOICE_PITCH, 1f).coerceIn(0.5f, 2f)
+        get() = getFloat(KEY_VOICE_PITCH, 1f).coerceIn(0.5f, 2f)
         set(value) = putFloat(KEY_VOICE_PITCH, value.coerceIn(0.5f, 2f))
 
     /** Profil utilisateur actif (voir ProfileStore). */
@@ -249,104 +346,148 @@ class UserPreferences(context: Context) {
 
     /** Fermeture automatique du mode incognito après inactivité (0 = jamais). */
     var incognitoAutoCloseMinutes: Int
-        get() = prefs.getInt(KEY_INCOGNITO_AUTO_CLOSE_MIN, 5).coerceIn(0, 120)
+        get() = getInt(KEY_INCOGNITO_AUTO_CLOSE_MIN, 5).coerceIn(0, 120)
         set(value) = putInt(KEY_INCOGNITO_AUTO_CLOSE_MIN, value.coerceIn(0, 120))
 
     var wakeWordEnabled: Boolean
-        get() = prefs.getBoolean(KEY_WAKE_WORD_ENABLED, false)
+        get() = getBoolean(KEY_WAKE_WORD_ENABLED, false)
         set(value) = putBoolean(KEY_WAKE_WORD_ENABLED, value)
 
     /** Mot d'activation personnalisé (séparé par des virgules pour les variantes). */
     var wakeWord: String
-        get() = prefs.getString(KEY_WAKE_WORD, "") ?: ""
+        get() = getString(KEY_WAKE_WORD, "") ?: ""
         set(value) = putString(KEY_WAKE_WORD, value.trim().take(60))
+
+    /** Sensibilité de détection du mot d'activation (0 = stricte, 1 = très permissive). */
+    var wakeSensitivity: Float
+        get() = getFloat(KEY_WAKE_SENSITIVITY, 0.5f).coerceIn(0f, 1f)
+        set(value) = putFloat(KEY_WAKE_SENSITIVITY, value.coerceIn(0f, 1f))
+
+    /** Mode chuchotement : augmente le gain du micro pour capter une voix faible. */
+    var wakeWhisperMode: Boolean
+        get() = getBoolean(KEY_WAKE_WHISPER, false)
+        set(value) = putBoolean(KEY_WAKE_WHISPER, value)
+
+    /** Retour haptique quand le mot d'activation est reconnu. */
+    var wakeHaptic: Boolean
+        get() = getBoolean(KEY_WAKE_HAPTIC, true)
+        set(value) = putBoolean(KEY_WAKE_HAPTIC, value)
+
+    /** Dernières activations du mot d'activation, une par ligne (horodatage et texte reconnu). */
+    var wakeHistory: String
+        get() = getString(KEY_WAKE_HISTORY, "") ?: ""
+        set(value) = putString(KEY_WAKE_HISTORY, value.take(4000))
 
     /** Apprentissage du style d'écriture : uniquement avec consentement explicite. */
     var styleLearningEnabled: Boolean
-        get() = prefs.getBoolean(KEY_STYLE_LEARNING, false)
+        get() = getBoolean(KEY_STYLE_LEARNING, false)
         set(value) = putBoolean(KEY_STYLE_LEARNING, value)
 
+    /** Nom du profil stylistique actif (parmi ceux du profil utilisateur). */
+    var activeStyleProfile: String
+        get() = getString(KEY_ACTIVE_STYLE_PROFILE, StyleStoreNames.DEFAULT) ?: StyleStoreNames.DEFAULT
+        set(value) = putString(KEY_ACTIVE_STYLE_PROFILE, StyleStoreNames.sanitize(value))
+
+    /** Consigne personnalisée pour le style de rédaction « Personnalisé ». */
+    var writerCustomStyle: String
+        get() = getString(KEY_WRITER_CUSTOM_STYLE, "") ?: ""
+        set(value) = putString(KEY_WRITER_CUSTOM_STYLE, value.trim().take(500))
+
     var fontChoice: String
-        get() = prefs.getString(KEY_FONT_CHOICE, FONT_SYSTEM) ?: FONT_SYSTEM
+        get() = getString(KEY_FONT_CHOICE, FONT_SYSTEM) ?: FONT_SYSTEM
         set(value) = putString(KEY_FONT_CHOICE, value)
 
     /** Journal des actions (consultable et effaçable). */
     var actionLogEnabled: Boolean
-        get() = prefs.getBoolean(KEY_ACTION_LOG_ENABLED, true)
+        get() = getBoolean(KEY_ACTION_LOG_ENABLED, true)
         set(value) = putBoolean(KEY_ACTION_LOG_ENABLED, value)
 
     /** Consentement donné pour la première utilisation d'internet. */
     var internetConsent: Boolean
-        get() = prefs.getBoolean(KEY_INTERNET_CONSENT, false)
+        get() = getBoolean(KEY_INTERNET_CONSENT, false)
         set(value) = putBoolean(KEY_INTERNET_CONSENT, value)
 
     var notifyInternet: Boolean
-        get() = prefs.getBoolean(KEY_NOTIFY_INTERNET, true)
+        get() = getBoolean(KEY_NOTIFY_INTERNET, true)
         set(value) = putBoolean(KEY_NOTIFY_INTERNET, value)
 
     var notifyAppControl: Boolean
-        get() = prefs.getBoolean(KEY_NOTIFY_APP_CONTROL, true)
+        get() = getBoolean(KEY_NOTIFY_APP_CONTROL, true)
         set(value) = putBoolean(KEY_NOTIFY_APP_CONTROL, value)
 
     /** Export automatique planifié (tous les X jours, 0 = désactivé). */
     var scheduledExportDays: Int
-        get() = prefs.getInt(KEY_SCHEDULED_EXPORT, 0).coerceIn(0, 90)
+        get() = getInt(KEY_SCHEDULED_EXPORT, 0).coerceIn(0, 90)
         set(value) = putInt(KEY_SCHEDULED_EXPORT, value.coerceIn(0, 90))
 
     var translateLang: String
-        get() = prefs.getString(KEY_TRANSLATE_LANG, "tr") ?: "tr"
+        get() = getString(KEY_TRANSLATE_LANG, "tr") ?: "tr"
         set(value) = putString(KEY_TRANSLATE_LANG, value)
 
     /** Mode une main : décale les commandes vers le bas sur les grands écrans. */
     var oneHandMode: Boolean
-        get() = prefs.getBoolean(KEY_ONE_HAND, false)
+        get() = getBoolean(KEY_ONE_HAND, false)
         set(value) = putBoolean(KEY_ONE_HAND, value)
 
     /** Quitter le mode incognito demande un code PIN ou la biométrie. */
     var incognitoLock: Boolean
-        get() = prefs.getBoolean(KEY_INCOGNITO_LOCK, false)
+        get() = getBoolean(KEY_INCOGNITO_LOCK, false)
         set(value) = putBoolean(KEY_INCOGNITO_LOCK, value)
 
     /** Empreinte PBKDF2 du code de sortie incognito (vide = pas de code). */
     var incognitoPinHash: String
-        get() = prefs.getString(KEY_INCOGNITO_PIN_HASH, "") ?: ""
+        get() = getString(KEY_INCOGNITO_PIN_HASH, "") ?: ""
         set(value) = putString(KEY_INCOGNITO_PIN_HASH, value)
 
     /** Police importée par l'utilisateur (.ttf/.otf copiée dans le dossier privé). */
     var customFontPath: String
-        get() = prefs.getString(KEY_CUSTOM_FONT_PATH, "") ?: ""
+        get() = getString(KEY_CUSTOM_FONT_PATH, "") ?: ""
         set(value) = putString(KEY_CUSTOM_FONT_PATH, value)
 
     var customFontName: String
-        get() = prefs.getString(KEY_CUSTOM_FONT_NAME, "") ?: ""
+        get() = getString(KEY_CUSTOM_FONT_NAME, "") ?: ""
         set(value) = putString(KEY_CUSTOM_FONT_NAME, value)
 
     /** Thème du clavier : system, light ou dark. */
     var keyboardTheme: String
-        get() = prefs.getString(KEY_KEYBOARD_THEME, "system") ?: "system"
+        get() = getString(KEY_KEYBOARD_THEME, "system") ?: "system"
         set(value) = putString(KEY_KEYBOARD_THEME, value)
 
     /** Suivi du temps d'écran du profil Enfant (date AAAA-MM-JJ et minutes utilisées). */
     var childUsageDate: String
-        get() = prefs.getString(KEY_CHILD_USAGE_DATE, "") ?: ""
+        get() = getString(KEY_CHILD_USAGE_DATE, "") ?: ""
         set(value) = putString(KEY_CHILD_USAGE_DATE, value)
 
     var childUsageMinutes: Int
-        get() = prefs.getInt(KEY_CHILD_USAGE_MIN, 0)
+        get() = getInt(KEY_CHILD_USAGE_MIN, 0)
         set(value) = putInt(KEY_CHILD_USAGE_MIN, value)
 
     /** Consentement pour la localisation (condition de scénario « lieu »). */
     var locationConsent: Boolean
-        get() = prefs.getBoolean(KEY_LOCATION_CONSENT, false)
+        get() = getBoolean(KEY_LOCATION_CONSENT, false)
         set(value) = putBoolean(KEY_LOCATION_CONSENT, value)
 
     /** Traduire les notifications étrangères dans l'écran Notifications. */
     var notifTranslateEnabled: Boolean
-        get() = prefs.getBoolean(KEY_NOTIF_TRANSLATE, false)
+        get() = getBoolean(KEY_NOTIF_TRANSLATE, false)
         set(value) = putBoolean(KEY_NOTIF_TRANSLATE, value)
 
     /** Avatar intégré du profil d'IA actif (identifiant du catalogue). */
     var aiAvatar: String
-        get() = prefs.getString(KEY_AI_AVATAR, "robot_default") ?: "robot_default"
+        get() = getString(KEY_AI_AVATAR, "robot_default") ?: "robot_default"
         set(value) = putString(KEY_AI_AVATAR, value)
+}
+
+/** Noms des profils stylistiques : utilitaires purs partagés entre préférences et stockage. */
+object StyleStoreNames {
+    const val DEFAULT = "default"
+
+    /** Nettoie un nom de profil stylistique (lettres, chiffres, tiret, underscore ; 20 caractères max). */
+    fun sanitize(raw: String): String {
+        val cleaned = raw.trim().lowercase()
+            .replace(Regex("[^a-z0-9_-]+"), "_")
+            .trim('_')
+            .take(20)
+        return cleaned.ifBlank { DEFAULT }
+    }
 }

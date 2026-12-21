@@ -1,12 +1,12 @@
 package com.harputoglu.orhun.util
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
+import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import androidx.core.app.NotificationCompat
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.ContactsContract
+import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.LlmEngine
@@ -20,7 +20,6 @@ import kotlin.coroutines.resume
 import com.harputoglu.orhun.net.NewsClient
 import com.harputoglu.orhun.net.WeatherClient
 import com.harputoglu.orhun.net.WebSearchClient
-import com.harputoglu.orhun.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
@@ -134,6 +133,63 @@ object CommandRouter {
                 val done = runCustomAction(app, prefs, action)
                 return context.getString(if (done) R.string.cmd_perso_done else R.string.cmd_perso_failed)
             }
+        }
+
+        // ----- E-mail, itinéraire, navigateur, vidéo YouTube, playlist Spotify -----
+        AppIntents.parseEmailCommand(text)?.let { req ->
+            val email = withContext(Dispatchers.IO) { resolveEmailAddress(app, req.recipient) }
+            if (email == null) return context.getString(R.string.sec2_apps_email_unknown, req.recipient)
+            val gate = gatePackage(app, prefs, resolveEmailPackage(app), null)
+            if (gate != null) return gate
+            val opened = SystemActions.composeEmail(app, email, req.subject, req.body)
+            if (!opened) return context.getString(R.string.sec2_apps_email_failed)
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "Email à $email")
+            return pick(lang, "Email ouvert pour ${req.recipient}.", "Email opened for ${req.recipient}.", "${req.recipient} için e-posta açıldı.")
+        }
+        AppIntents.parseNavigationRequest(text)?.let { destination ->
+            val maps = "com.google.android.apps.maps"
+            val installed = SystemController.isPackageInstalled(app, maps)
+            val pkg = if (installed) maps else resolveViewPackage(app, AppIntents.mapsGeoUri(destination))
+            val gate = gatePackage(app, prefs, pkg, if (installed) "Google Maps" else null)
+            if (gate != null) return gate
+            val opened = SystemActions.openNavigation(app, destination)
+            if (!opened) return context.getString(R.string.sec2_apps_nav_failed)
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "Itinéraire : $destination")
+            return pick(lang, "Itinéraire ouvert vers $destination.", "Directions opened to $destination.", "$destination için yol tarifi açıldı.")
+        }
+        AppIntents.parseBrowserSearch(text)?.let { query ->
+            val pkg = resolveViewPackage(app, "https://www.google.com")
+            val gate = gatePackage(app, prefs, pkg, null)
+            if (gate != null) return gate
+            val opened = SystemActions.openBrowserSearch(app, query)
+            if (!opened) return context.getString(R.string.sec2_apps_browser_failed)
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "Recherche navigateur : $query")
+            return pick(lang, "Recherche ouverte dans le navigateur : $query", "Search opened in the browser: $query", "Tarayıcıda arama açıldı: $query")
+        }
+        if (AppIntents.isBrowserOpenCommand(text)) {
+            val pkg = resolveViewPackage(app, "https://www.google.com")
+            val gate = gatePackage(app, prefs, pkg, null)
+            if (gate != null) return gate
+            val opened = SystemActions.openBrowser(app)
+            if (!opened) return context.getString(R.string.sec2_apps_browser_failed)
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "Ouverture du navigateur")
+            return pick(lang, "Navigateur ouvert.", "Browser opened.", "Tarayıcı açıldı.")
+        }
+        AppIntents.parseYoutubeVideoRequest(text)?.let { query ->
+            val gate = gatePackage(app, prefs, "com.google.android.youtube", "YouTube")
+            if (gate != null) return gate
+            val opened = SystemController.searchYouTube(app, query)
+            if (!opened) return context.getString(R.string.sec2_apps_action_failed, "YouTube")
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "YouTube vidéo : $query")
+            return pick(lang, "YouTube ouvert pour : $query", "YouTube opened for: $query", "YouTube açıldı: $query")
+        }
+        AppIntents.parseSpotifyPlaylistRequest(text)?.let { name ->
+            val gate = gatePackage(app, prefs, "com.spotify.music", "Spotify")
+            if (gate != null) return gate
+            val opened = SystemController.searchSpotifyPlaylist(app, name)
+            if (!opened) return context.getString(R.string.sec2_apps_action_failed, "Spotify")
+            ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "Spotify playlist : $name")
+            return pick(lang, "Spotify ouvert pour la playlist : $name", "Spotify opened for playlist: $name", "Spotify çalma listesi için açıldı: $name")
         }
 
         // ----- Actions précises dans YouTube et Spotify -----
@@ -321,7 +377,6 @@ object CommandRouter {
             if (decision != InternetDecision.ALLOWED) return gateMessage(app, prefs, decision)
             val info = withContext(Dispatchers.IO) { WeatherClient.forCity(weatherCity, lang) }
             ActionLogger.log(app, prefs, ActionLogger.TYPE_INTERNET, "Météo : $weatherCity")
-            notifyInternet(app, prefs, "Météo : $weatherCity")
             if (info.ok) {
                 return context.getString(R.string.cmd_weather_fmt, info.city, formatTemp(info.temperatureC), info.description, info.windKmh.toInt())
             }
@@ -334,7 +389,6 @@ object CommandRouter {
             if (decision != InternetDecision.ALLOWED) return gateMessage(app, prefs, decision)
             val items = withContext(Dispatchers.IO) { NewsClient.top(lang, 5) }
             ActionLogger.log(app, prefs, ActionLogger.TYPE_INTERNET, "Actualités")
-            notifyInternet(app, prefs, "Actualités")
             if (items.isEmpty()) return context.getString(R.string.cmd_news_empty)
             return context.getString(R.string.cmd_news_header) + "\n" + items.mapIndexed { i, item -> "${i + 1}. ${item.title}" }.joinToString("\n")
         }
@@ -730,26 +784,91 @@ object CommandRouter {
         else -> "$bytes o"
     }
 
-    private fun notifyInternet(context: Context, prefs: UserPreferences, detail: String) {
-        if (prefs.incognito || !prefs.notifyInternet) return
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+    // ---------- Aides applications tierces ----------
+
+    /** Contrôle incognito, profil enfant et permission par application avant une action tierce. */
+    private suspend fun gatePackage(
+        context: Context,
+        prefs: UserPreferences,
+        pkg: String?,
+        label: String?
+    ): String? {
+        if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        if (IncognitoManager.isChildRestricted(prefs)) return context.getString(R.string.cmd_blocked_child)
+        if (pkg.isNullOrBlank() || pkg == context.packageName || pkg == "android") return null
+        val safeLabel = label?.takeIf { it.isNotBlank() } ?: packageLabel(context, pkg)
+        if (AppPermissionGate.isBankingApp(pkg, safeLabel)) return context.getString(R.string.cmd_app_bank_blocked, safeLabel)
+        return when (AppPermissionGate.getDecision(pkg)) {
+            UserPreferences.PERMISSION_DENY -> context.getString(R.string.cmd_app_denied, safeLabel)
+            UserPreferences.PERMISSION_ONCE -> {
+                AppPermissionGate.consumeOnce(pkg)
+                null
             }
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-            val channel = "orhun_internet_notice"
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                nm.createNotificationChannel(NotificationChannel(channel, "Internet Orhun", NotificationManager.IMPORTANCE_LOW))
-            }
-            val pi = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val notification = NotificationCompat.Builder(context, channel)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(context.getString(R.string.app_name))
-                .setContentText(detail.take(80))
-                .setContentIntent(pi)
-                .setAutoCancel(true)
-                .build()
-            nm.notify(8800 + (System.currentTimeMillis() % 100).toInt(), notification)
+            UserPreferences.PERMISSION_ALLOW -> null
+            else -> context.getString(R.string.cmd_app_ask, safeLabel)
         }
+    }
+
+    private fun packageLabel(context: Context, pkg: String): String = runCatching {
+        val info = context.packageManager.getApplicationInfo(pkg, 0)
+        context.packageManager.getApplicationLabel(info).toString()
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: pkg
+
+    /** Paquet qui traite une intention VIEW (navigateur, cartes…), ou null si inconnu. */
+    private fun resolveViewPackage(context: Context, uri: String): String? = runCatching {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+        context.packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName
+    }.getOrNull()?.takeIf { it.isNotBlank() && it != "android" }
+
+    /** Paquet e-mail probable (Gmail si installé, sinon application qui traite mailto:). */
+    private fun resolveEmailPackage(context: Context): String? {
+        if (SystemController.isPackageInstalled(context, "com.google.android.gm")) return "com.google.android.gm"
+        return runCatching {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:test@example.com"))
+            context.packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName
+        }.getOrNull()?.takeIf { it.isNotBlank() && it != "android" && it != context.packageName }
+    }
+
+    /** Adresse e-mail directe ou cherchée dans les contacts (nom ou partie du nom). */
+    private fun resolveEmailAddress(context: Context, recipient: String): String? {
+        val clean = recipient.trim().trim('<', '>', '"', '\'')
+        if (clean.isEmpty()) return null
+        if (AppIntents.isValidEmail(clean)) return clean
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null
+        val want = stripAccents(clean.lowercase(Locale.ROOT))
+        if (want.isEmpty()) return null
+        var exact: String? = null
+        var partial: String? = null
+        runCatching {
+            val uri = ContactsContract.CommonDataKinds.Email.CONTENT_URI
+            val projection = arrayOf(
+                ContactsContract.CommonDataKinds.Email.ADDRESS,
+                ContactsContract.CommonDataKinds.Email.DISPLAY_NAME
+            )
+            context.contentResolver.query(uri, projection, null, null, null)?.use { c ->
+                val addrIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS)
+                val nameIdx = c.getColumnIndex(ContactsContract.CommonDataKinds.Email.DISPLAY_NAME)
+                if (addrIdx < 0) return@use
+                var rows = 0
+                while (c.moveToNext() && rows < 4000) {
+                    rows++
+                    val address = c.getString(addrIdx)?.trim().orEmpty()
+                    if (address.isEmpty()) continue
+                    val name = if (nameIdx >= 0) {
+                        stripAccents(c.getString(nameIdx).orEmpty().lowercase(Locale.ROOT))
+                    } else ""
+                    if (name == want) {
+                        exact = address
+                        break
+                    }
+                    if (partial == null && want.length >= 3 && name.isNotEmpty() &&
+                        (name.contains(want) || want.contains(name))
+                    ) {
+                        partial = address
+                    }
+                }
+            }
+        }
+        return exact ?: partial
     }
 }

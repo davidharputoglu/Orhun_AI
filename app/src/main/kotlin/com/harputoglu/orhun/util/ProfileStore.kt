@@ -273,16 +273,17 @@ object ProfileStore {
                     db.noteVersionDao().observeForNote(n.id).first().forEach { v -> collect(v.imagePaths) }
                 }
             }
-            val baseDir = context.filesDir
+            val baseDir = runCatching { StorageManager.noteImagesDir(context.applicationContext) }
+                .getOrElse { File(context.filesDir, "note_images") }
             paths.forEach { path ->
                 runCatching {
                     val file = if (path.startsWith("/")) File(path) else {
                         val direct = File(baseDir, path)
-                        if (direct.exists()) direct else File(File(baseDir, "note_images"), path)
+                        if (direct.exists()) direct else File(File(context.filesDir, "note_images"), path)
                     }
-                    if (file.exists() && file.canonicalPath.startsWith(baseDir.canonicalPath)) {
-                        file.delete()
-                    }
+                    val allowed = file.canonicalPath.startsWith(baseDir.canonicalPath) ||
+                        file.canonicalPath.startsWith(context.filesDir.canonicalPath)
+                    if (file.exists() && allowed) file.delete()
                 }
             }
         }
@@ -298,6 +299,9 @@ object ProfileStore {
         runCatching { db.chatDao().clearHistoryForProfile(profileId) }
         runCatching { db.customCommandDao().deleteAllForProfile(profileId) }
         runCatching { db.scenarioDao().deleteAllForProfile(profileId) }
+        runCatching { db.appPermissionDao().clear(profileId) }
+        runCatching { db.styleSampleDao().clear(profileId) }
+        runCatching { StyleStore.deleteAllForUser(context ?: OrhunApp.appContext, profileId) }
     }
 
     /** Supprime un profil (jamais le profil principal). Retourne false si le profil est principal. */

@@ -38,6 +38,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Mot d'activation personnalisé, 100 % hors ligne.
@@ -73,6 +76,11 @@ class WakeWordService : Service() {
             return START_NOT_STICKY
         }
         val prefs = UserPreferences(applicationContext)
+        if (prefs.incognito) {
+            AppLog.log("wake", "écoute arrêtée en incognito")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val wake = prefs.wakeWord
         if (!prefs.wakeWordEnabled || wake.isBlank()) {
             stopSelf()
@@ -154,13 +162,16 @@ class WakeWordService : Service() {
     private suspend fun listenLoop(modelPath: String) {
         val prefs = UserPreferences(applicationContext)
         while (currentCoroutineContext().isActive) {
-            if (!prefs.wakeWordEnabled) break
+            if (!prefs.wakeWordEnabled || prefs.incognito) break
             val wake = prefs.wakeWord
             if (wake.isBlank()) break
-            val detected = listenOnce(modelPath, wake)
-            if (detected) {
+            val sensitivity = prefs.wakeSensitivity
+            val gain = if (prefs.wakeWhisperMode) 2.5f else 1f
+            val detected = listenOnce(modelPath, wake, sensitivity, gain)
+            if (detected != null) {
                 AppLog.log("wake", "mot d'activation détecté")
-                vibrate()
+                if (prefs.wakeHaptic) vibrate()
+                appendWakeHistory(prefs, detected)
                 runCatching {
                     startActivity(
                         Intent(this, VoiceInputActivity::class.java)
@@ -180,13 +191,18 @@ class WakeWordService : Service() {
         stopSelf()
     }
 
-    private suspend fun listenOnce(modelPath: String, wake: String): Boolean {
-        var detected = false
+    private suspend fun listenOnce(
+        modelPath: String,
+        wake: String,
+        sensitivity: Float,
+        gain: Float
+    ): String? {
+        var detectedText: String? = null
         val finished = CompletableDeferred<Boolean>()
         var current: OfflineSpeechRecognizer? = null
         fun handle(text: String) {
-            if (!detected && WakeWordMatcher.matches(text, wake)) {
-                detected = true
+            if (detectedText == null && WakeWordMatcher.matches(text, wake, sensitivity)) {
+                detectedText = text.trim()
                 runCatching { current?.cancel() }
                 finished.complete(true)
             }
@@ -196,20 +212,31 @@ class WakeWordService : Service() {
             onPartial = { partial -> handle(partial) },
             onResult = { result ->
                 handle(result)
-                if (!detected && !finished.isCompleted) finished.complete(false)
+                if (detectedText == null && !finished.isCompleted) finished.complete(false)
             },
             onError = { error ->
                 AppLog.log("wake", "erreur reconnaissance: $error")
-                if (!detected && !finished.isCompleted) finished.complete(false)
-            }
+                if (detectedText == null && !finished.isCompleted) finished.complete(false)
+            },
+            gain = gain
         )
         current = recognizer
         runCatching { recognizer.start() }
         val timedOut = withTimeoutOrNull(LISTEN_TIMEOUT_MS) { finished.await() }
-        if (timedOut == null && !detected) {
+        if (timedOut == null && detectedText == null) {
             runCatching { recognizer.cancel() }
         }
-        return detected
+        return detectedText
+    }
+
+    /** Ajoute une ligne à l'historique des activations (20 dernières), sans échouer en incognito. */
+    private fun appendWakeHistory(prefs: UserPreferences, heard: String) {
+        runCatching {
+            val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
+            val line = "$stamp · ${heard.trim().take(80)}"
+            val existing = prefs.wakeHistory.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            prefs.wakeHistory = (existing + line).takeLast(20).joinToString("\n")
+        }
     }
 
     private fun vibrate() {

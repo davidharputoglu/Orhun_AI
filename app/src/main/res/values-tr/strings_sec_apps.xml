@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sec2_apps_notif_channel">Orhun etkinliği</string>
+    <string name="sec2_apps_notif_internet_title">Orhun internet kullandı</string>
+    <string name="sec2_apps_notif_internet_text">Orhun interneti kullandı: %1$s</string>
+    <string name="sec2_apps_notif_app_title">Orhun bir uygulamayı yönetti</string>
+    <string name="sec2_apps_notif_app_text">Orhun bir uygulamayı yönetti: %1$s</string>
+    <string name="sec2_apps_email_unknown">“%1$s” için e-posta adresi bulunamadı.</string>
+    <string name="sec2_apps_email_opened">%1$s için e-posta açıldı.</string>
+    <string name="sec2_apps_email_failed">E-posta uygulaması açılamadı.</string>
+    <string name="sec2_apps_nav_opened">%1$s için yol tarifi açıldı.</string>
+    <string name="sec2_apps_nav_failed">Navigasyon açılamadı.</string>
+    <string name="sec2_apps_browser_opened">Tarayıcıda arama açıldı: %1$s</string>
+    <string name="sec2_apps_browser_open">Tarayıcı açıldı.</string>
+    <string name="sec2_apps_browser_failed">Tarayıcı açılamadı.</string>
+    <string name="sec2_apps_youtube_opened">YouTube açıldı: %1$s</string>
+    <string name="sec2_apps_spotify_opened">Spotify çalma listesi için açıldı: %1$s</string>
+    <string name="sec2_apps_action_failed">%1$s içinde işlem başarısız.</string>
+</resources>

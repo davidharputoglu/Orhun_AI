@@ -22,7 +22,8 @@ import java.util.Locale
  * Les exports et sauvegardes sont écrits dans le dossier choisi
  * ([exportDir]) : `filesDir/exports` ou `filesDir/backups` en interne, ou
  * `<carte SD applicative>/exports` et `<carte SD applicative>/backups` sur la carte.
- * Les images des notes restent toujours en stockage interne (chemins référencés en base).
+ * Les images des notes suivent le stockage des gros fichiers : `filesDir/note_images` en interne
+ * ou `<carte SD applicative>/note_images` quand la carte SD est choisie.
  */
 object StorageManager {
 
@@ -32,8 +33,10 @@ object StorageManager {
     const val LOCATION_INTERNAL = "internal"
     const val LOCATION_SD = "sd"
 
-    /** Dossiers déplaçables vers la carte SD : modèles d'IA, voix hors ligne, polices importées. */
-    val BIG_KINDS = listOf("models", "vosk", "fonts")
+    const val NOTE_IMAGES_KIND = "note_images"
+
+    /** Dossiers déplaçables vers la carte SD : modèles d'IA, voix hors ligne, polices importées, images des notes. */
+    val BIG_KINDS = listOf("models", "vosk", "fonts", NOTE_IMAGES_KIND)
 
     /** Seuil d'alerte : 3 Go libres (base décimale, comme les réglages Android). */
     const val LOW_STORAGE_BYTES = 3_000_000_000L
@@ -103,6 +106,10 @@ object StorageManager {
 
     fun isLowStorage(freeBytes: Long, thresholdBytes: Long = LOW_STORAGE_BYTES): Boolean =
         freeBytes in 0 until thresholdBytes
+
+    /** Alias public utilisé par les écrans : vrai si l'espace libre est sous le seuil (3 Go par défaut). */
+    fun isLowSpace(freeBytes: Long, thresholdBytes: Long = LOW_STORAGE_BYTES): Boolean =
+        isLowStorage(freeBytes, thresholdBytes)
 
     fun isSlowSd(megaBytesPerSecond: Double, threshold: Double = SLOW_SD_MBPS): Boolean =
         megaBytesPerSecond < threshold
@@ -250,13 +257,25 @@ object StorageManager {
         return FolderUsage(
             models = dirSizeBytes(bigDir(context, "models")),
             voice = dirSizeBytes(bigDir(context, "vosk")),
-            noteImages = dirSizeBytes(File(root, "note_images")),
+            noteImages = dirSizeBytes(noteImagesDir(context)),
             fonts = dirSizeBytes(bigDir(context, "fonts")),
             exports = dirSizeBytes(File(root, "exports")),
             backups = dirSizeBytes(File(root, "backups")),
             logs = dirSizeBytes(File(root, "logs")),
             cache = dirSizeBytes(context.cacheDir)
         )
+    }
+
+    /** Dossier des images des notes selon l'emplacement choisi (interne ou carte SD). */
+    fun noteImagesDir(context: Context): File = bigDir(context, NOTE_IMAGES_KIND)
+
+    /** Espace libre (octets) du stockage interne ou de la carte SD selon [location]. */
+    fun freeSpaceBytes(context: Context, location: String = LOCATION_INTERNAL): Long {
+        if (location == LOCATION_SD) {
+            val sd = sdDir(context)
+            if (sd != null) return freeSpaceFor(sd.path)
+        }
+        return internalInfo(context).internalFree
     }
 
     /** Choix enregistré pour les modèles, la voix et les polices : « internal » ou « sd ». */
@@ -394,9 +413,10 @@ object StorageManager {
     }
 
     /**
-     * Déplace modèles d'IA, voix hors ligne et polices importées du stockage interne
-     * vers la carte SD. Vérifie l'espace libre, décharge le modèle d'IA en mémoire et
-     * annule les téléchargements en cours avant la copie.
+     * Déplace modèles d'IA, voix hors ligne, polices importées et images des notes du stockage
+     * interne vers la carte SD. Vérifie l'espace libre, décharge le modèle d'IA en mémoire et
+     * annule les téléchargements en cours avant la copie. En cas d'échec, les dossiers déjà
+     * déplacés sont ramenés en interne (retour en arrière).
      */
     suspend fun migrateBigToSd(context: Context): MoveResult = withContext(Dispatchers.IO) {
         if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return@withContext MoveResult(0, false)
@@ -422,7 +442,7 @@ object StorageManager {
         result
     }
 
-    /** Ramène modèles, voix et polices de la carte SD vers le stockage interne. */
+    /** Ramène modèles, voix, polices et images des notes de la carte SD vers le stockage interne. */
     suspend fun migrateBigToInternal(context: Context): MoveResult = withContext(Dispatchers.IO) {
         if (IncognitoWriteGate.blocks(context, UserPreferences(context))) return@withContext MoveResult(0, false)
         runCatching { LlmEngine.cancelDownload() }

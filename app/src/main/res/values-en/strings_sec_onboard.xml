@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Storage: low-space warning, migration and scope -->
+    <string name="sec2_onboard_low_space">Warning: less than 3 GB free (%1$s). Free space before downloading a model.</string>
+    <string name="sec2_onboard_migrating">Moving files…</string>
+    <string name="sec2_onboard_free_estimate">Free space: %1$s</string>
+    <string name="sec2_onboard_move_scope_note">Exports, backups, AI models, offline voice, fonts and note images are moved. The database stays in internal storage.</string>
+    <string name="sec2_onboard_rollback_note">If moving fails, files already moved are put back.</string>
+
+    <!-- Onboarding: added steps -->
+    <string name="sec2_onboard_font_title">Font</string>
+    <string name="sec2_onboard_font_text">Choose the app font. You can import your own .ttf or .otf font in the settings.</string>
+    <string name="sec2_onboard_appellations_label">Other AI names (comma-separated)</string>
+    <string name="sec2_onboard_appellations_hint">E.g. Orhun, My assistant</string>
+    <string name="sec2_onboard_overlay_title">Floating robot</string>
+    <string name="sec2_onboard_overlay_text">The robot appears over other apps. You can change its size, image, opacity and edge snapping in the settings.</string>
+    <string name="sec2_onboard_overlay_button">Allow display over other apps</string>
+    <string name="sec2_onboard_app_control_title">App control</string>
+    <string name="sec2_onboard_app_control_text">To open or control a third-party app, Orhun needs the Android accessibility service and your permission for each app. Banking apps are blocked by default. Nothing is done without permission.</string>
+    <string name="sec2_onboard_preferred_apps_title">Preferred apps</string>
+    <string name="sec2_onboard_preferred_apps_text">Choose the default app for sending messages. You can change this choice in the settings.</string>
+    <string name="sec2_onboard_preferred_sms">SMS</string>
+    <string name="sec2_onboard_preferred_whatsapp">WhatsApp</string>
+    <string name="sec2_onboard_contact_learning_title">Contact learning</string>
+    <string name="sec2_onboard_contact_learning_text">Orhun can remember your contact corrections locally (pronunciation, nickname) to recognise names better. No contact is sent to the cloud.</string>
+    <string name="sec2_onboard_contact_learning_accept">I accept local learning of contact corrections</string>
+    <string name="sec2_onboard_voice_title">Assistant voice</string>
+    <string name="sec2_onboard_voice_text">Orhun reads answers with the Android system voice (speed and pitch can be changed) and recognises speech offline with Vosk. Voice cloning and audio import are not available yet: no free lightweight engine is integrated.</string>
+
+    <string name="sec2_onboard_tut_app_control_title">Tutorial: app control</string>
+    <string name="sec2_onboard_tut_app_control_text">1. Enable the Orhun accessibility service in Android settings.\n2. Ask for example “open YouTube” or “send a WhatsApp to Emre”.\n3. The first time, allow or deny the app. You can revoke each permission in the settings.</string>
+    <string name="sec2_onboard_tut_internet_title">Tutorial: Internet</string>
+    <string name="sec2_onboard_tut_internet_text">Orhun stays offline by default. Weather, news, web search and models ask for your consent. In incognito mode, Internet is fully blocked and a log records each use.</string>
+    <string name="sec2_onboard_tut_writing_title">Tutorial: document writing</string>
+    <string name="sec2_onboard_tut_writing_text">In the Writing tab, choose a template (letter, email, report…) or ask the AI to write. You can export to TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT or PDF and check the document before official use.</string>
+    <string name="sec2_onboard_tut_forms_title">Tutorial: form filling</string>
+    <string name="sec2_onboard_tut_forms_text">In Tools, fill a text template with fields like {{name}} or [name]: Orhun asks questions or finds answers in your documents. DOCX and ODT files with fields are also accepted.</string>
+    <string name="sec2_onboard_tut_style_title">Tutorial: writing style</string>
+    <string name="sec2_onboard_tut_style_text">With your consent, Orhun analyses your texts on the device and builds a style profile. Use “write like me” in writing, manage several profiles (Pro, Personal…) and export the encrypted profile.</string>
+    <string name="sec2_onboard_tut_contacts_title">Tutorial: contacts</string>
+    <string name="sec2_onboard_tut_contacts_text">Call or message a contact by name, even with approximate pronunciation: Orhun uses phonetic and fuzzy search. Always check the selected contact before sending or calling.</string>
+    <string name="sec2_onboard_tut_preferred_title">Tutorial: preferred apps</string>
+    <string name="sec2_onboard_tut_preferred_text">Choose the preferred messaging app (SMS or WhatsApp) and the file sharing app in the settings. Banking apps remain blocked by default.</string>
+    <string name="sec2_onboard_tut_notes_title">Tutorial: notes</string>
+    <string name="sec2_onboard_tut_notes_text">Create notes with formatting, images and links pasted from the clipboard. Pin, archive or move to trash (30 days), and browse version history.</string>
+    <string name="sec2_onboard_tut_storage_title">Tutorial: storage and SD card</string>
+    <string name="sec2_onboard_tut_storage_text">In Settings → Storage, check free space, test the SD card speed and move exports, backups, models, voices, fonts and note images to the card. A warning appears below 3 GB free.</string>
+
+    <string name="sec2_onboard_profile_title">Your first profile</string>
+    <string name="sec2_onboard_profile_text">Orhun creates your main profile. You can add custom, child or guest profiles, protect them with a PIN or fingerprint, and separate notes, documents, chats, commands and scenarios.</string>
+    <string name="sec2_onboard_ready_title">Ready to use Orhun</string>
+    <string name="sec2_onboard_ready_text">Everything is ready. Tap the floating robot to talk to it, or open the app for the assistant, notes, writing and tools.</string>
+</resources>

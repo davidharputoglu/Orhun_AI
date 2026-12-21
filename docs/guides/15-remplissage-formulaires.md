@@ -17,7 +17,15 @@
 4. Remplis les champs qui manquent, puis **Remplir**.
 5. Le résultat s'affiche ; tu peux le copier dans une note ou un document.
 
+## Remplir un fichier DOCX, ODT, TXT, HTML ou Markdown
+
+1. Dans **Outils → Remplissage de formulaire**, appuie sur **Choisir un fichier** et sélectionne un modèle DOCX, ODT, TXT, HTML ou Markdown avec des champs `{{nom}}` ou `[nom]`.
+2. Orhun lit les champs et propose les réponses trouvées dans **Sources**.
+3. Remplis les champs puis **Remplir** : le fichier rempli est enregistré dans Téléchargements/Orhun.
+4. En incognito, l'enregistrement est bloqué avec un message clair.
+
 ## Limites
 
-- Les modes « recherche automatique dans les documents » et « lecture directe de formulaires PDF ou Cerfa » ne sont pas disponibles : Orhun remplit un texte modèle.
+- Les champs placés dans un même bloc de texte du DOCX/ODT sont remplacés ; un champ coupé entre plusieurs blocs peut rester inchangé.
+- Les champs de formulaires PDF et Cerfa ne sont pas remplis : Orhun affiche un message clair. Utilise DOCX, ODT, TXT, HTML ou Markdown.
 - **Non testé sur un appareil réel.**

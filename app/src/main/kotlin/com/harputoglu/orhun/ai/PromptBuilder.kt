@@ -30,12 +30,19 @@ object PromptBuilder {
         "creative" to "Tu réponds de façon créative et originale."
     )
 
-    fun systemPrompt(aiName: String, personality: String, language: String): String {
+    fun systemPrompt(aiName: String, personality: String, language: String, appellations: String = ""): String {
         val lang = languages[language] ?: "français"
         val style = personalities[personality] ?: personalities.getValue("friend")
         val name = aiName.ifBlank { "Orhun" }
+        val extraNames = appellations.split(',', ';', '\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals(name, ignoreCase = true) }
+            .distinctBy { it.lowercase() }
+            .take(8)
+        val aliasText = if (extraNames.isEmpty()) "" else
+            " L'utilisateur peut aussi t'appeler : ${extraNames.joinToString(", ")}."
         return "Tu es $name, un assistant personnel Android qui fonctionne hors ligne sur l'appareil de l'utilisateur. " +
-            "Réponds toujours dans cette langue : $lang. $style " +
+            "Réponds toujours dans cette langue : $lang. $style$aliasText " +
             "Ne prétends jamais avoir accès à internet ou à des données que tu n'as pas. " +
             "Si tu ne sais pas, dis-le simplement."
     }

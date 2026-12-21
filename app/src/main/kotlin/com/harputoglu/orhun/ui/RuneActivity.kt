@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.data.local.entity.NoteEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -73,7 +81,10 @@ class RuneActivity : ComponentActivity() {
 private fun RuneTranscribeScreen(initial: String) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
+    val scope = rememberCoroutineScope()
+    val prefs = remember { UserPreferences(context) }
     var text by remember { mutableStateOf(initial) }
+    var saving by remember { mutableStateOf(false) }
     val isRunes = remember(text) { OrkhonRunes.containsOrkhon(text) }
     val converted = remember(text) {
         if (isRunes) OrkhonRunes.fromOrkhon(text) else OrkhonRunes.toOrkhon(text)
@@ -153,7 +164,10 @@ private fun RuneTranscribeScreen(initial: String) {
             )
         }
         Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             OutlinedButton(
                 onClick = {
                     runCatching {
@@ -172,6 +186,51 @@ private fun RuneTranscribeScreen(initial: String) {
                 enabled = converted.isNotBlank()
             ) {
                 Text(stringResource(R.string.runes_share))
+            }
+            OutlinedButton(
+                onClick = {
+                    val original = text.trim()
+                    if (original.isEmpty() || saving) {
+                        // Rien à enregistrer.
+                    } else if (prefs.incognito) {
+                        Toast.makeText(context, R.string.sec2_write_incognito_note, Toast.LENGTH_SHORT).show()
+                    } else {
+                        saving = true
+                        val title = original.lineSequence().firstOrNull()?.trim()?.take(60).orEmpty()
+                            .ifBlank { context.getString(R.string.sec2_write_shared_link_title) }
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    OrhunApp.database.noteDao().insertNote(
+                                        NoteEntity(
+                                            title = title,
+                                            content = original,
+                                            profileId = prefs.activeProfileId
+                                        )
+                                    )
+                                }.isSuccess
+                            }
+                            saving = false
+                            if (ok) {
+                                Toast.makeText(context, R.string.sec2_write_note_added, Toast.LENGTH_SHORT).show()
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(context, HomeActivity::class.java).apply {
+                                            putExtra(HomeActivity.EXTRA_TAB, HomeActivity.TAB_NOTES)
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                                        }
+                                    )
+                                }
+                                activity?.finish()
+                            } else {
+                                Toast.makeText(context, R.string.sec2_write_note_failed, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                },
+                enabled = text.isNotBlank() && !saving
+            ) {
+                Text(stringResource(R.string.sec2_write_add_note))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))

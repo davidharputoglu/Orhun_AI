@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Depolama: düşük alan uyarısı, taşıma ve kapsam -->
+    <string name="sec2_onboard_low_space">Dikkat: 3 GB’tan az boş alan (%1$s). Model indirmeden önce yer açın.</string>
+    <string name="sec2_onboard_migrating">Taşıma sürüyor…</string>
+    <string name="sec2_onboard_free_estimate">Boş alan: %1$s</string>
+    <string name="sec2_onboard_move_scope_note">Dışa aktarımlar, yedekler, yapay zeka modelleri, çevrimdışı ses, yazı tipleri ve not resimleri taşınır. Veritabanı dahili depolamada kalır.</string>
+    <string name="sec2_onboard_rollback_note">Taşıma başarısız olursa, taşınan dosyalar geri alınır.</string>
+
+    <!-- Kurulum: eklenen adımlar -->
+    <string name="sec2_onboard_font_title">Yazı tipi</string>
+    <string name="sec2_onboard_font_text">Uygulama yazı tipini seçin. Ayarlardan kendi .ttf veya .otf yazı tipinizi içe aktarabilirsiniz.</string>
+    <string name="sec2_onboard_appellations_label">Yapay zekanın diğer adları (virgülle ayrılmış)</string>
+    <string name="sec2_onboard_appellations_hint">Örn.: Orhun, Asistanım</string>
+    <string name="sec2_onboard_overlay_title">Yüzen robot</string>
+    <string name="sec2_onboard_overlay_text">Robot diğer uygulamaların üzerinde görünür. Boyutunu, resmini, saydamlığını ve kenara yapışmasını ayarlardan değiştirebilirsiniz.</string>
+    <string name="sec2_onboard_overlay_button">Diğer uygulamaların üzerinde göstermeye izin ver</string>
+    <string name="sec2_onboard_app_control_title">Uygulama kontrolü</string>
+    <string name="sec2_onboard_app_control_text">Üçüncü taraf bir uygulamayı açmak veya kontrol etmek için Orhun’un Android erişilebilirlik hizmetine ve her uygulama için izninize ihtiyacı vardır. Banka uygulamaları varsayılan olarak engellidir. İzin olmadan hiçbir şey yapılmaz.</string>
+    <string name="sec2_onboard_preferred_apps_title">Tercih edilen uygulamalar</string>
+    <string name="sec2_onboard_preferred_apps_text">Mesaj göndermek için varsayılan uygulamayı seçin. Bu seçimi ayarlardan değiştirebilirsiniz.</string>
+    <string name="sec2_onboard_preferred_sms">SMS</string>
+    <string name="sec2_onboard_preferred_whatsapp">WhatsApp</string>
+    <string name="sec2_onboard_contact_learning_title">Kişi öğrenimi</string>
+    <string name="sec2_onboard_contact_learning_text">Orhun, adları daha iyi tanımak için kişi düzeltmelerinizi (telaffuz, takma ad) cihazda saklayabilir. Hiçbir kişi buluta gönderilmez.</string>
+    <string name="sec2_onboard_contact_learning_accept">Kişi düzeltmelerinin cihazda öğrenilmesini kabul ediyorum</string>
+    <string name="sec2_onboard_voice_title">Asistan sesi</string>
+    <string name="sec2_onboard_voice_text">Orhun yanıtlarını Android sistem sesiyle okur (hız ve perde ayarlanabilir) ve Vosk ile çevrimdışı konuşma tanır. Ses klonlama ve ses dosyası içe aktarma henüz yok: özgür ve hafif bir motor entegre edilmedi.</string>
+
+    <string name="sec2_onboard_tut_app_control_title">Eğitim: uygulama kontrolü</string>
+    <string name="sec2_onboard_tut_app_control_text">1. Android ayarlarından Orhun erişilebilirlik hizmetini açın.\n2. Örneğin “YouTube’u aç” veya “Emre’ye WhatsApp gönder” deyin.\n3. İlk seferde uygulamaya izin verin veya reddedin. Her izni ayarlardan iptal edebilirsiniz.</string>
+    <string name="sec2_onboard_tut_internet_title">Eğitim: İnternet</string>
+    <string name="sec2_onboard_tut_internet_text">Orhun varsayılan olarak çevrimdışıdır. Hava durumu, haberler, web arama ve modeller izninizi ister. Gizli modda İnternet tamamen engellenir ve her kullanım günlüğe yazılır.</string>
+    <string name="sec2_onboard_tut_writing_title">Eğitim: belge yazma</string>
+    <string name="sec2_onboard_tut_writing_text">Yazım sekmesinde bir şablon seçin (mektup, e-posta, rapor…) veya yapay zekadan yazmasını isteyin. TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT veya PDF olarak dışa aktarabilir ve resmi kullanımdan önce belgeyi kontrol edebilirsiniz.</string>
+    <string name="sec2_onboard_tut_forms_title">Eğitim: form doldurma</string>
+    <string name="sec2_onboard_tut_forms_text">Araçlar bölümünde {{ad}} veya [ad] gibi alanları olan bir metin şablonu doldurun: Orhun sorular sorar veya yanıtları belgelerinizde arar. Alanlı DOCX ve ODT dosyaları da kabul edilir.</string>
+    <string name="sec2_onboard_tut_style_title">Eğitim: yazı stili</string>
+    <string name="sec2_onboard_tut_style_text">İzninizle Orhun metinlerinizi cihazda analiz eder ve bir stil profili oluşturur. Yazımda “benim gibi yaz” seçeneğini kullanın, birden çok profil (Pro, Kişisel…) yönetin ve profili şifreli dışa aktarın.</string>
+    <string name="sec2_onboard_tut_contacts_title">Eğitim: kişiler</string>
+    <string name="sec2_onboard_tut_contacts_text">Yaklaşık telaffuzla bile bir kişiyi adıyla arayın veya ona mesaj yazın: Orhun fonetik ve bulanık arama kullanır. Gönderme veya aramadan önce seçilen kişiyi her zaman kontrol edin.</string>
+    <string name="sec2_onboard_tut_preferred_title">Eğitim: tercih edilen uygulamalar</string>
+    <string name="sec2_onboard_tut_preferred_text">Ayarlardan tercih edilen mesajlaşma uygulamasını (SMS veya WhatsApp) ve dosya paylaşma uygulamasını seçin. Banka uygulamaları varsayılan olarak engelli kalır.</string>
+    <string name="sec2_onboard_tut_notes_title">Eğitim: notlar</string>
+    <string name="sec2_onboard_tut_notes_text">Biçimlendirme, resim ve panodan yapıştırılan bağlantılarla not oluşturun. Sabitleyin, arşivleyin veya çöpe taşıyın (30 gün) ve sürüm geçmişine göz atın.</string>
+    <string name="sec2_onboard_tut_storage_title">Eğitim: depolama ve SD kart</string>
+    <string name="sec2_onboard_tut_storage_text">Ayarlar → Depolama bölümünde boş alanı kontrol edin, SD kart hızını test edin ve dışa aktarımları, yedekleri, modelleri, sesleri, yazı tiplerini ve not resimlerini karta taşıyın. 3 GB’tan az boş alanda uyarı çıkar.</string>
+
+    <string name="sec2_onboard_profile_title">İlk profiliniz</string>
+    <string name="sec2_onboard_profile_text">Orhun ana profilinizi oluşturur. Özel, çocuk veya misafir profilleri ekleyebilir, PIN veya parmak iziyle koruyabilir ve notları, belgeleri, sohbetleri, komutları ve senaryoları ayırabilirsiniz.</string>
+    <string name="sec2_onboard_ready_title">Orhun kullanıma hazır</string>
+    <string name="sec2_onboard_ready_text">Her şey hazır. Konuşmak için yüzen robota dokunun veya asistan, notlar, yazım ve araçlar için uygulamayı açın.</string>
+</resources>

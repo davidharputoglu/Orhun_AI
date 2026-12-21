@@ -15,8 +15,32 @@ object Http {
         com.harputoglu.orhun.data.local.prefs.UserPreferences(com.harputoglu.orhun.OrhunApp.appContext).incognito
     }.getOrDefault(false)
 
+    private fun today(): String = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        .format(java.util.Date())
+
+    /** Vrai si la limite mensuelle/journalière de données internet est atteinte (0 = illimitée). */
+    fun quotaExceeded(): Boolean = runCatching {
+        val prefs = com.harputoglu.orhun.data.local.prefs.UserPreferences(com.harputoglu.orhun.OrhunApp.appContext)
+        val limitMb = prefs.internetDataLimitMb
+        if (limitMb <= 0) return@runCatching false
+        if (prefs.internetDataDate != today()) return@runCatching false
+        prefs.internetDataUsedBytes >= limitMb.toLong() * 1024L * 1024L
+    }.getOrDefault(false)
+
+    private fun recordUsage(bytes: Long) {
+        if (bytes <= 0L) return
+        runCatching {
+            val prefs = com.harputoglu.orhun.data.local.prefs.UserPreferences(com.harputoglu.orhun.OrhunApp.appContext)
+            if (prefs.incognito) return@runCatching
+            val day = today()
+            val used = if (prefs.internetDataDate == day) prefs.internetDataUsedBytes else 0L
+            prefs.internetDataDate = day
+            prefs.internetDataUsedBytes = used + bytes
+        }
+    }
+
     fun get(url: String, timeoutMs: Int = 10_000, headers: Map<String, String> = emptyMap()): String? {
-        if (incognito()) return null
+        if (incognito() || quotaExceeded()) return null
         var conn: HttpURLConnection? = null
         return try {
             val c = URL(url).openConnection() as HttpURLConnection
@@ -36,9 +60,11 @@ object Http {
                 val charset = runCatching {
                     c.contentType?.substringAfter("charset=", "")?.substringBefore(';')?.trim()?.trim('"')
                 }.getOrNull()?.takeIf { it.isNotBlank() } ?: "UTF-8"
-                c.inputStream.use { input ->
+                val body = c.inputStream.use { input ->
                     BufferedReader(InputStreamReader(input, charset)).use { it.readText() }
                 }
+                recordUsage(body.toByteArray(Charsets.UTF_8).size.toLong())
+                body
             }
         } catch (e: Exception) {
             null

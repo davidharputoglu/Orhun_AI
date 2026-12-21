@@ -60,6 +60,7 @@ import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.DeviceUtil
+import com.harputoglu.orhun.util.Fonts
 import com.harputoglu.orhun.util.PermissionUtil
 
 class OnboardingActivity : ComponentActivity() {
@@ -75,7 +76,7 @@ class OnboardingActivity : ComponentActivity() {
     }
 }
 
-private const val STEP_COUNT = 12
+private const val STEP_COUNT = 29
 
 @Composable
 private fun OnboardingScreen(onFinished: () -> Unit) {
@@ -91,6 +92,10 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
     var accepted by rememberSaveable { mutableStateOf(false) }
     var styleConsent by rememberSaveable { mutableStateOf(prefs.styleLearningEnabled) }
     var wakeWord by rememberSaveable { mutableStateOf(prefs.wakeWord) }
+    var fontChoice by rememberSaveable { mutableStateOf(Fonts.normalize(prefs.fontChoice)) }
+    var appellations by rememberSaveable { mutableStateOf(prefs.aiAppellations) }
+    var preferredApp by rememberSaveable { mutableStateOf(prefs.preferredMessageApp) }
+    var contactLearning by rememberSaveable { mutableStateOf(prefs.contactLearningEnabled) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -165,24 +170,31 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                             onSelect = { language = it }
                         )
 
-                        4 -> AiIdentityStep(
+                        4 -> FontStep(
+                            selected = fontChoice,
+                            onSelect = { fontChoice = it }
+                        )
+
+                        5 -> AiIdentityStep(
                             aiName = aiName,
                             onNameChange = { aiName = it.take(24) },
+                            appellations = appellations,
+                            onAppellationsChange = { appellations = it.take(200) },
                             personality = personality,
                             onPersonalityChange = { personality = it }
                         )
 
-                        5 -> ThemeStep(
+                        6 -> ThemeStep(
                             selected = theme,
                             onSelect = { theme = it }
                         )
 
-                        6 -> InternetStep(
+                        7 -> InternetStep(
                             selected = internetMode,
                             onSelect = { internetMode = it }
                         )
 
-                        7 -> {
+                        8 -> {
                             // refreshKey force la relecture de l'état des permissions
                             refreshKey
                             PermissionsStep(
@@ -193,24 +205,106 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                             )
                         }
 
-                        8 -> {
+                        9 -> {
                             refreshKey
-                            DeviceStep()
+                            OverlayStep(
+                                onOpenSettings = { intent -> settingsLauncher.launch(intent) }
+                            )
                         }
 
-                        9 -> StyleConsentStep(
+                        10 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_app_control_title),
+                            text = stringResource(R.string.sec2_onboard_app_control_text)
+                        )
+
+                        11 -> PreferredAppsStep(
+                            selected = preferredApp,
+                            onSelect = { preferredApp = it }
+                        )
+
+                        12 -> StyleConsentStep(
                             accepted = styleConsent,
                             onAcceptedChange = { styleConsent = it }
                         )
 
-                        10 -> WakeStep(
+                        13 -> ContactLearningStep(
+                            accepted = contactLearning,
+                            onAcceptedChange = { contactLearning = it }
+                        )
+
+                        14 -> WakeStep(
                             value = wakeWord,
                             onValueChange = { wakeWord = it.take(60) }
                         )
 
-                        else -> LegalStep(
+                        15 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_voice_title),
+                            text = stringResource(R.string.sec2_onboard_voice_text)
+                        )
+
+                        16 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_app_control_title),
+                            text = stringResource(R.string.sec2_onboard_tut_app_control_text)
+                        )
+
+                        17 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_internet_title),
+                            text = stringResource(R.string.sec2_onboard_tut_internet_text)
+                        )
+
+                        18 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_writing_title),
+                            text = stringResource(R.string.sec2_onboard_tut_writing_text)
+                        )
+
+                        19 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_forms_title),
+                            text = stringResource(R.string.sec2_onboard_tut_forms_text)
+                        )
+
+                        20 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_style_title),
+                            text = stringResource(R.string.sec2_onboard_tut_style_text)
+                        )
+
+                        21 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_contacts_title),
+                            text = stringResource(R.string.sec2_onboard_tut_contacts_text)
+                        )
+
+                        22 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_preferred_title),
+                            text = stringResource(R.string.sec2_onboard_tut_preferred_text)
+                        )
+
+                        23 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_notes_title),
+                            text = stringResource(R.string.sec2_onboard_tut_notes_text)
+                        )
+
+                        24 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_tut_storage_title),
+                            text = stringResource(R.string.sec2_onboard_tut_storage_text)
+                        )
+
+                        25 -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_profile_title),
+                            text = stringResource(R.string.sec2_onboard_profile_text)
+                        )
+
+                        26 -> {
+                            refreshKey
+                            DeviceStep()
+                        }
+
+                        27 -> LegalStep(
                             accepted = accepted,
                             onAcceptedChange = { accepted = it }
+                        )
+
+                        else -> TutorialPage(
+                            title = stringResource(R.string.sec2_onboard_ready_title),
+                            text = stringResource(R.string.sec2_onboard_ready_text)
                         )
                     }
                 }
@@ -245,6 +339,14 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                 prefs.internetMode = internetMode
                                 prefs.styleLearningEnabled = styleConsent
                                 prefs.wakeWord = wakeWord.trim()
+                                prefs.fontChoice = Fonts.normalize(fontChoice)
+                                prefs.aiAppellations = appellations.trim()
+                                prefs.preferredMessageApp = if (preferredApp == UserPreferences.APP_WHATSAPP) {
+                                    UserPreferences.APP_WHATSAPP
+                                } else {
+                                    UserPreferences.APP_SMS
+                                }
+                                prefs.contactLearningEnabled = contactLearning
                                 prefs.onboardingDone = true
                                 context.startForegroundService(
                                     Intent(context, OverlayService::class.java)
@@ -295,9 +397,110 @@ private fun LanguageStep(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
+private fun FontStep(selected: String, onSelect: (String) -> Unit) {
+    Column {
+        StepTitle(
+            title = stringResource(R.string.sec2_onboard_font_title),
+            text = stringResource(R.string.sec2_onboard_font_text)
+        )
+        ChipRow {
+            Fonts.OPTIONS.forEach { option ->
+                FilterChip(
+                    selected = selected == option.id,
+                    onClick = { onSelect(option.id) },
+                    label = { Text(option.label) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverlayStep(onOpenSettings: (Intent) -> Unit) {
+    val context = LocalContext.current
+    Column {
+        StepTitle(
+            title = stringResource(R.string.sec2_onboard_overlay_title),
+            text = stringResource(R.string.sec2_onboard_overlay_text)
+        )
+        InfoLine(
+            label = stringResource(R.string.permission_overlay),
+            value = stringResource(
+                if (PermissionUtil.hasOverlay(context)) R.string.state_granted else R.string.state_denied
+            )
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = {
+                onOpenSettings(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                )
+            }
+        ) {
+            Text(stringResource(R.string.sec2_onboard_overlay_button))
+        }
+    }
+}
+
+@Composable
+private fun TutorialPage(title: String, text: String) {
+    Column {
+        StepTitle(title = title, text = text)
+    }
+}
+
+@Composable
+private fun PreferredAppsStep(selected: String, onSelect: (String) -> Unit) {
+    Column {
+        StepTitle(
+            title = stringResource(R.string.sec2_onboard_preferred_apps_title),
+            text = stringResource(R.string.sec2_onboard_preferred_apps_text)
+        )
+        ChipRow {
+            FilterChip(
+                selected = selected != UserPreferences.APP_WHATSAPP,
+                onClick = { onSelect(UserPreferences.APP_SMS) },
+                label = { Text(stringResource(R.string.sec2_onboard_preferred_sms)) }
+            )
+            FilterChip(
+                selected = selected == UserPreferences.APP_WHATSAPP,
+                onClick = { onSelect(UserPreferences.APP_WHATSAPP) },
+                label = { Text(stringResource(R.string.sec2_onboard_preferred_whatsapp)) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContactLearningStep(accepted: Boolean, onAcceptedChange: (Boolean) -> Unit) {
+    Column {
+        StepTitle(
+            title = stringResource(R.string.sec2_onboard_contact_learning_title),
+            text = stringResource(R.string.sec2_onboard_contact_learning_text)
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = accepted, onCheckedChange = onAcceptedChange)
+            Text(
+                text = stringResource(R.string.sec2_onboard_contact_learning_accept),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
 private fun AiIdentityStep(
     aiName: String,
     onNameChange: (String) -> Unit,
+    appellations: String,
+    onAppellationsChange: (String) -> Unit,
     personality: String,
     onPersonalityChange: (String) -> Unit
 ) {
@@ -310,6 +513,15 @@ private fun AiIdentityStep(
             value = aiName,
             onValueChange = onNameChange,
             label = { Text(stringResource(R.string.onboarding_ai_name_label)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = appellations,
+            onValueChange = onAppellationsChange,
+            label = { Text(stringResource(R.string.sec2_onboard_appellations_label)) },
+            placeholder = { Text(stringResource(R.string.sec2_onboard_appellations_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )

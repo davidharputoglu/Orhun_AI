@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sec2_wake_ime_suggest">YZ devamı</string>
+    <string name="sec2_wake_ime_suggest_loading">YZ…</string>
+    <string name="sec2_wake_ime_suggest_incognito">Gizli modda yapay zeka önerisi kullanılamaz.</string>
+    <string name="sec2_wake_ime_suggest_short">Öneri için en az 3 karakter yazın.</string>
+    <string name="sec2_wake_ime_suggest_error">Kullanılabilir öneri yok.</string>
+    <string name="sec2_wake_hand_shape">Tanınan şekil: %1$s</string>
+    <string name="sec2_wake_hand_shape_line">çizgi</string>
+    <string name="sec2_wake_hand_shape_circle">daire</string>
+    <string name="sec2_wake_hand_shape_rectangle">dikdörtgen</string>
+    <string name="sec2_wake_hand_shape_triangle">üçgen</string>
+    <string name="sec2_wake_hand_math_result">Sonuç: %1$s</string>
+</resources>

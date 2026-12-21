@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.data.local.entity.AppPermissionEntity
 import com.harputoglu.orhun.data.local.entity.CustomCommandEntity
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
 import com.harputoglu.orhun.data.local.entity.NoteEntity
@@ -44,8 +45,6 @@ object BackupManager {
         val message: String = ""
     )
 
-    private const val STYLE_FILE = "style_profile.json"
-
     suspend fun buildZip(context: Context): ByteArray {
         val db = OrhunApp.database
         val notes = runCatching { db.noteDao().getActiveNotes().first() }.getOrDefault(emptyList()) +
@@ -53,10 +52,10 @@ object BackupManager {
         val documents = runCatching { db.documentDao().getAllDocuments().first() }.getOrDefault(emptyList())
         val commands = runCatching { db.customCommandDao().getAll() }.getOrDefault(emptyList())
         val scenarios = runCatching { db.scenarioDao().getAll() }.getOrDefault(emptyList())
-        val samples = runCatching { db.styleSampleDao().getAll() }.getOrDefault(emptyList())
+        val samples = runCatching { db.styleSampleDao().getAllRows() }.getOrDefault(emptyList())
         val chats = runCatching { db.chatDao().getAllChats().first() }.getOrDefault(emptyList())
         val logs = runCatching { db.actionLogDao().getRecent(5000) }.getOrDefault(emptyList())
-        val permissions = runCatching { db.appPermissionDao().getAll() }.getOrDefault(emptyList())
+        val permissions = runCatching { db.appPermissionDao().getAllRows() }.getOrDefault(emptyList())
         val corrections = runCatching { db.contactCorrectionDao().getAllCorrections().first() }.getOrDefault(emptyList())
         val translations = runCatching { db.translationHistoryDao().getRecent(5000) }.getOrDefault(emptyList())
 
@@ -130,7 +129,17 @@ object BackupManager {
         }
         val samplesJson = JSONArray()
         samples.forEach { s ->
-            samplesJson.put(JSONObject().put("text", s.text).put("source", s.source).put("createdAt", s.createdAt))
+            samplesJson.put(
+                JSONObject().put("text", s.text).put("source", s.source)
+                    .put("createdAt", s.createdAt).put("profileId", s.profileId)
+            )
+        }
+        val permissionsJson = JSONArray()
+        permissions.forEach { p ->
+            permissionsJson.put(
+                JSONObject().put("profileId", p.profileId).put("packageName", p.packageName)
+                    .put("label", p.label).put("decision", p.decision).put("decidedAt", p.decidedAt)
+            )
         }
         val chatsJson = JSONArray()
         chats.forEach { c ->
@@ -139,8 +148,7 @@ object BackupManager {
                     .put("timestamp", c.timestamp).put("isOffline", c.isOffline)
             )
         }
-        val styleFile = java.io.File(context.filesDir, STYLE_FILE)
-        val styleRaw = if (styleFile.exists()) styleFile.readText() else ""
+        val styleRaw = StyleStore.currentJson(context).orEmpty()
 
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
@@ -155,6 +163,7 @@ object BackupManager {
             put("commands.json", commandsJson.toString())
             put("scenarios.json", scenariosJson.toString())
             put("samples.json", samplesJson.toString())
+            put("permissions.json", permissionsJson.toString())
             put("chats.json", chatsJson.toString())
             put("statistics.json", statistics.toString(2))
             put("notes.csv", notesCsv)
@@ -209,8 +218,8 @@ object BackupManager {
         val logs = runCatching { db.actionLogDao().getRecent(5000) }.getOrDefault(emptyList()).size
         val translations = runCatching { db.translationHistoryDao().getRecent(5000) }.getOrDefault(emptyList()).size
         val corrections = runCatching { db.contactCorrectionDao().getAllCorrections().first() }.getOrDefault(emptyList()).size
-        val permissions = runCatching { db.appPermissionDao().getAll() }.getOrDefault(emptyList()).size
-        val samples = runCatching { db.styleSampleDao().getAll() }.getOrDefault(emptyList()).size
+        val permissions = runCatching { db.appPermissionDao().getAllRows() }.getOrDefault(emptyList()).size
+        val samples = runCatching { db.styleSampleDao().getAllRows() }.getOrDefault(emptyList()).size
         return buildString {
             appendLine("Orhun — statistiques locales")
             appendLine("Notes : $notes")
@@ -364,16 +373,42 @@ object BackupManager {
                 scenariosAdded++
             }
         }
+        val activeProfileId = UserPreferences(context.applicationContext).activeProfileId
         runCatching {
             val dao = db.styleSampleDao()
-            val existing = dao.getAll().map { it.text }.toSet()
+            val existing = dao.getAll(activeProfileId).map { it.text }.toSet()
             val arr = JSONArray(files["samples.json"] ?: "[]")
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val text = o.optString("text")
                 if (text.isBlank() || text in existing) continue
-                dao.insert(StyleSampleEntity(text = text, source = o.optString("source", "import"), createdAt = o.optLong("createdAt", System.currentTimeMillis())))
+                dao.insert(
+                    StyleSampleEntity(
+                        text = text,
+                        source = o.optString("source", "import"),
+                        createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+                        profileId = activeProfileId
+                    )
+                )
                 samplesAdded++
+            }
+        }
+        runCatching {
+            val dao = db.appPermissionDao()
+            val arr = JSONArray(files["permissions.json"] ?: "[]")
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val pkg = o.optString("packageName")
+                if (pkg.isBlank()) continue
+                dao.upsert(
+                    AppPermissionEntity(
+                        profileId = activeProfileId,
+                        packageName = pkg,
+                        label = o.optString("label", ""),
+                        decision = o.optString("decision", UserPreferences.PERMISSION_ASK),
+                        decidedAt = o.optLong("decidedAt", System.currentTimeMillis())
+                    )
+                )
             }
         }
         files["style.json"]?.let { raw ->

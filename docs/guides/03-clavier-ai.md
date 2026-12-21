@@ -16,10 +16,12 @@ Orhun propose un clavier Android optionnel. Les claviers natifs restent utilisab
 - **Coller** : colle le presse-papiers.
 - **Corriger** : corrige le texte en cours avec le modèle local (orthographe, grammaire).
 - **Traduire** : traduit le texte en cours vers la langue cible choisie (Paramètres / Outils → Traduction).
+- **Suite IA** : propose la suite de la phrase en cours avec le modèle local ; touche la suggestion pour l'insérer.
 
-Les corrections et traductions utilisent le modèle d'IA local installé. Sans modèle, ces boutons ne peuvent pas transformer le texte.
+Les corrections, traductions et suites utilisent le modèle d'IA local installé. Sans modèle, ces boutons ne peuvent pas transformer le texte. En incognito, la Suite IA et l'historique sont désactivés.
 
 ## Limites
 
-- Le clavier dans le code actuel : correction IA, traduction, vocal, collage. Les thèmes, suggestions de contacts, insertion de captures et historique de frappe ne sont pas garantis dans toutes les versions.
+- Le clavier : correction IA, traduction, vocal, collage, Suite IA, thèmes clair/sombre, contacts fréquents, collage rapide et historique local.
+- L'insertion d'une capture d'écran dans un champ texte quelconque n'est pas possible ; une capture se partage vers les notes.
 - **Non testé sur un appareil réel** (activation, affichage, correction).
