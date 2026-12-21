@@ -35,9 +35,9 @@ RepoType: git
 Repo: https://github.com/davidharputoglu/Orhun_AI.git
 
 Builds:
-  - versionName: 0.7.5
-    versionCode: 12
-    commit: v0.7.5
+  - versionName: 0.1
+    versionCode: 1
+    commit: v0.1
     subdir: .
     gradle:
       - yes
