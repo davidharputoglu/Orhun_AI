@@ -33,13 +33,15 @@
     <string name="incognito_auto_close">Auto close (minutes, 0 = never)</string>
     <string name="incognito_save">Save</string>
     <string name="incognito_panic">Panic: erase now</string>
-    <string name="incognito_on_note">Incognito on: nothing is written to disk, no internet, no app control, notes and documents cannot be saved.</string>
+    <string name="incognito_on_note">Incognito on: nothing is written to disk, no internet, no app control, notes and documents cannot be saved, changed or exported.</string>
     <string name="incognito_off_note">Incognito off.</string>
     <string name="incognito_restriction_history">History not recorded</string>
     <string name="incognito_restriction_no_net">No internet access</string>
     <string name="incognito_restriction_no_apps">No app control</string>
-    <string name="incognito_restriction_no_docs">Notes and documents not saved</string>
+    <string name="incognito_restriction_no_docs">Notes and documents not saved or exported</string>
     <string name="incognito_save_blocked">Saving is blocked in incognito mode: no note or document is written to the phone.</string>
+    <string name="incognito_edit_blocked">Action blocked in incognito mode: existing notes and documents cannot be changed, pinned, archived, deleted or restored.</string>
+    <string name="incognito_export_blocked">Export is blocked in incognito mode: no file is written to the phone.</string>
     <string name="incognito_restriction_no_learn">No contact learning</string>
     <string name="incognito_restriction_ram">Temporary data in RAM only</string>
     <string name="incognito_panic_done">History, log and media erased.</string>

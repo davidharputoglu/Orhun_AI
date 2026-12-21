@@ -33,13 +33,15 @@
     <string name="incognito_auto_close">Otomatik kapanma (dakika, 0 = asla)</string>
     <string name="incognito_save">Kaydet</string>
     <string name="incognito_panic">Panik: şimdi sil</string>
-    <string name="incognito_on_note">Gizli mod açık: diske hiçbir şey yazılmaz, internet yok, uygulama kontrolü yok, notlar ve belgeler kaydedilemez.</string>
+    <string name="incognito_on_note">Gizli mod açık: diske hiçbir şey yazılmaz, internet yok, uygulama kontrolü yok, notlar ve belgeler kaydedilemez, değiştirilemez veya dışa aktarılamaz.</string>
     <string name="incognito_off_note">Gizli mod kapalı.</string>
     <string name="incognito_restriction_history">Geçmiş kaydedilmez</string>
     <string name="incognito_restriction_no_net">İnternet erişimi yok</string>
     <string name="incognito_restriction_no_apps">Uygulama kontrolü yok</string>
-    <string name="incognito_restriction_no_docs">Notlar ve belgeler kaydedilmez</string>
+    <string name="incognito_restriction_no_docs">Notlar ve belgeler kaydedilmez veya dışa aktarılmaz</string>
     <string name="incognito_save_blocked">Gizli modda kaydetme engellendi: telefona hiçbir not veya belge yazılmaz.</string>
+    <string name="incognito_edit_blocked">Gizli modda işlem engellendi: mevcut notlar ve belgeler değiştirilemez, sabitlenemez, arşivlenemez, silinemez veya geri yüklenemez.</string>
+    <string name="incognito_export_blocked">Gizli modda dışa aktarma engellendi: telefona hiçbir dosya yazılmaz.</string>
     <string name="incognito_restriction_no_learn">Kişi öğrenimi yok</string>
     <string name="incognito_restriction_ram">Geçici veriler yalnızca RAM’de</string>
     <string name="incognito_panic_done">Geçmiş, günlük ve medya silindi.</string>

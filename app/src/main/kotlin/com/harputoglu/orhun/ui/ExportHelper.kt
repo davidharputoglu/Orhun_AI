@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.DocumentExporter
 import com.harputoglu.orhun.util.ExportFormat
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,11 @@ fun ExportDialog(
                 ExportFormat.entries.forEach { format ->
                     TextButton(
                         onClick = {
+                            if (UserPreferences(context.applicationContext).incognito) {
+                                Toast.makeText(context, R.string.incognito_export_blocked, Toast.LENGTH_SHORT).show()
+                                onDismiss()
+                                return@TextButton
+                            }
                             scope.launch {
                                 val ok = withContext(Dispatchers.IO) {
                                     DocumentExporter.exportToDownloads(

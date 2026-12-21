@@ -21,7 +21,7 @@ Lettre, e-mail, rapport, motivation, réseaux sociaux, texte libre. Tu peux part
 
 ## Incognito
 
-- En mode incognito, l’enregistrement d’un document est refusé avec un message clair. Rien n’est écrit sur le téléphone. La création depuis un modèle est aussi refusée.
+- En mode incognito, l’enregistrement d’un document est refusé avec un message clair. Rien n’est écrit sur le téléphone. La création depuis un modèle est aussi refusée, comme la suppression d’un document, la restauration ou l’effacement de l’historique des versions, et l’export d’un document.
 
 ## Limites
 

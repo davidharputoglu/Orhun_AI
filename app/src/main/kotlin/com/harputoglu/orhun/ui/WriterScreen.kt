@@ -82,6 +82,12 @@ fun WriterScreen() {
     var showAi by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<DocumentEntity?>(null) }
 
+    fun blockedEdit(): Boolean {
+        if (!prefs.incognito) return false
+        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+        return true
+    }
+
     val templates = listOf(
         TemplateOption(
             "blank",
@@ -211,7 +217,9 @@ fun WriterScreen() {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                IconButton(onClick = { deleteTarget = document }) {
+                                IconButton(onClick = {
+                                    if (!blockedEdit()) deleteTarget = document
+                                }) {
                                     Icon(
                                         Icons.Default.Delete,
                                         contentDescription = stringResource(R.string.action_delete)
@@ -280,8 +288,10 @@ fun WriterScreen() {
             title = { Text(stringResource(R.string.writer_delete_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch(Dispatchers.IO) { dao.deleteDocument(document) }
-                    deleteTarget = null
+                    if (!blockedEdit()) {
+                        scope.launch(Dispatchers.IO) { dao.deleteDocument(document) }
+                        deleteTarget = null
+                    }
                 }) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -508,7 +518,13 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: 
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedButton(onClick = { showExport = true }) {
+            OutlinedButton(onClick = {
+                if (prefs.incognito) {
+                    Toast.makeText(context, R.string.incognito_export_blocked, Toast.LENGTH_SHORT).show()
+                } else {
+                    showExport = true
+                }
+            }) {
                 Text(stringResource(R.string.notes_export))
             }
             OutlinedButton(
@@ -596,6 +612,8 @@ private fun DocumentHistoryDialog(
     onRestore: (DocumentVersionEntity) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
     val dao = remember { OrhunApp.database.documentVersionDao() }
     val versions by dao.observeForDocument(documentId).collectAsState(initial = emptyList())
     var selectedId by remember { mutableStateOf<Long?>(null) }
@@ -647,12 +665,22 @@ private fun DocumentHistoryDialog(
                             )
                             VersionTextBox(version.content, currentFont)
                             Row {
-                                TextButton(onClick = { onRestore(version) }) {
+                                TextButton(onClick = {
+                                    if (prefs.incognito) {
+                                        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        onRestore(version)
+                                    }
+                                }) {
                                     Text(stringResource(R.string.notes2_history_restore))
                                 }
                                 TextButton(onClick = {
-                                    scope.launch(Dispatchers.IO) { dao.deleteForDocument(documentId) }
-                                    selectedId = null
+                                    if (prefs.incognito) {
+                                        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        scope.launch(Dispatchers.IO) { dao.deleteForDocument(documentId) }
+                                        selectedId = null
+                                    }
                                 }) {
                                     Text(stringResource(R.string.notes2_history_clear))
                                 }

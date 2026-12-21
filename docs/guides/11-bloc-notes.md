@@ -21,6 +21,7 @@ Le bloc-notes est intégré à Orhun. Les notes sont stockées localement (base 
 ## Incognito
 
 - En mode incognito, l’enregistrement d’une note est refusé avec un message clair. Rien n’est écrit sur le téléphone. C’est aussi le cas pour l’ajout d’une image dans une note, une image partagée vers Orhun et une note créée depuis l’écriture manuscrite.
+- Toujours en incognito, les actions sur les notes existantes sont refusées avec un message clair : épingler, archiver, supprimer, restaurer, vider la corbeille, restaurer ou effacer l’historique des versions, et exporter une note.
 
 ## Limites
 

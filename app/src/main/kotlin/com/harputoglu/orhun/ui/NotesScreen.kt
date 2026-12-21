@@ -206,9 +206,17 @@ fun NotesScreen() {
     val searchResults by remember(profileId, query) { dao.searchNotesForProfile(profileId, query) }
         .collectAsState(initial = emptyList())
 
+    fun blockedEdit(): Boolean {
+        if (!prefs.incognito) return false
+        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+        return true
+    }
+
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
-            dao.purgeTrashBefore(System.currentTimeMillis() - TRASH_RETENTION_MS)
+        if (!prefs.incognito) {
+            withContext(Dispatchers.IO) {
+                dao.purgeTrashBefore(System.currentTimeMillis() - TRASH_RETENTION_MS)
+            }
         }
     }
 
@@ -290,7 +298,9 @@ fun NotesScreen() {
                     )
                     if (trash.isNotEmpty()) {
                         TextButton(onClick = {
-                            scope.launch(Dispatchers.IO) { dao.emptyTrash() }
+                            if (!blockedEdit()) {
+                                scope.launch(Dispatchers.IO) { dao.emptyTrash() }
+                            }
                         }) {
                             Text(stringResource(R.string.notes_empty_trash))
                         }
@@ -322,37 +332,45 @@ fun NotesScreen() {
                                 editorOpen = true
                             },
                             onTogglePin = {
-                                scope.launch(Dispatchers.IO) {
-                                    dao.updateNote(
-                                        note.copy(
-                                            isPinned = !note.isPinned,
-                                            updatedAt = System.currentTimeMillis()
+                                if (!blockedEdit()) {
+                                    scope.launch(Dispatchers.IO) {
+                                        dao.updateNote(
+                                            note.copy(
+                                                isPinned = !note.isPinned,
+                                                updatedAt = System.currentTimeMillis()
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             },
                             onToggleArchive = {
-                                scope.launch(Dispatchers.IO) {
-                                    dao.updateNote(
-                                        note.copy(
-                                            isArchived = !note.isArchived,
-                                            updatedAt = System.currentTimeMillis()
+                                if (!blockedEdit()) {
+                                    scope.launch(Dispatchers.IO) {
+                                        dao.updateNote(
+                                            note.copy(
+                                                isArchived = !note.isArchived,
+                                                updatedAt = System.currentTimeMillis()
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             },
                             onDelete = {
-                                if (mode == MODE_TRASH) {
-                                    noteToDelete = note
-                                } else {
-                                    scope.launch(Dispatchers.IO) {
-                                        dao.updateNote(note.copy(deletedAt = System.currentTimeMillis()))
+                                if (!blockedEdit()) {
+                                    if (mode == MODE_TRASH) {
+                                        noteToDelete = note
+                                    } else {
+                                        scope.launch(Dispatchers.IO) {
+                                            dao.updateNote(note.copy(deletedAt = System.currentTimeMillis()))
+                                        }
                                     }
                                 }
                             },
                             onRestore = {
-                                scope.launch(Dispatchers.IO) {
-                                    dao.updateNote(note.copy(deletedAt = null))
+                                if (!blockedEdit()) {
+                                    scope.launch(Dispatchers.IO) {
+                                        dao.updateNote(note.copy(deletedAt = null))
+                                    }
                                 }
                             },
                             onShare = {
@@ -372,8 +390,10 @@ fun NotesScreen() {
             text = { Text(stringResource(R.string.notes_confirm_delete)) },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch(Dispatchers.IO) { dao.deleteNote(note) }
-                    noteToDelete = null
+                    if (!blockedEdit()) {
+                        scope.launch(Dispatchers.IO) { dao.deleteNote(note) }
+                        noteToDelete = null
+                    }
                 }) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -779,7 +799,13 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.notes_paste))
             }
-            OutlinedButton(onClick = { showExport = true }) {
+            OutlinedButton(onClick = {
+                if (prefs.incognito) {
+                    Toast.makeText(context, R.string.incognito_export_blocked, Toast.LENGTH_SHORT).show()
+                } else {
+                    showExport = true
+                }
+            }) {
                 Text(stringResource(R.string.notes_export))
             }
             OutlinedButton(
@@ -845,6 +871,8 @@ private fun NoteHistoryDialog(
     onRestore: (NoteVersionEntity) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
     val dao = remember { OrhunApp.database.noteVersionDao() }
     val versions by dao.observeForNote(noteId).collectAsState(initial = emptyList())
     var selectedId by remember { mutableStateOf<Long?>(null) }
@@ -916,12 +944,22 @@ private fun NoteHistoryDialog(
                                 )
                             }
                             Row {
-                                TextButton(onClick = { onRestore(version) }) {
+                                TextButton(onClick = {
+                                    if (prefs.incognito) {
+                                        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        onRestore(version)
+                                    }
+                                }) {
                                     Text(stringResource(R.string.notes2_history_restore))
                                 }
                                 TextButton(onClick = {
-                                    scope.launch(Dispatchers.IO) { dao.deleteForNote(noteId) }
-                                    selectedId = null
+                                    if (prefs.incognito) {
+                                        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        scope.launch(Dispatchers.IO) { dao.deleteForNote(noteId) }
+                                        selectedId = null
+                                    }
                                 }) {
                                     Text(stringResource(R.string.notes2_history_clear))
                                 }
