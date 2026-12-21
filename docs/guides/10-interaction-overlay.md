@@ -10,6 +10,8 @@ Au lancement, Orhun n'ouvre pas un écran plein : il affiche un robot flottant p
 | Double appui | Ouvre l'interface complète |
 | Appui long | Menu rapide : taille, image, paramètres, masquer |
 | Glisser | Déplace le robot ; il se fixe au bord si l'option est active |
+| Glisser horizontalement sur la bulle de réponse | Ferme la discussion |
+| Entrée / touche d'envoi du clavier | Envoie le texte du champ rapide |
 
 ## Personnalisation (Paramètres → Robot)
 

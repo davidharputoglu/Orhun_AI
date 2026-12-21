@@ -6,6 +6,16 @@ import android.os.Looper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -273,10 +283,29 @@ fun AssistantScreen() {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when {
+                            event.key == Key.Enter && (!event.isShiftPressed || event.isCtrlPressed) -> {
+                                if (input.isNotBlank() && !busy) send()
+                                true
+                            }
+                            event.key == Key.Escape && busy -> {
+                                LlmEngine.cancelGeneration()
+                                true
+                            }
+                            else -> false
+                        }
+                    },
                 placeholder = { Text(stringResource(R.string.ai_input_hint)) },
                 maxLines = 4,
-                enabled = !busy
+                enabled = !busy,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = {
+                    if (input.isNotBlank() && !busy) send()
+                })
             )
             Spacer(modifier = Modifier.width(6.dp))
             if (busy) {

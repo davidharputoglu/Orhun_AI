@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ import com.harputoglu.orhun.service.OrhunNotificationListener
 import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.ProfileStore
+import com.harputoglu.orhun.service.SyncDiscovery
 import com.harputoglu.orhun.service.SyncManager
 import com.harputoglu.orhun.util.PermissionUtil
 import com.harputoglu.orhun.util.SyncProtocol
@@ -95,6 +97,11 @@ fun SettingsScreen(
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val scope = rememberCoroutineScope()
+    val discoveredDevices by SyncDiscovery.devices.collectAsState()
+    val discovering by SyncDiscovery.searching.collectAsState()
+    DisposableEffect(Unit) {
+        onDispose { SyncDiscovery.stop() }
+    }
     val scrollState = rememberScrollState()
 
     var aiName by remember { mutableStateOf(prefs.aiName) }
@@ -512,6 +519,31 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(onClick = {
+                if (discovering) SyncDiscovery.stop() else SyncDiscovery.start(context)
+            }) {
+                Text(stringResource(if (discovering) R.string.sync_discover_stop else R.string.sync_discover))
+            }
+            Text(
+                text = stringResource(R.string.sync_discover_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (discoveredDevices.isNotEmpty()) {
+                discoveredDevices.forEach { device ->
+                    Text(
+                        text = "${device.name} — ${device.host}:${device.port}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            } else if (discovering) {
+                Text(
+                    text = stringResource(R.string.sync_discover_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

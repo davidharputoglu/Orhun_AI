@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_discover">Ağdaki cihazları ara</string>
+    <string name="sync_discover_stop">Aramayı durdur</string>
+    <string name="sync_discover_note">Aynı Wi-Fi ağındaki Orhun cihazları burada görünür. Eşitleme için eşitlemeyi açın ve iki cihaza da aynı jetonu girin.</string>
+    <string name="sync_discover_empty">Aranıyor…</string>
+</resources>

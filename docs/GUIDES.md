@@ -1,8 +1,8 @@
 # Orhun AI — Guide utilisateur / User Guide
 
-Ce guide décrit les fonctions présentes dans le code (version 0.6.0). Certaines fonctions n'ont pas encore été essayées sur un appareil réel : voir « Limites connues ».
+Ce guide décrit les fonctions présentes dans le code (version 0.1). Certaines fonctions n'ont pas encore été essayées sur un appareil réel : voir « Limites connues ».
 
-This guide describes features present in the code (version 0.6.0). Some features have not yet been tried on a real device: see "Known limits".
+This guide describes features present in the code (version 0.1). Some features have not yet been tried on a real device: see "Known limits".
 
 ## Guides détaillés / Detailed guides
 
@@ -53,6 +53,8 @@ Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, r
 Ce n’est pas un vrai chiffrement : le texte est simplement transcrit en runes Orkhon (une rune par lettre), que seuls les utilisateurs d’Orhun lisent facilement. Dans Outils → Runes Orkhon, un texte en latin s’affiche en runes ; un message reçu en runes redevient du texte normal (détection automatique). Boutons Coller, Copier, Partager (SMS, WhatsApp…). Un message reçu peut aussi être partagé directement vers Orhun (« Orhun — runes ») ou sélectionné avec « Traiter le texte » : Orhun affiche alors la retranscription et permet de la copier ou de la renvoyer. En chat : « chiffre <texte> » et « déchiffre <runes> ».
 
 ### Assistant (IA)
+- Raccourcis clavier (clavier physique) : Entrée ou Ctrl+Entrée envoie le message ; Maj+Entrée passe à la ligne ; Échap arrête la génération en cours. Depuis le clavier à l'écran, la touche d'envoi envoie le message.
+- Gestes : glisser horizontalement sur la bulle de réponse du robot ferme la discussion (comme un tap).
 - Messages WhatsApp / SMS : « envoie un whatsapp à Emre : bonjour » ou « envoie un message à Emre pour dire à bientôt » (application préférée, ou WhatsApp/SMS selon le mot employé). L’application s’ouvre sur la conversation avec le texte pré-rempli ; il reste à appuyer sur Envoyer. Avec une heure : « programme un message à Emre demain à 14h30 pour dire bonjour » ou « envoie un sms à Emre à 9h05 : … » (une heure déjà passée aujourd’hui vaut pour demain). Envoi automatique WhatsApp : si le service d’accessibilité Orhun est activé (Paramètres Android → Accessibilité) et WhatsApp autorisé (dis « autorise WhatsApp »), Orhun ouvre la conversation à l’heure dite, vérifie le texte et appuie sur Envoyer. Sinon (SMS, accessibilité coupée, permission absente, écran verrouillé) une notification « Envoyer » ouvre la conversation avec le texte prêt. Les messages programmés sont replanifiés après un redémarrage ; le numéro doit être un portable (WhatsApp exige l’indicatif pays dans le contact). Commandes aussi en turc : « Emre'ye WhatsApp mesajı gönder: merhaba », « Emre'ye yarın saat 14:30'da mesaj gönder: yarın görüşürüz », « Emre'ye SMS gönder: geliyorum ».
 - Bulles de bande dessinée : les messages de l’utilisateur sont à droite, ceux d’Orhun à gauche avec la pointe vers son avatar. Chaque bulle apparaît avec une petite animation (elle grandit doucement en 0,2 s). La réponse rapide du robot flottant s’affiche aussi en bulle à pointe.
 - Profil de l'appareil : RAM, stockage libre, cœurs. Modèle recommandé, compatible, ou bloqué (RAM / stockage / processeur insuffisants).
@@ -130,7 +132,7 @@ Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR inclus ; autres langues t
 
 ## Limites connues / Known limits
 
-- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation, les tests unitaires JVM (202) et le rapport de couverture JaCoCo sont vérifiés ; les tests instrumentés ne sont pas exécutés.
+- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation, les tests unitaires JVM (231) et le rapport de couverture JaCoCo sont vérifiés ; les tests instrumentés ne sont pas exécutés.
 - **Clonage vocal : non disponible.** Aucun moteur libre et léger n'est intégré. L'import audio et les profils vocaux ne sont pas faits. La voix est celle du système Android (vitesse et hauteur réglables).
 - **Langues** : interface, commandes et voix hors ligne intégrées en FR / EN / TR. 19 autres langues sont téléchargeables à la demande (premier choix de la langue ou Paramètres) : espagnol, allemand, italien, portugais, russe, arabe, chinois, japonais, coréen, hindi, latin, azéri, turkmène, ouzbek, kazakh, kirghize, ouïghour, tatar, bachkir. Un pack contient les textes des écrans, les mots des commandes et le modèle vocal Vosk de la langue quand il existe. Le pack est hébergé dans le dépôt GitHub du projet, dossier `language-packs` de la branche `main` (https://raw.githubusercontent.com/davidharputoglu/Orhun_AI/main/language-packs/<code>.json) ; le téléchargement demande l'accord internet (geste explicite), puis le pack reste dans le stockage privé et fonctionne hors ligne. Les textes des packs sont traduits par un service en ligne au moment de la préparation du dépôt, pas par l'application. Les autres langues turciques rares (tchouvache, sakha, tatar de Crimée, touva et les autres) ne sont pas encore proposées. La traduction propose 42 langues avec le modèle local.
 - **Écriture manuscrite** : reconnaissance d'une ligne de plusieurs caractères (minuscules et chiffres), sans espaces ni ponctuation ; pas de formules mathématiques ni de schémas.
@@ -140,7 +142,7 @@ Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR inclus ; autres langues t
 - **Wi-Fi, Bluetooth, mode avion, internet** : les scénarios ouvrent les panneaux de réglages Android (Android 11+ interdit le basculement direct).
 - **Carte SD** : seuls les exports et sauvegardes peuvent être déplacés ; modèles IA, voix et images des notes restent en stockage interne.
 - **Wake word** : dépend du modèle Vosk et du microphone ; pas de garantie écran éteint.
-- **Synchronisation** : pas de découverte automatique des appareils ; jeton à saisir sur les deux appareils.
+- **Synchronisation** : un bouton « Rechercher des appareils sur le réseau » liste les appareils Orhun du même Wi-Fi (nom, adresse, port), sans transmettre le jeton ; le jeton reste à saisir sur les deux appareils. Pas encore testé sur deux appareils.
 - **Android TV / tablette** : interface adaptative (rail latéral, mise à l'échelle 10-foot, Retour D-pad), non testée à la télécommande.
 - **Distribution** : APK release non signé tant que `keystore.properties` ou les variables `ORHUN_*` ne sont pas fournis ; pas de GitHub Releases ni de captures d'écran fastlane (pas d'appareil) ; build reproductible non vérifié ; 70 % de couverture non atteint (l'interface Compose n'est pas couverte).
 - **F-Droid** : les bibliothèques natives précompilées devront être reconstruites par le serveur de build.

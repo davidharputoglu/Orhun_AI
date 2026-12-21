@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -58,8 +64,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import kotlin.math.abs
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.BubbleTail
@@ -206,7 +214,12 @@ private fun QuickInputPanel(
             .fillMaxWidth()
             .focusRequester(focusRequester),
         placeholder = { Text(stringResource(R.string.overlay_input_hint)) },
-        maxLines = 4
+        maxLines = 4,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = {
+            val text = RobotState.inputText.trim()
+            if (text.isNotEmpty()) onSend(text)
+        })
     )
     Spacer(modifier = Modifier.height(8.dp))
     Row(
@@ -249,10 +262,25 @@ private fun QuickInputPanel(
                     runCatching { bubbleScroll.scrollTo(bubbleScroll.maxValue) }
                 }
                 // Bulle d'Orhun : pointe vers le robot, texte écrit au fil de la voix.
+                var swipeX by remember { mutableStateOf(0f) }
                 ComicBubble(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { RobotState.dismissDialogue() },
+                        .clickable { RobotState.dismissDialogue() }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { swipeX = 0f },
+                                onHorizontalDrag = { change, dragAmount ->
+                                    change.consume()
+                                    swipeX += dragAmount
+                                },
+                                onDragEnd = {
+                                    if (abs(swipeX) > 80f) RobotState.dismissDialogue()
+                                    swipeX = 0f
+                                },
+                                onDragCancel = { swipeX = 0f }
+                            )
+                        },
                     fill = MaterialTheme.colorScheme.surface,
                     ink = MaterialTheme.colorScheme.onSurface,
                     tail = BubbleTail.TOP

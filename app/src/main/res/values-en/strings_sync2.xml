@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_discover">Find devices on the network</string>
+    <string name="sync_discover_stop">Stop searching</string>
+    <string name="sync_discover_note">Orhun devices on the same Wi-Fi network appear here. To sync, turn on sync and enter the same token on both devices.</string>
+    <string name="sync_discover_empty">Searching…</string>
+</resources>
