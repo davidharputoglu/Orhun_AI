@@ -64,6 +64,11 @@ fun LanguagePicker(
 
     fun startDownload(lang: PackLanguage) {
         if (downloading != null) return
+        // Incognito : pas d'internet, donc pas de téléchargement de pack.
+        if (prefs.incognito) {
+            failedName = lang.nativeName
+            return
+        }
         downloading = lang
         failedName = null
         voiceName = null

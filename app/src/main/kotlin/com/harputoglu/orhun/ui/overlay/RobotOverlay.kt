@@ -108,8 +108,9 @@ fun RobotOverlay(
         Box(
             modifier = Modifier
                 .size(RobotState.sizeDp.dp)
-                .alpha(RobotState.opacity)
-                .then(if (prefs.incognito) Modifier.border(BorderStroke(3.dp, Color(0xFFD32F2F)), CircleShape) else Modifier)
+                // Incognito : overlay discret (opacité réduite) avec bordure rouge.
+                .alpha(if (RobotState.incognito) minOf(RobotState.opacity, 0.55f) else RobotState.opacity)
+                .then(if (RobotState.incognito) Modifier.border(BorderStroke(3.dp, Color(0xFFD32F2F)), CircleShape) else Modifier)
                 .clip(CircleShape)
                 .background(Color(0x33FFFFFF))
                 .pointerInput(Unit) {

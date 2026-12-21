@@ -1,6 +1,7 @@
 package com.harputoglu.orhun
 
 import android.app.Application
+import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import androidx.room.Room
@@ -8,6 +9,7 @@ import com.harputoglu.orhun.data.local.AppDatabase
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.BackupManager
 import com.harputoglu.orhun.util.Diagnostics
+import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.ScenarioEngine
 import com.harputoglu.orhun.util.ScenarioExecutor
@@ -22,11 +24,15 @@ class OrhunApp : Application() {
         lateinit var database: AppDatabase
             private set
 
+        lateinit var appContext: Context
+            private set
+
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
     override fun onCreate() {
         super.onCreate()
+        appContext = applicationContext
         Diagnostics.installCrashHandler(this)
         database = Room.databaseBuilder(
             applicationContext,
@@ -37,6 +43,7 @@ class OrhunApp : Application() {
             .fallbackToDestructiveMigration()
             .build()
 
+        runCatching { IncognitoManager.sync(UserPreferences(this)) }
         appScope.launch {
             runCatching { ProfileStore.ensureDefault(UserPreferences(this@OrhunApp)) }
             runCatching {

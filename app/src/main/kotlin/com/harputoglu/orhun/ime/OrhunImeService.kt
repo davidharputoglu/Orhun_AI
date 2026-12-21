@@ -264,6 +264,10 @@ class OrhunImeService : InputMethodService() {
     private fun loadSuggestionsAsync() {
         scope.launch {
             val loaded = withContext(Dispatchers.IO) {
+                // Incognito : aucune suggestion issue de l'historique ou des contacts.
+                if (UserPreferences(this@OrhunImeService).incognito) {
+                    return@withContext (emptyList<String>() to emptyList<String>())
+                }
                 val names = LinkedHashSet<String>()
                 // 1) Journal des contacts contactés (du plus récent au plus ancien).
                 runCatching {
@@ -308,6 +312,8 @@ class OrhunImeService : InputMethodService() {
     }
 
     private fun recordHistory(text: String) {
+        // Incognito : le texte saisi n'est pas enregistré.
+        if (UserPreferences(this).incognito) return
         val clean = text.trim()
         if (clean.length < 2) return
         val updated = (listOf(clean) + parseHistory()).distinct().take(HISTORY_MAX)

@@ -361,6 +361,10 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     error = context.getString(R.string.writer_ai_need_prompt)
                     return@Button
                 }
+                if (prefs.incognito) {
+                    error = context.getString(R.string.writer_ai_incognito)
+                    return@Button
+                }
                 busy = true
                 error = null
                 scope.launch {

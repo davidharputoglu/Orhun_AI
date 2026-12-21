@@ -10,7 +10,7 @@
     <string name="storage2_sd_removable">Çıkarılabilir SD kart algılandı.</string>
     <string name="storage2_sd_secondary">İkincil depolama birimi algılandı.</string>
     <string name="storage2_no_sd">SD kart algılanmadı. Uygulama dahili depolamayı kullanır.</string>
-    <string name="storage2_sd_removed_alert">SD kart %1$s tarihinde çıkarıldı: karttaki dışa aktarımlar ve yedekler artık kullanılamaz.</string>
+    <string name="storage2_sd_removed_alert">SD kart %1$s tarihinde çıkarıldı: karttaki dışa aktarımlar, yedekler, yapay zeka modelleri ve yazı tipleri artık kullanılamaz.</string>
     <string name="storage2_clear_alert">Uyarıyı temizle</string>
     <string name="storage2_folders_title">Uygulama klasörleri</string>
     <string name="storage2_folder_models">Yapay zeka modelleri</string>
@@ -36,6 +36,10 @@
     <string name="storage2_move_no_sd">SD kart kullanılamıyor.</string>
     <string name="storage2_move_failed">Taşıma başarısız: boş alanı ve SD kartı kontrol edin.</string>
     <string name="storage2_auto_backup_note">Bir ZIP yedeği oluşturulduğunda, seçilen yedek klasörüne (dahili depolama veya SD kart) bir kopya da yazılır.</string>
+    <string name="storage2_big_location">Yapay zeka modelleri ve yazı tipleri şurada kaydedilir: %1$s</string>
+    <string name="storage2_move_big_to_sd">Modelleri ve yazı tiplerini SD karta taşı</string>
+    <string name="storage2_move_big_to_internal">Modelleri ve yazı tiplerini dahili depolamaya geri taşı</string>
+    <string name="storage2_big_note">Yapay zeka modelleri (metin ve ses) ve içe aktarılan yazı tipleri bu konumdan okunur. SD kart çıkarılırsa bu dosyalar artık kullanılamaz.</string>
     <string name="storage2_speed_button">SD kart hızını test et</string>
     <string name="storage2_speed_result">Yazma hızı: %1$s MB/sn</string>
     <string name="storage2_speed_ok">Uygulama için hız yeterli.</string>
@@ -46,5 +50,5 @@
     <string name="storage2_clean_result">%1$s boşaltıldı.</string>
     <string name="storage2_notif_channel">SD kart</string>
     <string name="storage2_notif_removed_title">SD kart çıkarıldı</string>
-    <string name="storage2_notif_removed_text">SD karttaki dışa aktarımlar ve yedekler artık kullanılamıyor.</string>
+    <string name="storage2_notif_removed_text">SD karttaki dışa aktarımlar, yedekler, yapay zeka modelleri ve yazı tipleri artık kullanılamıyor.</string>
 </resources>

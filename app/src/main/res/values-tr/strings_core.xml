@@ -39,7 +39,7 @@
     <!-- Ayarlar: profiller, gizli mod -->
     <string name="se_section_profiles">Profiller &amp; gizli mod</string>
     <string name="se_incognito_switch">Gizli mod</string>
-    <string name="se_incognito_note">Gizli modda: geçmiş yok, günlük yok, internet yok, uygulama kontrolü yok.</string>
+    <string name="se_incognito_note">Gizli modda: diske hiçbir şey yazılmaz, internet yok, uygulama kontrolü yok.</string>
     <string name="se_incognito_panic">Panik: geçmişi sil</string>
     <string name="se_incognito_auto">Otomatik kapanma (dakika, 0 = asla)</string>
     <string name="se_profiles_open">Profilleri, uygulama izinlerini ve günlüğü yönet</string>
@@ -142,6 +142,7 @@
     <string name="writer_ai_need_model">Önce Asistan sekmesinden bir model yükleyin.</string>
     <string name="writer_ai_need_prompt">İsteğinizi yazın.</string>
     <string name="writer_ai_error">Yazılamadı.</string>
+    <string name="writer_ai_incognito">Gizli modda yapay zeka ile yazma kapalıdır.</string>
 
     <!-- Kişiler: izinler -->
     <string name="contacts_incognito_blocked">Gizli modda veya Çocuk profilinde bu eylem kapalıdır.</string>

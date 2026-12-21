@@ -66,13 +66,12 @@ object ScenarioExecutor {
             }
 
             ScenarioEngine.ACT_INCOGNITO_ON -> {
-                prefs.incognito = true
-                prefs.incognitoLastActivity = System.currentTimeMillis()
+                IncognitoManager.start(prefs)
                 true
             }
 
             ScenarioEngine.ACT_INCOGNITO_OFF -> {
-                prefs.incognito = false
+                IncognitoManager.stop(prefs)
                 true
             }
 

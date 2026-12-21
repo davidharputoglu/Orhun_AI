@@ -95,7 +95,12 @@ object HfSearch {
         return HfModelResult(repoId, license, model)
     }
 
+    private fun incognito(): Boolean = runCatching {
+        com.harputoglu.orhun.data.local.prefs.UserPreferences(com.harputoglu.orhun.OrhunApp.appContext).incognito
+    }.getOrDefault(false)
+
     private fun httpGet(url: String): String {
+        if (incognito()) error("incognito")
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000

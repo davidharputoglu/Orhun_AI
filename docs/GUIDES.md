@@ -121,7 +121,7 @@ Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR inclus ; autres langues t
 
 - Installation sur stockage externe possible (`installLocation="auto"`), détection de la carte SD à l'onboarding.
 - Espace utilisé et disponible affiché dans Paramètres → Stockage ; alerte si moins de 3 Go libres.
-- Les modèles d'IA et la voix sont stockés dans le dossier privé de l'application.
+- Les modèles d’IA (texte), les voix hors ligne Vosk et les polices importées peuvent être déplacés vers la carte SD puis ramenés en interne (Paramètres → Stockage). Sans carte SD ou après son retrait, l’application revient au stockage interne et ces fichiers ne sont plus disponibles.
 
 ## 13. F-Droid et builds
 
@@ -132,15 +132,15 @@ Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR inclus ; autres langues t
 
 ## Limites connues / Known limits
 
-- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation, les tests unitaires JVM (231) et le rapport de couverture JaCoCo sont vérifiés ; les tests instrumentés ne sont pas exécutés.
+- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation, les tests unitaires JVM (235) et le rapport de couverture JaCoCo sont vérifiés ; les tests instrumentés ne sont pas exécutés.
 - **Clonage vocal : non disponible.** Aucun moteur libre et léger n'est intégré. L'import audio et les profils vocaux ne sont pas faits. La voix est celle du système Android (vitesse et hauteur réglables).
 - **Langues** : interface, commandes et voix hors ligne intégrées en FR / EN / TR. 19 autres langues sont téléchargeables à la demande (premier choix de la langue ou Paramètres) : espagnol, allemand, italien, portugais, russe, arabe, chinois, japonais, coréen, hindi, latin, azéri, turkmène, ouzbek, kazakh, kirghize, ouïghour, tatar, bachkir. Un pack contient les textes des écrans, les mots des commandes et le modèle vocal Vosk de la langue quand il existe. Le pack est hébergé dans le dépôt GitHub du projet, dossier `language-packs` de la branche `main` (https://raw.githubusercontent.com/davidharputoglu/Orhun_AI/main/language-packs/<code>.json) ; le téléchargement demande l'accord internet (geste explicite), puis le pack reste dans le stockage privé et fonctionne hors ligne. Les textes des packs sont traduits par un service en ligne au moment de la préparation du dépôt, pas par l'application. Les autres langues turciques rares (tchouvache, sakha, tatar de Crimée, touva et les autres) ne sont pas encore proposées. La traduction propose 42 langues avec le modèle local.
 - **Écriture manuscrite** : reconnaissance d'une ligne de plusieurs caractères (minuscules et chiffres), sans espaces ni ponctuation ; pas de formules mathématiques ni de schémas.
 - **Notes et documents** : mise en forme légère par marqueurs (**gras**, *italique*, __souligné__, couleurs), images dans les notes, historique de 50 versions maximum par note/document ; la comparaison est un affichage vertical, pas un diff ligne à ligne.
-- **Profils et incognito** : données séparées par profil, PIN/empreinte, limite enfant ; l'incognito n'est pas « RAM uniquement » au sens strict et la base n'est pas chiffrée en entier (exports et sauvegardes chiffrés AES-256).
+- **Profils et incognito** : données séparées par profil, PIN/empreinte, limite enfant, exports et sauvegardes chiffrés AES-256. En incognito, la conversation et les données temporaires restent en RAM uniquement et sont effacées à la sortie, à la fermeture automatique et avec Panic ; pas d’internet (ni téléchargement, ni synchronisation), pas de journal, pas d’historique de traduction ni de clavier, pas de rédaction IA, pas de contacts appris, permissions non mémorisées, overlay discret à bordure rouge. La base elle-même n’est pas chiffrée en entier. Les notes et documents validés manuellement par l’utilisateur restent enregistrés (ce ne sont pas des données temporaires).
 - **Contrôle des applications tierces** : ouverture, volume, lecture / pause / navigation ; recherche YouTube/Spotify avec clic sur le premier résultat si le service d'accessibilité est actif ; capture d'écran via l'accessibilité. Pas de contrôle précis garanti dans toutes les applis.
 - **Wi-Fi, Bluetooth, mode avion, internet** : les scénarios ouvrent les panneaux de réglages Android (Android 11+ interdit le basculement direct).
-- **Carte SD** : seuls les exports et sauvegardes peuvent être déplacés ; modèles IA, voix et images des notes restent en stockage interne.
+- **Carte SD** : exports, sauvegardes, modèles d’IA (texte), voix hors ligne Vosk et polices importées peuvent être déplacés sur la carte SD ; les images des notes restent en stockage interne. Le déplacement n’a pas été essayé sur un appareil réel.
 - **Wake word** : dépend du modèle Vosk et du microphone ; pas de garantie écran éteint.
 - **Synchronisation** : un bouton « Rechercher des appareils sur le réseau » liste les appareils Orhun du même Wi-Fi (nom, adresse, port), sans transmettre le jeton ; le jeton reste à saisir sur les deux appareils. Pas encore testé sur deux appareils.
 - **Android TV / tablette** : interface adaptative (rail latéral, mise à l'échelle 10-foot, Retour D-pad), non testée à la télécommande.

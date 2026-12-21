@@ -129,6 +129,8 @@ class OrhunNotificationListener : NotificationListenerService() {
 
     /** Garde la réponse envoyée dans l'historique local (consultable et effaçable). */
     private fun recordReply(info: NotifInfo?, reply: String) {
+        // Incognito : aucune réponse n'est enregistrée.
+        if (UserPreferences(applicationContext).incognito) return
         scope.launch {
             runCatching {
                 OrhunApp.database.notificationReplyDao().insert(

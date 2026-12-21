@@ -3,6 +3,8 @@ package com.harputoglu.orhun.util
 import android.content.Context
 import android.os.Environment
 import android.os.StatFs
+import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,9 +27,13 @@ import java.util.Locale
 object StorageManager {
 
     const val KEY_STORAGE_EXPORT_DIR = "storage_export_dir"
+    const val KEY_STORAGE_BIG_DIR = "storage_big_dir"
     const val KEY_SD_REMOVED_AT = "sd_removed_at"
     const val LOCATION_INTERNAL = "internal"
     const val LOCATION_SD = "sd"
+
+    /** Dossiers déplaçables vers la carte SD : modèles d'IA, voix hors ligne, polices importées. */
+    val BIG_KINDS = listOf("models", "vosk", "fonts")
 
     /** Seuil d'alerte : 3 Go libres (base décimale, comme les réglages Android). */
     const val LOW_STORAGE_BYTES = 3_000_000_000L
@@ -126,6 +132,75 @@ object StorageManager {
     fun freeSpaceFor(path: String): Long =
         runCatching { StatFs(path).availableBytes }.getOrDefault(0L)
 
+    /**
+     * Copie récursive de [src] vers [dst] avec vérification de la taille de chaque fichier.
+     * La source n'est jamais modifiée.
+     */
+    fun copyTree(src: File, dst: File): MoveResult {
+        if (!src.exists()) return MoveResult(0, true, 0)
+        var moved = 0
+        var bytes = 0L
+        val ok = runCatching {
+            if (src.isFile) {
+                dst.parentFile?.mkdirs()
+                src.copyTo(dst, overwrite = true)
+                if (dst.length() != src.length()) error("Taille différente : ${src.name}")
+                moved = 1
+                bytes = src.length()
+            } else {
+                dst.mkdirs()
+                src.walkTopDown().forEach { item ->
+                    val target = File(dst, item.relativeTo(src).path)
+                    if (item.isDirectory) {
+                        target.mkdirs()
+                    } else {
+                        target.parentFile?.mkdirs()
+                        item.copyTo(target, overwrite = true)
+                        if (target.length() != item.length()) error("Taille différente : ${item.name}")
+                        moved++
+                        bytes += item.length()
+                    }
+                }
+            }
+        }.isSuccess
+        if (!ok) return MoveResult(0, false, 0)
+        return MoveResult(moved, true, bytes)
+    }
+
+    /**
+     * Déplace un dossier ou un fichier : copie vérifiée, puis suppression de la source.
+     * En cas d'échec, la source reste intacte et la copie partielle est retirée.
+     */
+    fun moveTree(src: File, dst: File): MoveResult {
+        if (!src.exists()) return MoveResult(0, true, 0)
+        val copy = copyTree(src, dst)
+        if (!copy.ok) {
+            runCatching { if (dst.exists()) dst.deleteRecursively() }
+            return MoveResult(0, false, 0)
+        }
+        val deleted = runCatching {
+            if (src.isDirectory) src.deleteRecursively() else src.delete()
+        }.getOrDefault(false)
+        if (!deleted) {
+            runCatching { if (dst.exists()) dst.deleteRecursively() }
+            return MoveResult(0, false, 0)
+        }
+        return MoveResult(copy.moved, true, copy.bytes)
+    }
+
+    /**
+     * Réécrit un chemin situé sous [fromBase] pour qu'il pointe sous [toBase].
+     * Retourne [path] inchangé s'il n'est pas dans [fromBase].
+     */
+    fun rebasePath(path: String, fromBase: File, toBase: File): String {
+        if (path.isBlank()) return path
+        val from = runCatching { fromBase.canonicalPath }.getOrElse { fromBase.absolutePath }
+        val to = runCatching { toBase.canonicalPath }.getOrElse { toBase.absolutePath }
+        val target = runCatching { File(path).canonicalPath }.getOrElse { path }
+        val prefix = from.trimEnd(File.separatorChar) + File.separator
+        return if (target.startsWith(prefix)) File(to, target.removePrefix(prefix)).path else path
+    }
+
     // ----- Android -----
 
     private fun stat(path: String): Pair<Long, Long>? = runCatching {
@@ -173,15 +248,38 @@ object StorageManager {
     fun folderUsage(context: Context): FolderUsage {
         val root = context.filesDir
         return FolderUsage(
-            models = dirSizeBytes(File(root, "models")),
-            voice = dirSizeBytes(File(root, "vosk")),
+            models = dirSizeBytes(bigDir(context, "models")),
+            voice = dirSizeBytes(bigDir(context, "vosk")),
             noteImages = dirSizeBytes(File(root, "note_images")),
-            fonts = dirSizeBytes(File(root, "fonts")),
+            fonts = dirSizeBytes(bigDir(context, "fonts")),
             exports = dirSizeBytes(File(root, "exports")),
             backups = dirSizeBytes(File(root, "backups")),
             logs = dirSizeBytes(File(root, "logs")),
             cache = dirSizeBytes(context.cacheDir)
         )
+    }
+
+    /** Choix enregistré pour les modèles, la voix et les polices : « internal » ou « sd ». */
+    fun bigStorageChosen(context: Context): String {
+        val chosen = UserPreferences(context).prefs
+            .getString(KEY_STORAGE_BIG_DIR, LOCATION_INTERNAL) ?: LOCATION_INTERNAL
+        return if (chosen == LOCATION_SD) LOCATION_SD else LOCATION_INTERNAL
+    }
+
+    /** Emplacement effectif des modèles, voix et polices (repli interne si la carte SD est absente). */
+    fun bigStorageLocation(context: Context): String =
+        if (bigStorageChosen(context) == LOCATION_SD && sdDir(context) != null) LOCATION_SD else LOCATION_INTERNAL
+
+    /** Dossier choisi pour les modèles d'IA, la voix hors ligne ou les polices importées. */
+    fun bigDir(context: Context, kind: String): File {
+        val base = if (bigStorageLocation(context) == LOCATION_SD) {
+            sdDir(context) ?: context.filesDir
+        } else {
+            context.filesDir
+        }
+        val dir = File(base, kind)
+        runCatching { dir.mkdirs() }
+        return dir
     }
 
     /** Emplacement effectif des exports/sauvegardes : « internal » ou « sd ». */
@@ -263,6 +361,78 @@ object StorageManager {
         }
         if (result.ok) {
             prefs.prefs.edit().putString(KEY_STORAGE_EXPORT_DIR, LOCATION_INTERNAL).apply()
+        }
+        result
+    }
+
+    private fun moveKinds(fromBase: File, toBase: File, kinds: List<String>): MoveResult {
+        var moved = 0
+        var bytes = 0L
+        val done = mutableListOf<String>()
+        for (kind in kinds) {
+            val src = File(fromBase, kind)
+            if (!src.exists()) continue
+            val res = moveTree(src, File(toBase, kind))
+            if (!res.ok) {
+                // Retour en arrière pour les dossiers déjà déplacés.
+                for (k in done) {
+                    runCatching { moveTree(File(toBase, k), File(fromBase, k)) }
+                }
+                return MoveResult(0, false, 0)
+            }
+            moved += res.moved
+            bytes += res.bytes
+            done.add(kind)
+        }
+        return MoveResult(moved, true, bytes)
+    }
+
+    /**
+     * Déplace modèles d'IA, voix hors ligne et polices importées du stockage interne
+     * vers la carte SD. Vérifie l'espace libre, décharge le modèle d'IA en mémoire et
+     * annule les téléchargements en cours avant la copie.
+     */
+    suspend fun migrateBigToSd(context: Context): MoveResult = withContext(Dispatchers.IO) {
+        val sd = sdDir(context) ?: return@withContext MoveResult(0, false)
+        val needed = BIG_KINDS.sumOf { dirSizeBytes(File(context.filesDir, it)) }
+        if (needed > 0L && freeSpaceFor(sd.path) < needed + 1_000_000L) {
+            return@withContext MoveResult(0, false)
+        }
+        runCatching { LlmEngine.cancelDownload() }
+        runCatching { VoskEngine.cancelDownload() }
+        runCatching { LlmEngine.unloadNow() }
+        val result = moveKinds(context.filesDir, sd, BIG_KINDS)
+        if (result.ok) {
+            val prefs = UserPreferences(context)
+            val custom = prefs.customFontPath
+            if (custom.isNotBlank()) {
+                val rebased = rebasePath(custom, File(context.filesDir, "fonts"), File(sd, "fonts"))
+                if (rebased != custom) prefs.customFontPath = rebased
+            }
+            prefs.prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_SD).apply()
+            runCatching { LlmEngine.refresh(context) }
+        }
+        result
+    }
+
+    /** Ramène modèles, voix et polices de la carte SD vers le stockage interne. */
+    suspend fun migrateBigToInternal(context: Context): MoveResult = withContext(Dispatchers.IO) {
+        runCatching { LlmEngine.cancelDownload() }
+        runCatching { VoskEngine.cancelDownload() }
+        runCatching { LlmEngine.unloadNow() }
+        val sd = sdDir(context)
+        val result = if (sd == null) MoveResult(0, true) else moveKinds(sd, context.filesDir, BIG_KINDS)
+        if (result.ok) {
+            val prefs = UserPreferences(context)
+            if (sd != null) {
+                val custom = prefs.customFontPath
+                if (custom.isNotBlank()) {
+                    val rebased = rebasePath(custom, File(sd, "fonts"), File(context.filesDir, "fonts"))
+                    if (rebased != custom) prefs.customFontPath = rebased
+                }
+            }
+            prefs.prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_INTERNAL).apply()
+            runCatching { LlmEngine.refresh(context) }
         }
         result
     }

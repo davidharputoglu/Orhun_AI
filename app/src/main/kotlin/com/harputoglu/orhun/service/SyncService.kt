@@ -59,7 +59,9 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
                 if (command != null) {
                     val message = com.harputoglu.orhun.util.SyncProtocol.decode(command)
                     val token = com.harputoglu.orhun.util.SyncProtocol.tokenOf(command)
-                    if (message != null && token != null &&
+                    if (prefs.incognito) {
+                        Log.w("SyncService", "Message refusé : mode incognito")
+                    } else if (message != null && token != null &&
                         com.harputoglu.orhun.util.SyncProtocol.tokenMatches(prefs.syncToken, token)
                     ) {
                         val payload = if (message.data.isEmpty()) message.command else "${message.command}|${message.data}"
@@ -86,6 +88,8 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
     }
 
     fun sendCommand(targetIp: String, targetPort: Int, command: String, data: String = "") {
+        // Incognito : aucune synchronisation.
+        if (prefs.incognito) return
         thread {
             try {
                 val socket = Socket(targetIp, targetPort)

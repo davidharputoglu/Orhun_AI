@@ -20,10 +20,16 @@ object AppPermissionGate {
 
     private fun dao() = OrhunApp.database.appPermissionDao()
 
+    /** En incognito, aucune décision de permission n'est mémorisée. */
+    private fun incognito(): Boolean = runCatching {
+        UserPreferences(OrhunApp.appContext).incognito
+    }.getOrDefault(false)
+
     suspend fun getDecision(pkg: String): String =
         runCatching { dao().get(pkg)?.decision }.getOrNull() ?: UserPreferences.PERMISSION_ASK
 
     suspend fun setDecision(pkg: String, label: String, decision: String) {
+        if (incognito()) return
         val safe = decision.takeIf {
             it == UserPreferences.PERMISSION_ALLOW || it == UserPreferences.PERMISSION_DENY ||
                 it == UserPreferences.PERMISSION_ONCE || it == UserPreferences.PERMISSION_ASK
@@ -59,6 +65,7 @@ object AppPermissionGate {
 
     /** Autorisation « une seule fois » : la décision redevient « à demander » après usage. */
     suspend fun consumeOnce(pkg: String) {
+        if (incognito()) return
         val current = runCatching { dao().get(pkg) }.getOrNull() ?: return
         if (current.decision == UserPreferences.PERMISSION_ONCE) {
             runCatching {

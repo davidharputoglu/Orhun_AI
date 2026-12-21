@@ -1,6 +1,6 @@
 # Privacy Policy / Politique de confidentialité / Gizlilik Politikası
 
-Last update / Dernière mise à jour / Son güncelleme : 2026-12-20
+Last update / Dernière mise à jour / Son güncelleme : 2026-12-21
 
 Developer / Développeur / Geliştirici : **HARPUTOGLU David** — kasparof57@gmail.com
 Application : **Orhun AI** (com.harputoglu.orhun) — GNU GPL-3.0
@@ -13,14 +13,14 @@ Orhun AI est conçue pour fonctionner hors ligne par défaut. Vos données reste
 
 **Données stockées localement**
 - Notes, documents rédigés, contacts (lus dans le carnet d'adresses Android), historique de conversations, journaux d'actions, corrections apprises, préférences et profils.
-- Modèles d'IA et de reconnaissance vocale téléchargés sur l'appareil.
+- Modèles d'IA et de reconnaissance vocale téléchargés sur l'appareil ; ils peuvent être déplacés sur la carte SD, comme les polices importées.
 - Ces données ne sont versées sur aucun serveur.
 
 **Internet**
 - Aucune connexion n'est faite sans votre accord.
 - Internet sert uniquement aux fonctions que vous lancez : télécharger un modèle d'IA ou vocal, recherche et téléchargement de modèles sur Hugging Face, météo, actualités, recherche web et traduction en ligne si vous les utilisez.
 - Aucun outil de suivi, aucune publicité, aucune analyse d'audience.
-- En mode Incognito : pas d'internet, pas de journal, pas d'historique.
+- En mode Incognito : pas d'internet, pas de synchronisation, pas de journal, pas d'historique ; la conversation et les données temporaires restent en RAM uniquement et sont effacées à la sortie.
 
 **Vos droits (RGPD)**
 - Accès et rectification : consultez et modifiez vos données dans l'application.
@@ -44,14 +44,14 @@ Orhun AI works offline by default. Your data stays on your device.
 
 **Data stored locally**
 - Notes, written documents, contacts (read from the Android address book), chat history, action logs, learned corrections, preferences and profiles.
-- AI and speech recognition models downloaded to the device.
+- AI and speech recognition models downloaded to the device; they can be moved to the SD card, like imported fonts.
 - This data is not uploaded to any server.
 
 **Internet**
 - No connection is made without your agreement.
 - Internet is used only for the features you start: downloading an AI or voice model, Hugging Face search and model download, weather, news, web search and online translation if you use them.
 - No tracking, no advertising, no analytics.
-- In Incognito mode: no internet, no logs, no history.
+- In Incognito mode: no internet, no sync, no logs, no history; the conversation and temporary data stay in RAM only and are erased on exit.
 
 **Your rights (GDPR)**
 - Access and rectification: view and change your data in the app.
@@ -75,14 +75,14 @@ Orhun AI varsayılan olarak çevrimdışı çalışır. Verileriniz cihazınızd
 
 **Cihazda saklanan veriler**
 - Notlar, yazılan belgeler, kişiler (Android adres defterinden okunur), sohbet geçmişi, işlem günlükleri, öğrenilen düzeltmeler, tercihler ve profiller.
-- Cihaza indirilen yapay zeka ve konuşma tanıma modelleri.
+- Cihaza indirilen yapay zeka ve konuşma tanıma modelleri; içe aktarılan yazı tipleri gibi SD karta taşınabilir.
 - Bu veriler hiçbir sunucuya gönderilmez.
 
 **İnternet**
 - Onayınız olmadan bağlantı kurulmaz.
 - İnternet yalnızca başlattığınız işlevler için kullanılır: yapay zeka veya ses modeli indirme, Hugging Face araması ve model indirme, hava durumu, haberler, web araması ve çevrimiçi çeviri.
 - Takip yok, reklam yok, analiz yok.
-- Gizli modda: internet yok, günlük yok, geçmiş yok.
+- Gizli modda: internet yok, eşitleme yok, günlük yok, geçmiş yok; sohbet ve geçici veriler yalnızca RAM’de kalır ve çıkışta silinir.
 
 **Haklarınız (GDPR)**
 - Erişim ve düzeltme: verilerinizi uygulamada görün ve değiştirin.

@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.util.StorageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,6 +48,8 @@ fun StorageSettingsSection(prefs: UserPreferences) {
     var info by remember { mutableStateOf(StorageManager.info(context)) }
     var usage by remember { mutableStateOf(StorageManager.folderUsage(context)) }
     var location by remember { mutableStateOf(StorageManager.exportsLocation(context)) }
+    var bigChosen by remember { mutableStateOf(StorageManager.bigStorageChosen(context)) }
+    var bigLocation by remember { mutableStateOf(StorageManager.bigStorageLocation(context)) }
     var removedAt by remember { mutableStateOf(StorageManager.sdRemovedAt(context)) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -57,6 +60,8 @@ fun StorageSettingsSection(prefs: UserPreferences) {
         info = StorageManager.info(context)
         usage = StorageManager.folderUsage(context)
         location = StorageManager.exportsLocation(context)
+        bigChosen = StorageManager.bigStorageChosen(context)
+        bigLocation = StorageManager.bigStorageLocation(context)
         removedAt = StorageManager.sdRemovedAt(context)
     }
 
@@ -276,6 +281,79 @@ fun StorageSettingsSection(prefs: UserPreferences) {
             }
             Text(
                 text = stringResource(R.string.storage2_auto_backup_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            // ----- Modèles d'IA, voix et polices -----
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(
+                    R.string.storage2_big_location,
+                    stringResource(
+                        if (bigLocation == StorageManager.LOCATION_SD) R.string.storage2_loc_sd
+                        else R.string.storage2_loc_internal
+                    )
+                ),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        if (busy) return@OutlinedButton
+                        busy = true
+                        message = ""
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                val wakeEnabled = prefs.wakeWordEnabled
+                                if (wakeEnabled) runCatching { WakeWordService.stop(context) }
+                                val moved = StorageManager.migrateBigToSd(context)
+                                if (wakeEnabled && moved.ok) runCatching { WakeWordService.start(context) }
+                                moved
+                            }
+                            message = when {
+                                !result.ok -> msgFailed
+                                result.moved == 0 -> msgNone
+                                else -> context.getString(R.string.storage2_move_done, result.moved)
+                            }
+                            busy = false
+                            refresh()
+                        }
+                    },
+                    enabled = !busy && info.hasSd
+                ) {
+                    Text(stringResource(R.string.storage2_move_big_to_sd))
+                }
+                OutlinedButton(
+                    onClick = {
+                        if (busy) return@OutlinedButton
+                        busy = true
+                        message = ""
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                val wakeEnabled = prefs.wakeWordEnabled
+                                if (wakeEnabled) runCatching { WakeWordService.stop(context) }
+                                val moved = StorageManager.migrateBigToInternal(context)
+                                if (wakeEnabled && moved.ok) runCatching { WakeWordService.start(context) }
+                                moved
+                            }
+                            message = when {
+                                !result.ok -> msgFailed
+                                result.moved == 0 -> msgNone
+                                else -> context.getString(R.string.storage2_move_done, result.moved)
+                            }
+                            busy = false
+                            refresh()
+                        }
+                    },
+                    enabled = !busy && (bigChosen == StorageManager.LOCATION_SD || bigLocation == StorageManager.LOCATION_SD)
+                ) {
+                    Text(stringResource(R.string.storage2_move_big_to_internal))
+                }
+            }
+            Text(
+                text = stringResource(R.string.storage2_big_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

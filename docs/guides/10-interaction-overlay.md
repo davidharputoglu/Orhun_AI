@@ -26,7 +26,7 @@ Au lancement, Orhun n'ouvre pas un écran plein : il affiche un robot flottant p
 
 ## Incognito
 
-En mode incognito, le robot devient discret et une bordure rouge apparaît sur l'interface. Aucune commande d'application tierce n'est permise.
+En mode incognito, le robot devient discret (opacité réduite à 55 %) et une bordure rouge apparaît sur le robot et dans l'application. Aucune commande d'application tierce n'est permise. La conversation affichée en bulles reste en mémoire et disparaît à la sortie du mode.
 
 ## Limites
 

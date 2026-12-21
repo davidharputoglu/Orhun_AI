@@ -33,13 +33,14 @@
     <string name="incognito_auto_close">Otomatik kapanma (dakika, 0 = asla)</string>
     <string name="incognito_save">Kaydet</string>
     <string name="incognito_panic">Panik: şimdi sil</string>
-    <string name="incognito_on_note">Gizli mod açık: geçmiş yok, günlük yok, internet yok, uygulama kontrolü yok.</string>
+    <string name="incognito_on_note">Gizli mod açık: diske hiçbir şey yazılmaz, internet yok, uygulama kontrolü yok.</string>
     <string name="incognito_off_note">Gizli mod kapalı.</string>
     <string name="incognito_restriction_history">Geçmiş kaydedilmez</string>
     <string name="incognito_restriction_no_net">İnternet erişimi yok</string>
     <string name="incognito_restriction_no_apps">Uygulama kontrolü yok</string>
     <string name="incognito_restriction_no_docs">Belge yazımı yok</string>
     <string name="incognito_restriction_no_learn">Kişi öğrenimi yok</string>
+    <string name="incognito_restriction_ram">Geçici veriler yalnızca RAM’de</string>
     <string name="incognito_panic_done">Geçmiş, günlük ve medya silindi.</string>
     <string name="incognito_auto_saved">Süre kaydedildi.</string>
 

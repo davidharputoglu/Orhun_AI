@@ -2,6 +2,8 @@ package com.harputoglu.orhun.ai
 
 import android.content.Context
 import android.util.Log
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.StorageManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +40,8 @@ object VoskEngine {
     @Volatile
     private var job: Job? = null
 
-    fun rootDir(context: Context): File = File(context.filesDir, "vosk").apply { mkdirs() }
+    /** Dossier des modèles vocaux : stockage interne ou carte SD selon le réglage de stockage. */
+    fun rootDir(context: Context): File = StorageManager.bigDir(context, "vosk")
 
     fun modelDir(context: Context, model: SttModel): File = File(rootDir(context), model.folderName)
 
@@ -54,6 +57,8 @@ object VoskEngine {
     }
 
     fun download(context: Context, model: SttModel) {
+        // Incognito : aucun téléchargement (pas d'internet).
+        if (UserPreferences(context.applicationContext).incognito) return
         if (job?.isActive == true) return
         val app = context.applicationContext
         job = scope.launch {

@@ -3,7 +3,7 @@ package com.harputoglu.orhun.ai
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
-import android.os.StatFs
+import com.harputoglu.orhun.util.StorageManager
 import java.io.File
 import java.util.Locale
 
@@ -53,8 +53,9 @@ object DeviceProfiles {
         runCatching { am?.getMemoryInfo(mi) }
         val totalMb = (mi.totalMem / 1_000_000L).takeIf { it > 0L } ?: fallbackTotalRamMb()
         val availMb = mi.availMem / 1_000_000L
+        // Espace libre du dossier qui reçoit les modèles (interne ou carte SD).
         val freeMb = runCatching {
-            StatFs(context.filesDir.path).availableBytes / 1_000_000L
+            StorageManager.freeSpaceFor(StorageManager.bigDir(context, "models").path) / 1_000_000L
         }.getOrDefault(0L)
         return DeviceProfile(
             totalRamMb = totalMb,

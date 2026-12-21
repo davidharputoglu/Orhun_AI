@@ -20,6 +20,9 @@ object RobotState {
     /** Avatar intégré du profil actif (utilisé quand aucune image n'est importée). */
     var avatarId by mutableStateOf(AvatarCatalog.DEFAULT_ID)
         private set
+    /** Mode incognito : overlay discret avec bordure rouge. */
+    var incognito by mutableStateOf(false)
+        private set
 
     var menuOpen by mutableStateOf(false)
     var inputOpen by mutableStateOf(false)
@@ -40,6 +43,7 @@ object RobotState {
         opacity = prefs.robotOpacity
         imagePath = prefs.robotImagePath
         avatarId = AvatarCatalog.normalize(prefs.aiAvatar)
+        incognito = prefs.incognito
     }
 
     fun closePanels() {

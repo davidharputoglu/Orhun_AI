@@ -3,6 +3,7 @@ package com.harputoglu.orhun.service
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -27,6 +28,8 @@ object SyncDiscovery {
     private var resolving = false
 
     fun start(context: Context) {
+        // Incognito : pas de synchronisation, donc pas de recherche sur le réseau.
+        if (UserPreferences(context.applicationContext).incognito) return
         val nsd = context.applicationContext
             .getSystemService(Context.NSD_SERVICE) as? NsdManager ?: return
         stop()

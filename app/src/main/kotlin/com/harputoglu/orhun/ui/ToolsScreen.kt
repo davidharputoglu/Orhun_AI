@@ -653,7 +653,8 @@ private fun TranslateSection() {
                 message = context.getString(R.string.tools_translate_need_model)
             } else {
                 result = translated
-                runCatching {
+                // Incognito : l'historique des traductions n'est pas enregistré.
+                if (!prefs.incognito) runCatching {
                     withContext(Dispatchers.IO) {
                         OrhunApp.database.translationHistoryDao().insert(
                             TranslationHistoryEntity(

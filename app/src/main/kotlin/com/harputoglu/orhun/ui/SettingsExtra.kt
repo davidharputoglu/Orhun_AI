@@ -236,6 +236,11 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                     toast(context, context.getString(R.string.se_style_need_consent))
                     return@Button
                 }
+                // Incognito : aucun apprentissage ni écriture du profil stylistique.
+                if (prefs.incognito) {
+                    toast(context, context.getString(R.string.contacts_incognito_blocked))
+                    return@Button
+                }
                 scope.launch {
                     val profile = withContext(Dispatchers.IO) {
                         runCatching { StyleStore.analyzeAll(context) }.getOrNull()

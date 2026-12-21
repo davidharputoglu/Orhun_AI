@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -130,6 +131,7 @@ class HomeActivity : ComponentActivity() {
             var theme by remember { mutableStateOf(prefs.appTheme) }
             var imagePickerPending by rememberSaveable { mutableStateOf(openImagePicker) }
             var incognito by remember { mutableStateOf(prefs.incognito) }
+            val incognitoFlow by IncognitoManager.active.collectAsState()
             var askExitIncognito by remember { mutableStateOf(false) }
             var childBlocked by remember { mutableStateOf(false) }
             val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -139,7 +141,12 @@ class HomeActivity : ComponentActivity() {
                 withContext(Dispatchers.IO) {
                     runCatching { ProfileStore.ensureDefault(prefs) }
                 }
+                IncognitoManager.sync(prefs)
                 incognito = prefs.incognito
+            }
+            // L'état observable suit aussi les changements faits ailleurs (scénarios, changement de profil).
+            LaunchedEffect(incognitoFlow) {
+                incognito = incognitoFlow
             }
             LaunchedEffect(tab) {
                 incognito = prefs.incognito

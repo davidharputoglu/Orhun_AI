@@ -217,7 +217,7 @@ object ProfileStore {
                 saveCurrentSettings(prefs, current)
             }
         }
-        if (prefs.incognito) prefs.incognito = false
+        if (prefs.incognito) IncognitoManager.stop(prefs)
         applyProfile(prefs, target)
         return true
     }

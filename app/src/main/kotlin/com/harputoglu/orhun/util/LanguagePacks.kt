@@ -2,6 +2,7 @@ package com.harputoglu.orhun.util
 
 import android.content.Context
 import com.harputoglu.orhun.ai.SttModel
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.net.Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -86,6 +87,8 @@ object LanguagePacks {
     /** Télécharge et valide un pack. Renvoie false si le réseau ou le fichier échoue. */
     suspend fun download(context: Context, code: String): Boolean = withContext(Dispatchers.IO) {
         val app = context.applicationContext
+        // Incognito : aucun téléchargement (pas d'internet).
+        if (UserPreferences(app).incognito) return@withContext false
         val json = Http.get(BASE_URL + code + ".json", timeoutMs = 20_000)
             ?: return@withContext false
         val parsed = LanguagePackFormat.parse(json, code) ?: return@withContext false

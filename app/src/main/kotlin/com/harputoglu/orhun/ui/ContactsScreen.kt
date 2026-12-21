@@ -160,7 +160,7 @@ fun ContactsScreen() {
     }
 
     fun learnIfNeeded(contact: Contact) {
-        if (prefs.contactLearningEnabled && query.isNotBlank() &&
+        if (IncognitoManager.allowsContactLearning(prefs) && query.isNotBlank() &&
             PhoneticMatcher.normalize(query) != PhoneticMatcher.normalize(contact.name)
         ) {
             scope.launch { repo.learnCorrection(query, contact) }
@@ -329,8 +329,12 @@ fun ContactsScreen() {
                         onMessage = { requestAction(contact, ContactActionKind.MESSAGE) },
                         onFile = { requestAction(contact, ContactActionKind.FILE) },
                         onLearn = {
-                            scope.launch { repo.learnCorrection(query, contact) }
-                            Toast.makeText(context, R.string.contacts_learned_done, Toast.LENGTH_SHORT).show()
+                            if (IncognitoManager.allowsContactLearning(prefs)) {
+                                scope.launch { repo.learnCorrection(query, contact) }
+                                Toast.makeText(context, R.string.contacts_learned_done, Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, R.string.contacts_incognito_blocked, Toast.LENGTH_SHORT).show()
+                            }
                         }
                     )
                 }

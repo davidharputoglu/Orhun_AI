@@ -3,6 +3,7 @@ package com.harputoglu.orhun.ai
 import android.content.Context
 import android.util.Log
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.StorageManager
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +63,8 @@ object LlmEngine {
     @Volatile
     private var downloadJob: Job? = null
 
-    fun modelsDir(context: Context): File = File(context.filesDir, "models").apply { mkdirs() }
+    /** Dossier des modèles : stockage interne ou carte SD selon le réglage de stockage. */
+    fun modelsDir(context: Context): File = StorageManager.bigDir(context, "models")
 
     fun modelFile(context: Context, model: ModelInfo): File = File(modelsDir(context), model.fileName)
 
@@ -154,6 +156,8 @@ object LlmEngine {
     }
 
     fun download(context: Context, model: ModelInfo) {
+        // Incognito : aucun téléchargement (pas d'internet).
+        if (UserPreferences(context.applicationContext).incognito) return
         if (downloadJob?.isActive == true) return
         val app = context.applicationContext
         downloadJob = scope.launch {
@@ -240,6 +244,11 @@ object LlmEngine {
         scope.launch { loadMutex.withLock { unloadLocked() } }
     }
 
+    /** Décharge le modèle immédiatement (avant un déplacement vers la carte SD). */
+    suspend fun unloadNow() {
+        loadMutex.withLock { unloadLocked() }
+    }
+
     private fun unloadLocked() {
         if (handle != 0L) {
             runCatching { LlmNative.nativeFree(handle) }
@@ -287,7 +296,7 @@ object LlmEngine {
 
         val prefs = UserPreferences(context)
         var system = PromptBuilder.systemPrompt(prefs.aiName, prefs.aiPersonality, prefs.uiLanguage)
-        if (prefs.styleLearningEnabled) {
+        if (prefs.styleLearningEnabled && !prefs.incognito) {
             val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
             if (hint.isNotBlank()) system = system + "\n" + hint
         }

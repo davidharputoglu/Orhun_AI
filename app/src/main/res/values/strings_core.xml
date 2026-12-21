@@ -39,7 +39,7 @@
     <!-- Paramètres : profils, incognito -->
     <string name="se_section_profiles">Profils &amp; incognito</string>
     <string name="se_incognito_switch">Mode incognito</string>
-    <string name="se_incognito_note">En incognito : pas d’historique, pas de journal, pas d’internet, pas de contrôle d’applications.</string>
+    <string name="se_incognito_note">En incognito : rien n’est écrit sur le disque, pas d’internet, pas de contrôle d’applications.</string>
     <string name="se_incognito_panic">Panic : effacer l’historique</string>
     <string name="se_incognito_auto">Fermeture auto (minutes, 0 = jamais)</string>
     <string name="se_profiles_open">Gérer les profils, permissions par application et journal</string>
@@ -142,6 +142,7 @@
     <string name="writer_ai_need_model">Installez d’abord un modèle dans l’onglet Assistant.</string>
     <string name="writer_ai_need_prompt">Écrivez votre demande.</string>
     <string name="writer_ai_error">Rédaction impossible.</string>
+    <string name="writer_ai_incognito">La rédaction IA est désactivée en mode incognito.</string>
 
     <!-- Contacts : permissions -->
     <string name="contacts_incognito_blocked">Action désactivée en mode incognito ou profil Enfant.</string>

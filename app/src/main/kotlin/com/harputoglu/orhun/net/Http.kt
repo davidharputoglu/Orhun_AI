@@ -10,7 +10,13 @@ import java.net.URLEncoder
 object Http {
     private const val USER_AGENT = "Orhun/0.6 (Android)"
 
+    /** Incognito : aucune requête internet n'est envoyée. */
+    private fun incognito(): Boolean = runCatching {
+        com.harputoglu.orhun.data.local.prefs.UserPreferences(com.harputoglu.orhun.OrhunApp.appContext).incognito
+    }.getOrDefault(false)
+
     fun get(url: String, timeoutMs: Int = 10_000, headers: Map<String, String> = emptyMap()): String? {
+        if (incognito()) return null
         var conn: HttpURLConnection? = null
         return try {
             val c = URL(url).openConnection() as HttpURLConnection

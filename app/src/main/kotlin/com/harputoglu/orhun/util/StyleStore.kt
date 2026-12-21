@@ -68,7 +68,7 @@ object StyleStore {
 
     /** Consigne de style pour l'IA, ou chaîne vide si rien n'est disponible. */
     suspend fun hint(context: Context, prefs: UserPreferences): String {
-        if (!prefs.styleLearningEnabled) return ""
+        if (!prefs.styleLearningEnabled || prefs.incognito) return ""
         val profile = load(context)?.takeIf { it.sampleCount > 0 }
             ?: runCatching { analyzeAll(context) }.getOrNull()
             ?: return ""

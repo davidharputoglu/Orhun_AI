@@ -486,7 +486,8 @@ fun ProfileScreen() {
                         stringResource(R.string.incognito_restriction_no_net) + "\n" +
                         stringResource(R.string.incognito_restriction_no_apps) + "\n" +
                         stringResource(R.string.incognito_restriction_no_docs) + "\n" +
-                        stringResource(R.string.incognito_restriction_no_learn),
+                        stringResource(R.string.incognito_restriction_no_learn) + "\n" +
+                        stringResource(R.string.incognito_restriction_ram),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

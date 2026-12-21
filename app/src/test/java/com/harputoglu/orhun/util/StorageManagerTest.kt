@@ -76,4 +76,44 @@ class StorageManagerTest {
         File(File(dir, "sub"), "y.bin").writeBytes(ByteArray(32))
         assertEquals(42L, StorageManager.dirSizeBytes(dir))
     }
+
+    @Test
+    fun moveTreeCopiesNestedFilesThenDeletesSource() {
+        val src = temp.newFolder("models")
+        File(File(src, "m"), "a.bin").apply { parentFile?.mkdirs(); writeBytes(ByteArray(10)) }
+        File(src, "installed.json").writeBytes(ByteArray(5))
+        val dst = File(temp.root, "sd/models")
+        val result = StorageManager.moveTree(src, dst)
+        assertTrue(result.ok)
+        assertEquals(2, result.moved)
+        assertEquals(15L, result.bytes)
+        assertEquals(10L, File(dst, "m/a.bin").length())
+        assertEquals(5L, File(dst, "installed.json").length())
+        assertFalse(src.exists())
+    }
+
+    @Test
+    fun moveTreeKeepsSourceWhenCopyFails() {
+        val src = temp.newFolder("fonts")
+        File(src, "custom_font.ttf").writeBytes(ByteArray(7))
+        val blocker = temp.newFile("blocker")
+        val result = StorageManager.moveTree(src, File(blocker, "fonts"))
+        assertTrue(!result.ok)
+        assertTrue(File(src, "custom_font.ttf").exists())
+        assertEquals(7L, File(src, "custom_font.ttf").length())
+    }
+
+    @Test
+    fun rebasePathMovesOnlyPathsUnderTheSourceBase() {
+        val internal = temp.newFolder("files")
+        val sd = temp.newFolder("sd")
+        val internalFonts = File(internal, "fonts")
+        val sdFonts = File(sd, "fonts")
+        val oldPath = File(internalFonts, "custom_font.ttf").path
+        val expected = File(sdFonts.canonicalPath, "custom_font.ttf").path
+        assertEquals(expected, StorageManager.rebasePath(oldPath, internalFonts, sdFonts))
+        val other = File(temp.root, "other/font.ttf").path
+        assertEquals(other, StorageManager.rebasePath(other, internalFonts, sdFonts))
+        assertEquals("", StorageManager.rebasePath("", internalFonts, sdFonts))
+    }
 }

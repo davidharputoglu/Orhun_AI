@@ -94,12 +94,15 @@ import com.harputoglu.orhun.service.SpeechService
 import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private fun formatMo(bytes: Long): String = "${bytes / 1_000_000} Mo"
+
+private data class ChatLine(val key: String, val sender: String, val message: String)
 
 @Composable
 fun AssistantScreen() {
@@ -111,6 +114,8 @@ fun AssistantScreen() {
     val profileId = prefs.activeProfileId
     val chatsFlow = remember(profileId) { dao.getAllChatsForProfile(profileId) }
     val chats by chatsFlow.collectAsState(initial = emptyList())
+    val incognito by IncognitoManager.active.collectAsState()
+    val memoryTurns by IncognitoMemory.turns.collectAsState()
     val engineState by LlmEngine.state.collectAsState()
     val sttState by VoskEngine.state.collectAsState()
     var sttKey by remember { mutableIntStateOf(0) }
@@ -125,10 +130,21 @@ fun AssistantScreen() {
     var showHand by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { speech.shutdown() } }
 
-    LaunchedEffect(Unit) { LlmEngine.refresh(context) }
+    LaunchedEffect(Unit) {
+        IncognitoManager.sync(prefs)
+        LlmEngine.refresh(context)
+    }
     LaunchedEffect(chats, engineState) { installed = LlmEngine.installedModel(context) }
 
-    val messages = remember(chats) { chats.sortedWith(compareBy({ it.timestamp }, { it.id })) }
+    // En incognito, la conversation vit uniquement en mémoire (jamais en base).
+    val messages = remember(chats, incognito, memoryTurns) {
+        if (incognito) {
+            memoryTurns.mapIndexed { index, turn -> ChatLine("mem_$index", turn.sender, turn.message) }
+        } else {
+            chats.sortedWith(compareBy({ it.timestamp }, { it.id }))
+                .map { ChatLine("db_${it.id}", it.sender, it.message) }
+        }
+    }
 
     LaunchedEffect(messages.size, streaming) {
         val count = messages.size + if (streaming != null) 1 else 0
@@ -145,15 +161,31 @@ fun AssistantScreen() {
         streaming = ""
         scope.launch {
             IncognitoManager.touch(prefs)
+            val incognitoNow = prefs.incognito
+            val memoryBefore = if (incognitoNow) {
+                IncognitoMemory.snapshot()
+                    .filter { it.sender == "user" || it.sender == "orhun" }
+                    .takeLast(8)
+                    .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
+            } else {
+                emptyList()
+            }
+            suspend fun keep(sender: String, message: String) {
+                if (incognitoNow) {
+                    IncognitoMemory.add(sender, message)
+                } else {
+                    runCatching {
+                        dao.insertChat(ChatEntity(sender = sender, message = message, profileId = ownerProfile))
+                    }
+                }
+            }
             val routed = withContext(Dispatchers.IO) {
                 runCatching { com.harputoglu.orhun.util.ScenarioExecutor.runForAiNameMentioned(context.applicationContext, prefs, text) }
                 runCatching { CommandRouter.handle(context, prefs, text) }.getOrNull()
             }
             if (routed != null) {
-                if (!prefs.incognito) {
-                    runCatching { dao.insertChat(ChatEntity(sender = "user", message = text, profileId = ownerProfile)) }
-                    runCatching { dao.insertChat(ChatEntity(sender = "orhun", message = routed, profileId = ownerProfile)) }
-                }
+                keep("user", text)
+                keep("orhun", routed)
                 streaming = null
                 if (prefs.speakReplies) speech.speak(routed)
                 busy = false
@@ -162,17 +194,15 @@ fun AssistantScreen() {
             val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
             if (model == null) {
                 val answer = context.getString(R.string.ai_not_installed)
-                if (!prefs.incognito) {
-                    runCatching { dao.insertChat(ChatEntity(sender = "user", message = text, profileId = ownerProfile)) }
-                    runCatching { dao.insertChat(ChatEntity(sender = "orhun", message = answer, profileId = ownerProfile)) }
-                }
+                keep("user", text)
+                keep("orhun", answer)
                 streaming = null
                 busy = false
                 return@launch
             }
-            if (!prefs.incognito) runCatching { dao.insertChat(ChatEntity(sender = "user", message = text, profileId = ownerProfile)) }
+            keep("user", text)
             withContext(Dispatchers.IO) { runCatching { StyleStore.record(context, prefs, text, "chat") } }
-            val history = (if (prefs.incognito) emptyList() else messages
+            val history = (if (incognitoNow) memoryBefore else messages
                 .filter { it.sender == "user" || it.sender == "orhun" }
                 .takeLast(8)
                 .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }) +
@@ -193,7 +223,7 @@ fun AssistantScreen() {
                 }
             }
             streaming = null
-            if (!prefs.incognito) runCatching { dao.insertChat(ChatEntity(sender = "orhun", message = answer, profileId = ownerProfile)) }
+            keep("orhun", answer)
             if (!result.cancelled && result.text.isNotBlank() && prefs.speakReplies) {
                 speech.speak(answer)
             }
@@ -217,7 +247,13 @@ fun AssistantScreen() {
                 modifier = Modifier.weight(1f)
             )
             if (messages.isNotEmpty() && !busy) {
-                IconButton(onClick = { scope.launch { dao.clearHistoryForProfile(profileId) } }) {
+                IconButton(onClick = {
+                    if (incognito) {
+                        IncognitoMemory.clear()
+                    } else {
+                        scope.launch { dao.clearHistoryForProfile(profileId) }
+                    }
+                }) {
                     Icon(Icons.Default.DeleteSweep, contentDescription = stringResource(R.string.ai_clear))
                 }
             }
@@ -263,7 +299,7 @@ fun AssistantScreen() {
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(messages, key = { it.id }) { msg ->
+                    items(messages, key = { it.key }) { msg ->
                         ChatBubble(text = msg.message, fromUser = msg.sender == "user")
                     }
                     streaming?.let { partial ->

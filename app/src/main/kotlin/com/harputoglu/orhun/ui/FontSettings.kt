@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.Fonts
+import com.harputoglu.orhun.util.StorageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,7 +71,7 @@ fun FontSettingsSection(prefs: UserPreferences) {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val dir = File(context.filesDir, "fonts").apply { mkdirs() }
+                    val dir = StorageManager.bigDir(context, "fonts")
                     val original = displayName(context, uri)?.takeIf { it.isNotBlank() } ?: "police.ttf"
                     val ext = if (original.lowercase().endsWith(".otf")) "otf" else "ttf"
                     // Un seul fichier importé à la fois : on supprime l'ancien.
