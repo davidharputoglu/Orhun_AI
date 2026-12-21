@@ -444,20 +444,28 @@ fun SettingsScreen(
             )
             ChipRow {
                 InternetChip(UserPreferences.INTERNET_OFFLINE, internetMode) {
-                    internetMode = it
-                    prefs.internetMode = it
+                    if (!blocked()) {
+                        internetMode = it
+                        prefs.internetMode = it
+                    }
                 }
                 InternetChip(UserPreferences.INTERNET_ON_DEMAND, internetMode) {
-                    internetMode = it
-                    prefs.internetMode = it
+                    if (!blocked()) {
+                        internetMode = it
+                        prefs.internetMode = it
+                    }
                 }
                 InternetChip(UserPreferences.INTERNET_ALWAYS, internetMode) {
-                    internetMode = it
-                    prefs.internetMode = it
+                    if (!blocked()) {
+                        internetMode = it
+                        prefs.internetMode = it
+                    }
                 }
                 InternetChip(UserPreferences.INTERNET_ASK, internetMode) {
-                    internetMode = it
-                    prefs.internetMode = it
+                    if (!blocked()) {
+                        internetMode = it
+                        prefs.internetMode = it
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -516,16 +524,20 @@ fun SettingsScreen(
                 FilterChip(
                     selected = preferredMessageApp == UserPreferences.APP_SMS,
                     onClick = {
-                        preferredMessageApp = UserPreferences.APP_SMS
-                        prefs.preferredMessageApp = UserPreferences.APP_SMS
+                        if (!blocked()) {
+                            preferredMessageApp = UserPreferences.APP_SMS
+                            prefs.preferredMessageApp = UserPreferences.APP_SMS
+                        }
                     },
                     label = { Text(stringResource(R.string.app_sms)) }
                 )
                 FilterChip(
                     selected = preferredMessageApp == UserPreferences.APP_WHATSAPP,
                     onClick = {
-                        preferredMessageApp = UserPreferences.APP_WHATSAPP
-                        prefs.preferredMessageApp = UserPreferences.APP_WHATSAPP
+                        if (!blocked()) {
+                            preferredMessageApp = UserPreferences.APP_WHATSAPP
+                            prefs.preferredMessageApp = UserPreferences.APP_WHATSAPP
+                        }
                     },
                     label = { Text(stringResource(R.string.app_whatsapp)) }
                 )
@@ -538,8 +550,10 @@ fun SettingsScreen(
                 Switch(
                     checked = confirmBeforeAction,
                     onCheckedChange = {
-                        confirmBeforeAction = it
-                        prefs.confirmBeforeAction = it
+                        if (!blocked()) {
+                            confirmBeforeAction = it
+                            prefs.confirmBeforeAction = it
+                        }
                     }
                 )
             }
@@ -551,8 +565,10 @@ fun SettingsScreen(
                 Switch(
                     checked = contactLearning,
                     onCheckedChange = {
-                        contactLearning = it
-                        prefs.contactLearningEnabled = it
+                        if (!blocked()) {
+                            contactLearning = it
+                            prefs.contactLearningEnabled = it
+                        }
                     }
                 )
             }

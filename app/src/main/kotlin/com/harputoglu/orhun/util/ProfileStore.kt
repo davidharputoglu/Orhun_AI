@@ -255,14 +255,13 @@ object ProfileStore {
             return
         }
         val db = OrhunApp.database
-        // 1) Images jointes des notes et de leurs versions.
-        var notes: List<NoteEntity> = emptyList()
+        // 1) Notes du profil (nécessaires pour les versions et les images).
+        val notes: List<NoteEntity> = runCatching {
+            db.noteDao().getActiveNotesForProfile(profileId).first() +
+                db.noteDao().getArchivedNotesForProfile(profileId).first() +
+                db.noteDao().getTrashNotesForProfile(profileId).first()
+        }.getOrDefault(emptyList())
         if (context != null) {
-            runCatching {
-                notes = db.noteDao().getActiveNotesForProfile(profileId).first() +
-                    db.noteDao().getArchivedNotesForProfile(profileId).first() +
-                    db.noteDao().getTrashNotesForProfile(profileId).first()
-            }
             val paths = mutableSetOf<String>()
             fun collect(raw: String) {
                 raw.split('\n', ',', ';').map { it.trim() }.filter { it.isNotEmpty() }.forEach { paths.add(it) }
@@ -302,6 +301,17 @@ object ProfileStore {
         runCatching { db.appPermissionDao().clear(profileId) }
         runCatching { db.styleSampleDao().clear(profileId) }
         runCatching { StyleStore.deleteAllForUser(context ?: OrhunApp.appContext, profileId) }
+        // 4) Réglages propres au profil (clés suffixées _p<id>).
+        runCatching {
+            val prefs = UserPreferences(OrhunApp.appContext)
+            val suffix = "_p$profileId"
+            val stale = prefs.prefs.all.keys.filter { it.endsWith(suffix) }
+            if (stale.isNotEmpty()) {
+                val editor = prefs.prefs.edit()
+                stale.forEach { editor.remove(it) }
+                editor.apply()
+            }
+        }
     }
 
     /** Supprime un profil (jamais le profil principal). Retourne false si le profil est principal. */

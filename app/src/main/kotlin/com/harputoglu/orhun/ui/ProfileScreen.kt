@@ -271,12 +271,12 @@ fun ProfileScreen() {
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
+                                val activeLabel = stringResource(R.string.profiles_active).takeIf { isActive }
+                                val limitLabel = if (profile.kind == ProfileStore.KIND_CHILD && profile.dailyLimitMinutes > 0) {
+                                    stringResource(R.string.profiles_child_limit_short, profile.dailyLimitMinutes)
+                                } else null
                                 Text(
-                                    text = kindLabel(profile.kind) +
-                                        if (isActive) " · " + stringResource(R.string.profiles_active) else "" +
-                                        if (profile.kind == ProfileStore.KIND_CHILD && profile.dailyLimitMinutes > 0)
-                                            " · " + stringResource(R.string.profiles_child_limit_short, profile.dailyLimitMinutes)
-                                        else "",
+                                    text = listOfNotNull(kindLabel(profile.kind), activeLabel, limitLabel).joinToString(" · "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isActive) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurfaceVariant

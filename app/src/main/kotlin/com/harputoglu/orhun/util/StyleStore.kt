@@ -69,8 +69,8 @@ object StyleStore {
         }
         val db = OrhunApp.database
         val pid = profileId(context)
-        val notes = runCatching { db.noteDao().getActiveNotes().first().map { it.content } }.getOrDefault(emptyList())
-        val docs = runCatching { db.documentDao().getAllDocuments().first().map { it.content } }.getOrDefault(emptyList())
+        val notes = runCatching { db.noteDao().getActiveNotesForProfile(pid).first().map { it.content } }.getOrDefault(emptyList())
+        val docs = runCatching { db.documentDao().getAllDocumentsForProfile(pid).first().map { it.content } }.getOrDefault(emptyList())
         val samples = runCatching { db.styleSampleDao().getAll(pid).map { it.text } }.getOrDefault(emptyList())
         val profile = StyleAnalyzer.analyze((samples + notes + docs).filter { it.isNotBlank() })
         runCatching { activeFile(context).writeText(StyleAnalyzer.toJson(profile)) }

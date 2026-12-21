@@ -19,6 +19,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         val text = intent.getStringExtra(ReminderScheduler.EXTRA_TEXT)?.takeIf { it.isNotBlank() } ?: return
         val id = intent.getIntExtra(ReminderScheduler.EXTRA_ID, 1)
+        runCatching { ReminderScheduler.cancel(app, id) }
         runCatching {
             val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

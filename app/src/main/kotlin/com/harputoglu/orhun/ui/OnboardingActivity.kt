@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,10 @@ import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.DeviceUtil
 import com.harputoglu.orhun.util.Fonts
 import com.harputoglu.orhun.util.PermissionUtil
+import com.harputoglu.orhun.util.ProfileStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class OnboardingActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -97,6 +102,8 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
     var preferredApp by rememberSaveable { mutableStateOf(prefs.preferredMessageApp) }
     var contactLearning by rememberSaveable { mutableStateOf(prefs.contactLearningEnabled) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var finishing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -332,6 +339,8 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                     } else {
                         Button(
                             onClick = {
+                                if (finishing) return@Button
+                                finishing = true
                                 prefs.aiName = aiName.ifBlank { "Orhun" }
                                 prefs.aiPersonality = personality
                                 prefs.uiLanguage = language
@@ -348,12 +357,25 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                 }
                                 prefs.contactLearningEnabled = contactLearning
                                 prefs.onboardingDone = true
-                                context.startForegroundService(
-                                    Intent(context, OverlayService::class.java)
-                                )
-                                onFinished()
+                                // Le profil principal est créé au démarrage avec les anciennes valeurs :
+                                // on le met à jour avec les choix de l'onboarding avant d'ouvrir l'accueil.
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            ProfileStore.ensureDefault(prefs)
+                                            val main = ProfileStore.list().firstOrNull { it.kind == ProfileStore.KIND_MAIN }
+                                            if (main != null) ProfileStore.saveCurrentSettings(prefs, main)
+                                        }
+                                    }
+                                    runCatching {
+                                        context.startForegroundService(
+                                            Intent(context, OverlayService::class.java)
+                                        )
+                                    }
+                                    onFinished()
+                                }
                             },
-                            enabled = accepted
+                            enabled = accepted && !finishing
                         ) {
                             Text(stringResource(R.string.action_finish))
                         }

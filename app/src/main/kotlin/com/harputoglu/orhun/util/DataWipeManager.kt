@@ -27,9 +27,16 @@ object DataWipeManager {
             runCatching { OrhunApp.database.clearAllTables() }.getOrThrow()
             // Préférences : effacement direct, sans passer par les setters.
             prefs.prefs.edit().clear().commit()
+            // Messages programmés, rappels et alarme d'export planifié (hors base et hors orhun_prefs).
+            runCatching { ScheduledMessageStore.clearAll(app) }
+            runCatching { ReminderScheduler.cancelAll(app) }
+            runCatching { BackupManager.schedule(app, prefs) }
             deleteChildren(app.filesDir)
             deleteChildren(app.cacheDir)
-            runCatching { app.getExternalFilesDir(null)?.let { deleteChildren(it) } }
+            // Stockage externe de l'application, y compris une éventuelle carte SD.
+            runCatching {
+                app.getExternalFilesDirs(null).filterNotNull().forEach { dir -> deleteChildren(dir) }
+            }
             // Ancien emplacement externe éventuel.
             runCatching {
                 @Suppress("DEPRECATION")

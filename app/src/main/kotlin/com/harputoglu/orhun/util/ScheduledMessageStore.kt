@@ -107,6 +107,14 @@ object ScheduledMessageStore {
         save(context, future)
         future.forEach { ScheduledMessageScheduler.schedule(context, it) }
     }
+
+    /** Annule les alarmes et efface tous les messages programmés (effacement total). */
+    fun clearAll(context: Context) {
+        if (IncognitoWriteGate.isIncognito(context)) return
+        val items = all(context)
+        items.forEach { item -> runCatching { ScheduledMessageScheduler.cancel(context, item.id) } }
+        prefs(context).edit().clear().commit()
+    }
 }
 
 /** Pose l'alarme exacte (si autorisée) du message programmé. */
@@ -117,6 +125,19 @@ object ScheduledMessageScheduler {
     const val EXTRA_NAME = "sched_name"
     const val EXTRA_MESSAGE = "sched_message"
     private const val REQ_BASE = 9700
+
+    fun cancel(context: Context, id: Int) {
+        val app = context.applicationContext
+        val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(app, ScheduledMessageReceiver::class.java)
+        val pi = PendingIntent.getBroadcast(
+            app,
+            REQ_BASE + id,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        runCatching { am.cancel(pi) }
+    }
 
     fun schedule(context: Context, item: ScheduledMessage) {
         val app = context.applicationContext

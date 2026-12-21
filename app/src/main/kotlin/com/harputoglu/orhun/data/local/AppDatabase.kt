@@ -172,13 +172,15 @@ abstract class AppDatabase : RoomDatabase() {
                         "`decision` TEXT NOT NULL, `decidedAt` INTEGER NOT NULL, " +
                         "PRIMARY KEY(`profileId`, `packageName`))"
                 )
+                val mainProfile = "COALESCE((SELECT `id` FROM `profiles` WHERE `kind` = 'main' ORDER BY `id` LIMIT 1), 1)"
                 db.execSQL(
                     "INSERT OR REPLACE INTO `app_permissions_new` (`profileId`, `packageName`, `label`, `decision`, `decidedAt`) " +
-                        "SELECT 1, `packageName`, `label`, `decision`, `decidedAt` FROM `app_permissions`"
+                        "SELECT $mainProfile, `packageName`, `label`, `decision`, `decidedAt` FROM `app_permissions`"
                 )
                 db.execSQL("DROP TABLE `app_permissions`")
                 db.execSQL("ALTER TABLE `app_permissions_new` RENAME TO `app_permissions`")
                 db.execSQL("ALTER TABLE `style_samples` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("UPDATE `style_samples` SET `profileId` = $mainProfile")
             }
         }
     }
