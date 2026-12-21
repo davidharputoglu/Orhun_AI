@@ -49,9 +49,29 @@ object MessageCommandParser {
         RegexOption.IGNORE_CASE
     )
 
+    private val TR_VERB = Regex(
+        "\\s+(gönder(?:ir)?\\s*(?:misin|mısın|misiniz|mısınız)?|gonder(?:ir)?|" +
+            "yolla(?:yabilir\\s+misin)?|at|yaz|ilet|planla|zamanla)\\s*$",
+        RegexOption.IGNORE_CASE
+    )
+    private val TR_SCHEDULE_VERBS = setOf("planla", "zamanla")
+    private val TR_TIME_COLON = Regex(
+        "(?:saat\\s*)?(?<!\\d)(\\d{1,2})\\s*[:.]\\s*(\\d{2})(?!\\d)(?:['’]?(?:da|de|ta|te))?",
+        RegexOption.IGNORE_CASE
+    )
+    private val TR_TIME_HOUR = Regex(
+        "saat\\s*(\\d{1,2})\\s*(?:['’]?(?:da|de|ta|te))?\\b",
+        RegexOption.IGNORE_CASE
+    )
+    private val TR_TRAILING = Regex(
+        "\\s+(?:mesaj[ıi]?|whatsapp(?:\\s+mesaj[ıi]?)?|wp|sms(?:\\s+mesaj[ıi]?)?)\\s*$",
+        RegexOption.IGNORE_CASE
+    )
+
     fun parse(raw: String, defaultApp: String = APP_SMS): MessageRequest? {
         val original = raw.trim()
         if (original.length < 6) return null
+        parseTurkish(original, defaultApp)?.let { return it }
         val pref = PREFIX.matchEntire(original) ?: return null
         val verb = pref.groupValues[1].lowercase(Locale.ROOT)
         var rest = pref.groupValues[2].trim()
@@ -107,5 +127,83 @@ object MessageCommandParser {
         val target = headClean.trim().trim(',', '.', '-', '—', ';').trim()
         if (target.isEmpty() || target.length > 60) return null
         return MessageRequest(app, target, message, schedule)
+    }
+
+    /**
+     * Commandes turques : le verbe est à la fin et le destinataire porte un suffixe
+     * (« Emre'ye WhatsApp mesajı gönder: merhaba », « Emre'ye yarın saat 14:30'da mesaj gönder: … »).
+     */
+    private fun parseTurkish(original: String, defaultApp: String): MessageRequest? {
+        // Sépare le message après « : » (ou « diye »), sans confondre avec l'heure « 14:30 ».
+        val timeRanges = (TR_TIME_COLON.findAll(original).map { it.range } +
+            TIME.findAll(original).map { it.range }).toList()
+        val intro = INTRO.findAll(original).firstOrNull { m ->
+            timeRanges.none { t -> t.first <= m.range.last && m.range.first <= t.last }
+        } ?: return null
+        val head = original.substring(0, intro.range.first).trim()
+        val message = original.substring(intro.range.last + 1).trim().trim('"', '\'', '«', '»').trim()
+        if (message.isEmpty()) return null
+        val verbMatch = TR_VERB.find(head) ?: return null
+        var headRest = head.substring(0, verbMatch.range.first).trim()
+        if (headRest.isEmpty()) return null
+        val verb = verbMatch.groupValues[1].lowercase(Locale.ROOT)
+        val lower = original.lowercase(Locale.ROOT)
+        val app = when {
+            Regex("\\b(whatsapp|whats|wp)\\b").containsMatchIn(lower) -> APP_WHATSAPP
+            Regex("\\bsms\\b").containsMatchIn(lower) -> APP_SMS
+            Regex("\\bmesaj[ıi]?\\b").containsMatchIn(lower) ->
+                if (defaultApp == APP_WHATSAPP) APP_WHATSAPP else APP_SMS
+            else -> return null
+        }
+        // Heure et jour demandés.
+        val colonTime = TR_TIME_COLON.find(headRest)
+        val hourTime = if (colonTime == null) TR_TIME_HOUR.find(headRest) else null
+        val timeMatch = colonTime ?: hourTime
+        val dayMatch = DAY.find(headRest)
+        val dayOffset = when (dayMatch?.groupValues?.get(1)?.lowercase(Locale.ROOT)) {
+            "demain", "tomorrow", "yarın", "yarin" -> 1
+            else -> 0
+        }
+        val schedule = if (timeMatch != null) {
+            val hour = timeMatch.groupValues[1].toIntOrNull() ?: return null
+            val minute = if (timeMatch === colonTime) {
+                timeMatch.groupValues[2].toIntOrNull() ?: 0
+            } else 0
+            if (hour !in 0..23 || minute !in 0..59) return null
+            MessageSchedule(dayOffset, hour, minute)
+        } else null
+        if (verb.startsWith("planla") || verb.startsWith("zamanla")) {
+            if (schedule == null) return null
+        }
+        // Retire l'heure, le jour et les mots de message pour ne garder que le destinataire.
+        var targetPart = headRest
+        if (timeMatch != null) targetPart = targetPart.removeRange(timeMatch.range)
+        targetPart = DAY.replace(targetPart, " ").trim()
+        while (true) {
+            val m = TR_TRAILING.find(targetPart) ?: break
+            val next = targetPart.substring(0, m.range.first).trim()
+            if (next == targetPart) break
+            targetPart = next
+        }
+        val target = stripTurkishDative(targetPart.trim().trim(',', '.', '-', ';').trim())
+        if (target.isEmpty() || target.length > 60) return null
+        return MessageRequest(app, target, message, schedule)
+    }
+
+    /** Retire le suffixe turc « -e / -a / -ye / -ya » (avec ou sans apostrophe). */
+    private fun stripTurkishDative(raw: String): String {
+        val t = raw.trim()
+        val apos = Regex("['’](?:ye|ya|e|a|na|ne)$", RegexOption.IGNORE_CASE)
+        if (apos.containsMatchIn(t)) return apos.replace(t, "").trim()
+        val vowels = "aeıioöuü"
+        val yeYa = Regex("(?:ye|ya)$", RegexOption.IGNORE_CASE).find(t)
+        if (yeYa != null && yeYa.range.first > 0 && t[yeYa.range.first - 1].lowercaseChar() in vowels) {
+            return t.substring(0, yeYa.range.first).trim()
+        }
+        val ea = Regex("[ea]$", RegexOption.IGNORE_CASE).find(t)
+        if (ea != null && ea.range.first > 0 && t[ea.range.first - 1].lowercaseChar() !in vowels) {
+            return t.substring(0, ea.range.first).trim()
+        }
+        return t
     }
 }

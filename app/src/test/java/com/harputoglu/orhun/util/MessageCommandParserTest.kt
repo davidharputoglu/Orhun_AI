@@ -93,6 +93,55 @@ class MessageCommandParserTest {
         assertEquals("coucou", req.message)
     }
 
+    @Test
+    fun turkishWhatsAppImmediate() {
+        val req = MessageCommandParser.parse("Emre'ye WhatsApp mesajı gönder: merhaba")
+        assertNotNull(req)
+        assertEquals("whatsapp", req!!.app)
+        assertEquals("Emre", req.target)
+        assertEquals("merhaba", req.message)
+        assertNull(req.schedule)
+    }
+
+    @Test
+    fun turkishScheduledTomorrowAtTime() {
+        val req = MessageCommandParser.parse("Emre'ye yarın saat 14:30'da mesaj gönder: yarın görüşürüz")
+        assertNotNull(req)
+        assertEquals("sms", req!!.app)
+        assertEquals("Emre", req.target)
+        assertEquals("yarın görüşürüz", req.message)
+        assertEquals(MessageSchedule(1, 14, 30), req.schedule)
+    }
+
+    @Test
+    fun turkishSmsImmediate() {
+        val req = MessageCommandParser.parse("Emre'ye SMS gönder: geliyorum")
+        assertNotNull(req)
+        assertEquals("sms", req!!.app)
+        assertEquals("Emre", req.target)
+        assertEquals("geliyorum", req.message)
+        assertNull(req.schedule)
+    }
+
+    @Test
+    fun turkishWhatsAppScheduledDefaultApp() {
+        val req = MessageCommandParser.parse("Ayşe'ye yarın saat 9'da whatsapp mesajı yolla: günaydın")
+        assertNotNull(req)
+        assertEquals("whatsapp", req!!.app)
+        assertEquals("Ayşe", req.target)
+        assertEquals("günaydın", req.message)
+        assertEquals(MessageSchedule(1, 9, 0), req.schedule)
+    }
+
+    @Test
+    fun turkishWithoutApostrophe() {
+        val req = MessageCommandParser.parse("Mehmete mesaj at: tamam")
+        assertNotNull(req)
+        assertEquals("Mehmet", req!!.target)
+        assertEquals("tamam", req.message)
+        assertNull(req.schedule)
+    }
+
     private object UserPreferencesLike {
         const val WHATSAPP = "whatsapp"
     }
