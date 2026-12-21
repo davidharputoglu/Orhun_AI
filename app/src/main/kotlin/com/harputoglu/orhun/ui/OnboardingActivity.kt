@@ -1,6 +1,7 @@
 package com.harputoglu.orhun.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -57,10 +58,15 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.ui.theme.OrhunTheme
+import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.DeviceUtil
 import com.harputoglu.orhun.util.PermissionUtil
 
 class OnboardingActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -109,6 +115,7 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
         else -> isSystemInDarkTheme()
     }
 
+    LocalizedApp(uiLanguage = language) {
     OrhunTheme(darkTheme = darkTheme, dynamicColor = false) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -253,6 +260,7 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
             }
         }
     }
+    }
 }
 
 @Composable
@@ -282,23 +290,7 @@ private fun LanguageStep(selected: String, onSelect: (String) -> Unit) {
             title = stringResource(R.string.onboarding_language_title),
             text = stringResource(R.string.onboarding_language_text)
         )
-        ChipRow {
-            FilterChip(
-                selected = selected == "fr",
-                onClick = { onSelect("fr") },
-                label = { Text(stringResource(R.string.language_fr)) }
-            )
-            FilterChip(
-                selected = selected == "en",
-                onClick = { onSelect("en") },
-                label = { Text(stringResource(R.string.language_en)) }
-            )
-            FilterChip(
-                selected = selected == "tr",
-                onClick = { onSelect("tr") },
-                label = { Text(stringResource(R.string.language_tr)) }
-            )
-        }
+        LanguagePicker(selected = selected, onSelect = onSelect)
     }
 }
 

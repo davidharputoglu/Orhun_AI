@@ -221,7 +221,13 @@ object CommandRouter {
         }
 
         // ----- Messages WhatsApp / SMS (immédiats ou programmés) -----
-        MessageCommandParser.parse(text, prefs.preferredMessageApp)?.let { req ->
+        val packCommands = withContext(Dispatchers.IO) {
+            if (LanguagePacks.isBuiltIn(prefs.uiLanguage)) null
+            else LanguagePacks.commands(app, prefs.uiLanguage)
+        }
+        val messageReq = MessageCommandParser.parse(text, prefs.preferredMessageApp)
+            ?: packCommands?.let { MessageCommandParser.parseWithPack(text, prefs.preferredMessageApp, it) }
+        messageReq?.let { req ->
             if (IncognitoManager.isChildRestricted(prefs)) {
                 return context.getString(R.string.sched_msg_child_blocked)
             }

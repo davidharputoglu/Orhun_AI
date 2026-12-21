@@ -359,23 +359,14 @@ fun SettingsScreen(
                 stringResource(R.string.onboarding_language_title),
                 style = MaterialTheme.typography.titleSmall
             )
-            ChipRow {
-                FilterChip(
-                    selected = language == "fr",
-                    onClick = { language = "fr"; prefs.uiLanguage = "fr" },
-                    label = { Text(stringResource(R.string.language_fr)) }
-                )
-                FilterChip(
-                    selected = language == "en",
-                    onClick = { language = "en"; prefs.uiLanguage = "en" },
-                    label = { Text(stringResource(R.string.language_en)) }
-                )
-                FilterChip(
-                    selected = language == "tr",
-                    onClick = { language = "tr"; prefs.uiLanguage = "tr" },
-                    label = { Text(stringResource(R.string.language_tr)) }
-                )
-            }
+            LanguagePicker(
+                selected = language,
+                onSelect = {
+                    language = it
+                    prefs.uiLanguage = it
+                    (context as? android.app.Activity)?.recreate()
+                }
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
             Text(

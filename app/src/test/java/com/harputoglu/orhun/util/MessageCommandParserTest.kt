@@ -142,6 +142,84 @@ class MessageCommandParserTest {
         assertNull(req.schedule)
     }
 
+    private val spanishCommands = PackCommands(
+        sendVerbs = listOf("envía", "envia", "manda"),
+        messageWords = listOf("mensaje"),
+        whatsappWords = listOf("whatsapp"),
+        smsWords = listOf("sms"),
+        toWords = listOf("a"),
+        sayingWords = listOf("diciendo"),
+        todayWords = listOf("hoy"),
+        tomorrowWords = listOf("mañana")
+    )
+
+    private val germanCommands = PackCommands(
+        sendVerbs = listOf("schicke", "senden"),
+        messageWords = listOf("nachricht"),
+        whatsappWords = listOf("whatsapp"),
+        smsWords = listOf("sms"),
+        toWords = listOf("an"),
+        sayingWords = listOf("sagend"),
+        todayWords = listOf("heute"),
+        tomorrowWords = listOf("morgen")
+    )
+
+    @Test
+    fun packSpanishWhatsAppImmediate() {
+        val req = MessageCommandParser.parseWithPack("Envía un WhatsApp a Emre: hola", "sms", spanishCommands)
+        assertNotNull(req)
+        assertEquals("whatsapp", req!!.app)
+        assertEquals("Emre", req.target)
+        assertEquals("hola", req.message)
+        assertNull(req.schedule)
+    }
+
+    @Test
+    fun packGermanScheduledTomorrow() {
+        val req = MessageCommandParser.parseWithPack(
+            "Schicke morgen um 14:30 eine WhatsApp an Emre: bis morgen",
+            "whatsapp",
+            germanCommands
+        )
+        assertNotNull(req)
+        req!!
+        assertEquals("whatsapp", req.app)
+        assertEquals("Emre", req.target)
+        assertEquals("bis morgen", req.message)
+        assertEquals(MessageSchedule(1, 14, 30), req.schedule)
+    }
+
+    @Test
+    fun packDefaultAppForMessageWord() {
+        val req = MessageCommandParser.parseWithPack("Envía un mensaje a Emre: llego", "whatsapp", spanishCommands)
+        assertNotNull(req)
+        assertEquals("whatsapp", req!!.app)
+        assertEquals("Emre", req.target)
+    }
+
+    @Test
+    fun packTurkicDativeSuffix() {
+        val az = PackCommands(
+            sendVerbs = listOf("göndər"),
+            messageWords = listOf("mesaj"),
+            whatsappWords = listOf("whatsapp"),
+            sayingWords = listOf("deyə"),
+            dativeSuffixes = listOf("'a", "'ə", "'ya", "'yə")
+        )
+        val req = MessageCommandParser.parseWithPack("Emre'yə WhatsApp mesaj göndər deyə salam", "sms", az)
+        assertNotNull(req)
+        assertEquals("whatsapp", req!!.app)
+        assertEquals("Emre", req.target)
+        assertEquals("salam", req.message)
+    }
+
+    @Test
+    fun packRequiresVerbAndAppWord() {
+        assertNull(MessageCommandParser.parseWithPack("Emre: hola", "sms", spanishCommands))
+        assertNull(MessageCommandParser.parseWithPack("Llama a Emre: hola", "sms", spanishCommands))
+        assertNull(MessageCommandParser.parseWithPack("Envía un WhatsApp a Emre sin mensaje", "sms", spanishCommands))
+    }
+
     private object UserPreferencesLike {
         const val WHATSAPP = "whatsapp"
     }

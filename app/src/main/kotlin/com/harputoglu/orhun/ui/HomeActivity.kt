@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.theme.OrhunTheme
+import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
 import kotlinx.coroutines.Dispatchers
@@ -111,6 +112,10 @@ class HomeActivity : ComponentActivity() {
         const val TAB_SETTINGS = "settings"
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,6 +125,7 @@ class HomeActivity : ComponentActivity() {
 
         setContent {
             val prefs = remember { UserPreferences(this) }
+            LocalizedApp(uiLanguage = prefs.uiLanguage) {
             var tab by rememberSaveable { mutableStateOf(initialTab) }
             var theme by remember { mutableStateOf(prefs.appTheme) }
             var imagePickerPending by rememberSaveable { mutableStateOf(openImagePicker) }
@@ -492,6 +498,7 @@ class HomeActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
             }
         }
     }

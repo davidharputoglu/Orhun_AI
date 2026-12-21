@@ -58,13 +58,13 @@ Ce n’est pas un vrai chiffrement : le texte est simplement transcrit en runes 
 - Profil de l'appareil : RAM, stockage libre, cœurs. Modèle recommandé, compatible, ou bloqué (RAM / stockage / processeur insuffisants).
 - Liste vérifiée : Qwen2.5 0.5B, Qwen2.5 1.5B, Mistral 7B Instruct v0.3 (Apache-2.0, GGUF).
 - Recherche Hugging Face optionnelle : licences libres connues seulement, fichiers qui tiennent sur l'appareil.
-- Voix hors ligne : Vosk FR / EN / TR (téléchargés une fois). Repli sur la reconnaissance Android si aucun modèle Vosk.
+- Voix hors ligne : Vosk FR / EN / TR (téléchargés une fois) et, pour les autres langues téléchargées, modèle Vosk de la langue quand il existe (espagnol, allemand, italien, portugais, russe, chinois, japonais, coréen, hindi, kazakh, kirghize, ouzbek). Repli sur la reconnaissance Android si aucun modèle Vosk.
 - Écriture manuscrite : pad dans l'onglet Assistant, un caractère à la fois (chiffres 0–9, lettres A–Z).
 - Commandes comprises sans IA : ouvrir une application, volume, lecture / pause / suivant / précédent, retour, accueil, applications récentes.
 - Autres commandes : calcul et conversions, météo, actualités, recherche web, recherche de fichiers, traduction (modèle local), rappel, rendez-vous, note, profil, incognito.
 
 ### Paramètres
-Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR), thème, mode internet (hors ligne, à la demande, toujours, demander), robot, overlay, IA et voix, contacts, synchronisation multi-appareils (jeton partagé + NSD/TCP), profils, incognito, wake word, style d'écriture, polices, clavier, stockage, journal, à propos (version, licence GPL-3.0, dépôt GitHub, clause de non-responsabilité).
+Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR inclus ; autres langues téléchargées au choix), thème, mode internet (hors ligne, à la demande, toujours, demander), robot, overlay, IA et voix, contacts, synchronisation multi-appareils (jeton partagé + NSD/TCP), profils, incognito, wake word, style d'écriture, polices, clavier, stockage, journal, à propos (version, licence GPL-3.0, dépôt GitHub, clause de non-responsabilité).
 
 ## 4. Profils et incognito / Profiles and Incognito
 
@@ -132,7 +132,7 @@ Nom de l'IA, personnalité (9 choix), langue (FR/EN/TR), thème, mode internet (
 
 - **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation, les tests unitaires JVM (202) et le rapport de couverture JaCoCo sont vérifiés ; les tests instrumentés ne sont pas exécutés.
 - **Clonage vocal : non disponible.** Aucun moteur libre et léger n'est intégré. L'import audio et les profils vocaux ne sont pas faits. La voix est celle du système Android (vitesse et hauteur réglables).
-- **Langues** : interface et voix hors ligne en FR / EN / TR. Pas 40+ langues d'interface. La traduction propose 42 langues (29 langues turciques, latin, langues internationales) avec le modèle local.
+- **Langues** : interface, commandes et voix hors ligne intégrées en FR / EN / TR. 19 autres langues sont téléchargeables à la demande (premier choix de la langue ou Paramètres) : espagnol, allemand, italien, portugais, russe, arabe, chinois, japonais, coréen, hindi, latin, azéri, turkmène, ouzbek, kazakh, kirghize, ouïghour, tatar, bachkir. Un pack contient les textes des écrans, les mots des commandes et le modèle vocal Vosk de la langue quand il existe. Le pack est hébergé dans le dépôt GitHub du projet, dossier `language-packs` de la branche `main` (https://raw.githubusercontent.com/davidharputoglu/Orhun_AI/main/language-packs/<code>.json) ; le téléchargement demande l'accord internet (geste explicite), puis le pack reste dans le stockage privé et fonctionne hors ligne. Les textes des packs sont traduits par un service en ligne au moment de la préparation du dépôt, pas par l'application. Les autres langues turciques rares (tchouvache, sakha, tatar de Crimée, touva et les autres) ne sont pas encore proposées. La traduction propose 42 langues avec le modèle local.
 - **Écriture manuscrite** : reconnaissance d'une ligne de plusieurs caractères (minuscules et chiffres), sans espaces ni ponctuation ; pas de formules mathématiques ni de schémas.
 - **Notes et documents** : mise en forme légère par marqueurs (**gras**, *italique*, __souligné__, couleurs), images dans les notes, historique de 50 versions maximum par note/document ; la comparaison est un affichage vertical, pas un diff ligne à ligne.
 - **Profils et incognito** : données séparées par profil, PIN/empreinte, limite enfant ; l'incognito n'est pas « RAM uniquement » au sens strict et la base n'est pas chiffrée en entier (exports et sauvegardes chiffrés AES-256).

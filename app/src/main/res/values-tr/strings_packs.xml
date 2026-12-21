@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="langpack_show_more">İndirilecek diğer diller (%1$d)</string>
+    <string name="langpack_hide_more">Diğer dilleri gizle</string>
+    <string name="langpack_more_note">Bir dil seçin: Orhun dil paketini indirir (metinler, komutlar, varsa ses). Paket sonra çevrimdışı çalışır.</string>
+    <string name="langpack_downloading">%1$s indiriliyor…</string>
+    <string name="langpack_failed">%1$s indirilemedi. Bağlantıyı kontrol edip yeniden deneyin.</string>
+    <string name="langpack_voice_note">Ses modeli (%1$s) arka planda indiriliyor.</string>
+</resources>

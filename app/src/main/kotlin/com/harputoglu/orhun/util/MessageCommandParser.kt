@@ -206,4 +206,109 @@ object MessageCommandParser {
         }
         return t
     }
+
+    /**
+     * Lit une commande dans une langue téléchargée avec les mots-clés du pack
+     * (« Envía un WhatsApp a Emre: hola », « Schicke eine WhatsApp an Emre: hallo »).
+     * Le verbe d'envoi, le type de message et le séparateur sont obligatoires.
+     */
+    fun parseWithPack(raw: String, defaultApp: String, commands: PackCommands): MessageRequest? {
+        val original = raw.trim()
+        if (original.length < 6) return null
+        if (commands.sendVerbs.isEmpty()) return null
+        val timeRanges = TIME.findAll(original).map { it.range }.toList()
+        val intro = packIntro(commands).findAll(original).firstOrNull { m ->
+            timeRanges.none { t -> t.first <= m.range.last && m.range.first <= t.last }
+        } ?: return null
+        val head = original.substring(0, intro.range.first).trim()
+        val message = original.substring(intro.range.last + 1).trim().trim('"', '\'', '«', '»').trim()
+        if (head.isEmpty() || message.isEmpty()) return null
+        val headLower = head.lowercase(Locale.ROOT)
+        if (commands.sendVerbs.none { containsPackWord(headLower, it) }) return null
+        val app = when {
+            commands.whatsappWords.any { containsPackWord(headLower, it) } -> APP_WHATSAPP
+            commands.smsWords.any { containsPackWord(headLower, it) } -> APP_SMS
+            commands.messageWords.any { containsPackWord(headLower, it) } ->
+                if (defaultApp == APP_WHATSAPP) APP_WHATSAPP else APP_SMS
+            else -> return null
+        }
+        val timeMatch = TIME.find(head)
+        val dayOffset = if (commands.tomorrowWords.any { containsPackWord(headLower, it) }) 1 else 0
+        val schedule = if (timeMatch != null) {
+            val hour = timeMatch.groupValues[1].toIntOrNull() ?: return null
+            val minute = timeMatch.groupValues[2].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
+            if (hour !in 0..23 || minute !in 0..59) return null
+            MessageSchedule(dayOffset, hour, minute)
+        } else null
+        var clean = head
+        if (timeMatch != null) clean = clean.removeRange(timeMatch.range)
+        val words = (commands.sendVerbs + commands.messageWords + commands.whatsappWords + commands.smsWords +
+            commands.toWords + commands.todayWords + commands.tomorrowWords + commands.sayingWords +
+            PACK_FILLER)
+            .distinct().sortedByDescending { it.length }
+        for (word in words) clean = removePackWord(clean, word)
+        clean = clean.trim().trim(',', '.', '-', '—', ';', ':', '!', '?').trim()
+        val target = stripPackDative(clean, commands.dativeSuffixes)
+        if (target.isEmpty() || target.length > 60) return null
+        return MessageRequest(app, target, message, schedule)
+    }
+
+    private val PACK_FILLER = setOf(
+        "un", "una", "une", "le", "la", "les", "der", "die", "das", "den", "dem",
+        "ein", "eine", "einen", "il", "lo", "gli", "o", "os", "as", "um", "uma", "bir"
+    )
+
+    private fun packIntro(commands: PackCommands): Regex {
+        val parts = ArrayList<String>()
+        parts.add("\\s*:\\s*")
+        if (commands.sayingWords.isNotEmpty()) {
+            val alt = commands.sayingWords.joinToString("|") { Regex.escape(it) }
+            parts.add("\\s+(?:$alt)\\s+")
+        }
+        return Regex(parts.joinToString("|"), RegexOption.IGNORE_CASE)
+    }
+
+    private fun isCjk(word: String): Boolean = word.any {
+        it.code in 0x2E80..0x9FFF || it.code in 0xAC00..0xD7AF || it.code in 0x3040..0x30FF
+    }
+
+    private fun containsPackWord(text: String, word: String): Boolean {
+        if (word.isEmpty()) return false
+        if (isCjk(word)) return text.contains(word)
+        val regex = Regex(
+            "(?<![\\p{L}\\p{N}])" + Regex.escape(word) + "(?![\\p{L}\\p{N}])",
+            RegexOption.IGNORE_CASE
+        )
+        return regex.containsMatchIn(text)
+    }
+
+    private fun removePackWord(text: String, word: String): String {
+        if (word.isEmpty()) return text
+        if (isCjk(word)) return text.replace(word, " ")
+        val regex = Regex(
+            "(?<![\\p{L}\\p{N}])" + Regex.escape(word) + "(?![\\p{L}\\p{N}])",
+            RegexOption.IGNORE_CASE
+        )
+        return regex.replace(text, " ")
+    }
+
+    /** Retire un suffixe datif du dernier mot (« Emre'ye » → « Emre », « Ayşe'ye » → « Ayşe »). */
+    private fun stripPackDative(raw: String, suffixes: List<String>): String {
+        val t = raw.trim()
+        if (suffixes.isEmpty() || t.isEmpty()) return t
+        val parts = t.split(Regex("\\s+")).toMutableList()
+        if (parts.isEmpty()) return t
+        val last = parts.last()
+        for (suffix in suffixes.sortedByDescending { it.length }) {
+            if (suffix.isEmpty()) continue
+            if (last.length > suffix.length + 1 && last.lowercase(Locale.ROOT).endsWith(suffix.lowercase(Locale.ROOT))) {
+                val stem = last.substring(0, last.length - suffix.length).trimEnd('\'', '’')
+                if (stem.isNotEmpty()) {
+                    parts[parts.lastIndex] = stem
+                    return parts.joinToString(" ")
+                }
+            }
+        }
+        return t
+    }
 }
