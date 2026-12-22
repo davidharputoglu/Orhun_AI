@@ -332,7 +332,8 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                     if (step < STEP_COUNT - 1) {
                         Button(
                             onClick = { step++ },
-                            enabled = step != 3 || language.isNotBlank()
+                            // L'etape legale (index 27) exige la case cochee pour continuer.
+                            enabled = (step != 3 || language.isNotBlank()) && (step != 27 || accepted)
                         ) {
                             Text(stringResource(R.string.action_next))
                         }
@@ -387,7 +388,7 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                     onFinished()
                                 }
                             },
-                            enabled = accepted && !finishing
+                            enabled = !finishing
                         ) {
                             Text(stringResource(R.string.action_finish))
                         }
