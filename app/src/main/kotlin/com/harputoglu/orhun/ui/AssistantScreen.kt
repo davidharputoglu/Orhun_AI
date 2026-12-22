@@ -3,6 +3,7 @@ package com.harputoglu.orhun.ui
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -50,6 +52,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,12 +81,16 @@ import com.harputoglu.orhun.ai.DeviceProfile
 import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.EngineState
 import com.harputoglu.orhun.ai.Fit
+import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.HfModelResult
 import com.harputoglu.orhun.ai.HfSearch
 import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.ai.ModelAdvisor
 import com.harputoglu.orhun.ai.ModelCatalog
 import com.harputoglu.orhun.ai.ModelInfo
+import com.harputoglu.orhun.ai.OnlineLlm
+import com.harputoglu.orhun.ai.OnlineLlmConfig
+import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.ai.SttModel
 import com.harputoglu.orhun.ai.SttState
 import com.harputoglu.orhun.ai.VoskCatalog
@@ -91,9 +98,13 @@ import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.entity.ChatEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
+import com.harputoglu.orhun.service.TvNotificationOverlay
 import com.harputoglu.orhun.util.AvatarCatalog
+import com.harputoglu.orhun.util.ChildFilter
 import com.harputoglu.orhun.util.CommandRouter
+import com.harputoglu.orhun.util.HabitStore
 import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.Dispatchers
@@ -162,6 +173,8 @@ fun AssistantScreen() {
         scope.launch {
             IncognitoManager.touch(prefs)
             val incognitoNow = prefs.incognito
+            val childNow = ProfileStore.isChildRestricted(prefs)
+            HabitStore.recordRequest(context, ownerProfile, text)
             val memoryBefore = if (incognitoNow) {
                 IncognitoMemory.snapshot()
                     .filter { it.sender == "user" || it.sender == "orhun" }
@@ -179,20 +192,31 @@ fun AssistantScreen() {
                     }
                 }
             }
+            fun childSafe(answer: String): String =
+                if (childNow) runCatching { ChildFilter.filterResponse(answer) }.getOrDefault(answer) else answer
+            if (childNow && runCatching { ChildFilter.isBlockedRequest(text) }.getOrDefault(false)) {
+                keep("user", text)
+                keep("orhun", context.getString(R.string.finsearch_child_answer))
+                streaming = null
+                busy = false
+                return@launch
+            }
             val routed = withContext(Dispatchers.IO) {
                 runCatching { com.harputoglu.orhun.util.ScenarioExecutor.runForAiNameMentioned(context.applicationContext, prefs, text) }
                 runCatching { CommandRouter.handle(context, prefs, text) }.getOrNull()
             }
             if (routed != null) {
+                val safe = childSafe(routed)
                 keep("user", text)
-                keep("orhun", routed)
+                keep("orhun", safe)
                 streaming = null
-                if (prefs.speakReplies) speech.speak(routed)
+                if (prefs.speakReplies) speech.speak(safe)
                 busy = false
                 return@launch
             }
             val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
-            if (model == null) {
+            val onlineAllowed = OnlineLlm.isFallbackAllowed(context, prefs)
+            if (model == null && !onlineAllowed) {
                 val answer = context.getString(R.string.ai_not_installed)
                 keep("user", text)
                 keep("orhun", answer)
@@ -208,20 +232,36 @@ fun AssistantScreen() {
                 .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }) +
                 ChatTurn("user", text)
             val sb = StringBuilder()
-            val result = withContext(Dispatchers.IO) {
-                LlmEngine.generate(context, history) { piece ->
-                    sb.append(piece)
-                    mainHandler.post { streaming = sb.toString() }
+            var result: GenerateResult = if (model != null) {
+                withContext(Dispatchers.IO) {
+                    LlmEngine.generate(context, history) { piece ->
+                        sb.append(piece)
+                        mainHandler.post { streaming = sb.toString() }
+                    }
                 }
+            } else {
+                GenerateResult("", errorCode = -20)
             }
-            val answer = result.text.ifBlank {
+            if (!result.isSuccess && !result.cancelled && onlineAllowed) {
+                streaming = ""
+                val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
+                val online = withContext(Dispatchers.IO) {
+                    OnlineLlm.generate(context, prefs, system, history) { piece ->
+                        mainHandler.post { streaming = piece }
+                    }
+                }
+                result = if (online.text.isNotBlank() || !result.isSuccess) online else result
+            }
+            val rawAnswer = result.text.ifBlank {
                 when {
                     result.cancelled -> context.getString(R.string.ai_cancelled)
-                    result.errorCode == -20 -> context.getString(R.string.ai_error_no_model)
+                    result.errorCode == -20 -> context.getString(R.string.ai_not_installed)
                     result.errorCode == -2 -> context.getString(R.string.ai_error_context)
+                    result.errorCode == -30 || result.errorCode == -31 -> context.getString(R.string.finsearch_online_failed)
                     else -> context.getString(R.string.ai_error_generic)
                 }
             }
+            val answer = childSafe(rawAnswer)
             streaming = null
             keep("orhun", answer)
             if (!result.cancelled && result.text.isNotBlank() && prefs.speakReplies) {
@@ -283,6 +323,8 @@ fun AssistantScreen() {
         HfSearchPanel(context = context, profile = profile)
         Spacer(modifier = Modifier.height(6.dp))
         VoicePanel(context = context, state = sttState, refreshKey = sttKey) { sttKey++ }
+        Spacer(modifier = Modifier.height(6.dp))
+        AiExtrasPanel(context, prefs)
         Spacer(modifier = Modifier.height(8.dp))
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -725,6 +767,148 @@ private fun ModelRow(model: ModelInfo, fit: Fit, installed: Boolean, onChanged: 
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(stringResource(R.string.ai_download))
+            }
+        }
+    }
+}
+
+private suspend fun buildOnlineSystemPrompt(context: Context, prefs: UserPreferences, incognitoNow: Boolean): String {
+    var system = PromptBuilder.systemPrompt(prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations)
+    if (prefs.styleLearningEnabled && !incognitoNow) {
+        val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
+        if (hint.isNotBlank()) system += "\n" + hint
+    }
+    if (!incognitoNow) {
+        val habitHint = runCatching { HabitStore.promptHint(context, prefs.activeProfileId, prefs.uiLanguage) }.getOrDefault("")
+        if (habitHint.isNotBlank()) system += "\n" + habitHint
+    }
+    return system
+}
+
+@Composable
+private fun AiExtrasPanel(context: Context, prefs: UserPreferences) {
+    var expanded by remember { mutableStateOf(false) }
+    val initial = remember { OnlineLlm.load(context) }
+    var endpoint by remember { mutableStateOf(initial.endpoint) }
+    var onlineModel by remember { mutableStateOf(initial.model) }
+    var apiKey by remember { mutableStateOf(initial.apiKey) }
+    var fallback by remember { mutableStateOf(initial.fallbackEnabled) }
+    var habits by remember { mutableStateOf(HabitStore.isEnabled(context)) }
+    var tvNotif by remember { mutableStateOf(TvNotificationOverlay.isEnabled(context)) }
+    var message by remember { mutableStateOf("") }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.finsearch_extras_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null
+                )
+            }
+            if (expanded) {
+                Text(
+                    text = stringResource(R.string.finsearch_online_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.finsearch_online_enable),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = fallback, onCheckedChange = { fallback = it }, enabled = !prefs.incognito)
+                }
+                OutlinedTextField(
+                    value = endpoint,
+                    onValueChange = { endpoint = it.take(200) },
+                    label = { Text(stringResource(R.string.finsearch_online_url)) },
+                    singleLine = true,
+                    enabled = !prefs.incognito,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedTextField(
+                    value = onlineModel,
+                    onValueChange = { onlineModel = it.take(80) },
+                    label = { Text(stringResource(R.string.finsearch_online_model)) },
+                    singleLine = true,
+                    enabled = !prefs.incognito,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedTextField(
+                    value = apiKey,
+                    onValueChange = { apiKey = it.take(300) },
+                    label = { Text(stringResource(R.string.finsearch_online_key)) },
+                    singleLine = true,
+                    enabled = !prefs.incognito,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.finsearch_habits_enable),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = habits, onCheckedChange = { habits = it }, enabled = !prefs.incognito)
+                }
+                Text(
+                    text = stringResource(R.string.finsearch_habits_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.finsearch_tv_notif_enable),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = tvNotif, onCheckedChange = { tvNotif = it }, enabled = !prefs.incognito)
+                }
+                Text(
+                    text = stringResource(R.string.finsearch_tv_notif_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(onClick = {
+                    if (prefs.incognito) {
+                        message = context.getString(R.string.finsearch_blocked)
+                        return@Button
+                    }
+                    if (fallback && (OnlineLlm.endpointUrl(endpoint).isEmpty() || onlineModel.isBlank())) {
+                        message = context.getString(R.string.finsearch_online_unconfigured)
+                        return@Button
+                    }
+                    OnlineLlm.save(context, OnlineLlmConfig(endpoint, onlineModel, apiKey, fallback))
+                    HabitStore.setEnabled(context, habits)
+                    TvNotificationOverlay.setEnabled(context, tvNotif)
+                    message = context.getString(R.string.finsearch_saved)
+                }) {
+                    Text(stringResource(R.string.finsearch_save))
+                }
+                if (message.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
     }

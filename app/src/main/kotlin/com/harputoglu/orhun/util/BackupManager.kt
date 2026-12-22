@@ -8,8 +8,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.data.local.entity.AppPermissionEntity
+import com.harputoglu.orhun.data.local.entity.ContactCorrectionEntity
 import com.harputoglu.orhun.data.local.entity.CustomCommandEntity
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
 import com.harputoglu.orhun.data.local.entity.NoteEntity
@@ -22,6 +24,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,7 +45,17 @@ object BackupManager {
         val commands: Int = 0,
         val scenarios: Int = 0,
         val styleSamples: Int = 0,
-        val message: String = ""
+        val message: String = "",
+        val settingsApplied: Int = 0,
+        val corrections: Int = 0,
+        val preferredApps: Int = 0
+    )
+
+    /** Sauvegarde prête à être écrite ou partagée (ZIP clair ou fichier .orhun chiffré). */
+    data class BackupFile(
+        val name: String,
+        val mimeType: String,
+        val bytes: ByteArray
     )
 
     suspend fun buildZip(context: Context): ByteArray {
@@ -58,6 +71,15 @@ object BackupManager {
         val permissions = runCatching { db.appPermissionDao().getAllRows() }.getOrDefault(emptyList())
         val corrections = runCatching { db.contactCorrectionDao().getAllCorrections().first() }.getOrDefault(emptyList())
         val translations = runCatching { db.translationHistoryDao().getRecent(5000) }.getOrDefault(emptyList())
+        val prefs = UserPreferences(context.applicationContext)
+        val settingsMap = runCatching { ExportSettings.collect(prefs) }.getOrDefault(emptyMap())
+        val preferredJson = runCatching { ExportSettings.encodePreferredApps(prefs) }.getOrNull()
+        val correctionsJson = ExportSettings.encodeCorrections(
+            corrections.map {
+                ExportSettings.BackupCorrection(it.queryKey, it.contactId, it.contactName, it.timestamp)
+            }
+        )
+        val voiceJson = runCatching { ExportSettings.encodeVoiceProfiles(context) }.getOrNull()
 
         val statistics = JSONObject()
             .put("generatedAt", System.currentTimeMillis())
@@ -71,6 +93,9 @@ object BackupManager {
             .put("appPermissions", permissions.size)
             .put("contactCorrections", corrections.size)
             .put("translations", translations.size)
+            .put("settings", settingsMap.size)
+            .put("preferredApps", 3)
+            .put("voiceProfiles", runCatching { VoiceProfileStore.list(context).size }.getOrDefault(0))
         val notesCsv = buildString {
             appendLine("title,content,category,tags,isPinned,isArchived,updatedAt")
             notes.forEach { n ->
@@ -157,7 +182,18 @@ object BackupManager {
                 zip.write(text.toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
             }
-            put("manifest.json", JSONObject().put("format", 1).put("createdAt", System.currentTimeMillis()).toString())
+            put(
+                "manifest.json",
+                JSONObject()
+                    .put("format", 1)
+                    .put("createdAt", System.currentTimeMillis())
+                    .put("features", JSONArray(listOf("settings", "preferred_apps", "contact_corrections", "voice_profiles")))
+                    .toString()
+            )
+            put(ExportSettings.FILE_SETTINGS, ExportSettings.toJson(settingsMap))
+            if (preferredJson != null) put(ExportSettings.FILE_PREFERRED_APPS, preferredJson)
+            put(ExportSettings.FILE_CORRECTIONS, correctionsJson)
+            if (voiceJson != null) put(ExportSettings.FILE_VOICE_PROFILES, voiceJson)
             put("notes.json", notesJson.toString())
             put("documents.json", docsJson.toString())
             put("commands.json", commandsJson.toString())
@@ -200,7 +236,61 @@ object BackupManager {
         }
     }
 
-    private fun stamp(): String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+    private fun stamp(timestamp: Long = System.currentTimeMillis()): String =
+        SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(timestamp))
+
+    /** Nom de fichier proposé pour un export (ZIP clair ou fichier .orhun chiffré). */
+    fun backupFileName(encrypted: Boolean, timestamp: Long = System.currentTimeMillis()): String =
+        if (encrypted) "orhun_backup_${stamp(timestamp)}.orhun"
+        else "orhun_backup_${stamp(timestamp)}.zip"
+
+    /** Nom suggéré selon le mot de passe choisi (vide = ZIP simple). */
+    fun suggestedBackupName(password: String?): String = backupFileName(!password.isNullOrBlank())
+
+    /** Construit la sauvegarde en mémoire, prête pour un export SAF, un partage ou un cloud. */
+    suspend fun buildBackupFile(context: Context, password: String?): BackupFile? {
+        val app = context.applicationContext
+        if (UserPreferences(app).incognito) return null
+        val bytes = runCatching { buildZip(app) }.getOrNull() ?: return null
+        if (password.isNullOrBlank()) {
+            return BackupFile(backupFileName(encrypted = false), "application/zip", bytes)
+        }
+        if (password.length < 4) return null
+        val encrypted = runCatching { CryptoBox.encryptBytes(bytes, password) }.getOrNull() ?: return null
+        return BackupFile(backupFileName(encrypted = true), "application/octet-stream", encrypted)
+    }
+
+    /** Écrit la sauvegarde vers un URI choisi par l'utilisateur (stockage local, Drive, Nextcloud…). */
+    suspend fun exportToUri(context: Context, uri: Uri, password: String?): Boolean {
+        val app = context.applicationContext
+        if (UserPreferences(app).incognito) return false
+        val file = buildBackupFile(app, password) ?: return false
+        return runCatching {
+            app.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(file.bytes)
+                out.flush()
+            } != null
+        }.getOrDefault(false)
+    }
+
+    /** Partage une sauvegarde via le sélecteur Android (applications et fournisseurs cloud installés). */
+    fun shareBackupFile(context: Context, file: BackupFile): Boolean = runCatching {
+        val dir = File(context.applicationContext.cacheDir, "backup_share").apply { mkdirs() }
+        val out = File(dir, file.name)
+        out.writeBytes(file.bytes)
+        val uri = FileProvider.getUriForFile(context.applicationContext, "${context.packageName}.files", out)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = file.mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, file.name)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = Intent.createChooser(send, file.name).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.applicationContext.startActivity(chooser)
+        true
+    }.getOrDefault(false)
 
     /** Échappe une cellule CSV (guillemets doublés). */
     private fun csvRow(vararg cells: String): String =
@@ -243,7 +333,7 @@ object BackupManager {
     suspend fun exportZip(context: Context): Uri? {
         if (UserPreferences(context.applicationContext).incognito) return null
         val bytes = runCatching { buildZip(context) }.getOrNull() ?: return null
-        val name = "orhun_backup_${stamp()}.zip"
+        val name = backupFileName(encrypted = false)
         runCatching { StorageManager.writeExport(context, "backups", name, bytes) }
         return writeToDownloads(context, name, "application/zip", bytes)
     }
@@ -254,7 +344,7 @@ object BackupManager {
         if (password.length < 4) return null
         val bytes = runCatching { buildZip(context) }.getOrNull() ?: return null
         val encrypted = runCatching { CryptoBox.encryptBytes(bytes, password) }.getOrNull() ?: return null
-        val name = "orhun_backup_${stamp()}.orhun"
+        val name = backupFileName(encrypted = true)
         runCatching { StorageManager.writeExport(context, "backups", name, encrypted) }
         return writeToDownloads(context, name, "application/octet-stream", encrypted)
     }
@@ -414,8 +504,60 @@ object BackupManager {
         files["style.json"]?.let { raw ->
             StyleAnalyzer.fromJson(raw)?.let { StyleStore.save(context, it) }
         }
-        val ok = notesAdded + docsAdded + commandsAdded + scenariosAdded + samplesAdded > 0 || files.containsKey("notes.json")
-        return ImportResult(ok, notesAdded, docsAdded, commandsAdded, scenariosAdded, samplesAdded)
+
+        // Réglages, applications préférées, corrections de contacts et profil vocal actif.
+        val prefs = UserPreferences(context.applicationContext)
+        var settingsApplied = 0
+        var preferredApplied = 0
+        var correctionsAdded = 0
+        files[ExportSettings.FILE_SETTINGS]?.let { raw ->
+            ExportSettings.fromJson(raw)?.let { map ->
+                settingsApplied = runCatching { ExportSettings.apply(prefs, map) }.getOrDefault(0)
+            }
+        }
+        files[ExportSettings.FILE_PREFERRED_APPS]?.let { raw ->
+            ExportSettings.decodePreferredApps(raw)?.let { selection ->
+                preferredApplied = runCatching { ExportSettings.applyPreferredApps(prefs, selection) }.getOrDefault(0)
+            }
+        }
+        files[ExportSettings.FILE_CORRECTIONS]?.let { raw ->
+            val dao = db.contactCorrectionDao()
+            ExportSettings.decodeCorrections(raw).forEach { c ->
+                runCatching {
+                    dao.upsert(
+                        ContactCorrectionEntity(
+                            queryKey = c.queryKey,
+                            contactId = c.contactId,
+                            contactName = c.contactName,
+                            timestamp = c.timestamp
+                        )
+                    )
+                    correctionsAdded++
+                }
+            }
+        }
+        files[ExportSettings.FILE_VOICE_PROFILES]?.let { raw ->
+            ExportSettings.decodeActiveVoiceName(raw)?.let { active ->
+                val existing = runCatching { VoiceProfileStore.list(context).any { it.name.equals(active, ignoreCase = true) } }
+                    .getOrDefault(false)
+                if (existing) runCatching { VoiceProfileStore.setActive(context, active) }
+            }
+        }
+        if (settingsApplied > 0) runCatching { schedule(context, prefs) }
+
+        val ok = notesAdded + docsAdded + commandsAdded + scenariosAdded + samplesAdded +
+            settingsApplied + preferredApplied + correctionsAdded > 0 || files.containsKey("notes.json")
+        return ImportResult(
+            ok = ok,
+            notes = notesAdded,
+            documents = docsAdded,
+            commands = commandsAdded,
+            scenarios = scenariosAdded,
+            styleSamples = samplesAdded,
+            settingsApplied = settingsApplied,
+            corrections = correctionsAdded,
+            preferredApps = preferredApplied
+        )
     }
 
     // --- Export planifié ---

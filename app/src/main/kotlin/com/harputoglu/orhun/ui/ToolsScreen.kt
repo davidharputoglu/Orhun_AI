@@ -76,8 +76,10 @@ import com.harputoglu.orhun.util.InternetGate
 import com.harputoglu.orhun.util.NewsItem
 import com.harputoglu.orhun.util.OfficeFormFiller
 import com.harputoglu.orhun.util.OrkhonRunes
+import com.harputoglu.orhun.util.PdfFormInfo
 import com.harputoglu.orhun.util.Translator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -196,12 +198,13 @@ fun ToolsScreen() {
             )
         }
 
+        GlobalSearchSection()
         CalculatorSection()
         RunesSection()
         WeatherSection(internetBlocked)
         NewsSection(internetBlocked)
         SearchSection(internetBlocked)
-        TranslateSection()
+        AdvancedTranslateSection()
         FilesSection()
         FormSection()
         Spacer(modifier = Modifier.height(12.dp))
@@ -991,6 +994,7 @@ private fun FormSection() {
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val scope = rememberCoroutineScope()
+    var mode by remember { mutableStateOf("hybrid") }
     var template by remember { mutableStateOf("") }
     var sources by remember { mutableStateOf("") }
     var placeholders by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -1000,7 +1004,52 @@ private fun FormSection() {
     var pickedUri by remember { mutableStateOf<Uri?>(null) }
     var pickedName by remember { mutableStateOf("") }
     var pickedIsPdf by remember { mutableStateOf(false) }
+    var pdfInfo by remember { mutableStateOf(PdfFormInfo()) }
     var saving by remember { mutableStateOf(false) }
+
+    fun resetPicked() {
+        filled = ""
+        placeholders = emptyList()
+        answers = emptyMap()
+        pdfInfo = PdfFormInfo()
+        template = ""
+        message = ""
+    }
+
+    suspend fun autoAnswersFor(fields: List<String>): Map<String, String> {
+        if (mode == "interactive" || fields.isEmpty()) return emptyMap()
+        val lines = ArrayList<String>()
+        lines.addAll(sources.lines())
+        val pid = prefs.activeProfileId
+        withContext(Dispatchers.IO) {
+            runCatching {
+                OrhunApp.database.noteDao().getActiveNotesForProfile(pid).first()
+                    .forEach { note -> lines.add(note.title); lines.add(note.content) }
+            }
+            runCatching {
+                OrhunApp.database.documentDao().getAllDocumentsForProfile(pid).first()
+                    .forEach { doc -> lines.add(doc.title); lines.add(doc.content) }
+            }
+        }
+        val fakeTemplate = fields.joinToString("\n") { "{{$it}}" }
+        val result = FormFiller.autoAnswers(fakeTemplate, lines).toMutableMap()
+        val pairs = HashMap<String, String>()
+        lines.flatMap { it.lines() }.forEach { line ->
+            val trimmed = line.trim()
+            val sep = trimmed.indexOfFirst { it == ':' || it == '=' }
+            if (sep > 0) {
+                val key = trimmed.substring(0, sep).trim()
+                val value = trimmed.substring(sep + 1).trim()
+                if (key.isNotEmpty() && value.isNotEmpty() && !pairs.containsKey(key)) pairs[key] = value
+            }
+        }
+        fields.forEach { field ->
+            if (result[field].isNullOrBlank()) {
+                OfficeFormFiller.answerForField(listOf(field), pairs)?.let { result[field] = it }
+            }
+        }
+        return result
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -1008,12 +1057,34 @@ private fun FormSection() {
         pickedUri = uri
         pickedName = name
         pickedIsPdf = OfficeFormFiller.isPdf(name)
-        filled = ""
-        placeholders = emptyList()
-        answers = emptyMap()
-        if (pickedIsPdf || !OfficeFormFiller.isSupported(name)) {
-            template = ""
-            message = context.getString(R.string.sec2_write_form_pdf_unsupported)
+        resetPicked()
+        if (!OfficeFormFiller.isSupported(name)) {
+            message = context.getString(R.string.sec2_write_form_file_failed)
+        } else if (pickedIsPdf) {
+            scope.launch {
+                val info = withContext(Dispatchers.IO) { OfficeFormFiller.readPdfFormInfo(context, uri) }
+                pdfInfo = info
+                when {
+                    info.protectedPdf -> {
+                        message = context.getString(R.string.forms_pdf_protected)
+                    }
+                    info.readError -> {
+                        message = context.getString(R.string.forms_pdf_read_error)
+                    }
+                    !info.hasAcroForm -> {
+                        message = context.getString(R.string.forms_pdf_no_form)
+                    }
+                    info.fields.isEmpty() -> {
+                        message = context.getString(R.string.forms_pdf_no_fields)
+                    }
+                    else -> {
+                        placeholders = info.fields
+                        answers = info.fields.associateWith { "" }
+                        template = info.fields.joinToString("\n") { "{{$it}}" }
+                        message = context.getString(R.string.forms_pdf_loaded, info.fields.size)
+                    }
+                }
+            }
         } else {
             scope.launch {
                 val text = withContext(Dispatchers.IO) { OfficeFormFiller.readTemplateText(context, uri) }
@@ -1022,6 +1093,9 @@ private fun FormSection() {
                     message = context.getString(R.string.sec2_write_form_file_failed)
                 } else {
                     template = text
+                    val fields = FormFiller.extractPlaceholders(text)
+                    placeholders = fields
+                    answers = fields.associateWith { "" }
                     message = context.getString(R.string.sec2_write_form_file_loaded, name)
                 }
             }
@@ -1029,6 +1103,42 @@ private fun FormSection() {
     }
 
     ToolsSection(title = stringResource(R.string.tools_form_title)) {
+        Text(
+            text = stringResource(R.string.forms_mode_label),
+            style = MaterialTheme.typography.labelMedium
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                "interactive" to R.string.forms_mode_interactive,
+                "auto" to R.string.forms_mode_auto,
+                "hybrid" to R.string.forms_mode_hybrid
+            ).forEach { (key, label) ->
+                FilterChip(
+                    selected = mode == key,
+                    onClick = {
+                        mode = key
+                        if (key == "interactive") filled = ""
+                    },
+                    label = { Text(stringResource(label)) }
+                )
+            }
+        }
+        Text(
+            text = stringResource(
+                when (mode) {
+                    "interactive" -> R.string.forms_mode_interactive_hint
+                    "auto" -> R.string.forms_mode_auto_hint
+                    else -> R.string.forms_mode_hybrid_hint
+                }
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(6.dp))
         OutlinedButton(
             onClick = {
                 runCatching { picker.launch(arrayOf("*/*")) }
@@ -1045,32 +1155,56 @@ private fun FormSection() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        OutlinedTextField(
-            value = template,
-            onValueChange = { template = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.tools_form_template)) }
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        OutlinedTextField(
-            value = sources,
-            onValueChange = { sources = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.tools_form_sources)) }
-        )
+        if (!pickedIsPdf) {
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = template,
+                onValueChange = { value ->
+                    template = value
+                    val fields = FormFiller.extractPlaceholders(value)
+                    placeholders = fields
+                    answers = answers.filterKeys { it in fields }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(stringResource(if (pickedName.isBlank()) R.string.tools_form_template else R.string.forms_template_optional)) }
+            )
+        } else if (placeholders.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.forms_pdf_fields, placeholders.size),
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
+        if (mode != "interactive") {
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = sources,
+                onValueChange = { sources = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(stringResource(R.string.forms_sources_optional)) }
+            )
+        }
         Spacer(modifier = Modifier.height(6.dp))
         Button(onClick = {
             filled = ""
-            val fields = FormFiller.extractPlaceholders(template)
-            placeholders = fields
-            if (fields.isEmpty()) {
-                answers = emptyMap()
-                message = context.getString(R.string.tools_form_no_placeholders)
-            } else {
-                message = ""
-                val auto = FormFiller.autoAnswers(template, sources.lines())
-                answers = fields.associateWith { key -> auto[key] ?: "" }
+            scope.launch {
+                val fields = if (pickedIsPdf) pdfInfo.fields else FormFiller.extractPlaceholders(template)
+                placeholders = fields
+                if (fields.isEmpty()) {
+                    answers = emptyMap()
+                    message = context.getString(
+                        if (pickedIsPdf) R.string.forms_pdf_no_fields else R.string.tools_form_no_placeholders
+                    )
+                } else {
+                    val auto = autoAnswersFor(fields)
+                    answers = fields.associateWith { key -> auto[key] ?: "" }
+                    val found = auto.count { (key, value) -> key in fields && value.isNotBlank() }
+                    message = when {
+                        mode == "interactive" -> context.getString(R.string.forms_fields_found, fields.size)
+                        found > 0 -> context.getString(R.string.forms_auto_filled, found)
+                        else -> context.getString(R.string.forms_fields_found, fields.size)
+                    }
+                }
             }
         }) {
             Text(stringResource(R.string.tools_form_analyze))
@@ -1097,13 +1231,14 @@ private fun FormSection() {
             Spacer(modifier = Modifier.height(6.dp))
             Button(enabled = !saving, onClick = {
                 val uri = pickedUri
-                if (uri != null && !pickedIsPdf) {
+                if (uri != null) {
                     if (prefs.incognito) {
                         message = context.getString(R.string.sec2_write_form_incognito)
                         return@Button
                     }
                     val name = pickedName
                     val currentAnswers = answers
+                    val isPdf = pickedIsPdf
                     saving = true
                     scope.launch {
                         val saved = withContext(Dispatchers.IO) {
@@ -1116,7 +1251,9 @@ private fun FormSection() {
                             message = context.getString(R.string.sec2_write_form_saved, saved)
                             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                         } else {
-                            message = context.getString(R.string.sec2_write_form_save_failed)
+                            message = context.getString(
+                                if (isPdf) R.string.forms_pdf_fill_failed else R.string.sec2_write_form_save_failed
+                            )
                         }
                     }
                 } else {

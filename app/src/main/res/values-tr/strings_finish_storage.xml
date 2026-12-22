@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finstore_db_section_title">Veritabanı</string>
+    <string name="finstore_db_location_internal">Etkin veritabanı: dahili depolama.</string>
+    <string name="finstore_db_location_sd">Etkin veritabanı: SD kart.</string>
+    <string name="finstore_db_location_sd_missing">SD kartta veritabanı bulunamadı. SD kartı geri tak veya bir yedeği geri yükle.</string>
+    <string name="finstore_db_last_move">Son veritabanı taşıma: %1$s</string>
+    <string name="finstore_db_move_to_sd">Veritabanını SD karta taşı</string>
+    <string name="finstore_db_move_to_internal">Veritabanını dahili depolamaya geri taşı</string>
+    <string name="finstore_db_move_estimated">Tahmini süre: yaklaşık %1$d sn</string>
+    <string name="finstore_db_move_running_title">Veritabanı taşınıyor</string>
+    <string name="finstore_db_move_running_body">Uygulamayı kapatma ve SD kartı çıkarma.</string>
+    <string name="finstore_db_move_progress">Kopyalanıyor… %1$d %%\nTahmini kalan süre: yaklaşık %2$d sn</string>
+    <string name="finstore_db_move_done_sd">Veritabanı SD karta taşındı (%1$s, %2$d dosya).</string>
+    <string name="finstore_db_move_done_internal">Veritabanı dahili depolamaya geri taşındı (%1$s, %2$d dosya).</string>
+    <string name="finstore_db_move_failed">Veritabanı taşınamadı: %1$s</string>
+    <string name="finstore_db_move_missing">veritabanı bulunamadı</string>
+    <string name="finstore_db_move_nospace">SD kartta yeterli alan yok</string>
+    <string name="finstore_db_move_incognito">gizli mod açık</string>
+    <string name="finstore_db_move_nosd">SD kart kullanılamıyor</string>
+    <string name="finstore_db_move_reopen">veritabanı yeni kartta açılamadı</string>
+    <string name="finstore_db_move_verify">kopya doğrulaması başarısız</string>
+    <string name="finstore_db_move_busy">zaten bir taşıma sürüyor</string>
+    <string name="finstore_db_move_copy">kopyalama başarısız</string>
+    <string name="finstore_db_move_rollback_note">Özgün dosyalar korundu.</string>
+    <string name="finstore_db_sd_removed_alert">SD kart çıkarıldı: etkin veritabanı karttaydı. Kartı geri tak veya bir yedeği geri yükle.</string>
+    <string name="finstore_db_notif_channel">Orhun veritabanı</string>
+    <string name="finstore_db_sd_missing_notif_title">Veritabanına erişilemiyor</string>
+    <string name="finstore_db_sd_missing_notif_text">Orhun veritabanını içeren SD kart çıkarıldı. SD kartı geri tak veya bir yedeği geri yükle.</string>
+</resources>

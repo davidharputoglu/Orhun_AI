@@ -23,6 +23,12 @@ data class MessageRequest(
 object MessageCommandParser {
     const val APP_WHATSAPP = "whatsapp"
     const val APP_SMS = "sms"
+    const val APP_TELEGRAM = "telegram"
+    const val APP_MESSENGER = "messenger"
+    const val APP_SIGNAL = "signal"
+    const val APP_INSTAGRAM = "instagram"
+
+    private const val APP_WORDS = "whatsapp|whats|wp|sms|telegram|t[ée]l[ée]gramme|telegramme|messenger|signal|instagram|insta"
 
     private val PREFIX = Regex(
         "^(?:(?:peux[- ]tu|tu peux|est[- ]ce que tu peux|please|merci de|stp|s['’]il te pla[iî]t)\\s+)*" +
@@ -32,7 +38,11 @@ object MessageCommandParser {
     )
     private val SCHEDULE_VERBS = setOf("programme", "programmes", "planifie", "planifies", "schedule", "planla")
     private val FILLER = Regex(
-        "^(?:un|une|le|la|les|des|du|de|a|an|the|par|via|sur|on|whatsapp|whats|sms|message|mesaj[ıi]?)\\b[\\s,:-]*",
+        "^(?:un|une|le|la|les|des|du|de|a|an|the|par|via|sur|on|whatsapp|whats|wp|sms|telegram|t[ée]l[ée]gramme|telegramme|messenger|signal|instagram|insta|message|mesaj[ıi]?)\\b[\\s,:-]*",
+        RegexOption.IGNORE_CASE
+    )
+    private val APP_CLAUSE = Regex(
+        "\\s+(?:sur|via|avec|on|using|par|through|ile|üzerinden)\\s+(?:$APP_WORDS)\\b.*$",
         RegexOption.IGNORE_CASE
     )
     private val LEADING_PREP = Regex("^(?:à|a|to|au|aux|pour|for|i[çc]in)\\s+", RegexOption.IGNORE_CASE)
@@ -64,9 +74,25 @@ object MessageCommandParser {
         RegexOption.IGNORE_CASE
     )
     private val TR_TRAILING = Regex(
-        "\\s+(?:mesaj[ıi]?|whatsapp(?:\\s+mesaj[ıi]?)?|wp|sms(?:\\s+mesaj[ıi]?)?)\\s*$",
+        "\\s+(?:mesaj[ıi]?|whatsapp(?:\\s+mesaj[ıi]?)?|wp|sms(?:\\s+mesaj[ıi]?)?|telegram(?:\\s+mesaj[ıi]?)?|t[ée]l[ée]gramme(?:\\s+mesaj[ıi]?)?|messenger(?:\\s+mesaj[ıi]?)?|signal(?:\\s+mesaj[ıi]?)?|instagram(?:\\s+mesaj[ıi]?)?)\\s*$",
         RegexOption.IGNORE_CASE
     )
+
+    /** Détecte l'application de message citée dans la phrase (ou l'application par défaut). */
+    private fun detectApp(lower: String, defaultApp: String): String? {
+        val words = lower.replace('é', 'e').replace('è', 'e')
+        return when {
+            Regex("\\b(whatsapp|whats|wp)\\b").containsMatchIn(words) -> APP_WHATSAPP
+            Regex("\\b(telegram|telegramme|tg)\\b").containsMatchIn(words) -> APP_TELEGRAM
+            Regex("\\bmessenger\\b").containsMatchIn(words) -> APP_MESSENGER
+            Regex("\\bsignal\\b").containsMatchIn(words) -> APP_SIGNAL
+            Regex("\\b(instagram|insta)\\b").containsMatchIn(words) -> APP_INSTAGRAM
+            Regex("\\bsms\\b").containsMatchIn(words) -> APP_SMS
+            Regex("\\b(message|mesaj[ıi]?)\\b|\\b(ecris|écris|write|yaz)\\b").containsMatchIn(lower) ->
+                PreferredApps.normalizeMessageApp(defaultApp)
+            else -> null
+        }
+    }
 
     fun parse(raw: String, defaultApp: String = APP_SMS): MessageRequest? {
         val original = raw.trim()
@@ -76,13 +102,7 @@ object MessageCommandParser {
         val verb = pref.groupValues[1].lowercase(Locale.ROOT)
         var rest = pref.groupValues[2].trim()
         val lower = original.lowercase(Locale.ROOT)
-        val app = when {
-            Regex("\\b(whatsapp|whats)\\b").containsMatchIn(lower) -> APP_WHATSAPP
-            Regex("\\bsms\\b").containsMatchIn(lower) -> APP_SMS
-            Regex("\\b(message|mesaj[ıi]?)\\b|\\b(ecris|écris|write|yaz)\\b").containsMatchIn(lower) ->
-                if (defaultApp == APP_WHATSAPP) APP_WHATSAPP else APP_SMS
-            else -> return null
-        }
+        val app = detectApp(lower, defaultApp) ?: return null
         // Retire les mots de tête (un, message, whatsapp, à, the, ...).
         while (true) {
             val m = FILLER.find(rest) ?: break
@@ -117,6 +137,7 @@ object MessageCommandParser {
         var headClean = head
         if (timeMatch != null) headClean = headClean.removeRange(timeMatch.range)
         headClean = DAY.replace(headClean, " ")
+        headClean = APP_CLAUSE.replace(headClean, " ")
         headClean = headClean.trim().trim(',', '.', '-', '—', ';').trim()
         while (true) {
             val m = LEADING_PREP.find(headClean) ?: break
@@ -148,13 +169,7 @@ object MessageCommandParser {
         if (headRest.isEmpty()) return null
         val verb = verbMatch.groupValues[1].lowercase(Locale.ROOT)
         val lower = original.lowercase(Locale.ROOT)
-        val app = when {
-            Regex("\\b(whatsapp|whats|wp)\\b").containsMatchIn(lower) -> APP_WHATSAPP
-            Regex("\\bsms\\b").containsMatchIn(lower) -> APP_SMS
-            Regex("\\bmesaj[ıi]?\\b").containsMatchIn(lower) ->
-                if (defaultApp == APP_WHATSAPP) APP_WHATSAPP else APP_SMS
-            else -> return null
-        }
+        val app = detectApp(lower, defaultApp) ?: return null
         // Heure et jour demandés.
         val colonTime = TR_TIME_COLON.find(headRest)
         val hourTime = if (colonTime == null) TR_TIME_HOUR.find(headRest) else null
@@ -179,6 +194,7 @@ object MessageCommandParser {
         var targetPart = headRest
         if (timeMatch != null) targetPart = targetPart.removeRange(timeMatch.range)
         targetPart = DAY.replace(targetPart, " ").trim()
+        targetPart = Regex("(?i)\\s*(?:'?(?:dan|den|tan|ten)|\\s+(?:ile|üzerinden))\\s+.*$").replace(targetPart, " ").trim()
         while (true) {
             val m = TR_TRAILING.find(targetPart) ?: break
             val next = targetPart.substring(0, m.range.first).trim()
@@ -229,7 +245,7 @@ object MessageCommandParser {
             commands.whatsappWords.any { containsPackWord(headLower, it) } -> APP_WHATSAPP
             commands.smsWords.any { containsPackWord(headLower, it) } -> APP_SMS
             commands.messageWords.any { containsPackWord(headLower, it) } ->
-                if (defaultApp == APP_WHATSAPP) APP_WHATSAPP else APP_SMS
+                PreferredApps.normalizeMessageApp(defaultApp)
             else -> return null
         }
         val timeMatch = TIME.find(head)

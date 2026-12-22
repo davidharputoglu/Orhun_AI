@@ -173,7 +173,10 @@ fun ProfileScreen() {
                 return@launch
             }
             val ok = withContext(Dispatchers.IO) {
-                ProfileStore.switchTo(context, prefs, profile, pinVerified = verified)
+                ProfileStore.switchTo(
+                    context, prefs, profile,
+                    pinVerified = verified, patternVerified = verified
+                )
             }
             message = context.getString(if (ok) R.string.profiles_switched else R.string.profiles_need_pin)
             editingId = 0L
@@ -188,7 +191,10 @@ fun ProfileScreen() {
                 return@launch
             }
             val ok = withContext(Dispatchers.IO) {
-                ProfileStore.exitGuest(context, prefs, pinVerified = verified)
+                ProfileStore.exitGuest(
+                    context, prefs,
+                    pinVerified = verified, patternVerified = verified
+                )
             }
             message = context.getString(
                 if (ok) R.string.profiles_guest_exited else R.string.profiles_guest_exit_locked
@@ -267,7 +273,7 @@ fun ProfileScreen() {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = profile.name +
-                                        if (ProfileStore.hasPin(profile)) " · " + stringResource(R.string.profiles_locked) else "",
+                                        if (ProfileStore.hasLock(profile)) " · " + stringResource(R.string.profiles_locked) else "",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -286,7 +292,7 @@ fun ProfileScreen() {
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (!isActive) {
                                 TextButton(onClick = {
-                                    if (ProfileStore.hasPin(profile)) {
+                                    if (ProfileStore.hasLock(profile)) {
                                         pinError = null
                                         pinAction = PinAction.Switch(profile)
                                     } else {
@@ -442,7 +448,7 @@ fun ProfileScreen() {
                     OutlinedButton(
                         onClick = {
                             val main = profiles.firstOrNull { it.kind == ProfileStore.KIND_MAIN }
-                            if (main != null && ProfileStore.hasPin(main)) {
+                            if (main != null && ProfileStore.hasLock(main)) {
                                 pinError = null
                                 pinAction = PinAction.ExitGuest
                             } else {
@@ -704,7 +710,7 @@ fun ProfileScreen() {
     }
     if (pending != null && pendingProfile != null) {
         val biometricAvailable = remember { isBiometricAvailable(context) }
-        ProfilePinDialog(
+        ProfileUnlockDialog(
             title = stringResource(R.string.profiles_pin_title),
             message = if (pending is PinAction.ExitGuest) {
                 stringResource(R.string.profiles_guest_exit_locked)
@@ -712,6 +718,8 @@ fun ProfileScreen() {
                 stringResource(R.string.profiles_pin_prompt, pendingProfile.name)
             },
             error = pinError,
+            hasPin = ProfileStore.hasPin(pendingProfile),
+            hasPattern = ProfileStore.hasPattern(pendingProfile),
             biometricAvailable = biometricAvailable,
             onDismiss = {
                 pinAction = null
@@ -722,6 +730,13 @@ fun ProfileScreen() {
                     completePinAction(pending)
                 } else {
                     pinError = context.getString(R.string.profiles_pin_wrong)
+                }
+            },
+            onPatternEntered = { pattern ->
+                if (ProfileStore.verifyProfilePattern(pendingProfile, pattern)) {
+                    completePinAction(pending)
+                } else {
+                    pinError = context.getString(R.string.pattern_wrong)
                 }
             },
             onBiometric = {
@@ -765,6 +780,8 @@ private fun ProfileEditCard(
     var limitText by remember(profile.id) { mutableStateOf(profile.dailyLimitMinutes.toString()) }
     var pin by remember(profile.id) { mutableStateOf("") }
     var hasPin by remember(profile.id) { mutableStateOf(ProfileStore.hasPin(profile)) }
+    var hasPattern by remember(profile.id) { mutableStateOf(ProfileStore.hasPattern(profile)) }
+    var showPatternSetup by remember(profile.id) { mutableStateOf(false) }
     var status by remember(profile.id) { mutableStateOf<String?>(null) }
     var statusIsError by remember(profile.id) { mutableStateOf(false) }
 
@@ -990,6 +1007,71 @@ private fun ProfileEditCard(
             }) {
                 Text(stringResource(R.string.profiles_pin_remove))
             }
+        }
+        // ----- Motif de verrouillage -----
+        Text(
+            text = stringResource(R.string.pattern_section),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = stringResource(R.string.pattern_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedButton(onClick = {
+                if (blocked()) {
+                    showStatus(context.getString(R.string.incognito_write_blocked), error = true)
+                } else {
+                    showPatternSetup = true
+                }
+            }) {
+                Text(
+                    stringResource(
+                        if (hasPattern) R.string.pattern_change else R.string.pattern_set
+                    )
+                )
+            }
+            if (hasPattern) {
+                TextButton(onClick = {
+                    scope.launch {
+                        if (blocked()) return@launch
+                        withContext(Dispatchers.IO) {
+                            val latest = ProfileStore.list().firstOrNull { it.id == profile.id } ?: profile
+                            ProfileStore.clearProfilePattern(latest)
+                        }
+                        hasPattern = false
+                        showStatus(context.getString(R.string.pattern_removed))
+                    }
+                }) {
+                    Text(stringResource(R.string.pattern_remove))
+                }
+            }
+        }
+        if (showPatternSetup) {
+            PatternSetupDialog(
+                onDismiss = { showPatternSetup = false },
+                onSaved = { encoded ->
+                    scope.launch {
+                        if (blocked()) {
+                            showPatternSetup = false
+                            showStatus(context.getString(R.string.incognito_write_blocked), error = true)
+                            return@launch
+                        }
+                        withContext(Dispatchers.IO) {
+                            val latest = ProfileStore.list().firstOrNull { it.id == profile.id } ?: profile
+                            ProfileStore.setProfilePattern(latest, encoded)
+                        }
+                        showPatternSetup = false
+                        hasPattern = true
+                        showStatus(context.getString(R.string.pattern_saved))
+                    }
+                }
+            )
         }
         TextButton(onClick = onCancel) {
             Text(stringResource(R.string.profiles_cancel))

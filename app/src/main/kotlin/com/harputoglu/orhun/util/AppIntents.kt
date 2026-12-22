@@ -7,6 +7,12 @@ import java.util.Locale
 /** Demande d'e-mail analysée : destinataire, objet et message. */
 data class EmailCommand(val recipient: String, val subject: String = "", val body: String = "")
 
+/** Demande d'envoi de fichier : application, contact/cible et chemin éventuel. */
+data class FileSendRequest(val app: String, val target: String, val filePath: String? = null)
+
+/** Demande d'appel : application choisie et contact/numéro. */
+data class CallRequest(val app: String, val target: String)
+
 /**
  * Construction pure des intentions (URI) et analyse des commandes pour les applications
  * tierces : e-mail, itinéraire, navigateur, YouTube et Spotify.
@@ -212,6 +218,221 @@ object AppIntents {
             RegexOption.IGNORE_CASE
         ).find(text.trim()) ?: return null
         return m.groupValues[1].trim().trim('"', '\'', '«', '»').ifBlank { null }
+    }
+
+    // ---------- Fichiers et appels ----------
+
+    private val FILE_WORD = Regex(
+        "\\b(fichier|file|document|photo|image|vid[eé]o|video|audio|pdf|pi[eè]ce\\s+jointe|piece\\s+jointe|attachment|dosya|belge|resim|foto[ğg]raf)\\b"
+    )
+    private val SEND_VERB_START = Regex(
+        "^(?:(?:peux[- ]tu|tu peux|est[- ]ce que tu peux|please|merci de|stp|s['’]il te pla[iî]t)\\s+)*" +
+            "(envoie|envoies|envoyer|partage|partages|partager|send|share|g[oö]nder|yolla|at)\\b"
+    )
+    private val CALL_VERB_START = Regex(
+        "^(?:(?:peux[- ]tu|tu peux|est[- ]ce que tu peux|please|merci de|stp|s['’]il te pla[iî]t)\\s+)*" +
+            "(appelle|appelles|appeler|call|dial|ara|arar|arayabilir\\s+misin|telefon\\s+et)\\b"
+    )
+    private val TR_CALL_END = Regex(
+        "^(.*?)\\s+(?:ara|arar\\s+misin|arayabilir\\s+misin|telefon\\s+et)\\s*$",
+        RegexOption.IGNORE_CASE
+    )
+    private val APP_NAME_WORDS = mapOf(
+        "whatsapp" to PreferredApps.WHATSAPP,
+        "whats" to PreferredApps.WHATSAPP,
+        "wp" to PreferredApps.WHATSAPP,
+        "telegram" to PreferredApps.TELEGRAM,
+        "telegramme" to PreferredApps.TELEGRAM,
+        "tg" to PreferredApps.TELEGRAM,
+        "messenger" to PreferredApps.MESSENGER,
+        "signal" to PreferredApps.SIGNAL,
+        "instagram" to PreferredApps.INSTAGRAM,
+        "insta" to PreferredApps.INSTAGRAM,
+        "sms" to PreferredApps.SMS,
+        "email" to PreferredApps.EMAIL,
+        "e-mail" to PreferredApps.EMAIL,
+        "mail" to PreferredApps.EMAIL,
+        "courriel" to PreferredApps.EMAIL,
+        "system" to PreferredApps.SYSTEM,
+        "systeme" to PreferredApps.SYSTEM,
+        "partage" to PreferredApps.SYSTEM,
+        "share" to PreferredApps.SYSTEM
+    )
+    private val APP_CLAUSE = Regex(
+        "(?i)\\s*(?:via|sur|avec|on|using|par|through|ile|üzerinden|auprès\\s+de|aupres\\s+de)\\s+" +
+            "(whatsapp|whats|wp|telegram|t[ée]l[ée]gramme|telegramme|messenger|signal|instagram|insta|sms|e-?mail|courriel|mail|partage|systeme|syst[eè]me|system)\\b"
+    )
+    private val FILE_TARGET_PREPS = Regex("^(?:à|a|au|aux|to|pour|for|kime|de|du|d')\\s+", RegexOption.IGNORE_CASE)
+    private val CALL_VIDEO_SUFFIX = Regex(
+        "(?i)\\s+(?:en\\s+vid[eé]o|video|g[oö]r[uü]nt[uü]l[uü]|visio(?:conf[eé]rence)?)\\s*$"
+    )
+
+    private fun appFromFlatWord(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val flat = normalize(raw).replace(' ', '_')
+        return APP_NAME_WORDS[raw.trim().lowercase(Locale.ROOT)]
+            ?: APP_NAME_WORDS[flat]
+            ?: PreferredApps.appFromWord(normalize(raw))
+    }
+
+    /** Détecte une application citée dans le texte (même sans préposition). */
+    private fun detectApp(flat: String, forCall: Boolean = false, forFile: Boolean = false): String? {
+        val words = flat.split(Regex("[^a-z0-9-]+"))
+        for ((index, w) in words.withIndex()) {
+            // « call Emre on Telegram » : le verbe d'appel n'est pas l'application Téléphone.
+            if (forCall && index == 0 && w == "call") continue
+            val mapped = APP_NAME_WORDS[w] ?: when (w) {
+                "telegramme" -> PreferredApps.TELEGRAM
+                "e" -> null
+                else -> PreferredApps.appFromWord(w, forCall = forCall, forFile = forFile)
+            }
+            if (mapped != null) {
+                if (forCall && mapped !in PreferredApps.CALL_APPS) return "!unsupported"
+                if (forFile && mapped !in PreferredApps.FILE_APPS) return "!unsupported"
+                return mapped
+            }
+        }
+        return null
+    }
+
+    /** Extrait un chemin de fichier (absolu, Windows, content:// ou file://), avec guillemets éventuels. */
+    private fun extractPath(text: String): String? {
+        val quoted = Regex("\"([^\"]+)\"|'([^']+)'").findAll(text).firstOrNull { m ->
+            val value = m.groupValues[1].ifEmpty { m.groupValues[2] }
+            value.startsWith("/") || value.startsWith("content://") || value.startsWith("file://") ||
+                Regex("^[A-Za-z]:\\\\").containsMatchIn(value)
+        }
+        if (quoted != null) return quoted.groupValues[1].ifEmpty { quoted.groupValues[2] }.trim()
+        val path = Regex("(?:content|file)://[^\\s]+|[A-Za-z]:\\\\[^\\s]+|(?<![\\w])/[^\\s]+")
+            .find(text)?.value ?: return null
+        return path.trim().trimEnd(',', ';', '.', ':')
+    }
+
+    private fun stripTurkishAccusative(raw: String): String {
+        val t = raw.trim()
+        val withApos = Regex("['’](?:ye|ya|y[ıi]|yi|yu|yü|e|a|i|ı|u|ü|n[iıuü])$", RegexOption.IGNORE_CASE)
+        return if (withApos.containsMatchIn(t)) withApos.replace(t, "").trim() else t
+    }
+
+    private fun cleanFileTarget(raw: String): String {
+        var t = raw.replace(Regex("\\s+"), " ").trim()
+        t = t.trim(':', '-', '—', ',', '.', ';', '!', '?').trim()
+        var previous: String
+        do {
+            previous = t
+            t = t.replace(
+                Regex(
+                    "^(?:un|une|le|la|les|des|du|de|mon|ma|mes|ton|ta|tes|son|sa|ses|a|an|the|my|this|ce|cette|" +
+                        "fichier|file|document|photo|image|vid[eé]o|video|audio|pdf|pi[eè]ce\\s+jointe|piece\\s+jointe|" +
+                        "attachment|dosya|belge|resim|foto[ğg]raf)\\b[\\s,:-]*",
+                    RegexOption.IGNORE_CASE
+                ),
+                ""
+            ).trim()
+            t = FILE_TARGET_PREPS.replace(t, "").trim()
+        } while (t != previous && t.isNotEmpty())
+        t = t.trim(':', '-', '—', ',', '.', ';', '!', '?', '"', '\'', '«', '»').trim()
+        val cut = Regex("(?i)\\s+(?:via|sur|avec|on|using|par|through|ile|üzerinden)\\b.*$").find(t)
+        if (cut != null) t = t.substring(0, cut.range.first).trim()
+        return t
+    }
+
+    /**
+     * Analyse une commande d'envoi de fichier :
+     * « envoie un fichier à Emre via WhatsApp », « envoie le fichier /sdcard/a.pdf à Emre »,
+     * « send file /sdcard/a.pdf to Emre on Telegram », « Emre'ye dosya gönder ».
+     * Le chemin est facultatif (l'application peut demander le fichier ensuite).
+     */
+    fun parseFileCommand(text: String): FileSendRequest? {
+        val raw = text.trim()
+        if (raw.isEmpty()) return null
+        val flat = normalize(raw)
+        if (!FILE_WORD.containsMatchIn(flat)) return null
+        val app = detectApp(flat, forFile = true)
+        if (app == "!unsupported") return null
+        val chosenApp = if (app != null) PreferredApps.normalizeFileApp(app) else PreferredApps.SYSTEM
+
+        // Forme turque : « Emre'ye dosya gönder », avec le verbe à la fin.
+        if (!SEND_VERB_START.containsMatchIn(raw)) {
+            val tr = Regex(
+                "^(.+?)\\s+(?:dosya|belge|resim|foto[ğg]raf|video|ses)\\s+(?:g[oö]nder|yolla|at|payla[şs])\\b(.*)$",
+                RegexOption.IGNORE_CASE
+            ).find(raw) ?: return null
+            val path = extractPath(tr.groupValues[2])
+            val rawTarget = Regex(
+                "(?i)\\s+(?:whatsapp|telegram|t[ée]l[ée]gramme|signal|messenger|instagram|sms)(?:'?(?:dan|den|tan|ten))?\\s*$"
+            ).replace(tr.groupValues[1], " ").trim()
+            val target = stripTurkishAccusative(rawTarget).trim().trim('\'', '’').trim()
+            if (target.isEmpty() || target.length > 60) return null
+            return FileSendRequest(chosenApp, target, path)
+        }
+
+        var cleaned = raw.replace(
+            Regex(
+                "^(?:(?:peux[- ]tu|tu peux|est[- ]ce que tu peux|please|merci de|stp|s['’]il te pla[iî]t)\\s+)*" +
+                    "(?:envoie|envoies|envoyer|partage|partages|partager|send|share|g[oö]nder|yolla|at)\\s+",
+                RegexOption.IGNORE_CASE
+            ),
+            ""
+        ).trim()
+        val path = extractPath(cleaned)
+        if (path != null) cleaned = cleaned.replace(path, " ")
+        cleaned = APP_CLAUSE.replace(cleaned, " ")
+        // « un fichier à Emre : … » ou « un fichier à Emre via WhatsApp »
+        val prep = Regex("(?i)\\b(?:à|a|au|aux|to|pour|for|kime)\\b").find(cleaned)
+        var targetPart = if (prep != null) {
+            cleaned.substring(prep.range.last + 1)
+        } else {
+            cleaned
+        }
+        targetPart = targetPart.replace(Regex("[\"']"), " ").trim()
+        val target = cleanFileTarget(targetPart)
+        if (target.isEmpty() || target.length > 60) return null
+        return FileSendRequest(chosenApp, target, path)
+    }
+
+    /**
+     * Analyse une commande d'appel : « appelle Emre », « appelle Emre via WhatsApp »,
+     * « call Emre on Telegram », « Emre'yi WhatsApp ile ara ».
+     */
+    fun parseCallCommand(text: String): CallRequest? {
+        val raw = text.trim()
+        if (raw.isEmpty()) return null
+        val flat = normalize(raw)
+        val startsWithVerb = CALL_VERB_START.containsMatchIn(raw)
+        val trEnd = if (!startsWithVerb) TR_CALL_END.find(raw) else null
+        if (!startsWithVerb && trEnd == null) return null
+        val app = detectApp(flat, forCall = true)
+        if (app == "!unsupported") return null
+        val chosenApp = if (app != null) PreferredApps.normalizeCallApp(app) else PreferredApps.PHONE
+        var body: String
+        if (trEnd != null) {
+            body = trEnd.groupValues[1]
+            body = Regex(
+                "(?i)\\s+(?:whatsapp|whats|telegram|t[ée]l[ée]gramme|signal|messenger|instagram)\\s+(?:ile|üzerinden)?\\s*$"
+            ).replace(body, " ")
+        } else {
+            body = raw.replace(
+                Regex(
+                    "^(?:(?:peux[- ]tu|tu peux|est[- ]ce que tu peux|please|merci de|stp|s['’]il te pla[iî]t)\\s+)*" +
+                        "(?:appelle|appelles|appeler|call|dial|compose|telefon\\s+et)\\b[\\s,:-]*",
+                    RegexOption.IGNORE_CASE
+                ),
+                ""
+            ).trim()
+        }
+        body = APP_CLAUSE.replace(body, " ")
+        body = CALL_VIDEO_SUFFIX.replace(body, " ").trim()
+        body = stripTurkishAccusative(body)
+        body = body.replace(Regex("[\"']"), " ").trim()
+        body = body.replace(Regex("(?i)^(?:le|la|les|l'|mon|ma|mes|ton|ta|tes|the|my|contact\\s+de\\s+)?\\s+"), "").trim()
+        body = body.replace(Regex("(?i)^(?:à|a|au|aux|to|pour|for)\\s+"), "").trim()
+        body = stripTurkishAccusative(body)
+        var target = body.replace(Regex("\\s+"), " ").trim(':', '-', '—', ',', '.', ';', '!', '?', '"', '\'', '«', '»').trim()
+        val cut = Regex("(?i)\\s+(?:via|sur|avec|on|using|par|through|ile|üzerinden)\\b.*$").find(target)
+        if (cut != null) target = target.substring(0, cut.range.first).trim()
+        if (target.isEmpty() || target.length > 60) return null
+        return CallRequest(chosenApp, target)
     }
 
     /** Recherche d'une playlist sur Spotify : « joue la playlist X sur Spotify ». */

@@ -1,6 +1,8 @@
 package com.harputoglu.orhun.ime
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -9,6 +11,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
@@ -17,11 +20,19 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputContentInfo
+import android.view.textservice.SentenceSuggestionsInfo
+import android.view.textservice.SpellCheckerSession
+import android.view.textservice.SuggestionsInfo
+import android.view.textservice.TextInfo
+import android.view.textservice.TextServicesManager
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
@@ -37,6 +48,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Locale
 
 /**
  * Clavier Android optionnel Orhun.
@@ -44,10 +57,12 @@ import kotlinx.coroutines.withContext
  * dans les paramètres Android s'il le souhaite.
  *
  * Barre supérieure : IA (ouvre l'onglet Assistant), Vocal, Coller, Corriger, Traduire,
- * thème clair/sombre. Corriger et Traduire utilisent le modèle local installé (aucune
- * donnée n'est envoyée).
- * Bandeaux : contacts fréquents (répertoire + journal des contacts) et historique local
- * des textes validés (effaçable), affiché quand le champ est vide.
+ * Capture (MediaProjection), thème (auto, clair, sombre, bleu, vert, violet, contraste).
+ * Corriger et Traduire utilisent le modèle local installé (aucune donnée n'est envoyée).
+ * Bandeaux : contacts fréquents (répertoire + journal des contacts), historique local
+ * des textes validés (effaçable) affiché quand le champ est vide, suggestions
+ * orthographiques en direct (SpellCheckerSession) et continuation IA automatique
+ * après une courte pause de frappe.
  * Appui long sur une lettre : variante turque (ç, ğ, ı, ö, ş, ü, â).
  */
 class OrhunImeService : InputMethodService() {
@@ -64,6 +79,8 @@ class OrhunImeService : InputMethodService() {
         const val LIGHT_TEXT = 0xFF1B1F27.toInt()
         const val PREFS_HISTORY = "ime_history"
         const val HISTORY_MAX = 30
+        const val LIVE_DELAY_MS = 700L
+        val THEME_ORDER = listOf("system", "light", "dark", "blue", "green", "violet", "high_contrast")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -95,6 +112,14 @@ class OrhunImeService : InputMethodService() {
     private var aiSuggestionSource: String = ""
     private var suggestionJob: Job? = null
 
+    // Correction orthographique en direct.
+    private var spellSession: SpellCheckerSession? = null
+    private var spellWord: String = ""
+    private var spellRequestedWord: String = ""
+    private var spellSuggestions: List<String> = emptyList()
+    private var lastAutoSource: String = ""
+    private var autoAssistRunnable: Runnable? = null
+
     private val repeatRunnable = object : Runnable {
         override fun run() {
             repeatAction?.invoke()
@@ -117,6 +142,7 @@ class OrhunImeService : InputMethodService() {
         val view = buildKeyboard()
         keyboardView = view
         loadSuggestionsAsync()
+        scheduleLiveAssist()
         return view
     }
 
@@ -127,23 +153,49 @@ class OrhunImeService : InputMethodService() {
         symbols = false
         sessionText.setLength(0)
         clearAiSuggestionState()
+        resetSpellState()
+        lastAutoSource = ""
         val type = attribute?.inputType ?: 0
         shift = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
             (type and (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 InputType.TYPE_TEXT_FLAG_CAP_WORDS)) != 0
+        ScreenshotBridge.consumePending()?.let { (uri, path) ->
+            handler.postDelayed({ insertCapturedImage(uri, path) }, 350L)
+        }
         if (keyboardView != null) refresh()
+        scheduleLiveAssist()
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (oldSelStart != newSelStart || oldSelEnd != newSelEnd || candidatesStart != candidatesEnd) {
+            scheduleLiveAssist()
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
         recordHistory(sessionText.toString())
         sessionText.setLength(0)
         clearAiSuggestionState()
+        resetSpellState()
+        cancelAutoAssist()
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
+        cancelAutoAssist()
         handler.removeCallbacksAndMessages(null)
+        runCatching { spellSession?.close() }
+        spellSession = null
+        ScreenshotBridge.listener = null
         scope.cancel()
         keyboardView = null
         super.onDestroy()
@@ -197,6 +249,15 @@ class OrhunImeService : InputMethodService() {
                 )
             )
         }
+        buildSpellStrip()?.let { strip ->
+            root.addView(
+                strip,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
         buildAiSuggestionStrip()?.let { strip ->
             root.addView(
                 strip,
@@ -236,10 +297,11 @@ class OrhunImeService : InputMethodService() {
         bar.addView(toolButton(getString(R.string.ime_tool_paste), false) { pasteClipboard() })
         bar.addView(toolButton(getString(R.string.ime_tool_fix), false) { aiTransform(correct = true) })
         bar.addView(toolButton(getString(R.string.ime_tool_translate), false) { aiTransform(correct = false) })
+        bar.addView(toolButton(getString(R.string.ime_tool_capture), false) { captureScreenshot() })
         bar.addView(toolButton(getString(R.string.sec2_wake_ime_suggest), false) { requestAiSuggestion() })
         bar.addView(
             toolButton(
-                getString(if (effectiveDark) R.string.ime2_theme_light else R.string.ime2_theme_dark),
+                getString(themeLabelRes(UserPreferences(this).keyboardTheme)),
                 false
             ) { toggleTheme() }
         )
@@ -249,32 +311,54 @@ class OrhunImeService : InputMethodService() {
 
     // ---------- Thème du clavier ----------
 
+    private fun palette(root: Int, key: Int, special: Int, accentColor: Int, text: Int) {
+        rootBg = root
+        keyBg = key
+        specialBg = special
+        accent = accentColor
+        textColor = text
+    }
+
     private fun applyTheme() {
         val prefs = UserPreferences(this)
-        effectiveDark = when (prefs.keyboardTheme) {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val theme = prefs.keyboardTheme
+        effectiveDark = when (theme) {
             "light" -> false
             "dark" -> true
-            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
+            "blue", "green", "violet", "high_contrast" -> true
+            else -> night
         }
-        if (effectiveDark) {
-            rootBg = DARK_ROOT_BG
-            keyBg = DARK_KEY_BG
-            specialBg = DARK_SPECIAL_BG
-            accent = DARK_ACCENT
-            textColor = Color.WHITE
-        } else {
-            rootBg = LIGHT_ROOT_BG
-            keyBg = LIGHT_KEY_BG
-            specialBg = LIGHT_SPECIAL_BG
-            accent = LIGHT_ACCENT
-            textColor = LIGHT_TEXT
+        when (theme) {
+            "blue" -> palette(0xFF0B1B33.toInt(), 0xFF1B3A66.toInt(), 0xFF122947.toInt(), 0xFF2979FF.toInt(), Color.WHITE)
+            "green" -> palette(0xFF0B1F14.toInt(), 0xFF1D4A2F.toInt(), 0xFF12331F.toInt(), 0xFF2E7D32.toInt(), 0xFFE8F5E9.toInt())
+            "violet" -> palette(0xFF1B1030.toInt(), 0xFF3A2466.toInt(), 0xFF261642.toInt(), 0xFF8E5CF7.toInt(), Color.WHITE)
+            "high_contrast" -> palette(0xFF000000.toInt(), 0xFF1A1A1A.toInt(), 0xFF0D0D0D.toInt(), 0xFFFFD600.toInt(), Color.WHITE)
+            "light" -> palette(LIGHT_ROOT_BG, LIGHT_KEY_BG, LIGHT_SPECIAL_BG, LIGHT_ACCENT, LIGHT_TEXT)
+            else -> if (effectiveDark) {
+                palette(DARK_ROOT_BG, DARK_KEY_BG, DARK_SPECIAL_BG, DARK_ACCENT, Color.WHITE)
+            } else {
+                palette(LIGHT_ROOT_BG, LIGHT_KEY_BG, LIGHT_SPECIAL_BG, LIGHT_ACCENT, LIGHT_TEXT)
+            }
         }
+    }
+
+    private fun themeLabelRes(theme: String): Int = when (theme) {
+        "light" -> R.string.ime2_theme_light
+        "dark" -> R.string.ime2_theme_dark
+        "blue" -> R.string.ime_theme_blue
+        "green" -> R.string.ime_theme_green
+        "violet" -> R.string.ime_theme_violet
+        "high_contrast" -> R.string.ime_theme_high_contrast
+        else -> R.string.ime_theme_system
     }
 
     private fun toggleTheme() {
         val prefs = UserPreferences(this)
-        prefs.keyboardTheme = if (effectiveDark) "light" else "dark"
+        val current = prefs.keyboardTheme.lowercase()
+        val index = THEME_ORDER.indexOf(current).let { if (it < 0) 0 else it }
+        prefs.keyboardTheme = THEME_ORDER[(index + 1) % THEME_ORDER.size]
         refresh()
     }
 
@@ -409,6 +493,145 @@ class OrhunImeService : InputMethodService() {
         aiSuggestionSource = ""
     }
 
+    // ---------- Correction orthographique et continuation en direct ----------
+
+    private fun resetSpellState() {
+        spellWord = ""
+        spellRequestedWord = ""
+        spellSuggestions = emptyList()
+    }
+
+    private fun cancelAutoAssist() {
+        autoAssistRunnable?.let { handler.removeCallbacks(it) }
+        autoAssistRunnable = null
+    }
+
+    /** Relance après une courte pause l'orthographe et la continuation IA (sans bouton). */
+    private fun scheduleLiveAssist() {
+        cancelAutoAssist()
+        val runnable = Runnable { performLiveAssist() }
+        autoAssistRunnable = runnable
+        handler.postDelayed(runnable, LIVE_DELAY_MS)
+    }
+
+    private fun performLiveAssist() {
+        autoAssistRunnable = null
+        val prefs = UserPreferences(this)
+        if (prefs.incognito) {
+            val hadSpell = spellSuggestions.isNotEmpty()
+            resetSpellState()
+            if (hadSpell && keyboardView != null) refresh()
+            return
+        }
+        requestSpellSuggestions()
+        val source = currentInputConnection?.getTextBeforeCursor(2000, 0)?.toString().orEmpty().trim()
+        if (source.length >= 3 && (source != lastAutoSource || aiSuggestion == null)) {
+            lastAutoSource = source
+            requestAiSuggestion(manual = false)
+        }
+    }
+
+    private fun ensureSpellSession(): SpellCheckerSession? {
+        spellSession?.let { return it }
+        return runCatching {
+            @Suppress("DEPRECATION")
+            val tsm = getSystemService(Context.TEXT_SERVICES_MANAGER_SERVICE) as? TextServicesManager
+            @Suppress("DEPRECATION")
+            tsm?.newSpellCheckerSession(null, Locale.getDefault(), spellListener, true)
+        }.getOrNull()?.also { spellSession = it }
+    }
+
+    @Suppress("DEPRECATION")
+    private val spellListener = object : SpellCheckerSession.SpellCheckerSessionListener {
+        override fun onGetSuggestions(results: Array<out SuggestionsInfo>?) {
+            val word = spellWord
+            val list = results?.firstOrNull()?.let { info ->
+                runCatching {
+                    (0 until info.suggestionsCount).map { index -> info.getSuggestionAt(index) }
+                }.getOrDefault(emptyList())
+            }.orEmpty()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.equals(word, ignoreCase = true) }
+                .distinct()
+                .take(4)
+            handler.post {
+                if (word != spellWord) return@post
+                if (list != spellSuggestions) {
+                    spellSuggestions = list
+                    if (keyboardView != null) refresh()
+                }
+            }
+        }
+
+        override fun onGetSentenceSuggestions(results: Array<out SentenceSuggestionsInfo>?) {}
+    }
+
+    @Suppress("DEPRECATION")
+    private fun requestSpellSuggestions() {
+        val prefs = UserPreferences(this)
+        if (prefs.incognito) {
+            if (spellSuggestions.isNotEmpty()) {
+                resetSpellState()
+                if (keyboardView != null) refresh()
+            }
+            return
+        }
+        val before = currentInputConnection?.getTextBeforeCursor(80, 0)?.toString().orEmpty()
+        val word = Regex("([\\p{L}][\\p{L}’'-]*)$").find(before)?.groupValues?.get(1).orEmpty()
+        if (word.length < 2 || word.any { it.isDigit() }) {
+            if (spellSuggestions.isNotEmpty()) {
+                resetSpellState()
+                if (keyboardView != null) refresh()
+            }
+            return
+        }
+        if (word == spellRequestedWord) return
+        spellRequestedWord = word
+        spellWord = word
+        val session = ensureSpellSession()
+        if (session == null) return
+        runCatching { session.getSuggestions(TextInfo(word), 3) }
+    }
+
+    private fun replaceSpellWord(suggestion: String) {
+        val ic = currentInputConnection ?: return
+        val word = spellWord
+        if (word.isNotEmpty()) {
+            val before = ic.getTextBeforeCursor(word.length, 0)?.toString().orEmpty()
+            if (before.equals(word, ignoreCase = true)) {
+                ic.deleteSurroundingText(word.length, 0)
+            }
+        }
+        resetSpellState()
+        clearAiSuggestionState()
+        ic.commitText(suggestion, 1)
+        if (sessionText.length + suggestion.length <= 2000) sessionText.append(suggestion)
+        if (keyboardView != null) refresh()
+        scheduleLiveAssist()
+    }
+
+    private fun buildSpellStrip(): View? {
+        if (spellSuggestions.isEmpty()) return null
+        val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(2), dp(2))
+        }
+        val label = TextView(this).apply {
+            text = getString(R.string.ime_spell_title)
+            setTextColor(textColor)
+            textSize = 12f
+            setPadding(dp(4), 0, dp(4), 0)
+        }
+        row.addView(label)
+        spellSuggestions.forEach { suggestion ->
+            row.addView(suggestionChip(suggestion) { replaceSpellWord(suggestion) })
+        }
+        scroll.addView(row)
+        return scroll
+    }
+
     private fun cancelAiSuggestion(rebuild: Boolean) {
         val had = aiSuggestionLoading || aiSuggestion != null
         clearAiSuggestionState()
@@ -440,28 +663,28 @@ class OrhunImeService : InputMethodService() {
         return scroll
     }
 
-    private fun requestAiSuggestion() {
+    private fun requestAiSuggestion(manual: Boolean = true) {
         val prefs = UserPreferences(this)
         if (prefs.incognito) {
-            Toast.makeText(this, R.string.sec2_wake_ime_suggest_incognito, Toast.LENGTH_SHORT).show()
+            if (manual) Toast.makeText(this, R.string.sec2_wake_ime_suggest_incognito, Toast.LENGTH_SHORT).show()
             return
         }
         val ic = currentInputConnection ?: return
         val source = ic.getTextBeforeCursor(2000, 0)?.toString().orEmpty().trim()
         if (source.length < 3) {
-            Toast.makeText(this, R.string.sec2_wake_ime_suggest_short, Toast.LENGTH_SHORT).show()
+            if (manual) Toast.makeText(this, R.string.sec2_wake_ime_suggest_short, Toast.LENGTH_SHORT).show()
             return
         }
         val model = runCatching { LlmEngine.installedModel(this) }.getOrNull()
         if (model == null) {
-            Toast.makeText(this, R.string.ime_no_model, Toast.LENGTH_SHORT).show()
+            if (manual) Toast.makeText(this, R.string.ime_no_model, Toast.LENGTH_SHORT).show()
             return
         }
         suggestionJob?.cancel()
         aiSuggestion = null
         aiSuggestionSource = source
-        aiSuggestionLoading = true
-        if (keyboardView != null) refresh()
+        aiSuggestionLoading = manual
+        if (manual && keyboardView != null) refresh()
         val instruction = "Continue uniquement la phrase suivante dans la même langue, en une seule phrase courte, sans guillemets et sans répéter le début :"
         suggestionJob = scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -484,7 +707,7 @@ class OrhunImeService : InputMethodService() {
             aiSuggestionLoading = false
             if (continuation.isBlank()) {
                 aiSuggestion = null
-                Toast.makeText(this@OrhunImeService, R.string.sec2_wake_ime_suggest_error, Toast.LENGTH_SHORT).show()
+                if (manual) Toast.makeText(this@OrhunImeService, R.string.sec2_wake_ime_suggest_error, Toast.LENGTH_SHORT).show()
             } else {
                 aiSuggestion = continuation.take(160)
             }
@@ -671,7 +894,9 @@ class OrhunImeService : InputMethodService() {
 
     private fun commit(text: String) {
         val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        val hadSpell = spellSuggestions.isNotEmpty()
         clearAiSuggestionState()
+        resetSpellState()
         val ic = currentInputConnection ?: return
         ic.commitText(text, 1)
         if (sessionText.length + text.length <= 2000) sessionText.append(text)
@@ -686,12 +911,15 @@ class OrhunImeService : InputMethodService() {
                 refreshed = true
             }
         }
-        if (hadSuggestion && !refreshed && keyboardView != null) refresh()
+        if ((hadSuggestion || hadSpell) && !refreshed && keyboardView != null) refresh()
+        scheduleLiveAssist()
     }
 
     private fun deleteBack() {
         val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        val hadSpell = spellSuggestions.isNotEmpty()
         clearAiSuggestionState()
+        resetSpellState()
         val ic = currentInputConnection ?: return
         val selected = ic.getSelectedText(0)
         if (selected.isNullOrEmpty()) {
@@ -700,23 +928,29 @@ class OrhunImeService : InputMethodService() {
         } else {
             ic.commitText("", 1)
         }
-        if (hadSuggestion && keyboardView != null) refresh()
+        if ((hadSuggestion || hadSpell) && keyboardView != null) refresh()
+        scheduleLiveAssist()
     }
 
     private fun enter() {
         val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        val hadSpell = spellSuggestions.isNotEmpty()
         clearAiSuggestionState()
+        resetSpellState()
         recordHistory(sessionText.toString())
         sessionText.setLength(0)
-        if (hadSuggestion && keyboardView != null) refresh()
+        if ((hadSuggestion || hadSpell) && keyboardView != null) refresh()
         if (!sendDefaultEditorAction(true)) {
             currentInputConnection?.commitText("\n", 1)
         }
+        scheduleLiveAssist()
     }
 
     private fun pasteClipboard() {
         val hadSuggestion = aiSuggestionLoading || aiSuggestion != null
+        val hadSpell = spellSuggestions.isNotEmpty()
         clearAiSuggestionState()
+        resetSpellState()
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         val clip = cm.primaryClip ?: return
         if (clip.itemCount == 0) return
@@ -725,7 +959,8 @@ class OrhunImeService : InputMethodService() {
             currentInputConnection?.commitText(text, 1)
             if (sessionText.length + text.length <= 2000) sessionText.append(text)
         }
-        if (hadSuggestion && keyboardView != null) refresh()
+        if ((hadSuggestion || hadSpell) && keyboardView != null) refresh()
+        scheduleLiveAssist()
     }
 
     private fun openHome(tab: String) {
@@ -741,6 +976,66 @@ class OrhunImeService : InputMethodService() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { startActivity(intent) }
+    }
+
+    // ---------- Capture d'écran depuis le clavier ----------
+
+    private fun captureScreenshot() {
+        if (UserPreferences(this).incognito) {
+            Toast.makeText(this, R.string.ime_capture_incognito, Toast.LENGTH_SHORT).show()
+            return
+        }
+        ScreenshotBridge.listener = { uri, path -> insertCapturedImage(uri, path) }
+        val intent = Intent(this, ScreenshotCaptureActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            ScreenshotBridge.listener = null
+            Toast.makeText(this, R.string.ime_capture_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun insertCapturedImage(uri: Uri?, path: String) {
+        if (path.isBlank()) {
+            Toast.makeText(this, R.string.ime_capture_failed, Toast.LENGTH_LONG).show()
+            return
+        }
+        val file = File(path)
+        val contentUri = uri ?: runCatching {
+            FileProvider.getUriForFile(this, "$packageName.files", file)
+        }.getOrNull()
+        val ic = currentInputConnection
+        var inserted = false
+        if (ic != null && contentUri != null) {
+            inserted = runCatching {
+                val info = InputContentInfo(
+                    contentUri,
+                    ClipDescription("Capture Orhun", arrayOf("image/png")),
+                    null
+                )
+                ic.commitContent(info, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)
+            }.getOrDefault(false)
+        }
+        if (inserted) {
+            Toast.makeText(this, R.string.ime_capture_inserted, Toast.LENGTH_SHORT).show()
+            scheduleLiveAssist()
+            return
+        }
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val copiedImage = contentUri != null && runCatching {
+            val clip = ClipData.newUri(contentResolver, "Capture Orhun", contentUri)
+            cm?.setPrimaryClip(clip)
+            true
+        }.getOrDefault(false)
+        if (!copiedImage) {
+            runCatching { cm?.setPrimaryClip(ClipData.newPlainText("Capture Orhun", path)) }
+        }
+        val message = if (copiedImage) {
+            getString(R.string.ime_capture_copied, path)
+        } else {
+            getString(R.string.ime_capture_saved_path, path)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     // ---------- Correction et traduction hors ligne ----------
@@ -796,6 +1091,10 @@ class OrhunImeService : InputMethodService() {
             current.commitText(raw, 1)
             sessionText.setLength(0)
             if (raw.length <= 2000) sessionText.append(raw)
+            resetSpellState()
+            clearAiSuggestionState()
+            if (keyboardView != null) refresh()
+            scheduleLiveAssist()
         }
     }
 

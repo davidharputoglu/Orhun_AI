@@ -4,7 +4,7 @@ Orhun peut écouter un mot choisi par toi pour ouvrir la saisie vocale sans touc
 
 ## Étapes
 
-1. Installe d'abord un modèle de reconnaissance vocale (Assistant → modèles Vosk). Le wake word utilise le modèle de la langue choisie (FR, EN ou TR).
+1. Installe d'abord un modèle de reconnaissance vocale (Assistant → modèles Vosk, 29 modèles officiels disponibles). Le wake word utilise le modèle de la langue choisie (FR, EN, TR ou une autre langue installée).
 2. Ouvre **Paramètres → Mot d'activation**.
 3. Saisis ton mot ou ta phrase, par exemple « Orhun » ou « hey Orhun ». Tu peux mettre plusieurs variantes séparées par des virgules.
 4. Active l'interrupteur. Un service en avant-plan démarre et une notification discrète indique « Orhun écoute le mot d'activation ».

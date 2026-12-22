@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,12 +25,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.data.local.DatabaseLocation
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.WakeWordService
+import com.harputoglu.orhun.util.DatabaseMover
 import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.StorageManager
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.util.StorageMigration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,6 +66,21 @@ fun StorageSettingsSection(prefs: UserPreferences) {
     var message by remember { mutableStateOf("") }
     var speed by remember { mutableStateOf<Double?>(null) }
     var speedTested by remember { mutableStateOf(false) }
+    var latestBackup by remember { mutableStateOf(StorageMigration.latestFullBackup(context)) }
+    var autoBackupDaysText by remember { mutableStateOf(StorageMigration.autoBackupDays(context).toString()) }
+    var backupPassword by remember { mutableStateOf("") }
+    var progress by remember { mutableStateOf("") }
+    var confirmRestore by remember { mutableStateOf<StorageMigration.FullBackupInfo?>(null) }
+    var confirmMigrate by remember { mutableStateOf(false) }
+    var lastAutoAt by remember { mutableStateOf(StorageManager.lastAutoBackupAt(context)) }
+    var lastAutoErrorAt by remember { mutableStateOf(StorageManager.lastAutoBackupErrorAt(context)) }
+    var fullMigrationAt by remember { mutableStateOf(StorageManager.fullMigrationAt(context)) }
+    var dbLocationChoice by remember { mutableStateOf(DatabaseLocation.location(context)) }
+    var dbLastMove by remember { mutableStateOf(DatabaseLocation.lastMoveAt(context)) }
+    var dbMissing by remember { mutableStateOf(DatabaseMover.sdDatabaseMissing(context)) }
+    var dbMoving by remember { mutableStateOf(false) }
+    var dbProgress by remember { mutableStateOf(0) }
+    var dbEstimate by remember { mutableStateOf(0L) }
 
     fun refresh() {
         info = StorageManager.info(context)
@@ -65,6 +89,148 @@ fun StorageSettingsSection(prefs: UserPreferences) {
         bigChosen = StorageManager.bigStorageChosen(context)
         bigLocation = StorageManager.bigStorageLocation(context)
         removedAt = StorageManager.sdRemovedAt(context)
+        latestBackup = StorageMigration.latestFullBackup(context)
+        lastAutoAt = StorageManager.lastAutoBackupAt(context)
+        lastAutoErrorAt = StorageManager.lastAutoBackupErrorAt(context)
+        fullMigrationAt = StorageManager.fullMigrationAt(context)
+        dbLocationChoice = DatabaseLocation.location(context)
+        dbLastMove = DatabaseLocation.lastMoveAt(context)
+        dbMissing = DatabaseMover.sdDatabaseMissing(context)
+    }
+
+    fun launchDbMove(toSd: Boolean) {
+        if (busy || dbMoving || blocked()) return
+        busy = true
+        dbMoving = true
+        dbProgress = 0
+        message = ""
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) { DatabaseMover.totalDatabaseBytes(context) }
+            dbEstimate = DatabaseMover.estimateSeconds(bytes)
+            val result = withContext(Dispatchers.IO) {
+                val onProgress: (DatabaseMover.Progress) -> Unit = { p ->
+                    scope.launch { dbProgress = p.percent }
+                }
+                if (toSd) DatabaseMover.moveDatabaseToSd(context, onProgress)
+                else DatabaseMover.moveDatabaseToInternal(context, onProgress)
+            }
+            message = if (result.ok) {
+                context.getString(
+                    if (toSd) R.string.finstore_db_move_done_sd else R.string.finstore_db_move_done_internal,
+                    StorageManager.formatBytes(result.bytes),
+                    result.movedFiles
+                )
+            } else {
+                context.getString(R.string.finstore_db_move_failed, dbErrorLabel(context, result.error))
+            }
+            dbMoving = false
+            dbProgress = 0
+            dbEstimate = 0L
+            busy = false
+            refresh()
+        }
+    }
+
+    fun launchBackup() {
+        if (busy || blocked()) return
+        busy = true
+        message = ""
+        progress = ""
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                StorageMigration.backupAllToSd(
+                    context,
+                    password = backupPassword.takeIf { it.isNotBlank() },
+                    onBeforeClose = { runCatching { OrhunApp.database.close() } },
+                    onAfterOpen = { OrhunApp.initDatabase(context) },
+                    onProgress = { p -> scope.launch { progress = p } }
+                )
+            }
+            message = if (result.ok) {
+                context.getString(R.string.storage3_backup_done, result.file?.name.orEmpty(), StorageManager.formatBytes(result.bytes))
+            } else {
+                context.getString(R.string.storage3_backup_failed, result.error.ifBlank { "?" })
+            }
+            progress = ""
+            busy = false
+            refresh()
+        }
+    }
+
+    fun launchRestore(infoBackup: StorageMigration.FullBackupInfo) {
+        if (busy || blocked()) return
+        busy = true
+        message = ""
+        progress = ""
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                StorageMigration.restoreAllFromSd(
+                    context,
+                    infoBackup.file,
+                    password = backupPassword.takeIf { it.isNotBlank() },
+                    onProgress = { p -> scope.launch { progress = p } }
+                )
+            }
+            message = when {
+                !result.ok -> context.getString(R.string.storage3_restore_failed, result.error.ifBlank { "?" })
+                result.pendingRestart -> context.getString(R.string.storage3_restore_pending)
+                else -> context.getString(R.string.storage3_restore_done, result.fileCount)
+            }
+            progress = ""
+            busy = false
+            refresh()
+        }
+    }
+
+    fun launchMigrate() {
+        if (busy || blocked()) return
+        busy = true
+        message = ""
+        progress = ""
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                StorageMigration.migrateAllToSd(
+                    context,
+                    onBeforeClose = { runCatching { OrhunApp.database.close() } },
+                    onAfterOpen = { OrhunApp.initDatabase(context) },
+                    onProgress = { p -> scope.launch { progress = p } }
+                )
+            }
+            message = if (result.ok) {
+                context.getString(
+                    R.string.storage3_migrate_done,
+                    StorageManager.formatBytes(result.bytesCopied),
+                    result.backupFile?.name.orEmpty()
+                )
+            } else {
+                context.getString(R.string.storage3_migrate_failed, result.error.ifBlank { "?" })
+            }
+            progress = ""
+            busy = false
+            refresh()
+        }
+    }
+
+    fun launchCompress() {
+        if (busy || blocked()) return
+        busy = true
+        message = ""
+        progress = ""
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { StorageMigration.compressSdBackups(context) }
+            message = when {
+                !result.ok && result.filesCompressed == 0 ->
+                    context.getString(R.string.storage3_compress_failed, result.error.ifBlank { "?" })
+                result.filesCompressed == 0 -> context.getString(R.string.storage3_compress_none)
+                else -> context.getString(
+                    R.string.storage3_compress_done,
+                    result.filesCompressed,
+                    StorageManager.formatBytes(result.savedBytes)
+                )
+            }
+            busy = false
+            refresh()
+        }
     }
 
     // Textes pré-résolus (stringResource n'est pas appelable dans les lambdas de clic).
@@ -213,6 +379,60 @@ fun StorageSettingsSection(prefs: UserPreferences) {
             }
             Spacer(modifier = Modifier.height(8.dp))
 
+            // ----- Base de données active (interne ou carte SD) -----
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.finstore_db_section_title),
+                style = MaterialTheme.typography.labelLarge
+            )
+            if (dbMissing) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = androidx.compose.material3.CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.finstore_db_location_sd_missing),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(
+                    if (dbLocationChoice == DatabaseLocation.SD) R.string.finstore_db_location_sd
+                    else R.string.finstore_db_location_internal
+                ),
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (dbLastMove > 0L) {
+                Text(
+                    text = stringResource(R.string.finstore_db_last_move, formatRemovedDate(dbLastMove)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { launchDbMove(toSd = true) },
+                    enabled = !busy && !dbMoving && info.hasSd && dbLocationChoice != DatabaseLocation.SD
+                ) {
+                    Text(stringResource(R.string.finstore_db_move_to_sd))
+                }
+                OutlinedButton(
+                    onClick = { launchDbMove(toSd = false) },
+                    enabled = !busy && !dbMoving && dbLocationChoice == DatabaseLocation.SD
+                ) {
+                    Text(stringResource(R.string.finstore_db_move_to_internal))
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
             // ----- Dossiers de l'application -----
             Text(
                 text = stringResource(R.string.storage2_folders_title),
@@ -331,6 +551,140 @@ fun StorageSettingsSection(prefs: UserPreferences) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // ----- Sauvegarde complète, restauration, migration, compression -----
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.storage3_section_title),
+                style = MaterialTheme.typography.labelLarge
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = latestBackup?.let { b ->
+                    stringResource(
+                        R.string.storage3_latest,
+                        b.name,
+                        formatRemovedDate(b.modifiedAt),
+                        StorageManager.formatBytes(b.sizeBytes)
+                    )
+                } ?: stringResource(R.string.storage3_latest_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = if (fullMigrationAt > 0L) {
+                    stringResource(R.string.storage3_full_status_sd, formatRemovedDate(fullMigrationAt))
+                } else {
+                    stringResource(R.string.storage3_full_status_internal)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedTextField(
+                value = backupPassword,
+                onValueChange = { backupPassword = it },
+                label = { Text(stringResource(R.string.storage3_backup_password)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = { launchBackup() },
+                enabled = !busy && info.hasSd,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.storage3_backup_button))
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = { latestBackup?.let { confirmRestore = it } },
+                enabled = !busy && info.hasSd && latestBackup != null,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.storage3_restore_button))
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = { confirmMigrate = true },
+                enabled = !busy && info.hasSd,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.storage3_migrate_button))
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = { launchCompress() },
+                enabled = !busy && info.hasSd,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.storage3_compress_button))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.storage3_auto_title),
+                style = MaterialTheme.typography.labelMedium
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = autoBackupDaysText,
+                    onValueChange = { value ->
+                        autoBackupDaysText = value.filter { it.isDigit() }.take(2)
+                    },
+                    label = { Text(stringResource(R.string.storage3_auto_days_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedButton(
+                    onClick = {
+                        if (blocked()) return@OutlinedButton
+                        val days = (autoBackupDaysText.toIntOrNull() ?: 0).coerceIn(0, StorageMigration.MAX_BACKUP_AGE_DAYS)
+                        if (StorageMigration.setAutoBackupDays(context, days)) {
+                            autoBackupDaysText = days.toString()
+                            message = if (days == 0) {
+                                context.getString(R.string.storage3_auto_disabled)
+                            } else {
+                                context.getString(R.string.storage3_auto_done, days)
+                            }
+                        }
+                        refresh()
+                    },
+                    enabled = !busy
+                ) {
+                    Text(stringResource(R.string.storage3_auto_apply))
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(
+                    R.string.storage3_auto_last,
+                    if (lastAutoAt > 0L) formatRemovedDate(lastAutoAt) else stringResource(R.string.storage3_auto_never)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (lastAutoErrorAt > 0L) {
+                Text(
+                    text = stringResource(R.string.storage3_auto_error, formatRemovedDate(lastAutoErrorAt)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            if (progress.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = progress,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
 
             // ----- Modèles d'IA, voix et polices -----
             Spacer(modifier = Modifier.height(8.dp))
@@ -500,6 +854,102 @@ fun StorageSettingsSection(prefs: UserPreferences) {
             }
         }
     }
+
+    confirmRestore?.let { backup ->
+        AlertDialog(
+            onDismissRequest = { confirmRestore = null },
+            title = { Text(stringResource(R.string.storage3_restore_confirm_title)) },
+            text = {
+                Column {
+                    Text(
+                        stringResource(
+                            R.string.storage3_restore_confirm_text,
+                            backup.name,
+                            formatRemovedDate(backup.modifiedAt),
+                            StorageManager.formatBytes(backup.sizeBytes)
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (backup.encrypted) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = backupPassword,
+                            onValueChange = { backupPassword = it },
+                            label = { Text(stringResource(R.string.storage3_backup_password)) },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRestore = null
+                    launchRestore(backup)
+                }) {
+                    Text(stringResource(R.string.storage3_restore_confirm_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRestore = null }) {
+                    Text(stringResource(R.string.storage3_confirm_cancel))
+                }
+            }
+        )
+    }
+
+    if (dbMoving) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.finstore_db_move_running_title)) },
+            text = {
+                Column {
+                    Text(
+                        stringResource(
+                            R.string.finstore_db_move_progress,
+                            dbProgress,
+                            DatabaseMover.remainingSeconds(dbEstimate, dbProgress).coerceAtLeast(1L)
+                        ),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { (dbProgress.coerceIn(0, 100)) / 100f },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.finstore_db_move_running_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
+    if (confirmMigrate) {
+        AlertDialog(
+            onDismissRequest = { confirmMigrate = false },
+            title = { Text(stringResource(R.string.storage3_migrate_confirm_title)) },
+            text = { Text(stringResource(R.string.storage3_migrate_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmMigrate = false
+                    launchMigrate()
+                }) {
+                    Text(stringResource(R.string.storage3_migrate_confirm_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmMigrate = false }) {
+                    Text(stringResource(R.string.storage3_confirm_cancel))
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -524,3 +974,17 @@ private fun formatRemovedDate(millis: Long): String =
     runCatching {
         SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(millis))
     }.getOrDefault("")
+
+private fun dbErrorLabel(context: android.content.Context, code: String): String {
+    val res = when (code) {
+        DatabaseMover.ERR_MISSING -> R.string.finstore_db_move_missing
+        DatabaseMover.ERR_NO_SPACE -> R.string.finstore_db_move_nospace
+        DatabaseMover.ERR_INCOGNITO -> R.string.finstore_db_move_incognito
+        DatabaseMover.ERR_SD_UNAVAILABLE -> R.string.finstore_db_move_nosd
+        DatabaseMover.ERR_REOPEN -> R.string.finstore_db_move_reopen
+        DatabaseMover.ERR_VERIFY -> R.string.finstore_db_move_verify
+        DatabaseMover.ERR_BUSY -> R.string.finstore_db_move_busy
+        else -> R.string.finstore_db_move_copy
+    }
+    return context.getString(res)
+}

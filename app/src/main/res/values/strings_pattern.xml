@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pattern_section">Motif de verrouillage</string>
+    <string name="pattern_note">Reliez au moins 4 points de la grille 3 × 3. Le motif remplace ou complète le code PIN.</string>
+    <string name="pattern_set">Définir un motif</string>
+    <string name="pattern_change">Modifier le motif</string>
+    <string name="pattern_remove">Supprimer le motif</string>
+    <string name="pattern_remove_title">Supprimer le motif</string>
+    <string name="pattern_remove_text">Le verrouillage par motif sera retiré. Le code PIN et la biométrie restent disponibles.</string>
+    <string name="pattern_set_title">Définir un motif</string>
+    <string name="pattern_draw_hint">Tracez un motif d’au moins 4 points.</string>
+    <string name="pattern_confirm_hint">Tracez le même motif une seconde fois.</string>
+    <string name="pattern_unlock_hint">Tracez votre motif pour déverrouiller.</string>
+    <string name="pattern_too_short">Le motif doit contenir au moins 4 points.</string>
+    <string name="pattern_mismatch">Les deux motifs ne correspondent pas. Recommencez.</string>
+    <string name="pattern_wrong">Motif incorrect.</string>
+    <string name="pattern_saved">Motif enregistré.</string>
+    <string name="pattern_removed">Motif supprimé.</string>
+    <string name="pattern_restart">Effacer</string>
+    <string name="pattern_cancel">Annuler</string>
+</resources>

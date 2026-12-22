@@ -2,6 +2,7 @@ package com.harputoglu.orhun.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,9 +15,16 @@ class OfficeFormFillerTest {
         assertTrue(OfficeFormFiller.isSupported("lettre.txt"))
         assertTrue(OfficeFormFiller.isSupported("page.html"))
         assertTrue(OfficeFormFiller.isSupported("note.md"))
-        assertFalse(OfficeFormFiller.isSupported("cerfa.pdf"))
+        assertTrue(OfficeFormFiller.isSupported("modele.rtf"))
+        assertTrue(OfficeFormFiller.isSupported("donnees.csv"))
+        assertTrue(OfficeFormFiller.isSupported("fiche.json"))
+        assertTrue(OfficeFormFiller.isSupported("formulaire.xml"))
+        assertTrue(OfficeFormFiller.isSupported("cerfa.pdf"))
         assertTrue(OfficeFormFiller.isPdf("cerfa.pdf"))
+        assertTrue(OfficeFormFiller.isPdf("CERFA_123.cerfa.PDF"))
         assertFalse(OfficeFormFiller.isPdf("modele.docx"))
+        assertFalse(OfficeFormFiller.isTextTemplate("cerfa.pdf"))
+        assertTrue(OfficeFormFiller.isTextTemplate("modele.rtf"))
     }
 
     @Test
@@ -41,7 +49,34 @@ class OfficeFormFillerTest {
     }
 
     @Test
-    fun extractTextFromXml_readsTextAndDecodesEntities() {
+    fun replaceInRtf_escapesRtfSpecialChars() {
+        val fields = mapOf("nom" to "A {B} \\ C\nÉ")
+        val filled = OfficeFormFiller.replaceInRtf("Bonjour {\\b {{nom}}}!", fields)
+        assertEquals("Bonjour {\\b A \\{B\\} \\\\ C\\par \\u201?}!", filled)
+    }
+
+    @Test
+    fun replaceInJson_escapesStrings() {
+        val fields = mapOf("nom" to "A \"B\" \\ C\nD")
+        val filled = OfficeFormFiller.replaceInJson("{\"nom\":\"{{nom}}\"}", fields)
+        assertEquals("{\"nom\":\"A \\\"B\\\" \\\\ C\\nD\"}", filled)
+    }
+
+    @Test
+    fun replaceInCsv_quotesCellsWhenNeeded() {
+        val fields = mapOf("nom" to "A, B", "ville" to "Paris", "note" to "il a dit \"oui\"")
+        val filled = OfficeFormFiller.replaceInCsv("{{nom}},{{ville}},{{note}}", fields)
+        assertEquals("\"A, B\",Paris,\"il a dit \"\"oui\"\"\"", filled)
+    }
+
+    @Test
+    fun replaceInXml_newXmlFormatUsesXmlEscaping() {
+        val fields = mapOf("nom" to "A & B")
+        assertEquals("<nom>A &amp; B</nom>", OfficeFormFiller.replaceInXml("<nom>{{nom}}</nom>", fields))
+    }
+
+    @Test
+    fun extractsTextFromXml_readsTextAndDecodesEntities() {
         val xml = "<w:document><w:body><w:p><w:r><w:t>Nom : {{nom}}</w:t></w:r></w:p>" +
             "<w:p><w:r><w:t>A &amp; B</w:t></w:r></w:p></w:body></w:document>"
         val text = OfficeFormFiller.extractTextFromXml(xml)
@@ -59,5 +94,41 @@ class OfficeFormFillerTest {
         assertEquals("application/vnd.openxmlformats-officedocument.wordprocessingml.document", OfficeFormFiller.mimeType("a.docx"))
         assertEquals("text/html", OfficeFormFiller.mimeType("a.html"))
         assertEquals("text/plain", OfficeFormFiller.mimeType("a.txt"))
+        assertEquals("application/rtf", OfficeFormFiller.mimeType("a.rtf"))
+        assertEquals("text/csv", OfficeFormFiller.mimeType("a.csv"))
+        assertEquals("application/json", OfficeFormFiller.mimeType("a.json"))
+        assertEquals("application/xml", OfficeFormFiller.mimeType("a.xml"))
+        assertEquals("application/pdf", OfficeFormFiller.mimeType("a.pdf"))
+    }
+
+    @Test
+    fun normalizeFieldName_handlesAccentsSpacesAndSeparators() {
+        assertEquals("datedenaissance", OfficeFormFiller.normalizeFieldName("Date de naissance"))
+        assertEquals("datedenaissance", OfficeFormFiller.normalizeFieldName("date_de_naissance"))
+        assertEquals("prenom", OfficeFormFiller.normalizeFieldName("Prénom"))
+        assertEquals("sehir", OfficeFormFiller.normalizeFieldName("Şehir"))
+    }
+
+    @Test
+    fun answerForField_matchesExactAliasAndNormalizedKey() {
+        val answers = mapOf(
+            "Nom" to "Harputoglu",
+            "date_naissance" to "01/01/1990",
+            "Ville" to "Paris"
+        )
+        assertEquals(
+            "Harputoglu",
+            OfficeFormFiller.answerForField(listOf("Nom", "nom_complet"), answers)
+        )
+        assertEquals(
+            "01/01/1990",
+            OfficeFormFiller.answerForField(listOf("Date de naissance"), answers)
+        )
+        assertEquals(
+            "Paris",
+            OfficeFormFiller.answerForField(listOf("ville"), answers)
+        )
+        assertNull(OfficeFormFiller.answerForField(listOf("inconnu"), answers))
+        assertNull(OfficeFormFiller.answerForField(emptyList(), answers))
     }
 }

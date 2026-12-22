@@ -50,7 +50,24 @@ object LanguagePacks {
         PackLanguage("sah", "Саха тыла"),
         PackLanguage("crh", "Qırımtatarca"),
         PackLanguage("tyv", "Тыва дыл"),
-        PackLanguage("la", "Latina")
+        PackLanguage("la", "Latina"),
+        // Dialectes turciques complémentaires (packs minimaux livrés dans l'APK).
+        PackLanguage("gag", "Gagauzça"),
+        PackLanguage("kaa", "Qaraqalpaqsha"),
+        PackLanguage("kum", "Къумукъ тил"),
+        PackLanguage("nog", "Ногай тили"),
+        PackLanguage("krc", "Къарачай-малкъар тил"),
+        PackLanguage("alt", "Алтай тил"),
+        PackLanguage("kjh", "Хакас тілі"),
+        PackLanguage("cjs", "Шор тили"),
+        PackLanguage("dlg", "Дулган тыла"),
+        PackLanguage("kmz", "Xorasan Türkçesi"),
+        PackLanguage("afsh", "Afşar Türkçesi"),
+        PackLanguage("qxq", "Qaşqay Türkçesi"),
+        PackLanguage("slr", "Salarca"),
+        PackLanguage("ybe", "Batı Yugurca"),
+        PackLanguage("klj", "Xələc dili"),
+        PackLanguage("argh", "Arghu Türkçesi")
     )
 
     private val builtInCodes = BUILT_IN.map { it.code }.toSet()

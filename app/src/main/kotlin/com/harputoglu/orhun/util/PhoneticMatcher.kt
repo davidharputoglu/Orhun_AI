@@ -144,6 +144,109 @@ object PhoneticMatcher {
     }
 
     /**
+     * Double Metaphone simplifié (codes primaire et secondaire), adapté aux noms
+     * européens et turciques après repliement des accents. Les deux codes sont égaux
+     * sauf pour les consonnes à double lecture (c doux, g doux, ch).
+     */
+    fun doubleMetaphone(input: String): Pair<String, String> {
+        val words = normalize(input).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return "" to ""
+        val pairs = words.map { dmWord(it) }
+        return pairs.joinToString(" ") { it.first } to pairs.joinToString(" ") { it.second }
+    }
+
+    private fun dmWord(word: String): Pair<String, String> {
+        val s = fold(word).replace(Regex("[^a-z]"), "")
+        if (s.isEmpty()) return "" to ""
+        val primary = StringBuilder()
+        val secondary = StringBuilder()
+        fun add(p: Char, sec: Char = p) {
+            primary.append(p)
+            secondary.append(sec)
+        }
+        var i = 0
+        // Lettres muettes initiales (gn, kn, pn, wr, ps).
+        if (s.length >= 2) {
+            val head = s.substring(0, 2)
+            if (head == "gn" || head == "kn" || head == "pn" || head == "wr" || head == "ps") i = 1
+        }
+        if (s.startsWith("x")) {
+            add('S')
+            i = 1
+        }
+        while (i < s.length) {
+            val c = s[i]
+            val next = s.getOrNull(i + 1)
+            val next2 = s.getOrNull(i + 2)
+            when (c) {
+                'a', 'e', 'i', 'o', 'u', 'y' -> {
+                    if (i == 0) add('A')
+                    i++
+                }
+                'b' -> { add('P'); i++ }
+                'p' -> if (next == 'h') { add('F'); i += 2 } else { add('P'); i++ }
+                'f' -> { add('F'); i++ }
+                'v' -> { add('F'); i++ }
+                'w' -> { add('F'); i++ }
+                'm' -> { add('M'); i++ }
+                'n' -> { add('N'); i++ }
+                'r' -> { add('R'); i++ }
+                'l' -> { add('L'); i++ }
+                't' -> when {
+                    next == 'h' -> { add('0'); i += 2 }
+                    next == 'c' && next2 == 'h' -> { add('X'); i += 3 }
+                    else -> { add('T'); i++ }
+                }
+                'd' -> if (next == 'g') { add('J'); i += 2 } else { add('T'); i++ }
+                'k' -> { add('K'); i++ }
+                'q' -> { add('K'); i++ }
+                'c' -> when {
+                    next == 'h' -> { add('X', 'K'); i += 2 }
+                    next == 'k' -> { add('K'); i += 2 }
+                    next == 'e' || next == 'i' || next == 'y' -> { add('S', 'K'); i++ }
+                    else -> { add('K'); i++ }
+                }
+                'g' -> when {
+                    next == 'h' -> i += 2 // gh muet
+                    next == 'n' -> i++ // gn : le n est traité au tour suivant
+                    next == 'e' || next == 'i' || next == 'y' -> { add('J', 'K'); i++ }
+                    else -> { add('K'); i++ }
+                }
+                's' -> when {
+                    next == 'c' && next2 == 'h' -> { add('X'); i += 3 }
+                    next == 'h' -> { add('X'); i += 2 }
+                    next == 'i' && (next2 == 'o' || next2 == 'a') -> { add('X'); i++ }
+                    else -> { add('S'); i++ }
+                }
+                'z' -> { add('S'); i++ }
+                'j' -> { add('J'); i++ }
+                'x' -> { add('K'); primary.append('S'); secondary.append('S'); i++ }
+                'h' -> i++ // h aspiré ignoré dans les noms
+                else -> i++
+            }
+        }
+        fun collapse(code: StringBuilder): String {
+            val out = StringBuilder()
+            for (ch in code) if (out.isEmpty() || out[out.length - 1] != ch) out.append(ch)
+            return out.toString()
+        }
+        return collapse(primary) to collapse(secondary)
+    }
+
+    /** Vrai si les codes Double Metaphone primaire/secondaire se croisent. */
+    fun doubleMetaphoneMatch(a: String, b: String): Boolean {
+        if (a.isBlank() || b.isBlank()) return false
+        val ap = doubleMetaphone(a)
+        val bp = doubleMetaphone(b)
+        val p1 = ap.first
+        val s1 = ap.second
+        val p2 = bp.first
+        val s2 = bp.second
+        if (minOf(p1.length, p2.length) < 2) return false
+        return p1 == p2 || p1 == s2 || s1 == p2 || (s1.isNotEmpty() && s1 == s2)
+    }
+
+    /**
      * Score de correspondance : plus petit = meilleur, null = pas de correspondance.
      */
     fun matchScore(query: String, target: String): Int? {
@@ -172,6 +275,11 @@ object PhoneticMatcher {
             best = min(best ?: Int.MAX_VALUE, if (d == 0) 5 else 15 + d)
         }
 
+        // 2 bis. Double Metaphone du texte complet (formes inter-langues).
+        if (doubleMetaphoneMatch(q, t)) {
+            best = min(best ?: Int.MAX_VALUE, 14)
+        }
+
         // 3. Comparaison mot à mot
         for (qToken in qTokens) {
             val qTokSkeleton = skeleton(qToken)
@@ -191,6 +299,11 @@ object PhoneticMatcher {
                 if (skeletonFuzzyMatch(qTokSkeleton, tTokSkeleton)) {
                     val d = levenshteinDistance(qTokSkeleton, tTokSkeleton)
                     tokenBest = min(tokenBest ?: Int.MAX_VALUE, if (d == 0) 6 else 25 + d)
+                }
+                if (doubleMetaphoneMatch(qToken, tToken)) {
+                    val qp = doubleMetaphone(qToken).first
+                    val tp = doubleMetaphone(tToken).first
+                    tokenBest = min(tokenBest ?: Int.MAX_VALUE, if (qp == tp) 8 else 15)
                 }
             }
             if (tokenBest == null) return null

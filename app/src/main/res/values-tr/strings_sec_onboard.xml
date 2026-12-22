@@ -25,7 +25,7 @@
     <string name="sec2_onboard_contact_learning_text">Orhun, adları daha iyi tanımak için kişi düzeltmelerinizi (telaffuz, takma ad) cihazda saklayabilir. Hiçbir kişi buluta gönderilmez.</string>
     <string name="sec2_onboard_contact_learning_accept">Kişi düzeltmelerinin cihazda öğrenilmesini kabul ediyorum</string>
     <string name="sec2_onboard_voice_title">Asistan sesi</string>
-    <string name="sec2_onboard_voice_text">Orhun yanıtlarını Android sistem sesiyle okur (hız ve perde ayarlanabilir) ve Vosk ile çevrimdışı konuşma tanır. Ses klonlama ve ses dosyası içe aktarma henüz yok: özgür ve hafif bir motor entegre edilmedi.</string>
+    <string name="sec2_onboard_voice_text">Orhun yanıtlarını Android sistem sesiyle okur (hız ve perde ayarlanabilir) ve Vosk ile çevrimdışı konuşma tanır. Hafif bir ses profili oluşturur (F0 ve spektral analiz, MP3/WAV/M4A/FLAC/OGG içe aktarma) ve Android TTS perde ve hızını uyarlar; bu sinirsel klonlama değildir.</string>
 
     <string name="sec2_onboard_tut_app_control_title">Eğitim: uygulama kontrolü</string>
     <string name="sec2_onboard_tut_app_control_text">1. Android ayarlarından Orhun erişilebilirlik hizmetini açın.\n2. Örneğin “YouTube’u aç” veya “Emre’ye WhatsApp gönder” deyin.\n3. İlk seferde uygulamaya izin verin veya reddedin. Her izni ayarlardan iptal edebilirsiniz.</string>

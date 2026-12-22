@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_tool_capture">Ekran</string>
+    <string name="ime_capture_channel">Orhun ekran görüntüsü</string>
+    <string name="ime_capture_working">Ekran yakalanıyor…</string>
+    <string name="ime_capture_inserted">Ekran görüntüsü eklendi.</string>
+    <string name="ime_capture_copied">Ekran görüntüsü panoya kopyalandı (%1$s). Uygulama kabul ediyorsa alana yapıştırın.</string>
+    <string name="ime_capture_saved_path">Ekran görüntüsü kaydedildi: %1$s. Bu dosyadan kopyalayın veya ekleyin.</string>
+    <string name="ime_capture_failed">Ekran yakalanamadı. Ekran kaydına izin verin.</string>
+    <string name="ime_capture_incognito">Gizli modda ekran görüntüsü engellendi.</string>
+    <string name="ime_spell_title">Öneriler:</string>
+    <string name="ime_theme_system">Oto</string>
+    <string name="ime_theme_blue">Mavi</string>
+    <string name="ime_theme_green">Yeşil</string>
+    <string name="ime_theme_violet">Mor</string>
+    <string name="ime_theme_high_contrast">Kontrast</string>
+</resources>

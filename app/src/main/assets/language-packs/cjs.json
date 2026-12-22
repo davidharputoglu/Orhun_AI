@@ -1,0 +1,69 @@
+{
+ "code": "cjs",
+ "name": "Шор тили",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Пастағлар",
+  "tab_contacts": "Контакттар",
+  "tab_writer": "Пастағ",
+  "tab_ai": "AI",
+  "tab_settings": "Тӱзеткилер",
+  "home_tab_tools": "Туллар",
+  "action_close": "Чабыш",
+  "action_cancel": "Тоқтадыш",
+  "tools_copy": "Кӧчӱриш",
+  "tools_copied": "Кӧчӱрилди",
+  "tools_title": "Туллар",
+  "tools_translate_title": "Кӧчӱрис",
+  "tools_translate_button": "Кӧчӱр",
+  "tools_tr_voice": "Тилбен кӧчӱр",
+  "tools_tr_history": "Тарих",
+  "tools_tr_history_empty": "Кӧчӱрис сақталбады.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Керегинде",
+  "onboarding_welcome_title": "Орхунға қош келдиңиз",
+  "onboarding_privacy_title": "Стандартта чырын",
+  "overlay_notification_title": "Орхун",
+  "overlay_notification_text": "Роботпен сӧйлешерге оны басыңыз",
+  "wake_channel_name": "Ойға тош сӧс",
+  "trsu_source": "Башқы тил",
+  "trsu_listen": "Уққаш"
+ },
+ "commands": {
+  "sendVerbs": [
+   "ыс",
+   "чолла"
+  ],
+  "messageWords": [
+   "қабар",
+   "месеж"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "ға",
+   "ге"
+  ],
+  "sayingWords": [
+   "тип"
+  ],
+  "todayWords": [
+   "пӱгӱн"
+  ],
+  "tomorrowWords": [
+   "эртен"
+  ],
+  "dativeSuffixes": [
+   "ға",
+   "ге"
+  ]
+ }
+}

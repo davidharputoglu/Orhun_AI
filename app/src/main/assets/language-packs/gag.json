@@ -1,0 +1,74 @@
+{
+ "code": "gag",
+ "name": "Gagauzça",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Yazılar",
+  "tab_contacts": "Kontaktlar",
+  "tab_writer": "Yazma",
+  "tab_ai": "AI",
+  "tab_settings": "Ayarlar",
+  "home_tab_tools": "Aletlär",
+  "action_close": "Kapat",
+  "action_cancel": "Vazgeç",
+  "tools_copy": "Kopyala",
+  "tools_copied": "Kopyalandı",
+  "tools_title": "Aletlär",
+  "tools_translate_title": "Çeviri",
+  "tools_translate_button": "Çevir",
+  "tools_tr_voice": "Seslän çevir",
+  "tools_tr_history": "Tarih",
+  "tools_tr_history_empty": "Çeviri yok.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Hakkında",
+  "onboarding_welcome_title": "Orhuna hoş geldiniz",
+  "onboarding_privacy_title": "Varsayılan olarak hususi",
+  "overlay_notification_title": "Orhun",
+  "overlay_notification_text": "Robotlan konuşmak için basın",
+  "wake_channel_name": "Uyandırma sözü",
+  "trsu_source": "Kaynak dil",
+  "trsu_listen": "Dinle"
+ },
+ "commands": {
+  "sendVerbs": [
+   "gönder",
+   "yolla"
+  ],
+  "messageWords": [
+   "mesaj",
+   "haber"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "a",
+   "e",
+   "ka",
+   "ge"
+  ],
+  "sayingWords": [
+   "de",
+   "diyip"
+  ],
+  "todayWords": [
+   "bugün"
+  ],
+  "tomorrowWords": [
+   "yarın"
+  ],
+  "dativeSuffixes": [
+   "a",
+   "e",
+   "ka",
+   "ge"
+  ]
+ }
+}

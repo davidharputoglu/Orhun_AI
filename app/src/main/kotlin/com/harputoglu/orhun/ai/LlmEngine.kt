@@ -3,6 +3,9 @@ package com.harputoglu.orhun.ai
 import android.content.Context
 import android.util.Log
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.ChildFilter
+import com.harputoglu.orhun.util.HabitStore
+import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.StorageManager
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.CancellationException
@@ -308,6 +311,10 @@ object LlmEngine {
             val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
             if (hint.isNotBlank()) system = system + "\n" + hint
         }
+        if (!prefs.incognito) {
+            val habitHint = runCatching { HabitStore.promptHint(context, prefs.activeProfileId, prefs.uiLanguage) }.getOrDefault("")
+            if (habitHint.isNotBlank()) system = system + "\n" + habitHint
+        }
         val turns = PromptBuilder.buildTurns(system, history)
         val roles = turns.map { it.role }.toTypedArray()
         val contents = turns.map { it.content }.toTypedArray()
@@ -329,10 +336,16 @@ object LlmEngine {
                     }
                 }
             )
+            val raw = buffer.toString()
+            val safe = if (raw.isNotBlank() && ProfileStore.isChildRestricted(prefs)) {
+                runCatching { ChildFilter.filterResponse(raw) }.getOrDefault(raw)
+            } else {
+                raw
+            }
             when {
-                rc == -4 -> GenerateResult(buffer.toString(), cancelled = true)
-                rc < 0 -> GenerateResult(buffer.toString(), errorCode = rc)
-                else -> GenerateResult(buffer.toString())
+                rc == -4 -> GenerateResult(raw, cancelled = true)
+                rc < 0 -> GenerateResult(raw, errorCode = rc)
+                else -> GenerateResult(safe)
             }
         }
     }

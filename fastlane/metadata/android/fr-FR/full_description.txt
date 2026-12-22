@@ -1,13 +1,17 @@
 Orhun AI est un assistant personnel libre (GPL-3.0) qui fonctionne hors ligne par défaut.
 
 - Robot flottant au lancement, déplaçable et redimensionnable, toujours disponible par-dessus les autres applications.
-- IA locale avec llama.cpp et des modèles GGUF libres (Qwen2.5, Mistral 7B). L'application lit la RAM, le stockage et le processeur de l'appareil, recommande le bon modèle et bloque les modèles trop lourds. Recherche Hugging Face optionnelle pour d'autres modèles libres.
-- Reconnaissance vocale hors ligne (Vosk, FR/EN/TR) et lecture des réponses avec la voix Android.
-- Écriture manuscrite, bloc-notes, contacts avec recherche phonétique et floue, rédaction de documents et export en 9 formats.
-- Profils utilisateur, mode Incognito avec bouton panique, scénarios (« si ... alors ... »), commandes personnalisées, rappels, rendez-vous au calendrier.
-- Calculatrice, conversions d'unités, météo, actualités, recherche web, recherche de fichiers locaux et traduction quand internet est autorisé.
-- Clavier AI optionnel, widgets écran d'accueil (1x1, 2x2, 4x2), raccourcis d'application, conversion en runes Orkhon, réponses rapides aux notifications et mot d'activation personnalisé.
-- Journal des actions, permissions par application, export ZIP chiffré, rapport de bug et export des journaux.
+- IA locale avec llama.cpp et des modèles GGUF libres (Qwen2.5, Mistral 7B). L'application lit la RAM, le stockage et le processeur de l'appareil, recommande le bon modèle et bloque les modèles trop lourds. Recherche Hugging Face optionnelle pour d'autres modèles libres. Repli optionnel vers une IA en ligne (API compatible OpenAI, désactivé par défaut, consentement internet requis).
+- 42 langues d'interface (dont 29 langues turciques et le latin), traduction texte et conversation avec réglage de qualité, détection de langue, historique et favoris.
+- Reconnaissance vocale hors ligne Vosk (29 langues disponibles au téléchargement) et lecture des réponses avec la voix Android ; profil vocal léger avec import audio MP3/WAV/M4A/FLAC/OGG et réglage hauteur/débit.
+- Écriture manuscrite (minuscules, chiffres, lettres turques ç ğ ı ö ş ü, calculs et formes simples), bloc-notes avec images, versions et corbeille 30 jours, contacts avec recherche phonétique et floue, rédaction de documents et export en 9 formats.
+- Profils utilisateur avec base SQLCipher AES-256 distincte et clé séparée par profil, PIN/motif/empreinte, profil Enfant avec filtre de contenu et limite de temps, mode Incognito avec bouton panique.
+- Scénarios (« si ... alors ... »), commandes personnalisées, rappels, rendez-vous au calendrier, alarmes, recherche locale globale et comparaison de versions de documents.
+- Applications tierces : ouverture, volume, lecture/pause, liens profonds YouTube/Spotify, envoi automatique par accessibilité (WhatsApp, Telegram, Messenger, Signal, Instagram) et appels avec confirmation ; applications bancaires bloquées par défaut.
+- Calculatrice, conversions d'unités, météo, actualités, recherche web, recherche de fichiers locaux, formulaires PDF/Cerfa et documents.
+- Clavier AI optionnel, widgets écran d'accueil (1x1, 2x2, 4x2), raccourcis d'application, conversion en runes Orkhon, réponses rapides aux notifications, overlay de notifications TV, mot d'activation personnalisé avec vérification du locuteur et interface TV 10 pieds.
+- Stockage : carte SD pour modèles, voix, polices, images et base active (déplacement vérifié avec progression), sauvegarde ZIP complète (réglages, applications préférées, corrections, profils vocaux), chiffrement AES-256, export/partage vers un autre dossier ou le cloud via le sélecteur système.
+- Journal des actions, permissions par application, rapport de bug et export des journaux.
 
 Confidentialité : pas de publicité, pas d'achat intégré, pas de traçage, pas de Google Play Services, pas de ML Kit. Vos données restent sur votre appareil. Internet n'est utilisé que si vous l'autorisez.
 

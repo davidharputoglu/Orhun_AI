@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.AlarmClock
 import android.provider.ContactsContract
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
@@ -52,6 +54,16 @@ object CommandRouter {
         val lower = text.lowercase(Locale.ROOT).trimEnd('?', '!', '.', ' ')
         val flat = stripAccents(lower)
         val lang = prefs.uiLanguage
+        val childRestricted = IncognitoManager.isChildRestricted(prefs)
+        if (childRestricted && ChildFilter.isBlockedRequest(text)) return childFilterMessage(lang)
+        if (childRestricted && (
+                Regex("^(active|activer|demarre|entre en|start|enable|turn on|ac)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
+                    flat == "incognito on" || flat == "mode incognito" || flat == "panic" ||
+                    flat == "mode panique" || flat == "panique" || flat == "panik"
+                )
+        ) {
+            return childRestrictedMessage(lang)
+        }
 
         // ----- Incognito / Panic -----
         if (Regex("^(active|activer|demarre|entre en|start|enable|turn on|aç)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
@@ -63,7 +75,7 @@ object CommandRouter {
         if (Regex("^(desactive|arrete|quitte|sors du|stop|disable|turn off|kapat)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
             flat == "incognito off"
         ) {
-            if (prefs.incognitoLock && prefs.incognitoPinHash.isNotEmpty()) {
+            if (prefs.incognitoLock && com.harputoglu.orhun.ui.hasIncognitoLockCredential(prefs)) {
                 return pick(lang, "Le verrou incognito est actif : quitte le mode incognito depuis l’application avec ton code PIN ou l’empreinte.", "Incognito lock is on: leave incognito mode in the app with your PIN or fingerprint.", "Gizli mod kilidi açık: gizli moddan uygulamada PIN veya parmak iziyle çık.")
             }
             IncognitoManager.stop(prefs)
@@ -95,6 +107,117 @@ object CommandRouter {
             if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
             prefs.appTheme = UserPreferences.THEME_SYSTEM
             return pick(lang, "Thème du système activé.", "System theme on.", "Sistem teması açık.")
+        }
+
+        // ----- Commandes vocales : alarme, police, clavier, permissions, stockage, licence, GitHub -----
+        FinishAppsVoice.parseAlarmCommand(flat)?.let { alarm ->
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
+            val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                putExtra(AlarmClock.EXTRA_HOUR, alarm.hour)
+                putExtra(AlarmClock.EXTRA_MINUTES, alarm.minute)
+                putExtra(AlarmClock.EXTRA_MESSAGE, "Orhun")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val ok = runCatching { context.startActivity(intent) }.isSuccess
+            return if (ok) {
+                pick(lang, "Alarme réglée pour ${alarm.label()}.", "Alarm set for ${alarm.label()}.", "Alarm ${alarm.label()} için kuruldu.")
+            } else {
+                pick(lang, "Impossible d’ouvrir l’application Horloge pour régler l’alarme.", "Cannot open the Clock app to set the alarm.", "Alarmı kurmak için Saat uygulaması açılamadı.")
+            }
+        }
+        if (FinishAppsVoice.isFontCommand(text)) {
+            val fontId = FinishAppsVoice.matchFontId(text)
+            if (fontId != null) {
+                if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
+                val option = Fonts.OPTIONS.firstOrNull { it.id == fontId }
+                prefs.fontChoice = option?.id ?: fontId
+                val label = option?.label ?: fontId
+                return pick(lang, "Police changée : $label.", "Font changed: $label.", "Yazı tipi değiştirildi: $label.")
+            }
+            val available = Fonts.OPTIONS.joinToString(", ") { it.label }
+            return pick(lang, "Police inconnue. Polices disponibles : $available.", "Unknown font. Available fonts: $available.", "Bilinmeyen yazı tipi. Kullanılabilir yazı tipleri: $available.")
+        }
+        if (FinishAppsVoice.isKeyboardCommand(text)) {
+            val ok = runCatching {
+                context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+            return if (ok) {
+                pick(lang, "Réglages du clavier ouverts : active le clavier Orhun puis choisis-le.", "Keyboard settings opened: enable the Orhun keyboard, then select it.", "Klavye ayarları açıldı: Orhun klavyesini etkinleştir, sonra seç.")
+            } else {
+                pick(lang, "Impossible d’ouvrir les réglages du clavier.", "Cannot open keyboard settings.", "Klavye ayarları açılamadı.")
+            }
+        }
+        if (FinishAppsVoice.isPermissionListCommand(text)) {
+            val perms = withContext(Dispatchers.IO) {
+                runCatching { AppPermissionGate.list() }.getOrDefault(emptyList())
+            }
+            if (perms.isEmpty()) {
+                return pick(lang, "Aucune permission par application enregistrée pour ce profil.", "No per-app permission saved for this profile.", "Bu profil için kayıtlı uygulama izni yok.")
+            }
+            val lines = perms.map { p ->
+                "• ${p.label.ifBlank { p.packageName }} (${p.packageName}) : ${permissionLabel(p.decision, lang)}"
+            }
+            return pick(lang, "Permissions enregistrées :\n", "Saved permissions:\n", "Kayıtlı izinler:\n") + lines.joinToString("\n")
+        }
+        if (FinishAppsVoice.isMoveToSdCommand(text)) {
+            if (childRestricted) return childRestrictedMessage(lang)
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
+            val result = StorageMigration.migrateAllToSd(
+                app,
+                onBeforeClose = { runCatching { OrhunApp.database.close() } },
+                onAfterOpen = { runCatching { OrhunApp.initDatabase(app) } }
+            )
+            return if (result.ok) {
+                pick(lang, "Données copiées vers la carte SD (${StorageManager.formatBytes(result.bytesCopied)}).", "Data copied to SD card (${StorageManager.formatBytes(result.bytesCopied)}).", "Veriler SD karta kopyalandı (${StorageManager.formatBytes(result.bytesCopied)}).")
+            } else {
+                pick(lang, "Migration vers la carte SD impossible : ${result.error.ifBlank { "?" }}. Ouvre Paramètres → Stockage.", "Migration to SD card failed: ${result.error.ifBlank { "?" }}. Open Settings → Storage.", "SD karta taşıma başarısız: ${result.error.ifBlank { "?" }}. Ayarlar → Depolama bölümünü aç.")
+            }
+        }
+        if (FinishAppsVoice.isStorageCommand(text)) {
+            val info = runCatching { StorageManager.info(app) }.getOrNull()
+                ?: return pick(lang, "Espace de stockage indisponible.", "Storage space unavailable.", "Depolama alanı bilgisi alınamadı.")
+            val internalLine = pick(
+                lang,
+                "Interne : ${StorageManager.formatBytes(info.internalUsed)} utilisés, ${StorageManager.formatBytes(info.internalFree)} libres sur ${StorageManager.formatBytes(info.internalTotal)}.",
+                "Internal: ${StorageManager.formatBytes(info.internalUsed)} used, ${StorageManager.formatBytes(info.internalFree)} free of ${StorageManager.formatBytes(info.internalTotal)}.",
+                "Dahili: ${StorageManager.formatBytes(info.internalUsed)} kullanılıyor, ${StorageManager.formatBytes(info.internalTotal)} alanın ${StorageManager.formatBytes(info.internalFree)} kadarı boş."
+            )
+            val sdLine = if (info.hasSd && info.sdTotal != null && info.sdUsed != null && info.sdFree != null) {
+                pick(
+                    lang,
+                    "Carte SD : ${StorageManager.formatBytes(info.sdUsed)} utilisés, ${StorageManager.formatBytes(info.sdFree)} libres sur ${StorageManager.formatBytes(info.sdTotal)}.",
+                    "SD card: ${StorageManager.formatBytes(info.sdUsed)} used, ${StorageManager.formatBytes(info.sdFree)} free of ${StorageManager.formatBytes(info.sdTotal)}.",
+                    "SD kart: ${StorageManager.formatBytes(info.sdUsed)} kullanılıyor, ${StorageManager.formatBytes(info.sdTotal)} alanın ${StorageManager.formatBytes(info.sdFree)} kadarı boş."
+                )
+            } else {
+                pick(lang, "Carte SD : absente.", "SD card: not found.", "SD kart: yok.")
+            }
+            return internalLine + "\n" + sdLine
+        }
+        if (FinishAppsVoice.isLicenseCommand(text)) {
+            return pick(
+                lang,
+                "Orhun AI est distribué sous licence GNU GPL-3.0. Développeur : HARPUTOGLU David. Code source : https://github.com/davidharputoglu/Orhun_AI",
+                "Orhun AI is released under the GNU GPL-3.0 license. Developer: HARPUTOGLU David. Source code: https://github.com/davidharputoglu/Orhun_AI",
+                "Orhun AI, GNU GPL-3.0 lisansı altındadır. Geliştirici: HARPUTOGLU David. Kaynak kodu: https://github.com/davidharputoglu/Orhun_AI"
+            )
+        }
+        if (FinishAppsVoice.isContributeCommand(text)) {
+            return pick(
+                lang,
+                "Pour contribuer : lis CONTRIBUTING.md, ouvre une issue ou une pull request sur https://github.com/davidharputoglu/Orhun_AI. Les contributions restent sous licence GPL-3.0.",
+                "To contribute: read CONTRIBUTING.md, then open an issue or a pull request on https://github.com/davidharputoglu/Orhun_AI. Contributions stay under GPL-3.0.",
+                "Katkıda bulunmak için: CONTRIBUTING.md dosyasını oku, https://github.com/davidharputoglu/Orhun_AI adresinde bir issue veya pull request aç. Katkılar GPL-3.0 altında kalır."
+            )
+        }
+        if (FinishAppsVoice.isGithubCommand(text)) {
+            if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+            val opened = SystemActions.openUrl(app, "https://github.com/davidharputoglu/Orhun_AI")
+            return if (opened) {
+                pick(lang, "Dépôt GitHub ouvert dans le navigateur.", "GitHub repository opened in the browser.", "GitHub deposu tarayıcıda açıldı.")
+            } else {
+                pick(lang, "Impossible d’ouvrir le dépôt GitHub.", "Cannot open the GitHub repository.", "GitHub deposu açılamadı.")
+            }
         }
 
         // ----- Autoriser / refuser une application -----
@@ -130,6 +253,7 @@ object CommandRouter {
                 val action = CustomCommandEngine.formatAction(
                     command?.action ?: "", match.action, match.action, prefs.uiLanguage
                 )
+                if (childRestricted && !childAllowsCustomAction(action)) return childRestrictedMessage(lang)
                 val done = runCustomAction(app, prefs, action)
                 return context.getString(if (done) R.string.cmd_perso_done else R.string.cmd_perso_failed)
             }
@@ -137,6 +261,7 @@ object CommandRouter {
 
         // ----- E-mail, itinéraire, navigateur, vidéo YouTube, playlist Spotify -----
         AppIntents.parseEmailCommand(text)?.let { req ->
+            if (childRestricted) return childRestrictedMessage(lang)
             val email = withContext(Dispatchers.IO) { resolveEmailAddress(app, req.recipient) }
             if (email == null) return context.getString(R.string.sec2_apps_email_unknown, req.recipient)
             val gate = gatePackage(app, prefs, resolveEmailPackage(app), null)
@@ -174,6 +299,16 @@ object CommandRouter {
             if (!opened) return context.getString(R.string.sec2_apps_browser_failed)
             ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "Ouverture du navigateur")
             return pick(lang, "Navigateur ouvert.", "Browser opened.", "Tarayıcı açıldı.")
+        }
+        val looksLikeMessageOrFile = Regex(
+            "\\b(envoie|envoies|envoyer|ecris|ecrire|programme|send|write|partage|partager|share|appelle|appeler|call|gonder|yolla|ara)\\b"
+        ).containsMatchIn(flat) || Regex(
+            "\\b(message|fichier|file|email|e-mail|courriel|whatsapp|telegram|signal|messenger|instagram|sms)\\b"
+        ).containsMatchIn(flat)
+        if (!looksLikeMessageOrFile) {
+            FinishAppsMedia.parse(text)?.let { link ->
+                return handleMediaLink(app, prefs, link)
+            }
         }
         AppIntents.parseYoutubeVideoRequest(text)?.let { query ->
             val gate = gatePackage(app, prefs, "com.google.android.youtube", "YouTube")
@@ -283,19 +418,64 @@ object CommandRouter {
             return context.getString(R.string.cmd_reminder_set, hm, what)
         }
 
-        // ----- Messages WhatsApp / SMS (immédiats ou programmés) -----
+        // ----- Envoi de fichier via application préférée -----
+        AppIntents.parseFileCommand(text)?.let { req ->
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
+            if (IncognitoManager.isChildRestricted(prefs)) return context.getString(R.string.sched_msg_child_blocked)
+            val path = req.filePath
+            if (path.isNullOrBlank()) {
+                return pick(
+                    lang,
+                    "Indique le chemin du fichier à envoyer, par exemple : envoie le fichier /sdcard/Download/rapport.pdf à ${req.target}.",
+                    "Give the file path to send, for example: send file /sdcard/Download/report.pdf to ${req.target}.",
+                    "Gönderilecek dosyanın yolunu yaz, örneğin: /sdcard/Download/rapor.pdf dosyasını ${req.target} kişisine gönder."
+                )
+            }
+            val appLabel = PreferredApps.appLabel(req.app)
+            val ok = runCatching { FileSharing.sharePath(app, path, app = req.app) }.getOrDefault(false)
+            if (!ok) {
+                return pick(
+                    lang,
+                    "Impossible de partager le fichier $path.",
+                    "Cannot share the file $path.",
+                    "$path dosyası paylaşılamadı."
+                )
+            }
+            if (!prefs.incognito) {
+                runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Fichier partagé ($appLabel) : $path") }
+            }
+            return pick(
+                lang,
+                "Fichier partagé via $appLabel.",
+                "File shared via $appLabel.",
+                "Dosya $appLabel ile paylaşıldı."
+            )
+        }
+
+        // ----- Messages WhatsApp / SMS / applications tierces (immédiats ou programmés) -----
         val packCommands = withContext(Dispatchers.IO) {
             if (LanguagePacks.isBuiltIn(prefs.uiLanguage)) null
             else LanguagePacks.commands(app, prefs.uiLanguage)
         }
-        val messageReq = MessageCommandParser.parse(text, prefs.preferredMessageApp)
-            ?: packCommands?.let { MessageCommandParser.parseWithPack(text, prefs.preferredMessageApp, it) }
+        val preferredMessageApp = PreferredApps.messageApp(prefs)
+        val messageReq = MessageCommandParser.parse(text, preferredMessageApp)
+            ?: packCommands?.let { MessageCommandParser.parseWithPack(text, preferredMessageApp, it) }
         if (messageReq != null && IncognitoWriteGate.blocks(app, prefs)) {
             return context.getString(R.string.incognito_write_blocked)
         }
         messageReq?.let { req ->
-            if (IncognitoManager.isChildRestricted(prefs)) {
-                return context.getString(R.string.sched_msg_child_blocked)
+            if (childRestricted) {
+                // Profil Enfant : message autorisé uniquement vers un contact déjà enregistré.
+                val trimmedTarget = req.target.trim()
+                val targetDigits = trimmedTarget.filter { it.isDigit() }
+                val phoneLike = targetDigits.length >= 6 &&
+                    trimmedTarget.all { it.isDigit() || it == '+' || it == ' ' || it == '.' || it == '-' || it == '(' || it == ')' }
+                val knownContact = !phoneLike && runCatching {
+                    withContext(Dispatchers.IO) {
+                        com.harputoglu.orhun.data.repository.ContactRepository(app).searchContacts(trimmedTarget)
+                    }
+                }.getOrDefault(emptyList()).any { !it.phoneNumber.isNullOrBlank() }
+                if (!knownContact) return childRestrictedMessage(lang)
             }
             val recipient = withContext(Dispatchers.IO) { resolveMessageRecipient(app, req.target) }
             if (recipient == null) {
@@ -304,18 +484,26 @@ object CommandRouter {
             val name = recipient.first
             val number = recipient.second
             val appLabel = MessageSender.appLabel(req.app)
-            // Envoi automatique WhatsApp : service d'accessibilité Orhun actif + WhatsApp autorisé.
-            val isWhatsApp = req.app == MessageCommandParser.APP_WHATSAPP
+            // Envoi automatique générique (WhatsApp, Telegram, Messenger, Signal, Instagram) :
+            // service d'accessibilité Orhun actif + application autorisée.
+            val isWhatsApp = req.app == PreferredApps.WHATSAPP
+            val autoPermissionPkg = PreferredApps.packageFor(req.app)
+            val autoInstalled = autoPermissionPkg != null && MessageSender.isInstalled(app, req.app)
             val accessibilityOn = OrhunAccessibilityService.instance != null && OrhunAccessibilityService.isEnabled(app)
-            val whatsappInstalled = SystemController.isPackageInstalled(app, "com.whatsapp") ||
-                SystemController.isPackageInstalled(app, "com.whatsapp.w4b")
-            val whatsappDecision = if (isWhatsApp) {
-                runCatching { AppPermissionGate.getDecision("com.whatsapp") }
+            val sendPackage = if (autoPermissionPkg != null) autoPackage(app, req.app) else null
+            val targetDigits = number.filter { it.isDigit() }
+            val targetIsPhone = targetDigits.length >= 6 &&
+                number.count { it.isDigit() || it in " +-()." } == number.length
+            val autoSupported = autoPermissionPkg != null && PreferredApps.supportsAutoSend(req.app) &&
+                !(req.app == PreferredApps.INSTAGRAM && targetIsPhone) &&
+                PreferredApps.conversationUri(req.app, number, req.message) != null
+            val appDecision = if (autoPermissionPkg != null) {
+                runCatching { AppPermissionGate.getDecision(autoPermissionPkg) }
                     .getOrDefault(UserPreferences.PERMISSION_ASK)
             } else ""
-            val permissionOk = whatsappDecision == UserPreferences.PERMISSION_ALLOW ||
-                whatsappDecision == UserPreferences.PERMISSION_ONCE
-            val autoReady = isWhatsApp && accessibilityOn && whatsappInstalled && permissionOk
+            val permissionOk = appDecision == UserPreferences.PERMISSION_ALLOW ||
+                appDecision == UserPreferences.PERMISSION_ONCE
+            val autoReady = !childRestricted && autoSupported && accessibilityOn && autoInstalled && permissionOk
             val sched = req.schedule
             if (sched != null) {
                 val cal = Calendar.getInstance().apply {
@@ -334,6 +522,7 @@ object CommandRouter {
                         ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, "Message programmé ($appLabel) à $name pour $hm")
                     }
                 }
+                // L'envoi programmé automatique n'est câblé que pour WhatsApp (ScheduledMessageReceiver).
                 return if (isWhatsApp && autoReady) {
                     context.getString(R.string.sched_msg_scheduled_auto, hm, name, appLabel)
                 } else {
@@ -342,21 +531,23 @@ object CommandRouter {
                 }
             }
             // Envoi immédiat.
-            if (isWhatsApp && accessibilityOn && whatsappInstalled && whatsappDecision == UserPreferences.PERMISSION_ASK) {
-                return context.getString(R.string.cmd_app_ask, appLabel)
+            if (!childRestricted && autoSupported && accessibilityOn && autoInstalled && autoPermissionPkg != null) {
+                if (appDecision == UserPreferences.PERMISSION_ASK) {
+                    return context.getString(R.string.cmd_app_ask, appLabel)
+                }
+                if (appDecision == UserPreferences.PERMISSION_DENY) {
+                    return context.getString(R.string.cmd_app_denied, appLabel)
+                }
             }
-            if (isWhatsApp && accessibilityOn && whatsappInstalled && whatsappDecision == UserPreferences.PERMISSION_DENY) {
-                return context.getString(R.string.cmd_app_denied, appLabel)
-            }
-            if (autoReady) {
+            if (autoReady && sendPackage != null && autoPermissionPkg != null) {
                 val service = OrhunAccessibilityService.instance
                 if (service != null) {
-                    if (whatsappDecision == UserPreferences.PERMISSION_ONCE) {
-                        runCatching { AppPermissionGate.consumeOnce("com.whatsapp") }
+                    if (appDecision == UserPreferences.PERMISSION_ONCE) {
+                        runCatching { AppPermissionGate.consumeOnce(autoPermissionPkg) }
                     }
-                    service.sendWhatsAppAuto(number, req.message) { }
+                    service.sendMessageAuto(sendPackage, number, req.message) { }
                     if (!prefs.incognito) {
-                        runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message WhatsApp automatique à $name") }
+                        runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message $appLabel automatique à $name") }
                     }
                     return context.getString(R.string.sched_msg_sending_auto, name, appLabel)
                 }
@@ -367,6 +558,87 @@ object CommandRouter {
                 runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message ($appLabel) à $name") }
             }
             return context.getString(R.string.sched_msg_open_ok, appLabel, name)
+        }
+
+        // ----- Appels via l'application préférée (téléphone, WhatsApp, Telegram, Signal) -----
+        AppIntents.parseCallCommand(text)?.let { req ->
+            if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
+            if (childRestricted) return childRestrictedMessage(lang)
+            val recipient = withContext(Dispatchers.IO) { resolveMessageRecipient(app, req.target) }
+                ?: return context.getString(R.string.sched_msg_contact_missing, req.target)
+            val name = recipient.first
+            val number = recipient.second
+            val appLabel = PreferredApps.appLabel(req.app)
+            if (req.app != PreferredApps.PHONE) {
+                val gate = gatePackage(app, prefs, PreferredApps.packageFor(req.app), appLabel)
+                if (gate != null) return gate
+                val service = OrhunAccessibilityService.instance
+                val accessibilityOn = service != null && OrhunAccessibilityService.isEnabled(app)
+                val sendPkg = autoPackage(app, req.app)
+                if (accessibilityOn && service != null && sendPkg != null && MessageSender.isInstalled(app, req.app)) {
+                    val clicked = suspendCancellableCoroutine { cont ->
+                        service.callAuto(sendPkg, number) { ok ->
+                            if (cont.isActive) cont.resume(ok)
+                        }
+                    }
+                    if (clicked) {
+                        if (!prefs.incognito) {
+                            runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Appel automatique ($appLabel) à $name") }
+                        }
+                        return pick(
+                            lang,
+                            "Appel lancé dans $appLabel pour $name.",
+                            "Call started in $appLabel for $name.",
+                            "$name için arama $appLabel içinde başlatıldı."
+                        )
+                    }
+                    val fallbackOpen = MessageSender.openCall(app, req.app, number)
+                    if (!fallbackOpen) {
+                        return pick(
+                            lang,
+                            "Impossible d’ouvrir $appLabel pour appeler $name.",
+                            "Cannot open $appLabel to call $name.",
+                            "$name kişisini aramak için $appLabel açılamadı."
+                        )
+                    }
+                    if (!prefs.incognito) {
+                        runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Conversation d’appel ($appLabel) à $name") }
+                    }
+                    return pick(
+                        lang,
+                        "Conversation ouverte dans $appLabel, mais le bouton d’appel n’a pas été trouvé. Appuie sur Appeler.",
+                        "Conversation opened in $appLabel, but the call button was not found. Tap Call.",
+                        "$appLabel içinde sohbet açıldı ama arama düğmesi bulunamadı. Ara düğmesine bas."
+                    )
+                }
+            }
+            val ok = MessageSender.openCall(app, req.app, number)
+            if (!ok) {
+                return pick(
+                    lang,
+                    "Impossible d’ouvrir $appLabel pour appeler $name.",
+                    "Cannot open $appLabel to call $name.",
+                    "$name kişisini aramak için $appLabel açılamadı."
+                )
+            }
+            if (!prefs.incognito) {
+                runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Appel ($appLabel) à $name") }
+            }
+            return if (req.app == PreferredApps.PHONE) {
+                pick(
+                    lang,
+                    "Appel de $name ouvert.",
+                    "Call to $name opened.",
+                    "$name için arama açıldı."
+                )
+            } else {
+                pick(
+                    lang,
+                    "Conversation ouverte dans $appLabel pour appeler $name. Appuie sur Appeler.",
+                    "Conversation opened in $appLabel to call $name. Tap Call.",
+                    "$name kişisini aramak için $appLabel içinde sohbet açıldı. Ara düğmesine bas."
+                )
+            }
         }
 
         // ----- Météo -----
@@ -461,6 +733,16 @@ object CommandRouter {
             UserPreferences.PERMISSION_ONCE -> AppPermissionGate.consumeOnce(pkg)
             UserPreferences.PERMISSION_ALLOW -> Unit
             else -> return context.getString(R.string.cmd_app_ask, label)
+        }
+        FinishAppsMedia.parse(precise.query)?.let { link ->
+            val openedLink = if (link.target == PreciseAppCommand.Target.YOUTUBE) {
+                SystemController.openYouTubeMedia(context, link.uri, link.webFallback)
+            } else {
+                SystemController.openSpotifyMedia(context, link.uri, link.webFallback)
+            }
+            if (!openedLink) return "$label : ${context.getString(R.string.cmd_open_failed)}"
+            ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "$label : ${link.kind} ${link.uri}")
+            return context.getString(R.string.about2_cmd_precise_opened, label, precise.query)
         }
         val opened = if (isYoutube) SystemController.searchYouTube(context, precise.query)
         else SystemController.searchSpotify(context, precise.query)
@@ -613,6 +895,7 @@ object CommandRouter {
         val idx = spec.indexOf(':')
         val key = (if (idx >= 0) spec.substring(0, idx) else spec).trim().lowercase(Locale.ROOT)
         val value = if (idx >= 0) spec.substring(idx + 1).trim() else ""
+        if (IncognitoManager.isChildRestricted(prefs) && !childAllowsCustomAction(spec)) return false
         return when (key) {
             "open", "app", "open_app" -> if (!IncognitoManager.allowsAppControl(prefs)) false
             else ScenarioExecutor.execute(context, ScenarioEngine.ACT_OPEN_APP, value, prefs)
@@ -870,5 +1153,83 @@ object CommandRouter {
             }
         }
         return exact ?: partial
+    }
+
+    // ---------- Aides : profil Enfant, envoi automatique, liens précis ----------
+
+    private fun childFilterMessage(lang: String): String = pick(
+        lang,
+        "Ce sujet n’est pas autorisé dans le profil Enfant.",
+        "This topic is not allowed in the Child profile.",
+        "Bu konu Çocuk profilinde izinli değil."
+    )
+
+    private fun childRestrictedMessage(lang: String): String = pick(
+        lang,
+        "Cette commande est limitée dans le profil Enfant.",
+        "This command is restricted in the Child profile.",
+        "Bu komut Çocuk profilinde sınırlandırılmıştır."
+    )
+
+    private fun permissionLabel(decision: String, lang: String): String = when (decision) {
+        UserPreferences.PERMISSION_ALLOW -> pick(lang, "autorisée", "allowed", "izinli")
+        UserPreferences.PERMISSION_DENY -> pick(lang, "refusée", "denied", "reddedildi")
+        UserPreferences.PERMISSION_ONCE -> pick(lang, "une seule fois", "once", "bir kez")
+        else -> pick(lang, "à demander", "ask", "sorulacak")
+    }
+
+    private fun childAllowsCustomAction(spec: String): Boolean {
+        val idx = spec.indexOf(':')
+        val key = (if (idx >= 0) spec.substring(0, idx) else spec).trim().lowercase(Locale.ROOT)
+        val allowed = setOf(
+            "notify", "notification", "speak", "say", "note", "translate", "traduire", "traduis",
+            "read", "read_aloud", "lire", "reminder", "rappel", "theme", "clipboard", "copy", "copier", "copie"
+        )
+        return key in allowed
+    }
+
+    /** Paquet à ouvrir pour l'envoi automatique (WhatsApp Business accepté s'il est seul installé). */
+    private fun autoPackage(context: Context, appId: String): String? {
+        val base = PreferredApps.packageFor(appId) ?: return null
+        if (appId == PreferredApps.WHATSAPP) {
+            return when {
+                SystemController.isPackageInstalled(context, "com.whatsapp") -> "com.whatsapp"
+                SystemController.isPackageInstalled(context, "com.whatsapp.w4b") -> "com.whatsapp.w4b"
+                else -> null
+            }
+        }
+        return if (SystemController.isPackageInstalled(context, base)) base else null
+    }
+
+    private suspend fun handleMediaLink(
+        context: Context,
+        prefs: UserPreferences,
+        link: FinishAppsMedia.MediaLink
+    ): String {
+        val lang = prefs.uiLanguage
+        if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        val isYoutube = link.target == PreciseAppCommand.Target.YOUTUBE
+        val pkg = if (isYoutube) "com.google.android.youtube" else "com.spotify.music"
+        val label = if (isYoutube) "YouTube" else "Spotify"
+        if (AppPermissionGate.isBankingApp(pkg, label)) return context.getString(R.string.cmd_app_bank_blocked, label)
+        when (AppPermissionGate.getDecision(pkg)) {
+            UserPreferences.PERMISSION_DENY -> return context.getString(R.string.cmd_app_denied, label)
+            UserPreferences.PERMISSION_ONCE -> AppPermissionGate.consumeOnce(pkg)
+            UserPreferences.PERMISSION_ALLOW -> Unit
+            else -> return context.getString(R.string.cmd_app_ask, label)
+        }
+        val opened = if (isYoutube) {
+            SystemController.openYouTubeMedia(context, link.uri, link.webFallback)
+        } else {
+            SystemController.openSpotifyMedia(context, link.uri, link.webFallback)
+        }
+        if (!opened) return "$label : ${context.getString(R.string.cmd_open_failed)}"
+        ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "$label : ${link.kind} ${link.uri}")
+        return pick(
+            lang,
+            "Média précis ouvert dans $label (${link.kind}).",
+            "Exact media opened in $label (${link.kind}).",
+            "$label içinde tam medya açıldı (${link.kind})."
+        )
     }
 }

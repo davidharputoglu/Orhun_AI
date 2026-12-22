@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_extra_pref_title">İşleme göre tercih edilen uygulamalar</string>
+    <string name="apps_extra_pref_messages">Mesajlar</string>
+    <string name="apps_extra_pref_calls">Aramalar</string>
+    <string name="apps_extra_pref_files">Dosyalar</string>
+    <string name="apps_extra_pref_help">Orhun seçilen uygulamayı konuşmada veya kişide açar. Android, erişilebilirlik açık ve uygulamaya izin verilmiş olmadıkça WhatsApp, Telegram, Messenger veya Signal dışında sizin adınıza göndermeye izin vermez.</string>
+    <string name="apps_extra_pref_auto_help">WhatsApp, Telegram veya Signal aramalarında uygulama kişide açılır: ardından Ara düğmesine siz basarsınız. Bu uygulamalar için telefon numaralarında ülke kodu gerekir.</string>
+    <string name="apps_extra_label_sms">SMS</string>
+    <string name="apps_extra_label_whatsapp">WhatsApp</string>
+    <string name="apps_extra_label_telegram">Telegram</string>
+    <string name="apps_extra_label_messenger">Messenger</string>
+    <string name="apps_extra_label_signal">Signal</string>
+    <string name="apps_extra_label_instagram">Instagram</string>
+    <string name="apps_extra_label_phone">Telefon</string>
+    <string name="apps_extra_label_system">Sistem paylaşımı</string>
+    <string name="apps_extra_label_email">E-posta</string>
+    <string name="apps_extra_contact_email">E-posta</string>
+</resources>

@@ -1,0 +1,69 @@
+{
+ "code": "ybe",
+ "name": "Batı Yugurca",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Jazmalar",
+  "tab_contacts": "Kontaktlar",
+  "tab_writer": "Jazma",
+  "tab_ai": "AI",
+  "tab_settings": "Tüzgüler",
+  "home_tab_tools": "Qurallar",
+  "action_close": "Yap",
+  "action_cancel": "Toqtat",
+  "tools_copy": "Köçür",
+  "tools_copied": "Köçürildi",
+  "tools_title": "Qurallar",
+  "tools_translate_title": "Awdarma",
+  "tools_translate_button": "Awdar",
+  "tools_tr_voice": "Dawıs bilen awdar",
+  "tools_tr_history": "Tarix",
+  "tools_tr_history_empty": "Awdarma saqlanmadı.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Haqqında",
+  "onboarding_welcome_title": "Orhunğa xoş keldiñiz",
+  "onboarding_privacy_title": "Standartta özülik",
+  "overlay_notification_title": "Orhun",
+  "overlay_notification_text": "Robot bilen sözleşmek üçün basıñ",
+  "wake_channel_name": "Oyatqu söz",
+  "trsu_source": "Derek til",
+  "trsu_listen": "Tıñla"
+ },
+ "commands": {
+  "sendVerbs": [
+   "yolla",
+   "iber"
+  ],
+  "messageWords": [
+   "xabar",
+   "mesaj"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "ğa",
+   "ge"
+  ],
+  "sayingWords": [
+   "dep"
+  ],
+  "todayWords": [
+   "bugün"
+  ],
+  "tomorrowWords": [
+   "erte"
+  ],
+  "dativeSuffixes": [
+   "ğa",
+   "ge"
+  ]
+ }
+}

@@ -1,9 +1,6 @@
 package com.harputoglu.orhun.ui
 
 import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,9 +61,12 @@ import com.harputoglu.orhun.data.repository.Contact
 import com.harputoglu.orhun.data.repository.ContactRepository
 import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.AppPermissionGate
+import com.harputoglu.orhun.util.FileSharing
 import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.MessageSender
 import com.harputoglu.orhun.util.PermissionUtil
 import com.harputoglu.orhun.util.PhoneticMatcher
+import com.harputoglu.orhun.util.PreferredApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,40 +74,6 @@ import kotlinx.coroutines.withContext
 private enum class ContactActionKind { CALL, MESSAGE, FILE }
 
 private data class PendingContactAction(val contact: Contact, val kind: ContactActionKind)
-
-private fun openMessageApp(context: Context, app: String, number: String): Boolean = try {
-    if (app == UserPreferences.APP_WHATSAPP) {
-        val digits = number.filter { it.isDigit() }
-        if (digits.isEmpty()) {
-            false
-        } else {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$digits")))
-            true
-        }
-    } else {
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}"))
-        context.startActivity(intent)
-        true
-    }
-} catch (e: Exception) {
-    false
-}
-
-private fun shareFile(context: Context, uri: Uri, contactName: String?) {
-    try {
-        val mime = context.contentResolver.getType(uri) ?: "*/*"
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = mime
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        val chooser = Intent.createChooser(send, contactName)
-        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        context.startActivity(chooser)
-    } catch (e: Exception) {
-        Toast.makeText(context, R.string.contacts_open_failed, Toast.LENGTH_SHORT).show()
-    }
-}
 
 @Composable
 fun ContactsScreen() {
@@ -125,7 +91,7 @@ fun ContactsScreen() {
     var loading by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<PendingContactAction?>(null) }
     var pendingGate by remember { mutableStateOf<PendingContactAction?>(null) }
-    var pendingFileFor by remember { mutableStateOf<String?>(null) }
+    var pendingFileFor by remember { mutableStateOf<Contact?>(null) }
 
     val corrections by remember { OrhunApp.database.contactCorrectionDao().getAllCorrections() }
         .collectAsState(initial = emptyList())
@@ -145,7 +111,15 @@ fun ContactsScreen() {
         if (uri != null) {
             val target = pendingFileFor
             pendingFileFor = null
-            shareFile(context, uri, target)
+            val opened = FileSharing.shareContentUri(
+                context = context,
+                uri = uri,
+                app = PreferredApps.fileApp(prefs),
+                title = target?.name
+            )
+            if (!opened) {
+                Toast.makeText(context, R.string.contacts_open_failed, Toast.LENGTH_SHORT).show()
+            }
         } else {
             pendingFileFor = null
         }
@@ -177,15 +151,10 @@ fun ContactsScreen() {
                 }
                 learnIfNeeded(contact)
                 scope.launch { repo.logContactAction(contact.name, "CALL") }
-                val canCall = PermissionUtil.hasPermission(context, Manifest.permission.CALL_PHONE)
-                val intent = Intent(
-                    if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL,
-                    Uri.parse("tel:${Uri.encode(number)}")
-                )
-                runCatching { context.startActivity(intent) }
-                    .onFailure {
-                        Toast.makeText(context, R.string.contacts_open_failed, Toast.LENGTH_SHORT).show()
-                    }
+                val opened = MessageSender.openCall(context, PreferredApps.callApp(prefs), number)
+                if (!opened) {
+                    Toast.makeText(context, R.string.contacts_open_failed, Toast.LENGTH_SHORT).show()
+                }
             }
 
             ContactActionKind.MESSAGE -> {
@@ -196,9 +165,10 @@ fun ContactsScreen() {
                 }
                 learnIfNeeded(contact)
                 scope.launch { repo.logContactAction(contact.name, "MESSAGE") }
-                val opened = openMessageApp(context, prefs.preferredMessageApp, number)
+                val app = PreferredApps.messageApp(prefs)
+                val opened = MessageSender.open(context, app, number, "")
                 if (!opened) {
-                    val fallback = openMessageApp(context, UserPreferences.APP_SMS, number)
+                    val fallback = MessageSender.open(context, PreferredApps.SMS, number, "")
                     if (!fallback) {
                         Toast.makeText(context, R.string.contacts_open_failed, Toast.LENGTH_SHORT).show()
                     }
@@ -208,7 +178,7 @@ fun ContactsScreen() {
             ContactActionKind.FILE -> {
                 learnIfNeeded(contact)
                 scope.launch { repo.logContactAction(contact.name, "FILE") }
-                pendingFileFor = contact.name
+                pendingFileFor = contact
                 runCatching { filePicker.launch(arrayOf("*/*")) }
                     .onFailure {
                         Toast.makeText(context, R.string.contacts_open_failed, Toast.LENGTH_SHORT).show()
@@ -218,10 +188,14 @@ fun ContactsScreen() {
     }
 
     fun permissionTarget(kind: ContactActionKind): Pair<String, String>? = when (kind) {
-        ContactActionKind.CALL -> "call" to "Téléphone"
-        ContactActionKind.MESSAGE ->
-            if (prefs.preferredMessageApp == UserPreferences.APP_WHATSAPP) "com.whatsapp" to "WhatsApp"
-            else "sms" to "SMS"
+        ContactActionKind.CALL -> {
+            val app = PreferredApps.callApp(prefs)
+            PreferredApps.permissionKey(app) to PreferredApps.label(app)
+        }
+        ContactActionKind.MESSAGE -> {
+            val app = PreferredApps.messageApp(prefs)
+            PreferredApps.permissionKey(app) to PreferredApps.label(app)
+        }
         ContactActionKind.FILE -> null
     }
 
@@ -506,7 +480,7 @@ private fun ContactCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = contact.phoneNumber ?: stringResource(R.string.contacts_no_number),
+                        text = contact.phoneNumber ?: contact.email ?: stringResource(R.string.contacts_no_number),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

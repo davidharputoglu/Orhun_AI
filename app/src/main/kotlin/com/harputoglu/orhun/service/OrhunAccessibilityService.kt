@@ -235,6 +235,229 @@ class OrhunAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Paquet de l'application actuellement au premier plan (ou null). */
+    fun foregroundPackage(): String? = activeRootPackage()
+
+    private fun appKeyForPackage(pkg: String): String? = when (pkg) {
+        "com.whatsapp", "com.whatsapp.w4b" -> com.harputoglu.orhun.util.PreferredApps.WHATSAPP
+        "org.telegram.messenger", "org.telegram.plus", "org.thunderdog.challegram" ->
+            com.harputoglu.orhun.util.PreferredApps.TELEGRAM
+        "com.facebook.orca" -> com.harputoglu.orhun.util.PreferredApps.MESSENGER
+        "org.thoughtcrime.securesms" -> com.harputoglu.orhun.util.PreferredApps.SIGNAL
+        "com.instagram.android" -> com.harputoglu.orhun.util.PreferredApps.INSTAGRAM
+        else -> null
+    }
+
+    private fun foregroundMatches(pkg: String): Boolean {
+        val current = activeRootPackage() ?: return false
+        if (current == pkg) return true
+        return when (pkg) {
+            "com.whatsapp" -> current == "com.whatsapp" || current == "com.whatsapp.w4b"
+            "org.telegram.messenger" -> current in setOf(
+                "org.telegram.messenger", "org.telegram.plus", "org.thunderdog.challegram"
+            )
+            else -> false
+        }
+    }
+
+    /** Remplit le champ de message de l'application [pkg] au premier plan. */
+    private fun setInputTextForPackage(pkg: String, text: String): Boolean {
+        if (!foregroundMatches(pkg)) return false
+        val currentPackage = activeRootPackage() ?: pkg
+        val preferred = findNode { n ->
+            n.packageName?.toString() == currentPackage && n.isEditable &&
+                (n.viewIdResourceName ?: "").let { id ->
+                    val short = id.substringAfterLast('/')
+                    short in setOf(
+                        "entry", "message_entry", "input", "message", "message_text", "compose_text",
+                        "messageInput", "textInput", "chat_input", "edit_text", "msg_text", "text"
+                    ) || short.contains("message") || short.contains("entry") ||
+                        short.contains("input") || short.contains("compose")
+                }
+        }
+        val node = preferred ?: findNode { n ->
+            n.packageName?.toString() == currentPackage && n.isEditable &&
+                !(n.viewIdResourceName ?: "").contains("search", ignoreCase = true)
+        } ?: return false
+        runCatching { node.performAction(AccessibilityNodeInfo.ACTION_FOCUS) }
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        return runCatching { node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args) }.getOrDefault(false)
+    }
+
+    /** Clique sur le bouton d'envoi de l'application [pkg] au premier plan. */
+    private fun clickSendForPackage(pkg: String): Boolean {
+        if (!foregroundMatches(pkg)) return false
+        val currentPackage = activeRootPackage() ?: pkg
+        val ids = setOf(
+            "send", "send_button", "sendButton", "btn_send", "send_message", "send_msg",
+            "send_button_container", "direct_send_button", "compose_send", "send_btn", "chat_send"
+        )
+        val byId = findNode { n ->
+            n.packageName?.toString() == currentPackage &&
+                (n.viewIdResourceName ?: "").let { id ->
+                    val short = id.substringAfterLast('/')
+                    short in ids || short.endsWith("_send") || short.endsWith("Send") ||
+                        short.startsWith("send_") || short == "sendcontainer"
+                }
+        }
+        if (byId != null) {
+            val clicked = clickNodeOrParent(byId)
+            if (clicked) return true
+        }
+        val labels = setOf("send", "envoyer", "gönder", "enviar", "senden", "invia", "إرسال", "отправить")
+        val byLabel = findNode { n ->
+            if (n.packageName?.toString() != currentPackage) return@findNode false
+            val desc = n.contentDescription?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val txt = n.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            desc in labels || txt in labels
+        } ?: return false
+        return clickNodeOrParent(byLabel)
+    }
+
+    /**
+     * Envoi automatique générique : ouvre la conversation dans WhatsApp, Telegram, Messenger
+     * ou Signal, attend l'application, remplit le champ puis clique sur Envoyer.
+     * [onResult] reçoit true uniquement si le bouton d'envoi a été actionné.
+     */
+    fun sendMessageAuto(
+        packageName: String,
+        target: String,
+        message: String,
+        timeoutMs: Long = 30_000L,
+        onResult: (Boolean) -> Unit
+    ) {
+        val app = appKeyForPackage(packageName)
+        if (app == null || target.isBlank() || message.isBlank()) {
+            onResult(false)
+            return
+        }
+        Handler(Looper.getMainLooper()).post {
+            val opened = com.harputoglu.orhun.util.MessageSender.open(applicationContext, app, target, message)
+            if (!opened) {
+                onResult(false)
+                return@post
+            }
+            serviceScope.launch {
+                runCatching {
+                    ActionLogger.log(
+                        applicationContext,
+                        UserPreferences(applicationContext),
+                        ActionLogger.TYPE_APP_CONTROL,
+                        "${com.harputoglu.orhun.util.PreferredApps.label(app)} : envoi automatique"
+                    )
+                }
+                var sent = false
+                var lastFillAt = 0L
+                val steps = ((timeoutMs.coerceIn(4_000L, 120_000L) + 499L) / 500L).toInt()
+                for (step in 0 until steps) {
+                    delay(500)
+                    if (!foregroundMatches(packageName)) continue
+                    val now = SystemClock.uptimeMillis()
+                    if (now - lastFillAt > 2500L) {
+                        setInputTextForPackage(packageName, message)
+                        lastFillAt = now
+                    }
+                    if (step >= 2 && clickSendForPackage(packageName)) {
+                        sent = true
+                        break
+                    }
+                }
+                onResult(sent)
+            }
+        }
+    }
+
+    /** Clique sur le bouton d'appel (vocal) de l'application [pkg] au premier plan. */
+    private fun clickCallForPackage(pkg: String): Boolean {
+        if (!foregroundMatches(pkg)) return false
+        val currentPackage = activeRootPackage() ?: pkg
+        val knownIds = setOf(
+            "call_button", "callButton", "voip_call", "audio_call", "voice_call",
+            "call_btn", "contact_call", "menu_call", "call_menu_item", "callButtonView",
+            "conversation_contact_call", "compose_call", "direct_call_button"
+        )
+        val byId = findNode { n ->
+            if (n.packageName?.toString() != currentPackage) return@findNode false
+            val id = n.viewIdResourceName ?: return@findNode false
+            val short = id.substringAfterLast('/')
+            val lower = short.lowercase(Locale.ROOT)
+            lower in knownIds.map { it.lowercase(Locale.ROOT) } ||
+                (lower.contains("call") && lower.length <= 32 &&
+                    listOf("video", "decline", "missed", "callback", "keyboard", "calllog", "clear", "recents", "dialpad")
+                        .none { lower.contains(it) })
+        }
+        if (byId != null) {
+            if (clickNodeOrParent(byId)) return true
+        }
+        val labels = setOf(
+            "call", "appel", "appeler", "voice call", "audio call", "appel vocal",
+            "ara", "sesli ara", "sesli arama", "llamar", "anrufen", "chiama", "call now"
+        )
+        val byLabel = findNode { n ->
+            if (n.packageName?.toString() != currentPackage) return@findNode false
+            val desc = n.contentDescription?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val txt = n.text?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            val excluded = listOf("video", "visio", "görüntülü", "goruntulu")
+            if (excluded.any { desc.contains(it) || txt.contains(it) }) return@findNode false
+            desc in labels || txt in labels
+        } ?: return false
+        return clickNodeOrParent(byLabel)
+    }
+
+    /**
+     * Tente un appel direct dans WhatsApp, Telegram ou Signal : ouvre la conversation,
+     * attend l'application puis clique sur le bouton d'appel vocal.
+     * [onResult] reçoit true seulement si le bouton d'appel a été actionné ; sinon la
+     * conversation reste ouverte et l'utilisateur peut appuyer lui-même sur Appeler.
+     */
+    fun callAuto(
+        packageName: String,
+        target: String,
+        timeoutMs: Long = 8_000L,
+        onResult: (Boolean) -> Unit
+    ) {
+        val app = appKeyForPackage(packageName)
+        val allowed = setOf(
+            com.harputoglu.orhun.util.PreferredApps.WHATSAPP,
+            com.harputoglu.orhun.util.PreferredApps.TELEGRAM,
+            com.harputoglu.orhun.util.PreferredApps.SIGNAL
+        )
+        if (app == null || app !in allowed || target.isBlank()) {
+            onResult(false)
+            return
+        }
+        Handler(Looper.getMainLooper()).post {
+            val opened = com.harputoglu.orhun.util.MessageSender.openCall(applicationContext, app, target)
+            if (!opened) {
+                onResult(false)
+                return@post
+            }
+            serviceScope.launch {
+                runCatching {
+                    ActionLogger.log(
+                        applicationContext,
+                        UserPreferences(applicationContext),
+                        ActionLogger.TYPE_APP_CONTROL,
+                        "${com.harputoglu.orhun.util.PreferredApps.label(app)} : tentative d'appel automatique"
+                    )
+                }
+                var clicked = false
+                val steps = ((timeoutMs.coerceIn(2_000L, 20_000L) + 399L) / 400L).toInt()
+                for (step in 0 until steps) {
+                    delay(400)
+                    if (!foregroundMatches(packageName)) continue
+                    if (step >= 2 && clickCallForPackage(packageName)) {
+                        clicked = true
+                        break
+                    }
+                }
+                onResult(clicked)
+            }
+        }
+    }
+
     /**
      * Capture l'écran courant (API 30+) et enregistre un PNG dans le dossier privé des notes.
      * [onDone] reçoit le fichier créé, ou null en cas d'échec.

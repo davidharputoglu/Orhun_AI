@@ -91,6 +91,9 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/LICENSE*"
+            excludes += "/META-INF/NOTICE*"
         }
     }
     testOptions {
@@ -146,6 +149,8 @@ dependencies {
     implementation(libs.vosk.android)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.biometric)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.pdfbox.android)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

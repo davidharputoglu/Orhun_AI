@@ -132,6 +132,52 @@ object SystemController {
         return searchSpotify(context, "$clean playlist")
     }
 
+    /**
+     * Ouvre un lien ou une URI YouTube précise (vidéo ou playlist) dans l'application
+     * si elle est installée, sinon dans le navigateur.
+     */
+    fun openYouTubeMedia(context: Context, uri: String, webFallback: String): Boolean {
+        val clean = uri.trim()
+        val fallback = webFallback.trim().ifEmpty { clean }
+        if (clean.isEmpty()) return false
+        val pkg = "com.google.android.youtube"
+        if (isPackageInstalled(context, pkg)) {
+            val inApp = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(clean)).apply {
+                setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(inApp) }.isSuccess) return true
+        }
+        if (fallback.isEmpty()) return false
+        val web = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(fallback)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching { context.startActivity(web) }.isSuccess
+    }
+
+    /**
+     * Ouvre un lien ou une URI Spotify précise (playlist, morceau, album…) dans
+     * l'application si elle est installée, sinon sur open.spotify.com.
+     */
+    fun openSpotifyMedia(context: Context, uri: String, webFallback: String): Boolean {
+        val clean = uri.trim()
+        val fallback = webFallback.trim()
+        if (clean.isEmpty()) return false
+        val pkg = "com.spotify.music"
+        if (isPackageInstalled(context, pkg)) {
+            val inApp = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(clean)).apply {
+                setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(inApp) }.isSuccess) return true
+        }
+        if (fallback.isEmpty()) return false
+        val web = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(fallback)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching { context.startActivity(web) }.isSuccess
+    }
+
     /** Exécute une commande locale et retourne le message de réponse à afficher. */
     fun execute(context: Context, command: LocalCommand, opened: String, openFailed: String,
                 volumeUpMsg: String, volumeDownMsg: String, mediaOk: String, mediaFailed: String,

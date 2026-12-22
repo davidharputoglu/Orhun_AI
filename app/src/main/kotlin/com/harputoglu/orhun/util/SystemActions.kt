@@ -1,27 +1,45 @@
 package com.harputoglu.orhun.util
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.content.ContextCompat
+import java.io.File
 
 object SystemActions {
 
     fun makeCall(context: Context, phoneNumber: String) {
-        val intent = Intent(Intent.ACTION_CALL).apply {
-            data = Uri.parse("tel:$phoneNumber")
+        val canCall = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) ==
+            PackageManager.PERMISSION_GRANTED
+        val intent = Intent(
+            if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL,
+            Uri.parse("tel:${Uri.encode(phoneNumber)}")
+        ).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(intent)
+        runCatching { context.startActivity(intent) }
     }
 
-    fun sendSms(context: Context, phoneNumber: String, message: String) {
-        val intent = Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("smsto:$phoneNumber")
-            putExtra("sms_body", message)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
+    /** Appelle via l'application préférée (téléphone, WhatsApp, Telegram ou Signal). */
+    fun callVia(context: Context, app: String, phoneNumber: String): Boolean =
+        MessageSender.openCall(context, app, phoneNumber)
+
+    fun sendSms(context: Context, phoneNumber: String, message: String): Boolean =
+        MessageSender.open(context, PreferredApps.SMS, phoneNumber, message)
+
+    /** Ouvre une conversation dans l'application choisie (SMS, WhatsApp, Telegram, etc.). */
+    fun sendMessageVia(context: Context, app: String, target: String, message: String): Boolean =
+        MessageSender.open(context, app, target, message)
+
+    /** Envoie un fichier local via l'application de fichiers choisie. */
+    fun sendFileVia(context: Context, app: String, target: String?, file: File, mime: String? = null): Boolean =
+        FileSharing.shareFile(context, file, mime, PreferredApps.normalizeFileApp(app), target)
+
+    /** Partage un document choisi (URI) via l'application de fichiers choisie. */
+    fun shareUriVia(context: Context, app: String, uri: Uri, mime: String? = null, title: String? = null): Boolean =
+        FileSharing.shareContentUri(context, uri, mime, PreferredApps.normalizeFileApp(app), title)
 
     fun openApplication(context: Context, packageName: String) {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName)

@@ -17,7 +17,7 @@
     <string name="sec2_write_form_pick_file">Choisir un fichier DOCX, ODT, TXT ou HTML</string>
     <string name="sec2_write_form_file_loaded">Modèle chargé : %1$s</string>
     <string name="sec2_write_form_file_failed">Impossible de lire ce fichier</string>
-    <string name="sec2_write_form_pdf_unsupported">Les formulaires PDF et Cerfa ne sont pas remplis. Utilisez DOCX, ODT, TXT ou HTML.</string>
+    <string name="sec2_write_form_pdf_unsupported">Les formulaires PDF et Cerfa sont remplis (champs interactifs, automatiques ou hybrides), ainsi que DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON et XML.</string>
     <string name="sec2_write_form_saved">Fichier enregistré dans %1$s</string>
     <string name="sec2_write_form_save_failed">Échec de l’enregistrement du fichier</string>
     <string name="sec2_write_form_incognito">Action impossible en mode incognito : aucun fichier n’est enregistré.</string>

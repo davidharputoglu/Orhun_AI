@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pattern_section">Desen kilidi</string>
+    <string name="pattern_note">3 × 3 ızgarada en az 4 noktayı birleştirin. Desen, PIN kodunun yerine geçer veya onu tamamlar.</string>
+    <string name="pattern_set">Desen belirle</string>
+    <string name="pattern_change">Deseni değiştir</string>
+    <string name="pattern_remove">Deseni sil</string>
+    <string name="pattern_remove_title">Deseni sil</string>
+    <string name="pattern_remove_text">Desen kilidi kaldırılacak. PIN ve biyometri kullanılabilir kalır.</string>
+    <string name="pattern_set_title">Desen belirle</string>
+    <string name="pattern_draw_hint">En az 4 noktalı bir desen çizin.</string>
+    <string name="pattern_confirm_hint">Aynı deseni ikinci kez çizin.</string>
+    <string name="pattern_unlock_hint">Kilidi açmak için deseninizi çizin.</string>
+    <string name="pattern_too_short">Desen en az 4 nokta içermelidir.</string>
+    <string name="pattern_mismatch">Desenler eşleşmiyor. Tekrar deneyin.</string>
+    <string name="pattern_wrong">Yanlış desen.</string>
+    <string name="pattern_saved">Desen kaydedildi.</string>
+    <string name="pattern_removed">Desen silindi.</string>
+    <string name="pattern_restart">Temizle</string>
+    <string name="pattern_cancel">İptal</string>
+</resources>

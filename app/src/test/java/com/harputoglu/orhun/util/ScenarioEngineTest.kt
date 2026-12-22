@@ -155,4 +155,74 @@ class ScenarioEngineTest {
         assertTrue(text.contains("08:00"))
         assertTrue(text.contains("Bonjour"))
     }
+
+    @Test
+    fun fileActionParsing() {
+        val spec = ScenarioEngine.parseFileAction(" +33612345678 | /sdcard/doc.pdf ")
+        assertEquals("+33612345678", spec?.target)
+        assertEquals("/sdcard/doc.pdf", spec?.path)
+        assertEquals("Emre", ScenarioEngine.parseFileAction("Emre|/tmp/a b.txt")?.target)
+        assertNull(ScenarioEngine.parseFileAction("/sans-cible"))
+        assertNull(ScenarioEngine.parseFileAction("|/tmp/a.txt"))
+        assertNull(ScenarioEngine.parseFileAction("123|"))
+    }
+
+    @Test
+    fun controlAppActionParsing() {
+        val spec = ScenarioEngine.parseControlAppAction("youtube|Rechercher")
+        assertEquals("youtube", spec?.app)
+        assertEquals("Rechercher", spec?.action)
+        assertEquals("spotify", ScenarioEngine.parseControlAppAction(" spotify ")?.app)
+        assertEquals("", ScenarioEngine.parseControlAppAction("spotify")?.action)
+        assertNull(ScenarioEngine.parseControlAppAction("  "))
+        assertNull(ScenarioEngine.parseControlAppAction("|action"))
+    }
+
+    @Test
+    fun formActionParsing() {
+        val spec = ScenarioEngine.parseFormAction("/tmp/modele.txt|nom=David;ville=Paris; vide=")
+        assertEquals("/tmp/modele.txt", spec?.path)
+        assertEquals("David", spec?.answers?.get("nom"))
+        assertEquals("Paris", spec?.answers?.get("ville"))
+        assertEquals("", spec?.answers?.get("vide"))
+        assertNull(ScenarioEngine.parseFormAction("   "))
+        assertEquals("/tmp/a.txt", ScenarioEngine.parseFormAction("/tmp/a.txt")?.path)
+        assertTrue(ScenarioEngine.parseFormAction("/tmp/a.txt")?.answers?.isEmpty() == true)
+    }
+
+    @Test
+    fun emailActionParsing() {
+        val spec = ScenarioEngine.parseEmailAction("a@b.fr|Objet|Bonjour|suite")
+        assertEquals("a@b.fr", spec?.to)
+        assertEquals("Objet", spec?.subject)
+        assertEquals("Bonjour|suite", spec?.body)
+        assertEquals("a@b.fr", ScenarioEngine.parseEmailAction("a@b.fr")?.to)
+        assertEquals("", ScenarioEngine.parseEmailAction("a@b.fr")?.subject)
+        assertNull(ScenarioEngine.parseEmailAction("|objet|corps"))
+        assertNull(ScenarioEngine.parseEmailAction(""))
+    }
+
+    @Test
+    fun languageActionValidation() {
+        assertEquals("fr", ScenarioEngine.parseLanguageAction(" FR "))
+        assertEquals("en", ScenarioEngine.parseLanguageAction("en"))
+        assertEquals("tr", ScenarioEngine.parseLanguageAction("tr"))
+        assertNull(ScenarioEngine.parseLanguageAction("xx-inconnu"))
+        assertNull(ScenarioEngine.parseLanguageAction(""))
+    }
+
+    @Test
+    fun extraActionLabels() {
+        assertEquals("envoyer un fichier", ScenarioEngine.actionLabel(ScenarioEngine.ACT_FILE))
+        assertEquals("contrôler une application", ScenarioEngine.actionLabel(ScenarioEngine.ACT_CONTROL_APP))
+        assertEquals("commande IA", ScenarioEngine.actionLabel(ScenarioEngine.ACT_AI))
+        assertEquals("rédiger un document", ScenarioEngine.actionLabel(ScenarioEngine.ACT_WRITE_DOC))
+        assertEquals("remplir un formulaire", ScenarioEngine.actionLabel(ScenarioEngine.ACT_FILL_FORM))
+        assertEquals("capture d’écran", ScenarioEngine.actionLabel(ScenarioEngine.ACT_SCREENSHOT))
+        assertEquals("lancer une musique", ScenarioEngine.actionLabel(ScenarioEngine.ACT_MUSIC))
+        assertEquals("lancer un podcast", ScenarioEngine.actionLabel(ScenarioEngine.ACT_PODCAST))
+        assertEquals("envoyer un email", ScenarioEngine.actionLabel(ScenarioEngine.ACT_EMAIL))
+        assertEquals("exporter les données", ScenarioEngine.actionLabel(ScenarioEngine.ACT_EXPORT))
+        assertEquals("changer la langue", ScenarioEngine.actionLabel(ScenarioEngine.ACT_LANGUAGE))
+    }
 }

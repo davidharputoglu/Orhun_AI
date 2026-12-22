@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finstore_db_section_title">Database</string>
+    <string name="finstore_db_location_internal">Active database: internal storage.</string>
+    <string name="finstore_db_location_sd">Active database: SD card.</string>
+    <string name="finstore_db_location_sd_missing">Database not found on the SD card. Put the SD card back or restore a backup.</string>
+    <string name="finstore_db_last_move">Last database move: %1$s</string>
+    <string name="finstore_db_move_to_sd">Move database to SD card</string>
+    <string name="finstore_db_move_to_internal">Move database back to internal storage</string>
+    <string name="finstore_db_move_estimated">Estimated time: about %1$d s</string>
+    <string name="finstore_db_move_running_title">Moving database</string>
+    <string name="finstore_db_move_running_body">Do not close the app or remove the SD card.</string>
+    <string name="finstore_db_move_progress">Copying… %1$d %%\nEstimated time left: about %2$d s</string>
+    <string name="finstore_db_move_done_sd">Database moved to SD card (%1$s, %2$d file(s)).</string>
+    <string name="finstore_db_move_done_internal">Database moved back to internal storage (%1$s, %2$d file(s)).</string>
+    <string name="finstore_db_move_failed">Database move failed: %1$s</string>
+    <string name="finstore_db_move_missing">database not found</string>
+    <string name="finstore_db_move_nospace">not enough space on SD card</string>
+    <string name="finstore_db_move_incognito">incognito mode is on</string>
+    <string name="finstore_db_move_nosd">SD card unavailable</string>
+    <string name="finstore_db_move_reopen">database did not reopen on the new card</string>
+    <string name="finstore_db_move_verify">copy verification failed</string>
+    <string name="finstore_db_move_busy">a move is already running</string>
+    <string name="finstore_db_move_copy">copy failed</string>
+    <string name="finstore_db_move_rollback_note">Original files were kept.</string>
+    <string name="finstore_db_sd_removed_alert">SD card removed: the active database was on the card. Put the card back or restore a backup.</string>
+    <string name="finstore_db_notif_channel">Orhun database</string>
+    <string name="finstore_db_sd_missing_notif_title">Database unavailable</string>
+    <string name="finstore_db_sd_missing_notif_text">The SD card holding the Orhun database was removed. Put the SD card back or restore a backup.</string>
+</resources>

@@ -19,7 +19,9 @@ class OfflineSpeechRecognizer(
     private val onResult: (String) -> Unit,
     private val onError: (String) -> Unit = {},
     /** Gain appliqué aux échantillons captés (mode chuchotement : > 1f). */
-    private val gain: Float = 1f
+    private val gain: Float = 1f,
+    /** Reçoit une copie logique des échantillons PCM (16 kHz mono) pour l'analyse du locuteur. */
+    private val onPcm: ((ShortArray, Int) -> Unit)? = null
 ) {
     private companion object {
         const val SAMPLE_RATE = 16000
@@ -87,6 +89,7 @@ class OfflineSpeechRecognizer(
                         buffer[i] = scaled.toShort()
                     }
                 }
+                runCatching { onPcm?.invoke(buffer, n) }
                 if (recognizer.acceptWaveForm(buffer, n)) {
                     val text = JSONObject(recognizer.result).optString("text").trim()
                     if (text.isNotEmpty()) {

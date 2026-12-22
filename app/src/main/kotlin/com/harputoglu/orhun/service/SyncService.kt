@@ -4,18 +4,30 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.util.Log
+import com.harputoglu.orhun.util.SyncProtocol
+import com.harputoglu.orhun.util.SyncSnapshots
+import kotlinx.coroutines.runBlocking
 import java.io.BufferedReader
+import java.io.BufferedWriter
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.io.PrintWriter
 import java.net.ServerSocket
 import java.net.Socket
 import kotlin.concurrent.thread
 
+/**
+ * Serveur de synchronisation locale (NSD + TCP).
+ * - commandes distantes historiques (volume, média, note…) : traitées par CommandProcessor ;
+ * - échange d'instantanés (SYNC_EXCHANGE / SYNC_PULL / SYNC_PUSH) : fusion locale puis
+ *   réponse SYNC_SNAPSHOT sur la même connexion.
+ */
 class SyncService(context: Context, private val onCommandReceived: (String) -> Unit) {
 
-    private val nsdManager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
-    private val commandProcessor = com.harputoglu.orhun.util.CommandProcessor(context)
-    private val prefs = com.harputoglu.orhun.data.local.prefs.UserPreferences(context)
+    private val appContext = context.applicationContext
+    private val nsdManager = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
+    private val commandProcessor = com.harputoglu.orhun.util.CommandProcessor(appContext)
+    private val prefs = com.harputoglu.orhun.data.local.prefs.UserPreferences(appContext)
     private val serviceType = "_orhun._tcp."
     private val serviceName = "Orhun_${android.os.Build.MODEL}"
     private var serverSocket: ServerSocket? = null
@@ -40,6 +52,7 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
                 serverSocket = ServerSocket(0)
                 localPort = serverSocket!!.localPort
                 registerService(localPort)
+                SyncManager.markServerRunning(true)
 
                 while (true) {
                     val client = serverSocket?.accept() ?: break
@@ -47,6 +60,8 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
                 }
             } catch (e: Exception) {
                 Log.e("SyncService", "Server error", e)
+            } finally {
+                SyncManager.markServerRunning(false)
             }
         }
     }
@@ -54,19 +69,24 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
     private fun handleClient(socket: Socket) {
         thread {
             try {
-                val reader = BufferedReader(InputStreamReader(socket.inputStream))
-                val command = reader.readLine()
-                if (command != null) {
-                    val message = com.harputoglu.orhun.util.SyncProtocol.decode(command)
-                    val token = com.harputoglu.orhun.util.SyncProtocol.tokenOf(command)
+                val reader = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
+                val writer = BufferedWriter(OutputStreamWriter(socket.outputStream, Charsets.UTF_8))
+                val line = reader.readLine()
+                if (!line.isNullOrBlank()) {
+                    val message = SyncProtocol.decode(line)
+                    val token = SyncProtocol.tokenOf(line)
                     if (prefs.incognito) {
                         Log.w("SyncService", "Message refusé : mode incognito")
                     } else if (message != null && token != null &&
-                        com.harputoglu.orhun.util.SyncProtocol.tokenMatches(prefs.syncToken, token)
+                        SyncProtocol.tokenMatches(prefs.syncToken, token)
                     ) {
-                        val payload = if (message.data.isEmpty()) message.command else "${message.command}|${message.data}"
-                        commandProcessor.processPayload(payload)
-                        onCommandReceived(message.command)
+                        if (SyncProtocol.isSyncCommand(message.command)) {
+                            handleSync(message, token, writer)
+                        } else {
+                            val payload = if (message.data.isEmpty()) message.command else "${message.command}|${message.data}"
+                            commandProcessor.processPayload(payload)
+                            onCommandReceived(message.command)
+                        }
                     } else {
                         Log.w("SyncService", "Message refusé : jeton ou commande invalide")
                     }
@@ -75,6 +95,50 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
             } catch (e: Exception) {
                 Log.e("SyncService", "Client error", e)
             }
+        }
+    }
+
+    private fun handleSync(message: SyncProtocol.Message, token: String, writer: BufferedWriter) {
+        try {
+            val incoming = when (message.command) {
+                SyncProtocol.CMD_SYNC_EXCHANGE, SyncProtocol.CMD_SYNC_PUSH -> {
+                    val snap = SyncSnapshots.decodePayload(message.data)
+                    if (snap == null) {
+                        Log.w("SyncService", "Instantané reçu invalide")
+                        return
+                    }
+                    val result = runBlocking {
+                        SyncSnapshots.merge(appContext, snap, SyncSnapshots.acceptSettings(appContext))
+                    }
+                    if (!result.ok) {
+                        Log.w("SyncService", "Fusion refusée : ${result.message}")
+                        return
+                    }
+                    SyncManager.report(
+                        "Reçu de ${snap.device.ifBlank { "un appareil" }} : ${result.total} élément(s)",
+                        result.total
+                    )
+                    snap
+                }
+                else -> null
+            }
+            if (message.command == SyncProtocol.CMD_SYNC_EXCHANGE || message.command == SyncProtocol.CMD_SYNC_PULL) {
+                val local = runBlocking { SyncSnapshots.collect(appContext) }
+                val response = SyncProtocol.encode(
+                    token,
+                    SyncProtocol.CMD_SYNC_SNAPSHOT,
+                    SyncSnapshots.encodePayload(local)
+                )
+                writer.write(response)
+                writer.newLine()
+                writer.flush()
+            }
+            if (incoming == null && message.command == SyncProtocol.CMD_SYNC_SNAPSHOT) {
+                // Une réponse reçue par le serveur n'a rien à fusionner ici.
+                Log.d("SyncService", "Instantané ignoré")
+            }
+        } catch (e: Exception) {
+            Log.e("SyncService", "Sync error", e)
         }
     }
 
@@ -94,7 +158,7 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
             try {
                 val socket = Socket(targetIp, targetPort)
                 val writer = PrintWriter(socket.outputStream, true)
-                writer.println(com.harputoglu.orhun.util.SyncProtocol.encode(prefs.syncToken, command, data))
+                writer.println(SyncProtocol.encode(prefs.syncToken, command, data))
                 socket.close()
             } catch (e: Exception) {
                 Log.e("SyncService", "Send error", e)

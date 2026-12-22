@@ -2,6 +2,8 @@ package com.harputoglu.orhun.util
 
 import android.content.Context
 import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.data.local.DatabaseLocation
+import com.harputoglu.orhun.data.local.ProfileDatabaseManager
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,11 +27,15 @@ object DataWipeManager {
         if (IncognitoWriteGate.blocks(app, prefs)) return@withContext false
         val result = runCatching {
             runCatching { OrhunApp.database.clearAllTables() }.getOrThrow()
+            // Bases SQLCipher séparées par profil, clés emballées et registre.
+            runCatching { DatabaseLocation.setLocation(app, DatabaseLocation.INTERNAL) }
+            runCatching { ProfileDatabaseManager.wipeAllProfileStorage(app) }
             // Préférences : effacement direct, sans passer par les setters.
             prefs.prefs.edit().clear().commit()
             // Messages programmés, rappels et alarme d'export planifié (hors base et hors orhun_prefs).
             runCatching { ScheduledMessageStore.clearAll(app) }
             runCatching { ReminderScheduler.cancelAll(app) }
+            runCatching { StorageMigration.cancelAutoBackup(app) }
             runCatching { BackupManager.schedule(app, prefs) }
             deleteChildren(app.filesDir)
             deleteChildren(app.cacheDir)

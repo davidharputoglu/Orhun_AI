@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage3_section_title">Sauvegarde complète et migration</string>
+    <string name="storage3_backup_password">Mot de passe de chiffrement (facultatif)</string>
+    <string name="storage3_backup_button">Sauvegarder toutes mes données sur la carte SD</string>
+    <string name="storage3_restore_button">Restaurer depuis la carte SD</string>
+    <string name="storage3_restore_confirm_title">Restaurer cette sauvegarde ?</string>
+    <string name="storage3_restore_confirm_text">%1$s\n%2$s · %3$s\nLes données actuelles seront remplacées après vérification. Un redémarrage peut être demandé.</string>
+    <string name="storage3_restore_confirm_ok">Restaurer</string>
+    <string name="storage3_confirm_cancel">Annuler</string>
+    <string name="storage3_backup_done">Sauvegarde créée : %1$s (%2$s).</string>
+    <string name="storage3_backup_failed">Sauvegarde impossible : %1$s</string>
+    <string name="storage3_restore_done">Restauration appliquée (%1$d fichier(s)).</string>
+    <string name="storage3_restore_pending">Sauvegarde vérifiée et préparée. Redémarre Orhun pour appliquer la restauration.</string>
+    <string name="storage3_restore_failed">Restauration impossible : %1$s</string>
+    <string name="storage3_latest_none">Aucune sauvegarde complète sur la carte SD.</string>
+    <string name="storage3_latest">Dernière sauvegarde : %1$s\n%2$s · %3$s</string>
+    <string name="storage3_migrate_button">Migrer toutes les données vers la carte SD</string>
+    <string name="storage3_migrate_confirm_title">Migrer toutes les données ?</string>
+    <string name="storage3_migrate_confirm_text">Orhun crée d’abord une sauvegarde vérifiée, puis copie la base, les préférences et les fichiers sur la carte SD. Les données internes sont conservées en cas d’échec. Ne retire pas la carte pendant l’opération.</string>
+    <string name="storage3_migrate_confirm_ok">Migrer</string>
+    <string name="storage3_migrate_done">Migration terminée : %1$s copiés. Sauvegarde de sécurité : %2$s.</string>
+    <string name="storage3_migrate_failed">Migration impossible : %1$s</string>
+    <string name="storage3_compress_button">Compresser les sauvegardes sur la carte SD</string>
+    <string name="storage3_compress_done">%1$d fichier(s) compressé(s), %2$s économisés.</string>
+    <string name="storage3_compress_none">Aucun fichier non compressé à traiter.</string>
+    <string name="storage3_compress_failed">Compression partielle ou impossible : %1$s</string>
+    <string name="storage3_auto_title">Sauvegarde automatique sur carte SD</string>
+    <string name="storage3_auto_days_label">Tous les X jours (0 = arrêt)</string>
+    <string name="storage3_auto_apply">Appliquer</string>
+    <string name="storage3_auto_done">Sauvegarde automatique : tous les %1$d jours.</string>
+    <string name="storage3_auto_disabled">Sauvegarde automatique désactivée.</string>
+    <string name="storage3_auto_last">Dernière sauvegarde automatique : %1$s</string>
+    <string name="storage3_auto_error">Dernier échec de sauvegarde automatique : %1$s</string>
+    <string name="storage3_auto_never">jamais</string>
+    <string name="storage3_full_status_sd">Emplacement complet déclaré : carte SD (migration du %1$s).</string>
+    <string name="storage3_full_status_internal">Emplacement complet : stockage interne.</string>
+    <string name="storage3_notif_channel">Sauvegarde automatique</string>
+    <string name="storage3_notif_title">Sauvegarde Orhun</string>
+    <string name="storage3_notif_auto_ok">Sauvegarde automatique créée : %1$s</string>
+    <string name="storage3_notif_auto_failed">Sauvegarde automatique impossible : %1$s</string>
+    <string name="storage3_notif_emergency_title">Sauvegarde d’urgence</string>
+    <string name="storage3_notif_emergency_text">Carte SD retirée. Les données critiques ont été copiées en interne : %1$s</string>
+</resources>

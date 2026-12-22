@@ -25,7 +25,7 @@
     <string name="sec2_onboard_contact_learning_text">Orhun can remember your contact corrections locally (pronunciation, nickname) to recognise names better. No contact is sent to the cloud.</string>
     <string name="sec2_onboard_contact_learning_accept">I accept local learning of contact corrections</string>
     <string name="sec2_onboard_voice_title">Assistant voice</string>
-    <string name="sec2_onboard_voice_text">Orhun reads answers with the Android system voice (speed and pitch can be changed) and recognises speech offline with Vosk. Voice cloning and audio import are not available yet: no free lightweight engine is integrated.</string>
+    <string name="sec2_onboard_voice_text">Orhun reads answers with the Android system voice (speed and pitch can be changed) and recognises speech offline with Vosk. It creates a lightweight voice profile (F0 and spectral analysis, audio import MP3/WAV/M4A/FLAC/OGG) that adapts Android TTS pitch and rate; this is not neural cloning.</string>
 
     <string name="sec2_onboard_tut_app_control_title">Tutorial: app control</string>
     <string name="sec2_onboard_tut_app_control_text">1. Enable the Orhun accessibility service in Android settings.\n2. Ask for example “open YouTube” or “send a WhatsApp to Emre”.\n3. The first time, allow or deny the app. You can revoke each permission in the settings.</string>

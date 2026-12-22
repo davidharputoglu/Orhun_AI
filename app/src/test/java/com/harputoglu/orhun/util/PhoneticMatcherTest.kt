@@ -57,4 +57,37 @@ class PhoneticMatcherTest {
         assertEquals("R163", PhoneticMatcher.soundex("Rupert"))
         assertEquals(PhoneticMatcher.soundex("Emre"), PhoneticMatcher.soundex("Emre"))
     }
+
+    @Test
+    fun doubleMetaphone_returnsPrimaryAndSecondaryCodes() {
+        assertEquals("MT", PhoneticMatcher.doubleMetaphone("Mohammed").first)
+        assertEquals("MT", PhoneticMatcher.doubleMetaphone("Muhammad").first)
+        assertEquals("MT", PhoneticMatcher.doubleMetaphone("Mehmet").first)
+        assertEquals("AMR", PhoneticMatcher.doubleMetaphone("Emre").first)
+        assertEquals("P", PhoneticMatcher.doubleMetaphone("Bob").first)
+        // « ch » et « c » doux ont deux lectures.
+        assertEquals("XKL", PhoneticMatcher.doubleMetaphone("Chagla").first)
+        assertEquals("KL", PhoneticMatcher.doubleMetaphone("Chagla").second)
+        assertEquals("KL", PhoneticMatcher.doubleMetaphone("Çağla").first)
+        assertEquals("KL", PhoneticMatcher.doubleMetaphone("Cagla").first)
+    }
+
+    @Test
+    fun doubleMetaphone_namesAcrossLanguages() {
+        assertTrue(PhoneticMatcher.isMatch("Mohammed", "Muhammad"))
+        assertTrue(PhoneticMatcher.isMatch("Mehmet", "Muhammad"))
+        assertTrue(PhoneticMatcher.isMatch("Chagla", "Çağla"))
+        assertTrue(PhoneticMatcher.isMatch("Katherine", "Catherine"))
+        assertTrue(PhoneticMatcher.isMatch("Philip", "Filip"))
+        assertTrue(PhoneticMatcher.isMatch("Ayse", "Ayşe"))
+        assertTrue(PhoneticMatcher.isMatch("Suleyman", "Süleyman"))
+    }
+
+    @Test
+    fun doubleMetaphone_keepsUnrelatedNamesApart() {
+        assertFalse(PhoneticMatcher.doubleMetaphoneMatch("Alice", "Bob"))
+        assertFalse(PhoneticMatcher.doubleMetaphoneMatch("Jean", "Banana"))
+        assertFalse(PhoneticMatcher.isMatch("Alice", "Bob"))
+        assertFalse(PhoneticMatcher.isMatch("Jean", "Banana"))
+    }
 }

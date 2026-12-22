@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finexport_export_elsewhere">Export to… (cloud, another folder)</string>
+    <string name="finexport_share">Share backup</string>
+    <string name="finexport_saved">Backup saved to the chosen location.</string>
+    <string name="finexport_failed">Export failed: password too short or error.</string>
+    <string name="finexport_shared_failed">Cannot share the backup.</string>
+    <string name="finexport_note">The full backup also contains settings, preferred apps, contact corrections and voice profile names. Secrets (token, PIN, patterns) are never exported. The Share button opens the apps and cloud providers installed on the device; no proprietary service is required.</string>
+</resources>

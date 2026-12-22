@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finsearch_title">Global search</string>
+    <string name="finsearch_hint">Notes, documents, history, contacts, files…</string>
+    <string name="finsearch_search">Search</string>
+    <string name="finsearch_empty">Type a word to search all local data.</string>
+    <string name="finsearch_no_result">No local result.</string>
+    <string name="finsearch_notes">Notes</string>
+    <string name="finsearch_documents">Documents</string>
+    <string name="finsearch_chats">Conversation history</string>
+    <string name="finsearch_commands">Custom commands</string>
+    <string name="finsearch_scenarios">Scenarios</string>
+    <string name="finsearch_translations">Translations</string>
+    <string name="finsearch_contacts">Contacts</string>
+    <string name="finsearch_files">Files</string>
+    <string name="finsearch_other">Other</string>
+    <string name="finsearch_compare">Compare</string>
+    <string name="finsearch_compare_title">Comparison with current version (— version, + current)</string>
+    <string name="finsearch_compare_same">same</string>
+    <string name="finsearch_compare_added">added</string>
+    <string name="finsearch_compare_removed">removed</string>
+    <string name="finsearch_extras_title">Online AI, habits and TV notifications</string>
+    <string name="finsearch_online_enable">Online fallback if the local model fails</string>
+    <string name="finsearch_online_url">Base URL (e.g. https://api.openai.com/v1)</string>
+    <string name="finsearch_online_model">Online model</string>
+    <string name="finsearch_online_key">API key (stored locally)</string>
+    <string name="finsearch_online_note">Optional. The server only receives what you send. Never in incognito, Child profile, offline or without internet consent.</string>
+    <string name="finsearch_habits_enable">Learn my habits (local)</string>
+    <string name="finsearch_habits_note">Counters of requests and hours stored on this device only. No write in incognito.</string>
+    <string name="finsearch_tv_notif_enable">Show notifications as overlay on Android TV</string>
+    <string name="finsearch_tv_notif_note">Small discreet card for 4 seconds on TV only. Never in incognito.</string>
+    <string name="finsearch_save">Save</string>
+    <string name="finsearch_saved">Settings saved.</string>
+    <string name="finsearch_blocked">Action blocked in incognito mode.</string>
+    <string name="finsearch_child_blocked">Request blocked by the Child profile.</string>
+    <string name="finsearch_child_answer">This request is not allowed in the Child profile.</string>
+    <string name="finsearch_online_failed">The online response failed.</string>
+    <string name="finsearch_online_unconfigured">Configure the online URL and model first.</string>
+</resources>

@@ -18,6 +18,7 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.AppLog
 import com.harputoglu.orhun.util.ScenarioExecutor
 import com.harputoglu.orhun.util.SmartReply
+import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,7 +37,9 @@ data class NotifInfo(
     val postedAt: Long,
     val canReply: Boolean,
     /** Catégorie devinée localement : message, email, social, call, system ou other. */
-    val category: String = SmartReply.CAT_OTHER
+    val category: String = SmartReply.CAT_OTHER,
+    /** Score de formalité du profil stylistique actif (0 = familier, 1 = formel, null = neutre). */
+    val replyFormality: Double? = null
 )
 
 /**
@@ -100,7 +103,10 @@ class OrhunNotificationListener : NotificationListenerService() {
                 text = text,
                 postedAt = posted.postTime,
                 canReply = hasRemoteInput(n),
-                category = SmartReply.category(posted.packageName, title, text)
+                category = SmartReply.category(posted.packageName, title, text),
+                replyFormality = runCatching {
+                    if (prefs.styleLearningEnabled) StyleStore.load(app)?.takeIf { it.sampleCount > 0 }?.formalityScore else null
+                }.getOrNull()
             )
             synchronized(sbnMap) {
                 if (sbnMap.size >= 40) sbnMap.clear()
@@ -109,6 +115,7 @@ class OrhunNotificationListener : NotificationListenerService() {
             _notifications.value = (_notifications.value.filterNot { it.key == info.key } + info)
                 .sortedByDescending { it.postedAt }
                 .take(MAX_CAPTURED)
+            runCatching { TvNotificationOverlay.maybeShow(app, info) }
             scope.launch {
                 runCatching {
                     ScenarioExecutor.runForNotification(app, prefs, posted.packageName, title, text)

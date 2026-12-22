@@ -36,7 +36,22 @@ import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.IncognitoWriteGate
+import com.harputoglu.orhun.util.PatternLockPure
 import com.harputoglu.orhun.util.PinLock
+
+/** Clé de préférence (non scopée) du motif de sortie incognito. */
+const val KEY_INCOGNITO_PATTERN_HASH = "incognito_pattern_hash"
+
+/** Motif de sortie incognito enregistré (vide = aucun). */
+fun incognitoPatternHash(prefs: UserPreferences): String =
+    prefs.prefs.getString(KEY_INCOGNITO_PATTERN_HASH, "") ?: ""
+
+/** Vrai si un motif de sortie incognito est défini. */
+fun hasIncognitoPattern(prefs: UserPreferences): Boolean = incognitoPatternHash(prefs).isNotBlank()
+
+/** Vrai si l'incognito possède un verrou de sortie (PIN ou motif). */
+fun hasIncognitoLockCredential(prefs: UserPreferences): Boolean =
+    prefs.incognitoPinHash.isNotEmpty() || hasIncognitoPattern(prefs)
 
 /** Accès à la biométrie du système (API 30+, sans dépendre d'une FragmentActivity). */
 private object BiometricGate {
@@ -78,9 +93,13 @@ fun IncognitoExitGate(
 ) {
     val context = LocalContext.current
     var pin by remember { mutableStateOf("") }
+    var pattern by remember { mutableStateOf<List<Int>>(emptyList()) }
     var error by remember { mutableStateOf(false) }
     val hasPin = remember { prefs.incognitoPinHash.isNotEmpty() }
+    val hasPattern = remember { hasIncognitoPattern(prefs) }
     val biometricAvailable = remember { BiometricGate.canAuthenticate(context) }
+    val storedPattern = remember { incognitoPatternHash(prefs) }
+    val patternEncoded = PatternLockPure.encodeNormalized(pattern)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -101,27 +120,51 @@ fun IncognitoExitGate(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (error) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.incog2_pin_wrong),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                } else {
+                }
+                if (hasPattern) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.pattern_unlock_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    PatternLock(
+                        selected = pattern,
+                        onSelected = { pts ->
+                            pattern = pts
+                            error = false
+                        }
+                    )
+                }
+                if (!hasPin && !hasPattern) {
                     Text(stringResource(R.string.incog2_no_pin))
+                }
+                if (error) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            if (hasPattern && !hasPin) R.string.pattern_wrong else R.string.incog2_pin_wrong
+                        ),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         },
         confirmButton = {
-            if (hasPin) {
+            if (hasPin || hasPattern) {
                 TextButton(
                     onClick = {
-                        val ok = runCatching { PinLock.verifyPin(pin, prefs.incognitoPinHash) }.getOrDefault(false)
-                        if (ok) onUnlocked() else error = true
+                        val pinOk = hasPin && runCatching { PinLock.verifyPin(pin, prefs.incognitoPinHash) }.getOrDefault(false)
+                        val patternOk = hasPattern && runCatching { PatternLockPure.verifyPattern(patternEncoded, storedPattern) }.getOrDefault(false)
+                        if (pinOk || patternOk) {
+                            onUnlocked()
+                        } else {
+                            error = true
+                            if (hasPattern) pattern = emptyList()
+                        }
                     },
-                    enabled = PinLock.isValidPin(pin)
+                    enabled = (hasPin && PinLock.isValidPin(pin)) || (hasPattern && PatternLockPure.isValidPattern(patternEncoded))
                 ) {
                     Text(stringResource(R.string.incog2_unlock))
                 }
@@ -154,8 +197,11 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
     val context = LocalContext.current
     var lock by remember { mutableStateOf(prefs.incognitoLock) }
     var hasPin by remember { mutableStateOf(prefs.incognitoPinHash.isNotEmpty()) }
+    var hasPattern by remember { mutableStateOf(hasIncognitoPattern(prefs)) }
     var showPinDialog by remember { mutableStateOf(false) }
+    var showPatternDialog by remember { mutableStateOf(false) }
     var showRemoveDialog by remember { mutableStateOf(false) }
+    var showRemovePatternDialog by remember { mutableStateOf(false) }
     fun blocked(): Boolean = IncognitoWriteGate.blocks(context, prefs)
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -193,7 +239,65 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
                     Text(stringResource(R.string.incog2_pin_remove))
                 }
             }
+            OutlinedButton(onClick = { if (!blocked()) showPatternDialog = true }) {
+                Text(stringResource(if (hasPattern) R.string.pattern_change else R.string.pattern_set))
+            }
+            if (hasPattern) {
+                TextButton(onClick = { if (!blocked()) showRemovePatternDialog = true }) {
+                    Text(stringResource(R.string.pattern_remove))
+                }
+            }
         }
+    }
+
+    if (showPatternDialog) {
+        PatternSetupDialog(
+            onDismiss = { showPatternDialog = false },
+            onSaved = { encoded ->
+                if (blocked()) {
+                    showPatternDialog = false
+                } else {
+                    prefs.prefs.edit().putString(KEY_INCOGNITO_PATTERN_HASH, PatternLockPure.hashPattern(encoded)).apply()
+                    prefs.incognitoLock = true
+                    lock = true
+                    hasPattern = true
+                    showPatternDialog = false
+                    Toast.makeText(context, R.string.pattern_saved, Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+    }
+
+    if (showRemovePatternDialog) {
+        AlertDialog(
+            onDismissRequest = { showRemovePatternDialog = false },
+            title = { Text(stringResource(R.string.pattern_remove_title)) },
+            text = { Text(stringResource(R.string.pattern_remove_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (blocked()) {
+                        showRemovePatternDialog = false
+                    } else {
+                        prefs.prefs.edit().remove(KEY_INCOGNITO_PATTERN_HASH).apply()
+                        hasPattern = false
+                        val stillHasPin = prefs.incognitoPinHash.isNotEmpty()
+                        if (!stillHasPin) {
+                            prefs.incognitoLock = false
+                            lock = false
+                        }
+                        showRemovePatternDialog = false
+                        Toast.makeText(context, R.string.pattern_removed, Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Text(stringResource(R.string.incog2_remove))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRemovePatternDialog = false }) {
+                    Text(stringResource(R.string.incog2_cancel))
+                }
+            }
+        )
     }
 
     if (showPinDialog) {
@@ -225,8 +329,10 @@ fun IncognitoLockSettings(prefs: UserPreferences) {
                         showRemoveDialog = false
                     } else {
                         prefs.incognitoPinHash = ""
-                        prefs.incognitoLock = false
-                        lock = false
+                        if (!hasPattern) {
+                            prefs.incognitoLock = false
+                            lock = false
+                        }
                         hasPin = false
                         showRemoveDialog = false
                         Toast.makeText(context, R.string.incog2_pin_removed, Toast.LENGTH_SHORT).show()

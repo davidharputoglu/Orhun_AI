@@ -17,15 +17,18 @@
 4. Remplis les champs qui manquent, puis **Remplir**.
 5. Le résultat s'affiche ; tu peux le copier dans une note ou un document.
 
-## Remplir un fichier DOCX, ODT, TXT, HTML ou Markdown
+## Remplir un fichier DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON, XML, PDF ou Cerfa
 
-1. Dans **Outils → Remplissage de formulaire**, appuie sur **Choisir un fichier** et sélectionne un modèle DOCX, ODT, TXT, HTML ou Markdown avec des champs `{{nom}}` ou `[nom]`.
-2. Orhun lit les champs et propose les réponses trouvées dans **Sources**.
-3. Remplis les champs puis **Remplir** : le fichier rempli est enregistré dans Téléchargements/Orhun.
-4. En incognito, l'enregistrement est bloqué avec un message clair.
+1. Dans **Outils → Remplissage de formulaire**, choisis un fichier. Formats acceptés : DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON, XML et PDF/Cerfa avec champs de formulaire (AcroForm).
+2. Pour un PDF/Cerfa, Orhun liste les champs détectés. Choisis le mode **interactif** (tu remplis les champs), **automatique** (réponses trouvées dans **Sources**) ou **hybride**.
+3. Pour les autres formats, Orhun lit les champs `{{nom}}` ou `[nom]` et propose les réponses trouvées dans **Sources**.
+4. Remplis les champs puis lance le remplissage : le fichier rempli est enregistré dans Téléchargements/Orhun.
+5. En incognito, l'enregistrement est bloqué avec un message clair.
 
 ## Limites
 
 - Les champs placés dans un même bloc de texte du DOCX/ODT sont remplacés ; un champ coupé entre plusieurs blocs peut rester inchangé.
-- Les champs de formulaires PDF et Cerfa ne sont pas remplis : Orhun affiche un message clair. Utilise DOCX, ODT, TXT, HTML ou Markdown.
+- Les PDF XFA, les PDF protégés par mot de passe ou scannés (images sans champs) ne sont pas remplis.
+- Les signatures et cases à cocher complexes peuvent demander une vérification manuelle avant envoi.
+- Le remplissage PDF n'a pas encore été vérifié sur un appareil réel.
 - **Non testé sur un appareil réel.**

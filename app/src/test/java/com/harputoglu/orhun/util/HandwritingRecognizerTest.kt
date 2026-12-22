@@ -111,4 +111,29 @@ class HandwritingRecognizerTest {
         assertEquals(null, HandwritingRecognizer.recognizeBest(listOf(listOf(10f to 10f))))
         assertNotNull(HandwritingRecognizer.recognizeBest(listOf(line(0f, 0f, 0f, 100f))))
     }
+
+    @Test
+    fun recognizesLowercaseO() {
+        val strokes = listOf(ellipse(0.5f * 200f, 0.62f * 300f, 0.26f * 200f, 0.32f * 300f))
+        val candidates = HandwritingRecognizer.recognize(strokes, 3, lowercase = true).map { it.text }
+        assertTrue("Candidats: $candidates", candidates.contains("o"))
+        assertEquals("o", HandwritingRecognizer.recognizeBest(strokes, lowercase = true))
+    }
+
+    @Test
+    fun recognizesLowercaseA() {
+        val strokes = listOf(
+            ellipse(0.48f * 200f, 0.6f * 300f, 0.26f * 200f, 0.3f * 300f),
+            line(0.74f * 200f, 0.36f * 300f, 0.74f * 200f, 0.94f * 300f)
+        )
+        val candidates = HandwritingRecognizer.recognize(strokes, 3, lowercase = true).map { it.text }
+        assertTrue("Candidats: $candidates", candidates.contains("a"))
+    }
+
+    @Test
+    fun lowercaseModeStillAcceptsUppercaseShapesAsLowercase() {
+        val strokes = listOf(line(100f, 100f, 400f, 500f), line(400f, 100f, 100f, 500f))
+        val result = HandwritingRecognizer.recognizeBest(strokes, lowercase = true)
+        assertEquals("x", result)
+    }
 }

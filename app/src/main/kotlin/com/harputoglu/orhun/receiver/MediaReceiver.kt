@@ -12,8 +12,10 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.MainActivity
 import com.harputoglu.orhun.util.ActionLogger
+import com.harputoglu.orhun.util.DatabaseMover
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.StorageManager
+import com.harputoglu.orhun.util.StorageMigration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,11 +37,21 @@ class MediaReceiver : BroadcastReceiver() {
                 StorageManager.markSdRemoved(app)
                 val prefs = UserPreferences(app)
                 if (IncognitoManager.notificationsAllowed(prefs)) notifyRemoved(app)
+                runCatching { DatabaseMover.notifyIfSdMissing(app) }
                 val pending = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     try {
+                        val emergency = runCatching { StorageMigration.emergencyBackupToInternal(app) }.getOrNull()
                         runCatching {
-                            ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, "Carte SD retirée")
+                            val detail = if (emergency?.ok == true) {
+                                "Carte SD retirée · sauvegarde d'urgence ${emergency.file?.name.orEmpty()}"
+                            } else {
+                                "Carte SD retirée · sauvegarde d'urgence impossible"
+                            }
+                            ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, detail)
+                        }
+                        if (emergency?.ok == true && IncognitoManager.notificationsAllowed(prefs)) {
+                            notifyEmergencyBackup(app, emergency.file?.name.orEmpty())
                         }
                     } finally {
                         pending.finish()
@@ -48,10 +60,13 @@ class MediaReceiver : BroadcastReceiver() {
             }
             Intent.ACTION_MEDIA_MOUNTED -> {
                 StorageManager.clearSdRemoved(app)
+                runCatching { DatabaseMover.notifyIfSdMissing(app) }
                 runCatching {
                     val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                     nm?.cancel(NOTIF_ID)
+                    nm?.cancel(NOTIF_EMERGENCY_ID)
                 }
+                StorageMigration.ensureAutoBackupScheduled(app)
             }
         }
     }
@@ -94,8 +109,42 @@ class MediaReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun notifyEmergencyBackup(app: Context, name: String) {
+        runCatching {
+            val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_STORAGE,
+                        app.getString(R.string.storage2_notif_channel),
+                        NotificationManager.IMPORTANCE_HIGH
+                    )
+                )
+            }
+            val pi = PendingIntent.getActivity(
+                app,
+                NOTIF_EMERGENCY_ID,
+                Intent(app, MainActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                ),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val text = app.getString(R.string.storage3_notif_emergency_text, name)
+            val notification = NotificationCompat.Builder(app, CHANNEL_STORAGE)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(app.getString(R.string.storage3_notif_emergency_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(NOTIF_EMERGENCY_ID, notification)
+        }
+    }
+
     companion object {
         const val CHANNEL_STORAGE = "orhun_storage"
         const val NOTIF_ID = 8410
+        const val NOTIF_EMERGENCY_ID = 8411
     }
 }

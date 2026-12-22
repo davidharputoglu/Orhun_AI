@@ -85,6 +85,42 @@ class MessageCommandParserTest {
     }
 
     @Test
+    fun messageOnTelegramSignalMessengerInstagram() {
+        val tg = MessageCommandParser.parse("envoie un message à Emre sur Telegram : bonjour")
+        assertNotNull(tg)
+        assertEquals("telegram", tg!!.app)
+        assertEquals("Emre", tg.target)
+        assertEquals("bonjour", tg.message)
+
+        val signal = MessageCommandParser.parse("envoie un message à Emre via Signal pour dire salut")
+        assertNotNull(signal)
+        assertEquals("signal", signal!!.app)
+        assertEquals("Emre", signal.target)
+        assertEquals("salut", signal.message)
+
+        val messenger = MessageCommandParser.parse("send a message to Emre on Messenger: hello")
+        assertNotNull(messenger)
+        assertEquals("messenger", messenger!!.app)
+        assertEquals("Emre", messenger.target)
+        assertEquals("hello", messenger.message)
+
+        val insta = MessageCommandParser.parse("envoie un message à Emre sur Instagram : coucou")
+        assertNotNull(insta)
+        assertEquals("instagram", insta!!.app)
+        assertEquals("Emre", insta.target)
+        assertEquals("coucou", insta.message)
+    }
+
+    @Test
+    fun turkishTelegramMessage() {
+        val req = MessageCommandParser.parse("Emre'ye Telegram mesajı gönder: merhaba")
+        assertNotNull(req)
+        assertEquals("telegram", req!!.app)
+        assertEquals("Emre", req.target)
+        assertEquals("merhaba", req.message)
+    }
+
+    @Test
     fun phoneNumberCanBeUsedDirectly() {
         val req = MessageCommandParser.parse("envoie un sms à 06 12 34 56 78 : coucou")
         assertNotNull(req)

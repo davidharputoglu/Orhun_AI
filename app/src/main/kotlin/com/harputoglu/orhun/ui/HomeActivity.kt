@@ -290,7 +290,7 @@ class HomeActivity : ComponentActivity() {
                                                         modifier = Modifier.weight(1f)
                                                     )
                                                     TextButton(onClick = {
-                                                        if (prefs.incognitoLock && prefs.incognitoPinHash.isNotEmpty()) {
+                                                        if (prefs.incognitoLock && hasIncognitoLockCredential(prefs)) {
                                                             askExitIncognito = true
                                                         } else {
                                                             IncognitoManager.stop(prefs)

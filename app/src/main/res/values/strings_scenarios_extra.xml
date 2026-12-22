@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Scénarios : nouvelles actions -->
+    <string name="auto_extra_act_file">Envoyer un fichier</string>
+    <string name="auto_extra_act_control_app">Contrôler une app</string>
+    <string name="auto_extra_act_ai">Commande IA</string>
+    <string name="auto_extra_act_write_doc">Rédiger un document</string>
+    <string name="auto_extra_act_fill_form">Remplir un formulaire</string>
+    <string name="auto_extra_act_screenshot">Capture d’écran</string>
+    <string name="auto_extra_act_music">Lancer une musique</string>
+    <string name="auto_extra_act_podcast">Lancer un podcast</string>
+    <string name="auto_extra_act_email">Envoyer un email</string>
+    <string name="auto_extra_act_export">Exporter les données</string>
+    <string name="auto_extra_act_language">Changer la langue</string>
+
+    <string name="auto_extra_act_hint_file">+33612345678|/chemin/du/fichier.pdf</string>
+    <string name="auto_extra_act_hint_control_app">youtube|Rechercher</string>
+    <string name="auto_extra_act_hint_ai">Résume mes notes</string>
+    <string name="auto_extra_act_hint_write_doc">Lettre de motivation pour un poste de développeur</string>
+    <string name="auto_extra_act_hint_fill_form">/chemin/modele.txt|nom=David;ville=Paris</string>
+    <string name="auto_extra_act_hint_screenshot">Aucune valeur nécessaire</string>
+    <string name="auto_extra_act_hint_music">playlist jazz</string>
+    <string name="auto_extra_act_hint_podcast">histoire de France</string>
+    <string name="auto_extra_act_hint_email">contact@exemple.fr|Objet|Message</string>
+    <string name="auto_extra_act_hint_export">Aucune valeur nécessaire</string>
+    <string name="auto_extra_act_hint_language">fr, en, tr, es…</string>
+
+    <string name="auto_extra_cmd_help">Actions en plus : file:numéro|chemin, control_app:app|action, ai:consigne, write_doc:consigne, fill_form:chemin|clé=valeur;clé2=valeur2, screenshot, music:recherche, podcast:recherche, email:destinataire|objet|corps, export, language:code.</string>
+    <string name="auto_extra_share_title">Envoyer %1$s</string>
+    <string name="auto_extra_doc_default_title">Document de scénario</string>
+    <string name="auto_extra_doc_created">Document créé : %1$s</string>
+    <string name="auto_extra_form_saved">Formulaire enregistré : %1$s</string>
+    <string name="auto_extra_screenshot_title">Capture d’écran</string>
+    <string name="auto_extra_screenshot_saved">Capture ajoutée aux notes.</string>
+    <string name="auto_extra_export_done">Export terminé.</string>
+</resources>

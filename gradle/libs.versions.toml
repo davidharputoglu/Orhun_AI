@@ -16,6 +16,8 @@ media3 = "1.3.0"
 vosk = "0.3.47"
 fragment = "1.6.2"
 biometric = "1.1.0"
+sqlcipher = "4.6.1"
+pdfbox = "2.0.27.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -43,6 +45,8 @@ androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.re
 vosk-android = { group = "com.alphacephei", name = "vosk-android", version.ref = "vosk" }
 androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "fragment" }
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
+sqlcipher-android = { group = "net.zetetic", name = "sqlcipher-android", version.ref = "sqlcipher" }
+pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfbox" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

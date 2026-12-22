@@ -26,6 +26,10 @@ import com.harputoglu.orhun.ui.VoiceInputActivity
 import com.harputoglu.orhun.util.AppLog
 import com.harputoglu.orhun.util.ScenarioEngine
 import com.harputoglu.orhun.util.ScenarioExecutor
+import com.harputoglu.orhun.util.VoiceAccumulator
+import com.harputoglu.orhun.util.VoiceAnalyzer
+import com.harputoglu.orhun.util.VoiceProfileStore
+import com.harputoglu.orhun.util.VoiceSignature
 import com.harputoglu.orhun.util.WakeWordMatcher
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -167,7 +171,18 @@ class WakeWordService : Service() {
             if (wake.isBlank()) break
             val sensitivity = prefs.wakeSensitivity
             val gain = if (prefs.wakeWhisperMode) 2.5f else 1f
-            val detected = listenOnce(modelPath, wake, sensitivity, gain)
+            // Reconnaissance du locuteur principal : active seulement si l'utilisateur l'a demandée
+            // et qu'une signature a été enrôlée pour le profil courant.
+            val speakerRef = if (runCatching {
+                    VoiceProfileStore.isSpeakerVerificationEnabled(applicationContext)
+                }.getOrDefault(false)
+            ) {
+                runCatching { VoiceProfileStore.speakerSignature(applicationContext) }.getOrNull()
+            } else null
+            val speakerThreshold = runCatching {
+                VoiceProfileStore.speakerThreshold(applicationContext)
+            }.getOrDefault(VoiceProfileStore.DEFAULT_SPEAKER_THRESHOLD)
+            val detected = listenOnce(modelPath, wake, sensitivity, gain, speakerRef, speakerThreshold)
             if (detected != null) {
                 AppLog.log("wake", "mot d'activation détecté")
                 if (prefs.wakeHaptic) vibrate()
@@ -195,17 +210,32 @@ class WakeWordService : Service() {
         modelPath: String,
         wake: String,
         sensitivity: Float,
-        gain: Float
+        gain: Float,
+        speakerRef: VoiceSignature? = null,
+        speakerThreshold: Float = VoiceProfileStore.DEFAULT_SPEAKER_THRESHOLD
     ): String? {
         var detectedText: String? = null
         val finished = CompletableDeferred<Boolean>()
         var current: OfflineSpeechRecognizer? = null
+        val accumulator = if (speakerRef != null) VoiceAccumulator(16000) else null
         fun handle(text: String) {
-            if (detectedText == null && WakeWordMatcher.matches(text, wake, sensitivity)) {
-                detectedText = text.trim()
-                runCatching { current?.cancel() }
-                finished.complete(true)
+            if (detectedText != null || !WakeWordMatcher.matches(text, wake, sensitivity)) return
+            val acc = accumulator
+            if (speakerRef != null && acc != null) {
+                val candidate = acc.finish()
+                if (!VoiceAnalyzer.isSameSpeaker(speakerRef, candidate, speakerThreshold)) {
+                    val score = VoiceAnalyzer.similarity(speakerRef, candidate)
+                    AppLog.log("wake", "mot détecté mais locuteur différent (score=%.2f)".format(Locale.US, score))
+                    acc.reset()
+                    return
+                }
             }
+            detectedText = text.trim()
+            runCatching { current?.cancel() }
+            finished.complete(true)
+        }
+        val onPcm: ((ShortArray, Int) -> Unit)? = accumulator?.let { acc ->
+            { data: ShortArray, length: Int -> acc.add(data, 0, length) }
         }
         val recognizer = OfflineSpeechRecognizer(
             modelPath = modelPath,
@@ -218,7 +248,8 @@ class WakeWordService : Service() {
                 AppLog.log("wake", "erreur reconnaissance: $error")
                 if (detectedText == null && !finished.isCompleted) finished.complete(false)
             },
-            gain = gain
+            gain = gain,
+            onPcm = onPcm
         )
         current = recognizer
         runCatching { recognizer.start() }

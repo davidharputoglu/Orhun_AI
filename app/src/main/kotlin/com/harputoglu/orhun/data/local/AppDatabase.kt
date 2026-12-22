@@ -56,7 +56,7 @@ import com.harputoglu.orhun.data.local.dao.TranslationHistoryDao
         TranslationHistoryEntity::class,
         NotificationReplyEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -181,6 +181,13 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `app_permissions_new` RENAME TO `app_permissions`")
                 db.execSQL("ALTER TABLE `style_samples` ADD COLUMN `profileId` INTEGER NOT NULL DEFAULT 1")
                 db.execSQL("UPDATE `style_samples` SET `profileId` = $mainProfile")
+            }
+        }
+
+        /** v7 : motif de verrouillage 3x3 par profil. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `profiles` ADD COLUMN `patternHash` TEXT NOT NULL DEFAULT ''")
             }
         }
     }

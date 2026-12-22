@@ -23,9 +23,9 @@
 
 ## Notes et pièces jointes
 
-- Les notes et leurs images jointes restent dans l'espace privé de l'application (les images suivent le choix carte SD) ; la base de données reste en stockage interne. Rien ne va dans le Cloud.
+- Les notes et leurs images jointes restent dans l'espace privé de l'application (les images suivent le choix carte SD). La base SQLCipher active peut être déplacée sur la carte SD (Paramètres → Stockage → Base de données) : copie vérifiée SHA-256, progression, temps estimé, dialogue bloquant, réouverture et rollback en cas d'échec. Chaque profil a sa propre base et sa propre clé AES-256. Rien ne va dans le Cloud sans action de l'utilisateur.
 
 ## Limites
 
-- Le déplacement des modèles, de la voix, des polices et des images de notes vers la carte SD n'a pas été essayé sur un appareil réel.
-- L'alerte de retrait de carte et le test de vitesse de la carte ne sont pas garantis dans toutes les versions.
+- Le déplacement des modèles, de la voix, des polices, des images de notes et de la base active vers la carte SD n'a pas été essayé sur un appareil réel.
+- Si la carte est retirée, une notification l'indique et l'application se replie sur l'interne ; les données écrites pendant l'absence de la carte peuvent ne pas être reportées sur la carte au retour.

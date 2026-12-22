@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync2_title">Synchronisation multi-appareils</string>
+    <string name="sync2_help">Échange local de l’historique (notes, documents, chat, commandes, scénarios, style) et des réglages exportables entre appareils Orhun sur le même Wi-Fi. Aucun serveur externe.</string>
+    <string name="sync2_incognito_blocked">Synchronisation bloquée en mode incognito.</string>
+    <string name="sync2_token_label">Jeton partagé</string>
+    <string name="sync2_token_field">Jeton (identique sur les deux appareils)</string>
+    <string name="sync2_token_note">Saisissez le même jeton sur les deux appareils. Il n’est jamais transmis pendant la recherche.</string>
+    <string name="sync2_copy_token">Copier le jeton</string>
+    <string name="sync2_new_token">Nouveau jeton</string>
+    <string name="sync2_copied">Jeton copié.</string>
+    <string name="sync2_enable">Activer la synchronisation</string>
+    <string name="sync2_server_on">Serveur local actif.</string>
+    <string name="sync2_server_off">Serveur local arrêté.</string>
+    <string name="sync2_discovery_start">Rechercher des appareils</string>
+    <string name="sync2_discovery_stop">Arrêter la recherche</string>
+    <string name="sync2_discovery_note">Les appareils Orhun du même Wi-Fi apparaissent ci-dessous.</string>
+    <string name="sync2_no_device">Aucun appareil trouvé pour le moment.</string>
+    <string name="sync2_no_device_searching">Recherche en cours…</string>
+    <string name="sync2_sync_one">Synchroniser</string>
+    <string name="sync2_sync_all">Tout synchroniser</string>
+    <string name="sync2_accept_settings">Accepter les réglages de l’autre appareil</string>
+    <string name="sync2_busy">Synchronisation en cours…</string>
+    <string name="sync2_ready">Prêt à synchroniser.</string>
+    <string name="sync2_done_detail">%1$s : %2$d élément(s) fusionné(s), %3$d réglage(s) appliqué(s).</string>
+    <string name="sync2_all_done">Synchronisation terminée : %1$d élément(s) fusionné(s).</string>
+    <string name="sync2_failed_detail">%1$s : échec — %2$s</string>
+    <string name="sync2_unknown_error">erreur inconnue</string>
+</resources>

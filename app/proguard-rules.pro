@@ -18,4 +18,8 @@
 -keep class * extends androidx.room.RoomDatabase
 -keep @androidx.room.Entity class * { *; }
 
+# PDFBox : filtres JPEG2000 optionnels non inclus dans pdfbox-android
+-dontwarn com.gemalto.jp2.JP2Decoder
+-dontwarn com.gemalto.jp2.JP2Encoder
+
 # TextView / Compose ne nécessite rien de spécial.

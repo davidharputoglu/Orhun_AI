@@ -53,6 +53,7 @@ import com.harputoglu.orhun.service.OrhunNotificationListener
 import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.Diagnostics
 import com.harputoglu.orhun.util.SmartReply
+import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.Translator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,6 +89,15 @@ fun NotificationsScreen() {
         .collectAsState(initial = emptyList())
 
     val targetLang = prefs.translateLang
+    // Score de style du profil actif (lecture fichier locale, sans bloquer l'interface).
+    var profileFormality by remember { mutableStateOf<Double?>(null) }
+    LaunchedEffect(prefs.activeProfileId, prefs.styleLearningEnabled) {
+        profileFormality = withContext(Dispatchers.IO) {
+            runCatching {
+                if (prefs.styleLearningEnabled) StyleStore.load(context)?.takeIf { it.sampleCount > 0 }?.formalityScore else null
+            }.getOrNull()
+        }
+    }
     val visible = notifications.filter { SmartReply.matchesCategory(it.category, categoryFilter) }
     val summary = remember(visible, prefs.uiLanguage) {
         SmartReply.summarize(
@@ -162,6 +172,13 @@ fun NotificationsScreen() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (prefs.styleLearningEnabled) {
+            Text(
+                text = stringResource(R.string.notif_style_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
 
         if (!enabled) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -316,8 +333,15 @@ fun NotificationsScreen() {
                         }
                         if (item.canReply) {
                             val source = item.text.ifBlank { item.title }
-                            val suggestions = remember(item.key, source, prefs.uiLanguage, item.category) {
-                                SmartReply.suggestions(source, prefs.uiLanguage, item.category)
+                            val formality = item.replyFormality ?: profileFormality
+                            val suggestions = remember(item.key, source, prefs.uiLanguage, item.category, formality) {
+                                if (formality != null) {
+                                    SmartReply.suggestionsStylized(
+                                        source, prefs.uiLanguage, item.category, formality = formality
+                                    )
+                                } else {
+                                    SmartReply.suggestions(source, prefs.uiLanguage, item.category)
+                                }
                             }
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),

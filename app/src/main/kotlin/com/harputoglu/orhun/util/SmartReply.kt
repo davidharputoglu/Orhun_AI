@@ -192,16 +192,40 @@ object SmartReply {
         "salut", "bonjour", "bonsoir", "coucou", "hello", "hi", "hey", "merhaba", "selam", "gunaydin"
     )
 
+    /**
+     * Suggestions adaptées au profil d'écriture de l'utilisateur.
+     * [formality] vient de [StyleAnalyzer] : 0 = familier, 1 = formel, null = neutre.
+     */
+    fun suggestionsStylized(
+        text: String,
+        language: String = "fr",
+        category: String = CAT_OTHER,
+        max: Int = 3,
+        formality: Double? = null
+    ): List<String> = suggestions(text, language, category, max, formality)
+
     fun suggestions(
         text: String,
         language: String = "fr",
         category: String = CAT_OTHER,
-        max: Int = 3
+        max: Int = 3,
+        formality: Double? = null
     ): List<String> {
         val lang = normalizeLang(language)
         val raw = text.trim()
         if (raw.isEmpty() || max <= 0) return emptyList()
         val norm = normalize(raw)
+
+        val style = when {
+            formality == null -> null
+            formality >= 0.65 -> "formal"
+            formality <= 0.35 -> "informal"
+            else -> null
+        }
+        if (style != null) {
+            val styled = styledCandidates(raw, norm, lang, category, style)
+            if (styled != null) return styled.distinct().take(max)
+        }
 
         val candidates: List<String> = when {
             isQuestion(raw, norm) -> when (lang) {
@@ -259,6 +283,78 @@ object SmartReply {
             }
         }
         return candidates.distinct().take(max)
+    }
+
+    /**
+     * Variantes formelles et familières des réponses rapides, par langue et par contexte.
+     * Retourne null pour laisser les suggestions neutres par défaut.
+     */
+    private fun styledCandidates(
+        raw: String,
+        norm: String,
+        lang: String,
+        category: String,
+        style: String
+    ): List<String>? {
+        val family = when {
+            isQuestion(raw, norm) -> "question"
+            containsAny(norm, thanks) -> "thanks"
+            category == CAT_CALL -> "call"
+            category == CAT_EMAIL -> "email"
+            category == CAT_SOCIAL -> "social"
+            category == CAT_SYSTEM -> "system"
+            containsAny(norm, appointment) -> "appointment"
+            containsAny(norm, greetings) -> "greeting"
+            else -> "default"
+        }
+        val formal = style == "formal"
+        return when (lang) {
+            "en" -> when (family) {
+                "question" -> if (formal) listOf("Yes, of course", "No, I am afraid not", "I will reply to you shortly")
+                    else listOf("Yeah", "Nah", "I’ll hit you back later")
+                "thanks" -> if (formal) listOf("You are most welcome", "It is my pleasure", "Have a pleasant day")
+                    else listOf("No worries", "Anytime", "Have a good one")
+                "call" -> if (formal) listOf("I will call you back shortly", "I cannot answer at the moment", "I am on my way")
+                    else listOf("I’ll ring you back", "Can’t talk right now", "On my way")
+                "email" -> if (formal) listOf("I acknowledge receipt, thank you", "I will respond promptly", "Kind regards")
+                    else listOf("Got it, thanks", "I’ll reply soon", "Cheers")
+                "social" -> if (formal) listOf("Very nice!", "That is excellent!", "Thank you!") else listOf("Nice one!", "Love it!", "Cheers!")
+                "system" -> if (formal) listOf("Understood", "Later") else listOf("OK", "Later")
+                "appointment" -> if (formal) listOf("That suits me", "I confirm", "Noted") else listOf("Sure", "Works for me", "Count me in")
+                "greeting" -> if (formal) listOf("Good day", "How do you do?", "Kind regards") else listOf("Hey", "What’s up?", "See ya")
+                else -> if (formal) listOf("Understood", "I thank you", "Best regards") else listOf("OK", "Thanks", "Catch you later")
+            }
+            "tr" -> when (family) {
+                "question" -> if (formal) listOf("Evet, elbette", "Hayır, kusura bakmayın", "Size kısa süre içinde yanıt vereceğim")
+                    else listOf("Yok", "Evet", "Sonra yazarım")
+                "thanks" -> if (formal) listOf("Rica ederim", "Ne demek efendim", "İyi günler dilerim")
+                    else listOf("Sorun değil", "Ne demek", "İyi günler")
+                "call" -> if (formal) listOf("Sizi kısa süre içinde arayacağım", "Şu anda yanıt veremiyorum", "Yoldayım")
+                    else listOf("Seni sonra ararım", "Şu an konuşamam", "Yoldayım")
+                "email" -> if (formal) listOf("Mesajınızı aldım, teşekkür ederim", "En kısa sürede yanıtlayacağım", "Saygılarımla")
+                    else listOf("Tamam, sağ ol", "Hemen yazarım", "Görüşürüz")
+                "social" -> if (formal) listOf("Çok güzel!", "Harika!", "Teşekkür ederim!") else listOf("Süper!", "Bayıldım!", "Sağ ol!")
+                "system" -> if (formal) listOf("Anlaşıldı", "Daha sonra") else listOf("Tamam", "Sonra")
+                "appointment" -> if (formal) listOf("Uygun", "Onaylıyorum", "Not aldım") else listOf("Olur", "Bana uyar", "Tamam")
+                "greeting" -> if (formal) listOf("İyi günler", "Nasılsınız?", "Saygılarımla") else listOf("Selam", "Naber?", "Görüşürüz")
+                else -> if (formal) listOf("Anlaşıldı", "Teşekkür ederim", "Saygılarımla") else listOf("Tamam", "Sağ ol", "Sonra görüşürüz")
+            }
+            else -> when (family) {
+                "question" -> if (formal) listOf("Oui, bien sûr", "Non, je vous prie de m’excuser", "Je vous réponds ultérieurement")
+                    else listOf("Ouais", "Nan", "Je te dis plus tard")
+                "thanks" -> if (formal) listOf("Je vous en prie", "Avec plaisir", "Bonne journée")
+                    else listOf("De rien", "Pas de souci", "Bonne journée")
+                "call" -> if (formal) listOf("Je vous rappelle dès que possible", "Je ne peux pas répondre pour le moment", "J’arrive")
+                    else listOf("Je te rappelle", "Là je peux pas", "J’arrive")
+                "email" -> if (formal) listOf("Bien reçu, je vous remercie", "Je vous réponds rapidement", "Cordialement")
+                    else listOf("Ok, merci", "Je te réponds vite", "À plus")
+                "social" -> if (formal) listOf("Très bien !", "C’est excellent !", "Merci !") else listOf("Trop bien !", "J’adore !", "Merci !")
+                "system" -> if (formal) listOf("Bien reçu", "Plus tard") else listOf("OK", "Plus tard")
+                "appointment" -> if (formal) listOf("Cela me convient", "Je confirme", "C’est noté") else listOf("Ça marche", "Ok", "Je confirme")
+                "greeting" -> if (formal) listOf("Bonjour", "Comment allez-vous ?", "À bientôt") else listOf("Salut", "Ça va ?", "À plus")
+                else -> if (formal) listOf("Entendu", "Je vous remercie", "À bientôt") else listOf("Ok", "Merci", "À plus")
+            }
+        }
     }
 
     private fun isQuestion(raw: String, norm: String): Boolean {

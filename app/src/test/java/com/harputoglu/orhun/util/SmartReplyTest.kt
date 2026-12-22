@@ -181,4 +181,61 @@ class SmartReplyTest {
         assertEquals("D’accord", SmartReply.suggestions("Rendez-vous demain", "fr", SmartReply.CAT_MESSAGE).first())
         assertEquals("D’accord", SmartReply.suggestions("Colis livré", "fr", SmartReply.CAT_MESSAGE).first())
     }
+
+    // ---------- Style de l'utilisateur ----------
+
+    @Test
+    fun stylizedSuggestions_useFormalFrench() {
+        val s = SmartReply.suggestionsStylized("Tu viens ce soir ?", "fr", formality = 0.85)
+        assertEquals("Oui, bien sûr", s.first())
+        assertTrue(s.contains("Je vous réponds ultérieurement"))
+        val email = SmartReply.suggestionsStylized("Facture", "fr", SmartReply.CAT_EMAIL, formality = 0.9)
+        assertEquals("Cordialement", email.last())
+    }
+
+    @Test
+    fun stylizedSuggestions_useInformalFrench() {
+        val s = SmartReply.suggestionsStylized("Tu viens ce soir ?", "fr", formality = 0.1)
+        assertEquals("Ouais", s.first())
+        val thanks = SmartReply.suggestionsStylized("Merci !", "fr", formality = 0.2)
+        assertEquals("De rien", thanks.first())
+    }
+
+    @Test
+    fun stylizedSuggestions_neutralFallsBackToDefault() {
+        assertEquals(
+            SmartReply.suggestions("Tu viens ce soir ?", "fr"),
+            SmartReply.suggestionsStylized("Tu viens ce soir ?", "fr", formality = 0.5)
+        )
+        assertEquals(
+            SmartReply.suggestions("Tu viens ce soir ?", "fr"),
+            SmartReply.suggestionsStylized("Tu viens ce soir ?", "fr", formality = null)
+        )
+    }
+
+    @Test
+    fun stylizedSuggestions_workInEnglishAndTurkish() {
+        assertEquals(
+            "Yes, of course",
+            SmartReply.suggestionsStylized("Can you come?", "en", formality = 0.8).first()
+        )
+        assertEquals(
+            "Yeah",
+            SmartReply.suggestionsStylized("Can you come?", "en", formality = 0.1).first()
+        )
+        assertEquals(
+            "Evet, elbette",
+            SmartReply.suggestionsStylized("Gelir misin?", "tr", formality = 0.9).first()
+        )
+        assertEquals(
+            "Yok",
+            SmartReply.suggestionsStylized("Gelir misin?", "tr", formality = 0.1).first()
+        )
+    }
+
+    @Test
+    fun stylizedSuggestions_respectMaxAndEmptyText() {
+        assertEquals(2, SmartReply.suggestionsStylized("Merci", "fr", max = 2, formality = 0.9).size)
+        assertTrue(SmartReply.suggestionsStylized("   ", "fr", formality = 0.9).isEmpty())
+    }
 }

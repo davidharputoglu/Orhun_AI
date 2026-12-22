@@ -104,6 +104,68 @@ class AppIntentsTest {
     }
 
     @Test
+    fun fileCommandWithAppAndNoPath() {
+        val req = AppIntents.parseFileCommand("envoie un fichier à Emre via WhatsApp")
+        assertNotNull(req)
+        assertEquals(PreferredApps.WHATSAPP, req!!.app)
+        assertEquals("Emre", req.target)
+        assertNull(req.filePath)
+        val tr = AppIntents.parseFileCommand("Emre'ye dosya gönder")
+        assertNotNull(tr)
+        assertEquals(PreferredApps.SYSTEM, tr!!.app)
+        assertEquals("Emre", tr.target)
+    }
+
+    @Test
+    fun fileCommandWithPathInFrenchAndEnglish() {
+        val fr = AppIntents.parseFileCommand("envoie le fichier /sdcard/Download/rapport.pdf à Emre")
+        assertNotNull(fr)
+        assertEquals(PreferredApps.SYSTEM, fr!!.app)
+        assertEquals("Emre", fr.target)
+        assertEquals("/sdcard/Download/rapport.pdf", fr.filePath)
+        val en = AppIntents.parseFileCommand("send file /sdcard/a.pdf to Emre on Telegram")
+        assertNotNull(en)
+        assertEquals(PreferredApps.TELEGRAM, en!!.app)
+        assertEquals("Emre", en.target)
+        assertEquals("/sdcard/a.pdf", en.filePath)
+        val colon = AppIntents.parseFileCommand("envoie un fichier à Emre : /sdcard/a.pdf via Signal")
+        assertNotNull(colon)
+        assertEquals(PreferredApps.SIGNAL, colon!!.app)
+        assertEquals("Emre", colon.target)
+        assertEquals("/sdcard/a.pdf", colon.filePath)
+    }
+
+    @Test
+    fun fileCommandRejectsNonFileSentences() {
+        assertNull(AppIntents.parseFileCommand("envoie un message à Emre"))
+        assertNull(AppIntents.parseFileCommand("ouvre le fichier"))
+        assertNull(AppIntents.parseFileCommand("envoie un fichier à Emre via Messenger"))
+    }
+
+    @Test
+    fun callCommandWithPreferredApp() {
+        assertEquals(CallRequest(PreferredApps.PHONE, "Emre"), AppIntents.parseCallCommand("appelle Emre"))
+        assertEquals(
+            CallRequest(PreferredApps.WHATSAPP, "Emre"),
+            AppIntents.parseCallCommand("appelle Emre via WhatsApp")
+        )
+        assertEquals(
+            CallRequest(PreferredApps.TELEGRAM, "Emre"),
+            AppIntents.parseCallCommand("call Emre on Telegram")
+        )
+        assertEquals(
+            CallRequest(PreferredApps.SIGNAL, "Emre"),
+            AppIntents.parseCallCommand("Emre'yi Signal ile ara")
+        )
+        assertEquals(
+            CallRequest(PreferredApps.PHONE, "Emre"),
+            AppIntents.parseCallCommand("appelle Emre en vidéo")
+        )
+        assertNull(AppIntents.parseCallCommand("appelle Emre via Messenger"))
+        assertNull(AppIntents.parseCallCommand("quelle heure est-il"))
+    }
+
+    @Test
     fun spotifyPlaylistRequest() {
         assertEquals("détente", AppIntents.parseSpotifyPlaylistRequest("joue la playlist détente sur Spotify"))
         assertEquals("focus", AppIntents.parseSpotifyPlaylistRequest("play playlist focus on Spotify"))

@@ -17,7 +17,7 @@
     <string name="sec2_write_form_pick_file">DOCX, ODT, TXT veya HTML dosyası seç</string>
     <string name="sec2_write_form_file_loaded">Şablon yüklendi: %1$s</string>
     <string name="sec2_write_form_file_failed">Bu dosya okunamadı</string>
-    <string name="sec2_write_form_pdf_unsupported">PDF ve Cerfa formları doldurulmaz. DOCX, ODT, TXT veya HTML kullanın.</string>
+    <string name="sec2_write_form_pdf_unsupported">PDF ve Cerfa formları doldurulur (etkileşimli, otomatik veya karma mod); DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON ve XML de desteklenir.</string>
     <string name="sec2_write_form_saved">Dosya %1$s konumuna kaydedildi</string>
     <string name="sec2_write_form_save_failed">Dosya kaydedilemedi</string>
     <string name="sec2_write_form_incognito">Gizli modda işlem engellendi: hiçbir dosya kaydedilmez.</string>

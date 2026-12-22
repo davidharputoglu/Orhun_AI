@@ -29,6 +29,11 @@ object StorageManager {
 
     const val KEY_STORAGE_EXPORT_DIR = "storage_export_dir"
     const val KEY_STORAGE_BIG_DIR = "storage_big_dir"
+    const val KEY_STORAGE_FULL_DIR = "storage_full_dir"
+    const val KEY_SD_FULL_MIGRATION_AT = "sd_full_migration_at"
+    const val KEY_AUTO_BACKUP_DAYS = "sd_auto_backup_days"
+    const val KEY_SD_LAST_AUTO_BACKUP = "sd_last_auto_backup"
+    const val KEY_SD_LAST_AUTO_BACKUP_ERROR = "sd_last_auto_backup_error"
     const val KEY_SD_REMOVED_AT = "sd_removed_at"
     const val LOCATION_INTERNAL = "internal"
     const val LOCATION_SD = "sd"
@@ -530,4 +535,23 @@ object StorageManager {
 
     fun sdRemovedAt(context: Context): Long =
         UserPreferences(context).prefs.getLong(KEY_SD_REMOVED_AT, 0L)
+
+    /** Emplacement complet choisi (base, préférences, fichiers) : « internal » ou « sd ». */
+    fun fullDataStorageChosen(context: Context): String {
+        val chosen = UserPreferences(context).prefs
+            .getString(KEY_STORAGE_FULL_DIR, LOCATION_INTERNAL) ?: LOCATION_INTERNAL
+        return if (chosen == LOCATION_SD && sdDir(context) != null) LOCATION_SD else LOCATION_INTERNAL
+    }
+
+    /** Date de la dernière migration complète vers la carte SD (0 si aucune). */
+    fun fullMigrationAt(context: Context): Long =
+        UserPreferences(context).prefs.getLong(KEY_SD_FULL_MIGRATION_AT, 0L)
+
+    /** Date de la dernière sauvegarde automatique réussie (0 si aucune). */
+    fun lastAutoBackupAt(context: Context): Long =
+        UserPreferences(context).prefs.getLong(KEY_SD_LAST_AUTO_BACKUP, 0L)
+
+    /** Date de la dernière sauvegarde automatique en échec (0 si aucune). */
+    fun lastAutoBackupErrorAt(context: Context): Long =
+        UserPreferences(context).prefs.getLong(KEY_SD_LAST_AUTO_BACKUP_ERROR, 0L)
 }

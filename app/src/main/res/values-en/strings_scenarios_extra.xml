@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_extra_act_file">Send a file</string>
+    <string name="auto_extra_act_control_app">Control an app</string>
+    <string name="auto_extra_act_ai">AI command</string>
+    <string name="auto_extra_act_write_doc">Write a document</string>
+    <string name="auto_extra_act_fill_form">Fill a form</string>
+    <string name="auto_extra_act_screenshot">Screenshot</string>
+    <string name="auto_extra_act_music">Play music</string>
+    <string name="auto_extra_act_podcast">Play a podcast</string>
+    <string name="auto_extra_act_email">Send an email</string>
+    <string name="auto_extra_act_export">Export data</string>
+    <string name="auto_extra_act_language">Change language</string>
+
+    <string name="auto_extra_act_hint_file">+33612345678|/path/to/file.pdf</string>
+    <string name="auto_extra_act_hint_control_app">youtube|Search</string>
+    <string name="auto_extra_act_hint_ai">Summarize my notes</string>
+    <string name="auto_extra_act_hint_write_doc">Cover letter for a developer job</string>
+    <string name="auto_extra_act_hint_fill_form">/path/template.txt|name=David;city=Paris</string>
+    <string name="auto_extra_act_hint_screenshot">No value needed</string>
+    <string name="auto_extra_act_hint_music">jazz playlist</string>
+    <string name="auto_extra_act_hint_podcast">French history</string>
+    <string name="auto_extra_act_hint_email">contact@example.com|Subject|Message</string>
+    <string name="auto_extra_act_hint_export">No value needed</string>
+    <string name="auto_extra_act_hint_language">fr, en, tr, es…</string>
+
+    <string name="auto_extra_cmd_help">More actions: file:number|path, control_app:app|action, ai:prompt, write_doc:prompt, fill_form:path|key=value;key2=value2, screenshot, music:query, podcast:query, email:recipient|subject|body, export, language:code.</string>
+    <string name="auto_extra_share_title">Send %1$s</string>
+    <string name="auto_extra_doc_default_title">Scenario document</string>
+    <string name="auto_extra_doc_created">Document created: %1$s</string>
+    <string name="auto_extra_form_saved">Form saved: %1$s</string>
+    <string name="auto_extra_screenshot_title">Screenshot</string>
+    <string name="auto_extra_screenshot_saved">Screenshot added to notes.</string>
+    <string name="auto_extra_export_done">Export complete.</string>
+</resources>

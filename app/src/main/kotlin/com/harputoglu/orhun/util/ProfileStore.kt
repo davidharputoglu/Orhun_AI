@@ -212,6 +212,46 @@ object ProfileStore {
 
     suspend fun clearProfilePin(profile: ProfileEntity): ProfileEntity = setProfilePin(profile, "")
 
+    // ----- Motif de verrouillage de profil -----
+
+    /** Vrai si le profil est protégé par un motif 3x3. */
+    fun hasPattern(profile: ProfileEntity): Boolean = profile.patternHash.isNotBlank()
+
+    /** Vrai si le profil possède au moins un verrou (PIN ou motif). */
+    fun hasLock(profile: ProfileEntity): Boolean = hasPin(profile) || hasPattern(profile)
+
+    /**
+     * Vérifie le motif d'un profil. Retourne true si le profil n'a pas de motif.
+     * Comparaison à temps constant sur les empreintes.
+     */
+    fun verifyProfilePattern(profile: ProfileEntity, pattern: String): Boolean {
+        if (profile.patternHash.isBlank()) return true
+        return PatternLockPure.verifyPattern(pattern, profile.patternHash)
+    }
+
+    /** Définit (ou remplace) le motif du profil. Chaîne vide = supprime le motif. */
+    suspend fun setProfilePattern(profile: ProfileEntity, pattern: String): ProfileEntity {
+        if (IncognitoWriteGate.isIncognito(OrhunApp.appContext)) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return profile
+        }
+        if (pattern.isBlank()) return clearProfilePattern(profile)
+        if (!PatternLockPure.isValidPattern(pattern)) throw IllegalArgumentException("Motif invalide")
+        val updated = profile.copy(patternHash = PatternLockPure.hashPattern(pattern))
+        dao().update(updated)
+        return updated
+    }
+
+    suspend fun clearProfilePattern(profile: ProfileEntity): ProfileEntity {
+        if (IncognitoWriteGate.isIncognito(OrhunApp.appContext)) {
+            IncognitoWriteGate.notifyBlocked(OrhunApp.appContext)
+            return profile
+        }
+        val updated = profile.copy(patternHash = "")
+        dao().update(updated)
+        return updated
+    }
+
     // ----- Changement de profil -----
 
     /**
@@ -224,13 +264,15 @@ object ProfileStore {
         context: Context,
         prefs: UserPreferences,
         profile: ProfileEntity,
-        pinVerified: Boolean = false
+        pinVerified: Boolean = false,
+        patternVerified: Boolean = false
     ): Boolean {
         if (IncognitoWriteGate.blocks(context, prefs)) return false
         val all = dao().getAll()
         val target = all.firstOrNull { it.id == profile.id } ?: return false
         if (target.id == prefs.activeProfileId) return true
-        if (target.pinHash.isNotBlank() && !pinVerified) return false
+        val locked = (target.pinHash.isNotBlank() || target.patternHash.isNotBlank())
+        if (locked && !pinVerified && !patternVerified) return false
         val current = all.firstOrNull { it.id == prefs.activeProfileId }
         if (current != null) {
             // Les réglages de l'invité ne sont pas conservés : son profil est temporaire.
@@ -241,6 +283,9 @@ object ProfileStore {
             }
         }
         applyProfile(prefs, target)
+        // Chaque profil a sa propre base SQLCipher : on ferme celle du profil quitté
+        // et on rouvre celle du profil cible.
+        runCatching { OrhunApp.syncDatabaseWithActiveProfile(context) }
         return true
     }
 
@@ -301,6 +346,7 @@ object ProfileStore {
         runCatching { db.appPermissionDao().clear(profileId) }
         runCatching { db.styleSampleDao().clear(profileId) }
         runCatching { StyleStore.deleteAllForUser(context ?: OrhunApp.appContext, profileId) }
+        runCatching { VoiceProfileStore.deleteAllForUser(context ?: OrhunApp.appContext, profileId) }
         // 4) Réglages propres au profil (clés suffixées _p<id>).
         runCatching {
             val prefs = UserPreferences(OrhunApp.appContext)
@@ -324,6 +370,8 @@ object ProfileStore {
         }
         purgeProfileData(context, profile.id)
         dao().delete(profile)
+        // Met à jour le registre et supprime le fichier de base du profil supprimé.
+        runCatching { OrhunApp.reopenDatabaseForActiveProfile(context ?: OrhunApp.appContext) }
         return true
     }
 
@@ -367,10 +415,16 @@ object ProfileStore {
      * Quitte le mode Invité : purge toutes les données des profils invités puis les supprime.
      * Retourne false si le profil principal est protégé par un code PIN non vérifié.
      */
-    suspend fun exitGuest(context: Context, prefs: UserPreferences, pinVerified: Boolean = false): Boolean {
+    suspend fun exitGuest(
+        context: Context,
+        prefs: UserPreferences,
+        pinVerified: Boolean = false,
+        patternVerified: Boolean = false
+    ): Boolean {
         if (IncognitoWriteGate.blocks(context, prefs)) return false
         val main = ensureDefault(prefs)
-        if (main.pinHash.isNotBlank() && !pinVerified) return false
+        val locked = main.pinHash.isNotBlank() || main.patternHash.isNotBlank()
+        if (locked && !pinVerified && !patternVerified) return false
         val guests = dao().getAll().filter { it.kind == KIND_GUEST }
         guests.forEach { g ->
             purgeProfileData(context, g.id)
@@ -379,6 +433,8 @@ object ProfileStore {
         runCatching { OrhunApp.database.mediaDao().clearHistory() }
         runCatching { OrhunApp.database.actionLogDao().clearAll() }
         applyProfile(prefs, main)
+        // Rouvre la base du profil principal et purge les bases invité.
+        runCatching { OrhunApp.syncDatabaseWithActiveProfile(context) }
         return true
     }
 

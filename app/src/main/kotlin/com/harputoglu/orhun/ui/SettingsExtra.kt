@@ -269,6 +269,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     }
     Spacer(modifier = Modifier.height(12.dp))
 
+    // ---------- Voix, clonage vocal et locuteur du wake word ----------
+    VoiceSettingsSection()
+    Spacer(modifier = Modifier.height(12.dp))
+
     // ---------- Polices ----------
     FontSettingsSection(prefs)
     Spacer(modifier = Modifier.height(12.dp))
@@ -426,6 +430,21 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     // ---------- Sauvegarde ----------
     var backupPassword by remember { mutableStateOf("") }
     var exportDays by remember { mutableIntStateOf(prefs.scheduledExportDays) }
+    var safPendingPassword by remember { mutableStateOf("") }
+    val saveCloudLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        if (prefs.incognito) {
+            toast(context, context.getString(R.string.incognito_backup_blocked))
+            return@rememberLauncherForActivityResult
+        }
+        val pwd = safPendingPassword
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { BackupManager.exportToUri(context, uri, pwd.ifBlank { null }) }.getOrDefault(false)
+            }
+            toast(context, context.getString(if (ok) R.string.finexport_saved else R.string.finexport_failed))
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         if (prefs.incognito) {
@@ -498,6 +517,54 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                 Text(stringResource(R.string.se_backup_import))
             }
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(onClick = {
+                if (prefs.incognito) {
+                    toast(context, context.getString(R.string.incognito_backup_blocked))
+                    return@OutlinedButton
+                }
+                val pwd = backupPassword
+                if (pwd.isNotBlank() && pwd.length < 4) {
+                    toast(context, context.getString(R.string.finexport_failed))
+                    return@OutlinedButton
+                }
+                safPendingPassword = pwd
+                runCatching {
+                    saveCloudLauncher.launch(BackupManager.suggestedBackupName(pwd.ifBlank { null }))
+                }.onFailure {
+                    toast(context, context.getString(R.string.finexport_failed))
+                }
+            }) { Text(stringResource(R.string.finexport_export_elsewhere)) }
+            OutlinedButton(onClick = {
+                if (prefs.incognito) {
+                    toast(context, context.getString(R.string.incognito_backup_blocked))
+                    return@OutlinedButton
+                }
+                val pwd = backupPassword
+                if (pwd.isNotBlank() && pwd.length < 4) {
+                    toast(context, context.getString(R.string.finexport_failed))
+                    return@OutlinedButton
+                }
+                scope.launch {
+                    val file = withContext(Dispatchers.IO) {
+                        runCatching { BackupManager.buildBackupFile(context, pwd.ifBlank { null }) }.getOrNull()
+                    }
+                    val ok = file != null && withContext(Dispatchers.Main) {
+                        runCatching { BackupManager.shareBackupFile(context, file) }.getOrDefault(false)
+                    }
+                    if (!ok) toast(context, context.getString(R.string.finexport_shared_failed))
+                }
+            }) { Text(stringResource(R.string.finexport_share)) }
+        }
+        Text(
+            stringResource(R.string.finexport_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(modifier = Modifier.height(8.dp))
         Text(stringResource(R.string.se_backup_schedule), style = MaterialTheme.typography.labelLarge)
         Row(
@@ -583,6 +650,14 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         )
     }
     AboutCreditsSection(context)
+    Spacer(modifier = Modifier.height(12.dp))
+
+    // ---------- Applications préférées (messages, appels, fichiers) ----------
+    PreferredAppsSection()
+    Spacer(modifier = Modifier.height(12.dp))
+
+    // ---------- Synchronisation multi-appareils ----------
+    SyncSettingsSection()
     Spacer(modifier = Modifier.height(12.dp))
 
     // ---------- Stockage et carte SD ----------

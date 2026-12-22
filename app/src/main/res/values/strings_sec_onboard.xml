@@ -25,7 +25,7 @@
     <string name="sec2_onboard_contact_learning_text">Orhun peut mémoriser localement tes corrections de contacts (prononciation, surnom) pour mieux reconnaître les noms. Aucun contact n’est envoyé vers le cloud.</string>
     <string name="sec2_onboard_contact_learning_accept">J’accepte l’apprentissage local des corrections de contacts</string>
     <string name="sec2_onboard_voice_title">Voix de l’assistant</string>
-    <string name="sec2_onboard_voice_text">Orhun lit ses réponses avec la voix du système Android (vitesse et hauteur réglables) et reconnaît la voix hors ligne avec Vosk. Le clonage vocal et l’import audio ne sont pas encore disponibles : aucun moteur libre et léger n’est intégré.</string>
+    <string name="sec2_onboard_voice_text">Orhun lit ses réponses avec la voix du système Android (vitesse et hauteur réglables) et reconnaît la voix hors ligne avec Vosk. Il crée un profil vocal léger (analyse F0 et spectrale, import audio MP3/WAV/M4A/FLAC/OGG) qui adapte la hauteur et le débit du TTS Android ; ce n’est pas un clonage neuronal.</string>
 
     <string name="sec2_onboard_tut_app_control_title">Tutoriel : contrôle des applications</string>
     <string name="sec2_onboard_tut_app_control_text">1. Active le service d’accessibilité Orhun dans les réglages Android.\n2. Demande par exemple « ouvre YouTube » ou « envoie un WhatsApp à Emre ».\n3. La première fois, autorise ou refuse l’application. Tu peux révoquer chaque permission dans les paramètres.</string>

@@ -1,0 +1,12 @@
+Orhun AI 0.1 — version initiale.
+
+Fonctions principales :
+- Assistant hors ligne (llama.cpp, modèles GGUF libres choisis selon l'appareil), repli IA en ligne optionnel (API compatible OpenAI).
+- 42 langues d'interface (29 langues turciques + latin), traduction texte/conversation avec qualité réglable, 29 modèles vocaux Vosk.
+- Robot flottant, notes, contacts phonétiques, rédaction et export 9 formats, formulaires PDF/Cerfa, écriture manuscrite (dont lettres turques ç ğ ı ö ş ü).
+- Profils avec base SQLCipher AES-256 et clé séparée par profil, PIN/motif/biométrie, profil Enfant filtré, incognito avec panique.
+- Scénarios, commandes personnalisées, alarmes, rappels, calendrier, recherche locale globale, comparaison de versions de documents.
+- Applications tierces : envoi automatique par accessibilité (WhatsApp, Telegram, Messenger, Signal, Instagram), liens profonds YouTube/Spotify, appels.
+- Clavier IA, widgets, raccourcis, runes Orkhon, notifications intelligentes, overlay TV, écran TV 10 pieds.
+- Carte SD : modèles, voix, polices, images et base active (déplacement vérifié avec progression), sauvegarde ZIP complète (réglages, apps préférées, corrections, profils vocaux), export/partage cloud via le sélecteur système.
+- 413 tests unitaires OK. APK debug construit. Pas encore testé sur un appareil réel. Clonage vocal : profil léger, pas neuronal. APK/AAB release à signer avec votre clé.

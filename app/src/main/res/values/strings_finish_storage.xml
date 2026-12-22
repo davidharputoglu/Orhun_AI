@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finstore_db_section_title">Base de données</string>
+    <string name="finstore_db_location_internal">Base de données active : stockage interne.</string>
+    <string name="finstore_db_location_sd">Base de données active : carte SD.</string>
+    <string name="finstore_db_location_sd_missing">Base de données introuvable sur la carte SD. Remets la carte SD en place ou restaure une sauvegarde.</string>
+    <string name="finstore_db_last_move">Dernier déplacement de la base : %1$s</string>
+    <string name="finstore_db_move_to_sd">Déplacer la base sur la carte SD</string>
+    <string name="finstore_db_move_to_internal">Ramener la base en interne</string>
+    <string name="finstore_db_move_estimated">Temps estimé : environ %1$d s</string>
+    <string name="finstore_db_move_running_title">Déplacement de la base de données</string>
+    <string name="finstore_db_move_running_body">Ne ferme pas l’application et ne retire pas la carte SD.</string>
+    <string name="finstore_db_move_progress">Copie en cours… %1$d %%\nTemps estimé restant : environ %2$d s</string>
+    <string name="finstore_db_move_done_sd">Base déplacée sur la carte SD (%1$s, %2$d fichier(s)).</string>
+    <string name="finstore_db_move_done_internal">Base ramenée en interne (%1$s, %2$d fichier(s)).</string>
+    <string name="finstore_db_move_failed">Déplacement de la base impossible : %1$s</string>
+    <string name="finstore_db_move_missing">base de données introuvable</string>
+    <string name="finstore_db_move_nospace">espace insuffisant sur la carte SD</string>
+    <string name="finstore_db_move_incognito">mode incognito actif</string>
+    <string name="finstore_db_move_nosd">carte SD indisponible</string>
+    <string name="finstore_db_move_reopen">la base ne s’est pas rouverte sur la nouvelle carte</string>
+    <string name="finstore_db_move_verify">vérification de la copie impossible</string>
+    <string name="finstore_db_move_busy">un déplacement est déjà en cours</string>
+    <string name="finstore_db_move_copy">copie impossible</string>
+    <string name="finstore_db_move_rollback_note">Les fichiers d’origine ont été conservés.</string>
+    <string name="finstore_db_sd_removed_alert">Carte SD retirée : la base de données active était sur la carte. Remets la carte en place ou restaure une sauvegarde.</string>
+    <string name="finstore_db_notif_channel">Base de données Orhun</string>
+    <string name="finstore_db_sd_missing_notif_title">Base de données inaccessible</string>
+    <string name="finstore_db_sd_missing_notif_text">La carte SD contenant la base Orhun a été retirée. Remets la carte SD en place ou restaure une sauvegarde.</string>
+</resources>

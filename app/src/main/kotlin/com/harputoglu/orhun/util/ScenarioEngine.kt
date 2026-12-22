@@ -44,6 +44,29 @@ object ScenarioEngine {
     const val ACT_AIRPLANE_PANEL = "airplane"
     const val ACT_INTERNET_ON = "internet_on"
     const val ACT_INTERNET_OFF = "internet_off"
+    const val ACT_FILE = "file"
+    const val ACT_CONTROL_APP = "control_app"
+    const val ACT_AI = "ai"
+    const val ACT_WRITE_DOC = "write_doc"
+    const val ACT_FILL_FORM = "fill_form"
+    const val ACT_SCREENSHOT = "screenshot"
+    const val ACT_MUSIC = "music"
+    const val ACT_PODCAST = "podcast"
+    const val ACT_EMAIL = "email"
+    const val ACT_EXPORT = "export"
+    const val ACT_LANGUAGE = "language"
+
+    /** Destinataire et chemin de fichier pour l'action « envoyer un fichier ». */
+    data class FileSpec(val target: String, val path: String)
+
+    /** Application et action facultative (texte à cliquer) pour le contrôle d'application. */
+    data class AppControlSpec(val app: String, val action: String = "")
+
+    /** Chemin de modèle et réponses pour l'action « remplir un formulaire ». */
+    data class FormSpec(val path: String, val answers: Map<String, String>)
+
+    /** Destinataire, objet et corps pour l'action « envoyer un email ». */
+    data class EmailSpec(val to: String, val subject: String = "", val body: String = "")
 
     /** Lieu d'un scénario : nom lisible, coordonnées et rayon en kilomètres. */
     data class LocationSpec(val name: String, val latitude: Double, val longitude: Double, val radiusKm: Double)
@@ -218,6 +241,63 @@ object ScenarioEngine {
     /** Nettoie un numéro de téléphone pour l'action appel. Null si vide. */
     fun parseCallAction(value: String): String? = value.trim().takeIf { it.isNotEmpty() }
 
+    /** Lit « numéro ou contact|chemin » pour l'action fichier. */
+    fun parseFileAction(value: String): FileSpec? {
+        val sep = value.indexOf('|')
+        if (sep < 0) return null
+        val target = value.substring(0, sep).trim()
+        val path = value.substring(sep + 1).trim()
+        if (target.isEmpty() || path.isEmpty()) return null
+        return FileSpec(target, path)
+    }
+
+    /** Lit « application|action » ou « application » pour le contrôle d'application. */
+    fun parseControlAppAction(value: String): AppControlSpec? {
+        val sep = value.indexOf('|')
+        val app = (if (sep >= 0) value.substring(0, sep) else value).trim()
+        if (app.isEmpty()) return null
+        val action = if (sep >= 0) value.substring(sep + 1).trim() else ""
+        return AppControlSpec(app, action)
+    }
+
+    /** Lit « chemin|clé=valeur;clé2=valeur2 » pour le remplissage de formulaire. */
+    fun parseFormAction(value: String): FormSpec? {
+        val sep = value.indexOf('|')
+        val path = (if (sep >= 0) value.substring(0, sep) else value).trim()
+        if (path.isEmpty()) return null
+        val rawAnswers = if (sep >= 0) value.substring(sep + 1) else ""
+        val answers = LinkedHashMap<String, String>()
+        rawAnswers.split(';', '\n').forEach { pair ->
+            val eq = pair.indexOf('=')
+            if (eq > 0) {
+                val key = pair.substring(0, eq).trim()
+                val v = pair.substring(eq + 1).trim()
+                if (key.isNotEmpty()) answers[key] = v
+            }
+        }
+        return FormSpec(path, answers)
+    }
+
+    /** Lit « destinataire|objet|corps » pour l'action email. */
+    fun parseEmailAction(value: String): EmailSpec? {
+        val parts = value.split('|', limit = 3)
+        val to = parts.getOrNull(0)?.trim().orEmpty()
+        if (to.isEmpty()) return null
+        return EmailSpec(
+            to = to,
+            subject = parts.getOrNull(1)?.trim().orEmpty(),
+            body = parts.getOrNull(2)?.trim().orEmpty()
+        )
+    }
+
+    /** Valide un code de langue contre les langues intégrées et les packs disponibles. */
+    fun parseLanguageAction(value: String): String? {
+        val code = value.trim().lowercase(Locale.ROOT)
+        if (code.isEmpty()) return null
+        val supported = (LanguagePacks.BUILT_IN + LanguagePacks.DOWNLOADABLE).map { it.code }.toSet()
+        return code.takeIf { it in supported }
+    }
+
     fun conditionLabel(type: String): String = when (type) {
         COND_TIME -> "heure"
         COND_DAY -> "jour"
@@ -252,6 +332,17 @@ object ScenarioEngine {
         ACT_AIRPLANE_PANEL -> "réglages mode avion"
         ACT_INTERNET_ON -> "réglages internet (activer)"
         ACT_INTERNET_OFF -> "réglages internet (couper)"
+        ACT_FILE -> "envoyer un fichier"
+        ACT_CONTROL_APP -> "contrôler une application"
+        ACT_AI -> "commande IA"
+        ACT_WRITE_DOC -> "rédiger un document"
+        ACT_FILL_FORM -> "remplir un formulaire"
+        ACT_SCREENSHOT -> "capture d’écran"
+        ACT_MUSIC -> "lancer une musique"
+        ACT_PODCAST -> "lancer un podcast"
+        ACT_EMAIL -> "envoyer un email"
+        ACT_EXPORT -> "exporter les données"
+        ACT_LANGUAGE -> "changer la langue"
         else -> type
     }
 

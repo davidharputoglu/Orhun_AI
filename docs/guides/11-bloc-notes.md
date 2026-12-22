@@ -28,5 +28,5 @@ Le bloc-notes est intégré à Orhun. Les notes sont stockées localement (base 
 ## Limites
 
 - La mise en forme est légère (marqueurs **gras**, *italique*, __souligné__, couleurs), pas un éditeur WYSIWYG complet.
-- Les images des notes suivent le stockage choisi (interne ou carte SD) ; la base reste en stockage interne.
+- Les images des notes suivent le stockage choisi (interne ou carte SD) ; la base active peut aussi être déplacée sur la carte SD (Paramètres → Stockage).
 - **Non testé sur un appareil réel.**

@@ -79,11 +79,22 @@ class HandwritingShapesMathTest {
     }
 
     @Test
+    fun evaluatesDecimalsRootsAndPercentages() {
+        assertEquals("3.75", HandwritingRecognizer.evaluateExpression("2.5+1.25"))
+        assertEquals("3", HandwritingRecognizer.evaluateExpression("√9"))
+        assertEquals("5", HandwritingRecognizer.evaluateExpression("√(9+16)"))
+        assertEquals("0.5", HandwritingRecognizer.evaluateExpression("50%"))
+        assertEquals("20", HandwritingRecognizer.evaluateExpression("200*10%"))
+        assertEquals("6", HandwritingRecognizer.evaluateExpression("(2+4)%*100"))
+    }
+
+    @Test
     fun rejectsInvalidExpressions() {
         assertNull(HandwritingRecognizer.evaluateExpression("1/0"))
         assertNull(HandwritingRecognizer.evaluateExpression("abc"))
         assertNull(HandwritingRecognizer.evaluateExpression("5"))
         assertNull(HandwritingRecognizer.evaluateExpression("2+"))
         assertNull(HandwritingRecognizer.evaluateExpression(""))
+        assertNull(HandwritingRecognizer.evaluateExpression("√-4"))
     }
 }

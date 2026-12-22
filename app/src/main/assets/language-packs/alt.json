@@ -1,0 +1,71 @@
+{
+ "code": "alt",
+ "name": "Алтай тил",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Бичимелдер",
+  "tab_contacts": "Контакттар",
+  "tab_writer": "Бичиме",
+  "tab_ai": "AI",
+  "tab_settings": "Тӱзедӱлер",
+  "home_tab_tools": "Куралдар",
+  "action_close": "Јабыш",
+  "action_cancel": "Токтотыш",
+  "tools_copy": "Кӧчӱриш",
+  "tools_copied": "Кӧчӱрилди",
+  "tools_title": "Куралдар",
+  "tools_translate_title": "Кочырыш",
+  "tools_translate_button": "Кочыр",
+  "tools_tr_voice": "Тил бла кочырыш",
+  "tools_tr_history": "Тӱӱки",
+  "tools_tr_history_empty": "Кочырыш сакталбаган.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Керегинде",
+  "onboarding_welcome_title": "Орхунга кӱп экелген",
+  "onboarding_privacy_title": "Стандартта энчи",
+  "overlay_notification_title": "Орхуна",
+  "overlay_notification_text": "Роботло куучындашарга аны базың",
+  "wake_channel_name": "Ойготош сӧс",
+  "trsu_source": "Баштапкы тил",
+  "trsu_listen": "Угуш"
+ },
+ "commands": {
+  "sendVerbs": [
+   "ибер",
+   "jолдо"
+  ],
+  "messageWords": [
+   "кабар",
+   "месеж"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "га",
+   "ге",
+   "ко"
+  ],
+  "sayingWords": [
+   "деп"
+  ],
+  "todayWords": [
+   "бӱгӱн"
+  ],
+  "tomorrowWords": [
+   "эртен"
+  ],
+  "dativeSuffixes": [
+   "га",
+   "ге",
+   "ко"
+  ]
+ }
+}

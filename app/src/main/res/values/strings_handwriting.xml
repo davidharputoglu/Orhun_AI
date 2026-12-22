@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hand3_thin">Fin</string>
+    <string name="hand3_medium">Moyen</string>
+    <string name="hand3_thick">Épais</string>
+    <string name="hand3_opacity_half">50 %</string>
+    <string name="hand3_opacity_high">75 %</string>
+    <string name="hand3_opacity_full">100 %</string>
+    <string name="hand3_pen">Stylo</string>
+    <string name="hand3_eraser">Gomme</string>
+    <string name="hand3_lowercase_on">Minuscules : oui</string>
+    <string name="hand3_lowercase_off">Minuscules : non</string>
+    <string name="hand3_undo">Annuler</string>
+    <string name="hand3_redo">Rétablir</string>
+    <string name="hand3_export_pdf">Exporter PDF</string>
+    <string name="hand3_pdf_saved">PDF enregistré dans %1$s</string>
+    <string name="hand3_pdf_error">Échec de l’export PDF</string>
+    <string name="hand3_preview">Aperçu : %1$s</string>
+</resources>

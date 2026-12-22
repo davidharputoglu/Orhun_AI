@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="forms_mode_label">Mode de remplissage</string>
+    <string name="forms_mode_interactive">Questions interactives</string>
+    <string name="forms_mode_auto">Recherche automatique</string>
+    <string name="forms_mode_hybrid">Hybride</string>
+    <string name="forms_mode_interactive_hint">L’application pose les questions une par une ; les réponses viennent de vous.</string>
+    <string name="forms_mode_auto_hint">Les réponses sont cherchées dans vos notes, documents et sources saisies.</string>
+    <string name="forms_mode_hybrid_hint">Recherche automatique d’abord, puis questions pour les champs restants.</string>
+    <string name="forms_pdf_fields">Champs du PDF / Cerfa (%1$d)</string>
+    <string name="forms_pdf_no_form">Ce PDF ne contient pas de formulaire AcroForm remplissable.</string>
+    <string name="forms_pdf_no_fields">Ce PDF ne contient aucun champ remplissable.</string>
+    <string name="forms_pdf_protected">Ce PDF est protégé par mot de passe. Retirez la protection avant de le remplir.</string>
+    <string name="forms_pdf_read_error">Impossible de lire ce PDF.</string>
+    <string name="forms_pdf_loaded">PDF chargé : %1$d champ(s) trouvé(s).</string>
+    <string name="forms_pdf_fill_failed">Remplissage du PDF impossible. Vérifiez les champs et que le PDF n’est pas protégé.</string>
+    <string name="forms_sources_optional">Sources supplémentaires (facultatif) : une ligne par champ, « clé: valeur »</string>
+    <string name="forms_template_optional">Modèle facultatif (les champs du PDF sont lus automatiquement)</string>
+    <string name="forms_auto_filled">%1$d réponse(s) trouvée(s) automatiquement. Complétez les champs restants.</string>
+    <string name="forms_fields_found">%1$d champ(s) à remplir.</string>
+    <string name="forms_analyze_first">Choisissez d’abord un fichier ou saisissez un modèle.</string>
+</resources>

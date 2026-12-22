@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trsu_source">Langue source</string>
+    <string name="trsu_source_auto">Auto</string>
+    <string name="trsu_detected">Langue détectée : %1$s</string>
+    <string name="trsu_listen">Écouter</string>
+    <string name="trsu_online_toggle">Autoriser le repli en ligne si le modèle local manque</string>
+    <string name="trsu_online_used">traduction en ligne</string>
+    <string name="trsu_online_blocked">Traduction en ligne bloquée (mode hors ligne, consentement manquant ou incognito). Installez un modèle local.</string>
+    <string name="trsu_mode_text">Texte</string>
+    <string name="trsu_mode_conversation">Conversation</string>
+    <string name="trsu_conv_source">Langue de la personne A</string>
+    <string name="trsu_conv_hint_a">Texte de A</string>
+    <string name="trsu_conv_hint_b">Texte de B</string>
+    <string name="trsu_conv_translate_a">Traduire A → B</string>
+    <string name="trsu_conv_translate_b">Traduire B → A</string>
+    <string name="trsu_conv_swap">Inverser</string>
+    <string name="trsu_conv_live">Traduction vocale immédiate</string>
+    <string name="trsu_conv_autospeak">Lecture automatique</string>
+    <string name="trsu_conv_clear">Effacer</string>
+    <string name="trsu_conv_history">Échanges</string>
+    <string name="trsu_conversation_empty">Parlez ou écrivez pour traduire dans les deux sens.</string>
+    <string name="trsu_voice_prompt">Parlez pour traduire</string>
+</resources>

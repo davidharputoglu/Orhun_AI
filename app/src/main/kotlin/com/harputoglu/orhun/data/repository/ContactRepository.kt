@@ -11,7 +11,7 @@ import com.harputoglu.orhun.util.PhoneticMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-data class Contact(val id: String, val name: String, val phoneNumber: String?)
+data class Contact(val id: String, val name: String, val phoneNumber: String?, val email: String? = null)
 
 /**
  * Accès local aux contacts et recherche intelligente.
@@ -35,8 +35,20 @@ class ContactRepository(private val context: Context) {
             contacts.firstOrNull { it.id == c.contactId }
         }
 
+        val queryDigits = trimmed.filter { it.isDigit() }
+        val queryFlat = PhoneticMatcher.normalize(trimmed)
         val matches = contacts.mapNotNull { contact ->
-            PhoneticMatcher.matchScore(trimmed, contact.name)?.let { score -> contact to score }
+            val nameScore = PhoneticMatcher.matchScore(trimmed, contact.name)
+            val phoneMatch = queryDigits.length >= 4 && contact.phoneNumber
+                ?.filter { it.isDigit() }
+                ?.contains(queryDigits) == true
+            val emailMatch = queryFlat.length >= 3 && contact.email
+                ?.let { PhoneticMatcher.normalize(it).contains(queryFlat) } == true
+            val score = when {
+                phoneMatch || emailMatch -> 0
+                else -> nameScore
+            }
+            score?.let { contact to it }
         }
             .sortedWith(compareBy({ it.second }, { it.first.name.lowercase() }))
             .map { it.first }
@@ -79,7 +91,21 @@ class ContactRepository(private val context: Context) {
                             }
                         }
                     }
-                    contactList.add(Contact(id, name, phoneNumber))
+                    var email: String? = null
+                    runCatching {
+                        val emailCursor = contentResolver.query(
+                            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                            arrayOf(ContactsContract.CommonDataKinds.Email.ADDRESS),
+                            ContactsContract.CommonDataKinds.Email.CONTACT_ID + " = ?",
+                            arrayOf(id), null
+                        )
+                        emailCursor?.use { ec ->
+                            if (ec.moveToFirst()) {
+                                email = ec.getString(0)
+                            }
+                        }
+                    }
+                    contactList.add(Contact(id, name, phoneNumber, email))
                 }
             }
         }

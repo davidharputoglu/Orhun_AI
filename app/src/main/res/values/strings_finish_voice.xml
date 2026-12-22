@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finvoice_quality_title">Qualité de traduction</string>
+    <string name="finvoice_quality_fast">Rapide</string>
+    <string name="finvoice_quality_balanced">Équilibrée</string>
+    <string name="finvoice_quality_precise">Précise</string>
+    <string name="finvoice_quality_note">Rapide : réponse courte. Équilibrée : réglage par défaut. Précise : plus de tokens et texte long découpé en ligne au lieu d’être tronqué.</string>
+    <string name="finvoice_wake_screen_off_note">L’écoute du mot d’activation continue écran éteint grâce au service micro. La consommation réelle de batterie n’a pas été mesurée : l’objectif de moins de 1 %/jour n’est pas garanti.</string>
+</resources>

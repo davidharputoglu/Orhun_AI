@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage3_section_title">Full backup and migration</string>
+    <string name="storage3_backup_password">Encryption password (optional)</string>
+    <string name="storage3_backup_button">Back up all my data to SD card</string>
+    <string name="storage3_restore_button">Restore from SD card</string>
+    <string name="storage3_restore_confirm_title">Restore this backup?</string>
+    <string name="storage3_restore_confirm_text">%1$s\n%2$s · %3$s\nCurrent data will be replaced after verification. A restart may be requested.</string>
+    <string name="storage3_restore_confirm_ok">Restore</string>
+    <string name="storage3_confirm_cancel">Cancel</string>
+    <string name="storage3_backup_done">Backup created: %1$s (%2$s).</string>
+    <string name="storage3_backup_failed">Backup failed: %1$s</string>
+    <string name="storage3_restore_done">Restore applied (%1$d file(s)).</string>
+    <string name="storage3_restore_pending">Backup verified and prepared. Restart Orhun to apply the restore.</string>
+    <string name="storage3_restore_failed">Restore failed: %1$s</string>
+    <string name="storage3_latest_none">No full backup on SD card.</string>
+    <string name="storage3_latest">Latest backup: %1$s\n%2$s · %3$s</string>
+    <string name="storage3_migrate_button">Migrate all data to SD card</string>
+    <string name="storage3_migrate_confirm_title">Migrate all data?</string>
+    <string name="storage3_migrate_confirm_text">Orhun first creates a verified backup, then copies the database, preferences and files to the SD card. Internal data is kept if the operation fails. Do not remove the card during the operation.</string>
+    <string name="storage3_migrate_confirm_ok">Migrate</string>
+    <string name="storage3_migrate_done">Migration complete: %1$s copied. Safety backup: %2$s.</string>
+    <string name="storage3_migrate_failed">Migration failed: %1$s</string>
+    <string name="storage3_compress_button">Compress backups on SD card</string>
+    <string name="storage3_compress_done">%1$d file(s) compressed, %2$s saved.</string>
+    <string name="storage3_compress_none">No uncompressed file to process.</string>
+    <string name="storage3_compress_failed">Partial or failed compression: %1$s</string>
+    <string name="storage3_auto_title">Automatic backup to SD card</string>
+    <string name="storage3_auto_days_label">Every X days (0 = off)</string>
+    <string name="storage3_auto_apply">Apply</string>
+    <string name="storage3_auto_done">Automatic backup: every %1$d days.</string>
+    <string name="storage3_auto_disabled">Automatic backup disabled.</string>
+    <string name="storage3_auto_last">Last automatic backup: %1$s</string>
+    <string name="storage3_auto_error">Last automatic backup failure: %1$s</string>
+    <string name="storage3_auto_never">never</string>
+    <string name="storage3_full_status_sd">Full data location: SD card (migration of %1$s).</string>
+    <string name="storage3_full_status_internal">Full data location: internal storage.</string>
+    <string name="storage3_notif_channel">Automatic backup</string>
+    <string name="storage3_notif_title">Orhun backup</string>
+    <string name="storage3_notif_auto_ok">Automatic backup created: %1$s</string>
+    <string name="storage3_notif_auto_failed">Automatic backup failed: %1$s</string>
+    <string name="storage3_notif_emergency_title">Emergency backup</string>
+    <string name="storage3_notif_emergency_text">SD card removed. Critical data was copied to internal storage: %1$s</string>
+</resources>

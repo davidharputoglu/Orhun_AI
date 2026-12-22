@@ -1,0 +1,817 @@
+package com.harputoglu.orhun.ui.tv
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.data.local.entity.NoteEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.service.OverlayService
+import com.harputoglu.orhun.service.WakeWordService
+import com.harputoglu.orhun.ui.HomeActivity
+import com.harputoglu.orhun.ui.LocalizedApp
+import com.harputoglu.orhun.ui.OnboardingActivity
+import com.harputoglu.orhun.ui.theme.OrhunTheme
+import com.harputoglu.orhun.util.IncognitoManager
+import com.harputoglu.orhun.util.ProfileStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Accueil Android TV dédié (interface 10-foot) : grand texte, navigation complète
+ * à la télécommande (D-pad, OK, Retour, Accueil), assistant vocal via la
+ * télécommande, raccourcis vers les écrans Orhun, dernières notes, recommandations
+ * Watch Next et veille automatique après inactivité.
+ *
+ * Sur téléphone, l'activité reste utilisable mais n'est pas le point d'entrée ;
+ * les appels au fournisseur TV sont ignorés sans erreur.
+ */
+class TvHomeActivity : ComponentActivity() {
+
+    companion object {
+        const val EXTRA_FOCUS_ASSISTANT = "TV_FOCUS_ASSISTANT"
+        const val EXTRA_OPEN_TAB = "TV_OPEN_TAB"
+    }
+
+    private val prefs by lazy { UserPreferences(this) }
+    private val sleepingState = mutableStateOf(false)
+    private val pendingQuery = mutableStateOf<String?>(null)
+    private val voiceRequest = mutableStateOf(0)
+    private val resumeTick = mutableStateOf(0)
+    private val incognitoState = mutableStateOf(false)
+
+    private lateinit var sleepManager: TvSleepManager
+    private var overlayWasRunning = false
+    private var wakeWasEnabled = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.harputoglu.orhun.util.AppLocale.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (!prefs.onboardingDone) {
+            runCatching { startActivity(Intent(this, OnboardingActivity::class.java)) }
+            finish()
+            return
+        }
+        incognitoState.value = prefs.incognito
+
+        // Plein écran TV : masque les barres système, garde le contenu en 10-foot.
+        runCatching {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+
+        sleepManager = TvSleepManager(
+            context = this,
+            onSleep = {
+                sleepingState.value = true
+                overlayWasRunning = OverlayService.isRunning
+                wakeWasEnabled = prefs.wakeWordEnabled
+                // La veille coupe l'écoute micro et l'overlay pour économiser la batterie.
+                runCatching { WakeWordService.stop(this) }
+                runCatching { stopService(Intent(this, OverlayService::class.java)) }
+            },
+            onWake = {
+                sleepingState.value = false
+                if (wakeWasEnabled && prefs.wakeWordEnabled && prefs.wakeWord.isNotBlank()) {
+                    runCatching { WakeWordService.start(this) }
+                }
+                if (overlayWasRunning) {
+                    runCatching { startForegroundService(Intent(this, OverlayService::class.java)) }
+                }
+            }
+        )
+
+        handleIncomingIntent(intent)
+
+        setContent {
+            val tick = resumeTick.value
+            val incognito = incognitoState.value
+            val sleeping = sleepingState.value
+            val uiLanguage = if (tick >= 0) prefs.uiLanguage else prefs.uiLanguage
+            LocalizedApp(uiLanguage = uiLanguage) {
+                val darkTheme = when (prefs.appTheme) {
+                    UserPreferences.THEME_LIGHT -> false
+                    UserPreferences.THEME_DARK -> true
+                    else -> isSystemInDarkTheme()
+                }
+                OrhunTheme(darkTheme = darkTheme, dynamicColor = false) {
+                    if (sleeping) {
+                        TvSleepScreen(
+                            onWake = { sleepManager.wake() }
+                        )
+                    } else {
+                        TvHomeScreen(
+                            prefs = prefs,
+                            incognito = incognito,
+                            refreshTick = tick,
+                            pendingQuery = pendingQuery,
+                            voiceRequest = voiceRequest,
+                            onOpenTab = { tab -> openTab(tab) },
+                            onToggleIncognito = { toggleIncognito() },
+                            onSleepNow = { sleepManager.sleepNow() }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::sleepManager.isInitialized && !sleepingState.value) sleepManager.start()
+        incognitoState.value = prefs.incognito
+        resumeTick.value = resumeTick.value + 1
+    }
+
+    override fun onPause() {
+        if (::sleepManager.isInitialized) sleepManager.stop()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        if (::sleepManager.isInitialized) sleepManager.release()
+        super.onDestroy()
+    }
+
+    override fun onUserInteraction() {
+        if (::sleepManager.isInitialized) sleepManager.resetTimer()
+        super.onUserInteraction()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (::sleepManager.isInitialized) {
+            if (sleepingState.value) {
+                if (event.action == KeyEvent.ACTION_DOWN) sleepManager.wake()
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_DOWN) sleepManager.resetTimer()
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (::sleepManager.isInitialized) {
+            if (sleepingState.value) {
+                if (ev.action == MotionEvent.ACTION_DOWN) sleepManager.wake()
+                return true
+            }
+            if (ev.action == MotionEvent.ACTION_DOWN) sleepManager.resetTimer()
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        val tabExtra = intent.getStringExtra(EXTRA_OPEN_TAB)
+        if (!tabExtra.isNullOrBlank()) {
+            intent.removeExtra(EXTRA_OPEN_TAB)
+            openTab(tabExtra)
+            return
+        }
+        val query = TvVoiceRemote.extractQuery(intent)
+        if (!query.isNullOrBlank()) {
+            pendingQuery.value = query
+            return
+        }
+        if (TvVoiceRemote.handlesIntent(intent)) {
+            voiceRequest.value = voiceRequest.value + 1
+        }
+    }
+
+    private fun openTab(tab: String) {
+        runCatching {
+            startActivity(
+                Intent(this, HomeActivity::class.java)
+                    .putExtra(HomeActivity.EXTRA_TAB, tab)
+            )
+        }
+    }
+
+    private fun toggleIncognito() {
+        if (prefs.incognito) {
+            IncognitoManager.stop(prefs)
+        } else {
+            IncognitoManager.startAndMask(this, prefs)
+        }
+        incognitoState.value = prefs.incognito
+    }
+}
+
+@Composable
+private fun TvSleepScreen(onWake: () -> Unit) {
+    val time by produceState(initialValue = clockNow()) {
+        while (true) {
+            value = clockNow()
+            delay(30_000)
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .clickable(onClick = onWake),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = time,
+                color = Color.White.copy(alpha = 0.25f),
+                fontSize = 96.sp,
+                fontWeight = FontWeight.Light
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.tvx_sleep_title),
+                color = Color.White.copy(alpha = 0.35f),
+                fontSize = 30.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.tvx_sleeping),
+                color = Color.White.copy(alpha = 0.25f),
+                fontSize = 20.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvHomeScreen(
+    prefs: UserPreferences,
+    incognito: Boolean,
+    refreshTick: Int,
+    pendingQuery: androidx.compose.runtime.MutableState<String?>,
+    voiceRequest: androidx.compose.runtime.MutableState<Int>,
+    onOpenTab: (String) -> Unit,
+    onToggleIncognito: () -> Unit,
+    onSleepNow: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val assistantFocus = remember { FocusRequester() }
+    var query by rememberSaveable { mutableStateOf("") }
+    var answer by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
+    val time by produceState(initialValue = clockNow()) {
+        while (true) {
+            value = clockNow()
+            delay(15_000)
+        }
+    }
+    val profileName by produceState(
+        initialValue = "",
+        key1 = prefs.activeProfileId,
+        key2 = refreshTick
+    ) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { ProfileStore.active(prefs).name }.getOrDefault("")
+        }
+    }
+    val notesFlow = remember(prefs.activeProfileId) {
+        OrhunApp.database.noteDao().getActiveNotesForProfile(prefs.activeProfileId)
+    }
+    val notes by notesFlow.collectAsState(initial = emptyList())
+
+    val askTitle = stringResource(R.string.tvx_assistant_title)
+    val askHint = stringResource(R.string.tvx_assistant_hint)
+    val askLabel = stringResource(R.string.tvx_ask)
+    val voiceLabel = stringResource(R.string.tvx_voice)
+    val voicePrompt = stringResource(R.string.tvx_voice_prompt)
+    val voiceUnavailable = stringResource(R.string.tvx_voice_unavailable)
+    val genericError = stringResource(R.string.tvx_error_generic)
+    val answerTitle = stringResource(R.string.tvx_answer_title)
+    val thinking = stringResource(R.string.tvx_thinking)
+    val sectionNotes = stringResource(R.string.tvx_section_notes)
+    val noNotes = stringResource(R.string.tvx_no_notes)
+    val quickTitle = stringResource(R.string.tvx_section_quick)
+    val dpadHint = stringResource(R.string.tvx_dpad_hint)
+
+    fun submit(text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty() || busy) return
+        query = clean
+        busy = true
+        answer = ""
+        scope.launch {
+            val reply = runCatching {
+                withContext(Dispatchers.IO) { TvVoiceRemote.ask(context, prefs, clean) }
+            }.getOrElse { genericError }
+            answer = reply.ifBlank { genericError }
+            busy = false
+            TvVoiceRemote.speak(context, prefs, answer)
+        }
+    }
+
+    val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val recognized = TvVoiceRemote.parseResult(result.resultCode, result.data)
+        if (!recognized.isNullOrBlank()) submit(recognized)
+    }
+
+    fun launchVoice() {
+        runCatching {
+            voiceLauncher.launch(
+                TvVoiceRemote.recognitionIntent(context, voicePrompt, prefs.uiLanguage)
+            )
+        }.onFailure { answer = voiceUnavailable }
+    }
+
+    LaunchedEffect(refreshTick, notes, incognito) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                if (incognito) {
+                    TvRecommendations.clear(context)
+                } else if (notes.isNotEmpty()) {
+                    TvRecommendations.publishForProfile(context, notes)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(refreshTick) {
+        delay(200)
+        runCatching { assistantFocus.requestFocus() }
+    }
+
+    LaunchedEffect(pendingQuery.value) {
+        val incoming = pendingQuery.value
+        if (incoming != null) {
+            pendingQuery.value = null
+            if (incoming.isNotBlank()) submit(incoming)
+        }
+    }
+
+    LaunchedEffect(voiceRequest.value) {
+        if (voiceRequest.value > 0) launchVoice()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 56.dp, vertical = 32.dp)
+    ) {
+        // ----- En-tête : nom de l'IA, profil, heure, incognito -----
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = prefs.aiName,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (profileName.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.tvx_profile, profileName),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontSize = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (incognito) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.tv2_dashboard_incognito),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Text(
+                text = time,
+                style = MaterialTheme.typography.displayMedium,
+                fontSize = 54.sp,
+                fontWeight = FontWeight.Light
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = dpadHint,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(22.dp))
+
+        // ----- Bloc assistant : saisie + micro + réponse -----
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            tonalElevation = 2.dp
+        ) {
+            Column(modifier = Modifier.padding(24.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(34.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = askTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text(askHint, fontSize = 22.sp) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 24.sp),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { submit(query) })
+                    )
+                    Button(
+                        onClick = { launchVoice() },
+                        modifier = Modifier
+                            .height(64.dp)
+                            .focusRequester(assistantFocus)
+                    ) {
+                        Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(voiceLabel, fontSize = 22.sp)
+                    }
+                    Button(
+                        onClick = { submit(query) },
+                        enabled = !busy && query.isNotBlank(),
+                        modifier = Modifier.height(64.dp)
+                    ) {
+                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(26.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(askLabel, fontSize = 22.sp)
+                    }
+                }
+                if (busy) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = thinking,
+                        fontSize = 22.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (!busy && answer.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Text(
+                                text = answerTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 18.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = answer,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontSize = 24.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(26.dp))
+
+        // ----- Cartes principales -----
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            TvActionCard(
+                title = stringResource(R.string.tvx_card_notes),
+                description = stringResource(R.string.tvx_card_notes_desc),
+                icon = Icons.Default.Edit,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTab(HomeActivity.TAB_NOTES) }
+            )
+            TvActionCard(
+                title = stringResource(R.string.tvx_card_writer),
+                description = stringResource(R.string.tvx_card_writer_desc),
+                icon = Icons.Default.Description,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTab(HomeActivity.TAB_WRITER) }
+            )
+            TvActionCard(
+                title = stringResource(R.string.tvx_card_ai),
+                description = stringResource(R.string.tvx_card_ai_desc),
+                icon = Icons.Default.AutoAwesome,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTab(HomeActivity.TAB_AI) }
+            )
+            TvActionCard(
+                title = stringResource(R.string.tvx_card_tools),
+                description = stringResource(R.string.tvx_card_tools_desc),
+                icon = Icons.Default.Build,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTab(HomeActivity.TAB_TOOLS) }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            TvActionCard(
+                title = stringResource(R.string.tvx_card_automation),
+                description = stringResource(R.string.tvx_card_automation_desc),
+                icon = Icons.Default.Schedule,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTab(HomeActivity.TAB_AUTOMATION) }
+            )
+            TvActionCard(
+                title = stringResource(R.string.tvx_card_profiles),
+                description = stringResource(R.string.tvx_card_profiles_desc),
+                icon = Icons.Default.Person,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTab(HomeActivity.TAB_PROFILES) }
+            )
+            TvActionCard(
+                title = stringResource(R.string.tvx_card_settings),
+                description = stringResource(R.string.tvx_card_settings_desc),
+                icon = Icons.Default.Settings,
+                modifier = Modifier.weight(1f),
+                onClick = { onOpenTab(HomeActivity.TAB_SETTINGS) }
+            )
+            TvActionCard(
+                title = stringResource(
+                    if (incognito) R.string.tvx_action_incognito_off else R.string.tvx_action_incognito_on
+                ),
+                description = stringResource(R.string.tvx_card_profiles_desc),
+                icon = Icons.Default.Person,
+                modifier = Modifier.weight(1f),
+                onClick = onToggleIncognito
+            )
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        // ----- Actions rapides -----
+        Text(
+            text = quickTitle,
+            style = MaterialTheme.typography.titleLarge,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            TvActionCard(
+                title = stringResource(R.string.tvx_action_voice),
+                description = stringResource(R.string.tvx_recommendation_assistant_desc),
+                icon = Icons.Default.Mic,
+                modifier = Modifier.width(300.dp),
+                onClick = { launchVoice() }
+            )
+            TvActionCard(
+                title = stringResource(R.string.tvx_action_sleep),
+                description = stringResource(R.string.tvx_card_settings_desc),
+                icon = Icons.Default.Settings,
+                modifier = Modifier.width(300.dp),
+                onClick = onSleepNow
+            )
+            TvActionCard(
+                title = stringResource(
+                    if (incognito) R.string.tvx_action_incognito_off else R.string.tvx_action_incognito_on
+                ),
+                description = stringResource(R.string.tvx_recommendation_assistant_desc),
+                icon = Icons.Default.Person,
+                modifier = Modifier.width(300.dp),
+                onClick = onToggleIncognito
+            )
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        // ----- Dernières notes -----
+        Text(
+            text = sectionNotes,
+            style = MaterialTheme.typography.titleLarge,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        if (notes.isEmpty()) {
+            Text(
+                text = noNotes,
+                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 20.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                notes.take(6).forEach { note ->
+                    TvActionCard(
+                        title = note.title.ifBlank { stringResource(R.string.tvx_card_notes) },
+                        description = note.content
+                            .trim()
+                            .replace(Regex("\\s+"), " ")
+                            .take(110),
+                        icon = Icons.Default.Edit,
+                        modifier = Modifier.width(340.dp),
+                        onClick = { onOpenTab(HomeActivity.TAB_NOTES) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun TvActionCard(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Surface(
+        modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(role = Role.Button, onClick = onClick)
+            .border(
+                width = if (focused) 4.dp else 1.dp,
+                color = if (focused) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant,
+                shape = shape
+            ),
+        shape = shape,
+        color = if (focused) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = if (focused) 8.dp else 2.dp
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (description.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 17.sp,
+                    color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+private fun clockNow(): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finvoice_quality_title">Translation quality</string>
+    <string name="finvoice_quality_fast">Fast</string>
+    <string name="finvoice_quality_balanced">Balanced</string>
+    <string name="finvoice_quality_precise">Accurate</string>
+    <string name="finvoice_quality_note">Fast: shorter answer. Balanced: default setting. Accurate: more tokens and long online text is split instead of being cut.</string>
+    <string name="finvoice_wake_screen_off_note">Wake word listening continues with the screen off through the microphone service. Real battery use has not been measured: the under 1%/day target is not guaranteed.</string>
+</resources>

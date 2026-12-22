@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Interface Android TV 10-foot -->
+    <string name="tvx_profile">Profil : %1$s</string>
+    <string name="tvx_assistant_title">Assistant Orhun</string>
+    <string name="tvx_assistant_hint">Écrivez ou dites votre demande…</string>
+    <string name="tvx_ask">Demander</string>
+    <string name="tvx_voice">Parler</string>
+    <string name="tvx_voice_prompt">Que voulez-vous demander à Orhun ?</string>
+    <string name="tvx_voice_unavailable">La reconnaissance vocale n’est pas disponible sur cet appareil.</string>
+    <string name="tvx_answer_title">Réponse</string>
+    <string name="tvx_thinking">Orhun réfléchit…</string>
+    <string name="tvx_no_model">Aucun modèle IA local n’est installé. Ouvrez Assistant pour en installer un, ou utilisez une commande locale.</string>
+    <string name="tvx_error_context">Le texte est trop long pour le modèle local.</string>
+    <string name="tvx_error_no_model">Modèle IA local indisponible.</string>
+    <string name="tvx_error_generic">Réponse impossible pour le moment.</string>
+    <string name="tvx_section_notes">Dernières notes</string>
+    <string name="tvx_no_notes">Aucune note pour ce profil.</string>
+    <string name="tvx_section_quick">Actions rapides</string>
+    <string name="tvx_card_notes">Notes</string>
+    <string name="tvx_card_notes_desc">Lire, créer et rechercher vos notes</string>
+    <string name="tvx_card_writer">Rédaction</string>
+    <string name="tvx_card_writer_desc">Rédiger lettres, e-mails et documents</string>
+    <string name="tvx_card_ai">Assistant</string>
+    <string name="tvx_card_ai_desc">Discuter et gérer les modèles locaux</string>
+    <string name="tvx_card_tools">Outils</string>
+    <string name="tvx_card_tools_desc">Calculs, traduction, météo, formulaires</string>
+    <string name="tvx_card_automation">Automatisations</string>
+    <string name="tvx_card_automation_desc">Scénarios, commandes et rappels</string>
+    <string name="tvx_card_profiles">Profils</string>
+    <string name="tvx_card_profiles_desc">Profils, verrouillage et incognito</string>
+    <string name="tvx_card_settings">Paramètres</string>
+    <string name="tvx_card_settings_desc">Langue, voix, stockage et permissions</string>
+    <string name="tvx_action_voice">Parler à Orhun</string>
+    <string name="tvx_action_sleep">Mettre en veille</string>
+    <string name="tvx_action_incognito_on">Activer incognito</string>
+    <string name="tvx_action_incognito_off">Quitter incognito</string>
+    <string name="tvx_sleep_title">Orhun en veille</string>
+    <string name="tvx_sleeping">Veille — appuyez sur une touche pour reprendre</string>
+    <string name="tvx_recommendation_assistant_title">Demander à Orhun</string>
+    <string name="tvx_recommendation_assistant_desc">Assistant vocal et commandes locales</string>
+    <string name="tvx_recommendation_notes_desc">Reprendre vos notes récentes</string>
+    <string name="tvx_recommendation_writer_desc">Rédiger un document</string>
+    <string name="tvx_recommendation_automation_desc">Scénarios et rappels</string>
+    <string name="tvx_recommendation_note_desc">Note : %1$s</string>
+    <string name="tvx_loading">Chargement…</string>
+    <string name="tvx_dpad_hint">Utilisez les flèches et OK de la télécommande</string>
+</resources>

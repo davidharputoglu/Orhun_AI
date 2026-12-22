@@ -1,10 +1,12 @@
 package com.harputoglu.orhun.util
 
 /**
- * Reconnaissance d'écriture manuscrite hors ligne (chiffres 0-9 et lettres A-Z).
+ * Reconnaissance d'écriture manuscrite hors ligne (chiffres 0-9, lettres A-Z, minuscules
+ * a-z et lettres turques accentuées ç, ğ, ı, ö, ş, ü).
  * Un caractère à la fois ([recognize], [recognizeBest]) ou toute une ligne de caractères
  * tracés côte à côte ([recognizeLine]) : les tracés sont alors découpés en caractères
  * selon les espaces horizontaux, puis chaque caractère est reconnu séparément.
+ * Les accents sont détectés par des marques courtes au-dessus ou en dessous de la lettre.
  *
  * Méthode inspirée du classifieur multi-tracés « $P » :
  * 1. chaque tracé est rééchantillonné en un nombre fixe de points ;
@@ -135,6 +137,81 @@ object HandwritingRecognizer {
         add("/", line(0.78f to 0.05f, 0.22f to 0.95f))
         add("(", poly(0.7f to 0.05f, 0.45f to 0.2f, 0.3f to 0.5f, 0.45f to 0.8f, 0.7f to 0.95f))
         add(")", poly(0.3f to 0.05f, 0.55f to 0.2f, 0.7f to 0.5f, 0.55f to 0.8f, 0.3f to 0.95f))
+        // Point décimal, racine carrée et pourcentage pour les calculs manuscrits.
+        add(".", ellipse(0.5f, 0.85f, 0.05f, 0.06f, 12))
+        add("√", poly(0.05f to 0.55f, 0.22f to 0.38f, 0.45f to 0.95f, 0.62f to 0.06f, 0.96f to 0.06f))
+        add("√", poly(0.08f to 0.58f, 0.25f to 0.42f, 0.45f to 0.92f, 0.65f to 0.08f, 0.94f to 0.08f))
+        add("%", ellipse(0.28f, 0.28f, 0.16f, 0.18f), ellipse(0.72f, 0.74f, 0.16f, 0.18f), line(0.78f to 0.06f, 0.22f to 0.94f))
+        add("%", line(0.78f to 0.06f, 0.22f to 0.94f), ellipse(0.28f, 0.28f, 0.16f, 0.18f), ellipse(0.72f, 0.74f, 0.16f, 0.18f))
+        g
+    }
+
+    /**
+     * Modèles de minuscules (a-z), séparés des majuscules pour ne pas casser la reconnaissance
+     * des majuscules et des chiffres. Chaque lettre utilise un tracé simplifié proche de
+     * l'écriture manuscrite courante.
+     */
+    private val lowercaseTemplates: Map<String, List<Gesture>> by lazy {
+        val g = HashMap<String, MutableList<Gesture>>()
+        fun add(ch: String, vararg strokes: Stroke) {
+            g.getOrPut(ch) { ArrayList() }.add(strokes.toList())
+        }
+
+        add("a", ellipse(0.48f, 0.6f, 0.26f, 0.3f), line(0.74f to 0.36f, 0.74f to 0.94f))
+        add("a", poly(0.72f to 0.38f, 0.72f to 0.94f), ellipse(0.48f, 0.6f, 0.26f, 0.3f))
+        add("b", line(0.24f to 0.05f, 0.24f to 0.95f), ellipse(0.52f, 0.66f, 0.26f, 0.27f))
+        add("b", line(0.24f to 0.05f, 0.24f to 0.95f), poly(0.24f to 0.48f, 0.48f to 0.38f, 0.72f to 0.48f, 0.78f to 0.68f, 0.68f to 0.88f, 0.46f to 0.94f, 0.24f to 0.86f))
+        add("c", poly(0.78f to 0.42f, 0.58f to 0.32f, 0.34f to 0.4f, 0.22f to 0.62f, 0.34f to 0.86f, 0.58f to 0.94f, 0.78f to 0.84f))
+        add("d", ellipse(0.44f, 0.66f, 0.25f, 0.27f), line(0.72f to 0.05f, 0.72f to 0.95f))
+        add("d", poly(0.72f to 0.05f, 0.72f to 0.95f), poly(0.72f to 0.46f, 0.5f to 0.38f, 0.28f to 0.46f, 0.2f to 0.66f, 0.3f to 0.88f, 0.52f to 0.94f, 0.72f to 0.84f))
+        add("e", line(0.24f to 0.58f, 0.76f to 0.58f), poly(0.76f to 0.58f, 0.7f to 0.34f, 0.48f to 0.3f, 0.28f to 0.46f, 0.24f to 0.7f, 0.4f to 0.9f, 0.68f to 0.92f, 0.8f to 0.82f))
+        add("e", poly(0.26f to 0.58f, 0.28f to 0.36f, 0.5f to 0.28f, 0.72f to 0.4f, 0.76f to 0.58f, 0.72f to 0.84f, 0.5f to 0.94f, 0.28f to 0.84f, 0.26f to 0.58f))
+        add("f", poly(0.74f to 0.08f, 0.48f to 0.08f, 0.36f to 0.22f, 0.34f to 0.95f), line(0.14f to 0.44f, 0.68f to 0.44f))
+        add("g", ellipse(0.44f, 0.4f, 0.25f, 0.25f), poly(0.7f to 0.18f, 0.7f to 0.74f, 0.64f to 0.96f, 0.38f to 0.98f, 0.22f to 0.88f))
+        add("g", poly(0.7f to 0.18f, 0.7f to 0.74f, 0.64f to 0.96f, 0.38f to 0.98f, 0.22f to 0.88f), ellipse(0.44f, 0.4f, 0.25f, 0.25f))
+        add("h", line(0.24f to 0.05f, 0.24f to 0.95f), poly(0.24f to 0.56f, 0.42f to 0.36f, 0.62f to 0.36f, 0.74f to 0.52f, 0.74f to 0.95f))
+        add("i", line(0.5f to 0.34f, 0.5f to 0.95f), ellipse(0.5f, 0.08f, 0.05f, 0.05f, 10))
+        add("j", line(0.58f to 0.34f, 0.58f to 0.82f), poly(0.58f to 0.82f, 0.5f to 0.96f, 0.28f to 0.94f), ellipse(0.58f, 0.08f, 0.05f, 0.05f, 10))
+        add("k", line(0.24f to 0.05f, 0.24f to 0.95f), line(0.72f to 0.36f, 0.28f to 0.64f), line(0.38f to 0.56f, 0.8f to 0.95f))
+        add("l", line(0.5f to 0.05f, 0.5f to 0.95f))
+        add("m", poly(0.12f to 0.95f, 0.12f to 0.4f, 0.28f to 0.34f, 0.38f to 0.48f, 0.38f to 0.95f), poly(0.38f to 0.5f, 0.52f to 0.34f, 0.66f to 0.4f, 0.74f to 0.58f, 0.74f to 0.95f))
+        add("n", poly(0.24f to 0.95f, 0.24f to 0.38f, 0.44f to 0.34f, 0.66f to 0.42f, 0.74f to 0.6f, 0.74f to 0.95f))
+        add("o", ellipse(0.5f, 0.62f, 0.26f, 0.32f))
+        add("p", line(0.24f to 0.38f, 0.24f to 0.98f), ellipse(0.52f, 0.62f, 0.27f, 0.26f))
+        add("q", ellipse(0.48f, 0.62f, 0.27f, 0.26f), line(0.75f to 0.38f, 0.75f to 0.98f))
+        add("r", line(0.28f to 0.38f, 0.28f to 0.95f), poly(0.28f to 0.56f, 0.44f to 0.36f, 0.64f to 0.36f, 0.74f to 0.48f))
+        add("s", poly(0.76f to 0.42f, 0.56f to 0.32f, 0.32f to 0.4f, 0.3f to 0.54f, 0.56f to 0.65f, 0.72f to 0.76f, 0.68f to 0.9f, 0.44f to 0.94f, 0.24f to 0.82f))
+        add("t", line(0.42f to 0.08f, 0.42f to 0.8f), poly(0.42f to 0.8f, 0.56f to 0.94f, 0.76f to 0.88f), line(0.16f to 0.38f, 0.72f to 0.38f))
+        add("t", line(0.42f to 0.08f, 0.42f to 0.94f), line(0.16f to 0.38f, 0.72f to 0.38f))
+        add("u", poly(0.24f to 0.38f, 0.24f to 0.72f, 0.36f to 0.9f, 0.56f to 0.94f, 0.72f to 0.8f, 0.72f to 0.38f), line(0.72f to 0.38f, 0.72f to 0.95f))
+        add("u", poly(0.24f to 0.38f, 0.24f to 0.72f, 0.36f to 0.9f, 0.56f to 0.94f, 0.74f to 0.78f, 0.74f to 0.38f))
+        add("v", poly(0.2f to 0.38f, 0.5f to 0.95f, 0.8f to 0.38f))
+        add("w", poly(0.12f to 0.38f, 0.3f to 0.95f, 0.5f to 0.56f, 0.7f to 0.95f, 0.88f to 0.38f))
+        add("x", line(0.2f to 0.38f, 0.8f to 0.95f), line(0.8f to 0.38f, 0.2f to 0.95f))
+        add("y", poly(0.2f to 0.38f, 0.5f to 0.82f), poly(0.8f to 0.38f, 0.5f to 0.82f, 0.38f to 0.98f, 0.2f to 0.92f))
+        add("z", poly(0.2f to 0.38f, 0.8f to 0.38f, 0.2f to 0.92f, 0.8f to 0.92f))
+
+        // Lettres turques minuscules accentuées : ç, ğ, ı, ö, ş, ü.
+        add("ç",
+            poly(0.78f to 0.32f, 0.58f to 0.22f, 0.34f to 0.3f, 0.22f to 0.52f, 0.34f to 0.74f, 0.58f to 0.82f, 0.78f to 0.72f),
+            poly(0.42f to 0.82f, 0.58f to 0.96f, 0.7f to 0.88f))
+        add("ğ",
+            ellipse(0.44f, 0.48f, 0.25f, 0.22f),
+            poly(0.7f to 0.24f, 0.7f to 0.74f, 0.64f to 0.96f, 0.38f to 0.98f, 0.22f to 0.88f),
+            poly(0.32f to 0.05f, 0.46f to 0.12f, 0.6f to 0.05f))
+        add("ı", line(0.5f to 0.34f, 0.5f to 0.95f))
+        add("ö",
+            ellipse(0.5f, 0.64f, 0.26f, 0.28f),
+            ellipse(0.34f, 0.14f, 0.045f, 0.045f, 8),
+            ellipse(0.66f, 0.14f, 0.045f, 0.045f, 8))
+        add("ş",
+            poly(0.76f to 0.38f, 0.56f to 0.28f, 0.32f to 0.36f, 0.3f to 0.52f, 0.56f to 0.64f, 0.72f to 0.76f, 0.68f to 0.88f, 0.44f to 0.92f, 0.24f to 0.8f),
+            poly(0.42f to 0.86f, 0.58f to 0.97f, 0.7f to 0.9f))
+        add("ü",
+            poly(0.24f to 0.38f, 0.24f to 0.72f, 0.36f to 0.9f, 0.56f to 0.94f, 0.72f to 0.8f, 0.72f to 0.38f),
+            line(0.72f to 0.38f, 0.72f to 0.95f),
+            ellipse(0.34f, 0.14f, 0.045f, 0.045f, 8),
+            ellipse(0.62f, 0.14f, 0.045f, 0.045f, 8))
         g
     }
 
@@ -190,6 +267,27 @@ object HandwritingRecognizer {
         return resampled.map { s -> s.map { p -> ((p.first - cx) / scale) to ((p.second - cy) / scale) } }
     }
 
+    /** Normalisation indépendante des deux axes : tolère un tracé plus ou moins étiré. */
+    private fun normalizeAxes(strokes: Gesture): Gesture {
+        val resampled = strokes.filter { it.isNotEmpty() }.map { resample(it, POINTS_PER_STROKE) }
+        if (resampled.isEmpty()) return emptyList()
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        for (s in resampled) for (p in s) {
+            if (p.first < minX) minX = p.first
+            if (p.first > maxX) maxX = p.first
+            if (p.second < minY) minY = p.second
+            if (p.second > maxY) maxY = p.second
+        }
+        val cx = (minX + maxX) / 2f
+        val cy = (minY + maxY) / 2f
+        val sx = maxOf(maxX - minX, 1e-3f)
+        val sy = maxOf(maxY - minY, 1e-3f)
+        return resampled.map { s -> s.map { p -> ((p.first - cx) / sx) to ((p.second - cy) / sy) } }
+    }
+
     private fun cloudDistance(a: List<Pt>, b: List<Pt>): Float {
         if (a.isEmpty() || b.isEmpty()) return 1f
         var total = 0f
@@ -234,33 +332,172 @@ object HandwritingRecognizer {
         return (cloudDistance(flatA, flatB) + cloudDistance(flatB, flatA)) / 2f
     }
 
-    /**
-     * Reconnaît un caractère à partir des tracés du doigt.
-     * Retourne les meilleures correspondances triées (score entre 0 et 1).
-     */
-    fun recognize(strokes: List<List<Pair<Float, Float>>>, maxResults: Int = 3): List<Recognition> {
-        val gesture = normalize(strokes)
-        if (gesture.isEmpty()) return emptyList()
+    private fun recognizeAgainst(
+        gesture: Gesture,
+        source: Map<String, List<Gesture>>,
+        maxResults: Int
+    ): List<Recognition> {
         val results = ArrayList<Recognition>()
-        for ((ch, variants) in templates) {
+        for ((ch, variants) in source) {
             var bestDist = Float.MAX_VALUE
             for (variant in variants) {
                 val tmpl = normalize(variant)
                 val d = gestureDistance(gesture, tmpl)
-                if (d < bestDist) bestDist = d
+                val axes = gestureDistance(normalizeAxes(gesture), normalizeAxes(variant))
+                val best = if (axes < d) axes else d
+                if (best < bestDist) bestDist = best
             }
             val score = (1f - bestDist * 2f).coerceIn(0f, 1f)
             if (score >= MIN_SCORE) results.add(Recognition(ch, score))
         }
-        // Préférer les lettres aux chiffres en cas d'égalité (formes identiques 0/O, 1/I, 5/S, 2/Z).
         return results
-            .sortedWith(compareByDescending<Recognition> { it.score }.thenByDescending { it.text[0].isLetter() })
+            .sortedWith(
+                compareByDescending<Recognition> { it.score }
+                    .thenByDescending { it.text[0].isLetter() }
+                    .thenBy { it.text }
+            )
+            .take(maxResults)
+    }
+
+    // --- Accents turciques (diacritiques) ---
+
+    private data class Diacritics(
+        val base: Gesture,
+        val topDots: Int,
+        val topMark: Boolean,
+        val cedilla: Boolean
+    ) {
+        val hasTop: Boolean get() = topDots > 0 || topMark
+        val hasAny: Boolean get() = hasTop || cedilla
+    }
+
+    private fun bounds(stroke: Stroke): FloatArray? {
+        if (stroke.isEmpty()) return null
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        for (p in stroke) {
+            if (p.first < minX) minX = p.first
+            if (p.first > maxX) maxX = p.first
+            if (p.second < minY) minY = p.second
+            if (p.second > maxY) maxY = p.second
+        }
+        return floatArrayOf(minX, minY, maxX, maxY)
+    }
+
+    /**
+     * Sépare les petites marques (points du ö/ü, brève du ğ, cédille du ç/ş) du corps
+     * de la lettre. Sans marque, le corps reste le tracé complet.
+     */
+    private fun analyzeDiacritics(strokes: Gesture): Diacritics {
+        val valid = strokes.filter { it.isNotEmpty() }
+        if (valid.isEmpty()) return Diacritics(emptyList(), 0, false, false)
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        for (s in valid) {
+            val b = bounds(s) ?: continue
+            if (b[0] < minX) minX = b[0]
+            if (b[1] < minY) minY = b[1]
+            if (b[2] > maxX) maxX = b[2]
+            if (b[3] > maxY) maxY = b[3]
+        }
+        val totalW = (maxX - minX).coerceAtLeast(1e-3f)
+        val totalH = (maxY - minY).coerceAtLeast(1e-3f)
+        val span = maxOf(totalW, totalH)
+        val base = ArrayList<Stroke>()
+        var topDots = 0
+        var topMark = false
+        var cedilla = false
+        for (s in valid) {
+            val b = bounds(s) ?: continue
+            val sw = b[2] - b[0]
+            val sh = b[3] - b[1]
+            val cy = (b[1] + b[3]) / 2f
+            val small = maxOf(sw, sh) <= 0.32f * span
+            if (small && cy < minY + 0.34f * totalH) {
+                val isDot = sw <= 0.16f * span && sh <= 0.16f * span
+                if (isDot) topDots++ else topMark = true
+            } else if (small && cy > minY + 0.68f * totalH && sw <= 0.45f * span && sh <= 0.3f * span) {
+                cedilla = true
+            } else {
+                base.add(s)
+            }
+        }
+        if (base.isEmpty()) return Diacritics(valid, 0, false, false)
+        return Diacritics(base, topDots, topMark, cedilla)
+    }
+
+    /** Transforme une lettre de base en lettre turque accentuée selon les marques trouvées. */
+    private fun mapTurkic(base: String, d: Diacritics): String? = when (base) {
+        "c" -> if (d.cedilla) "ç" else null
+        "s" -> if (d.cedilla) "ş" else null
+        "o" -> if (d.topDots >= 2) "ö" else null
+        "u" -> if (d.topDots >= 2) "ü" else null
+        "g" -> if (d.topMark || d.topDots >= 1) "ğ" else null
+        "i" -> if (!d.hasTop) "ı" else null
+        else -> null
+    }
+
+    private val turkicLowercase = setOf("ç", "ğ", "ı", "ö", "ş", "ü")
+
+    /**
+     * Reconnaît un caractère à partir des tracés du doigt.
+     * Retourne les meilleures correspondances triées (score entre 0 et 1).
+     * [lowercase] = true ajoute les modèles de minuscules (a-z), les lettres turques
+     * accentuées (ç, ğ, ı, ö, ş, ü) et renvoie les lettres en minuscules.
+     */
+    fun recognize(
+        strokes: List<List<Pair<Float, Float>>>,
+        maxResults: Int = 3,
+        lowercase: Boolean = false
+    ): List<Recognition> {
+        val gesture = normalize(strokes)
+        if (gesture.isEmpty()) return emptyList()
+        if (!lowercase) return recognizeAgainst(gesture, templates, maxResults)
+        val combined = HashMap<String, MutableList<Gesture>>()
+        lowercaseTemplates.forEach { (ch, variants) ->
+            combined.getOrPut(ch) { ArrayList() }.addAll(variants)
+        }
+        // Les majuscules restent acceptées en mode minuscules : elles sont rendues en minuscules.
+        templates.forEach { (ch, variants) ->
+            val key = ch.lowercase()
+            if (key.length == 1 && key[0] in 'a'..'z') {
+                combined.getOrPut(key) { ArrayList() }.addAll(variants)
+            }
+        }
+        val diacritics = analyzeDiacritics(strokes)
+        val original = recognizeAgainst(gesture, combined, maxResults + 2)
+        val baseResults = if (diacritics.hasAny && diacritics.base.isNotEmpty()) {
+            val baseGesture = normalize(diacritics.base)
+            if (baseGesture.isEmpty()) emptyList() else recognizeAgainst(baseGesture, combined, maxResults + 2)
+        } else {
+            emptyList()
+        }
+        val merged = ArrayList<Recognition>()
+        for (r in original + baseResults) {
+            val mapped = mapTurkic(r.text, diacritics) ?: r.text
+            // Petit bonus seulement : un accent ne doit pas faire gagner une lettre
+            // dont le tracé de base est moins bon (ex. « a » reconnu « ı »).
+            val score = if (mapped != r.text) (r.score + 0.05f).coerceAtMost(1f) else r.score
+            merged.add(Recognition(mapped, score))
+        }
+        return merged
+            .distinctBy { it.text }
+            .sortedWith(
+                compareByDescending<Recognition> { it.score }
+                    .thenByDescending { it.text in turkicLowercase }
+                    .thenByDescending { it.text[0].isLetter() }
+                    .thenBy { it.text }
+            )
             .take(maxResults)
     }
 
     /** Meilleur résultat, ou null si le tracé ne ressemble à aucun modèle. */
-    fun recognizeBest(strokes: List<List<Pair<Float, Float>>>): String? =
-        recognize(strokes, 1).firstOrNull()?.text
+    fun recognizeBest(strokes: List<List<Pair<Float, Float>>>, lowercase: Boolean = false): String? =
+        recognize(strokes, 1, lowercase).firstOrNull()?.text
 
     // --- Ligne de plusieurs caractères ---
 
@@ -332,8 +569,16 @@ object HandwritingRecognizer {
         if (groups.isEmpty()) return ""
         val sb = StringBuilder()
         for (group in groups) {
-            val best = recognizeBest(group) ?: continue
-            sb.append(if (lowercase) best.lowercase() else best)
+            val upper = recognize(group, 1).firstOrNull()
+            val chosen = if (lowercase) {
+                val lower = recognize(group, 1, lowercase = true).firstOrNull()
+                val turkic = lower?.text in turkicLowercase
+                if (lower != null && (turkic || upper == null || lower.score > upper.score + 0.02f)) lower.text
+                else upper?.text
+            } else {
+                upper?.text
+            } ?: continue
+            sb.append(if (lowercase) chosen.lowercase() else chosen)
         }
         return sb.toString()
     }
@@ -342,8 +587,14 @@ object HandwritingRecognizer {
      * Variante avec indices des groupes : chaque élément associe le texte reconnu
      * (ou null) au groupe de tracés, pour l'affichage ou la correction manuelle.
      */
-    fun recognizeLineDetailed(strokes: List<List<Pair<Float, Float>>>): List<String?> =
-        segmentStrokes(strokes).map { group -> recognizeBest(group) }
+    fun recognizeLineDetailed(
+        strokes: List<List<Pair<Float, Float>>>,
+        lowercase: Boolean = false
+    ): List<String?> =
+        segmentStrokes(strokes).map { group ->
+            if (lowercase) recognize(group, 1, lowercase = true).firstOrNull()?.text
+            else recognize(group, 1).firstOrNull()?.text
+        }
 
     // --- Formes simples (schémas / diagrammes) ---
 
@@ -538,32 +789,50 @@ object HandwritingRecognizer {
         private fun factor(): Double {
             if (pos < s.length && s[pos] == '-') { pos++; return -factor() }
             if (pos < s.length && s[pos] == '+') { pos++; return factor() }
+            if (pos < s.length && s[pos] == '√') {
+                pos++
+                val value = factor()
+                if (value < 0.0) throw ArithmeticException("racine négative")
+                return kotlin.math.sqrt(value) * percentIfNeeded()
+            }
             if (pos < s.length && s[pos] == '(') {
                 pos++
                 val value = expression()
                 if (pos >= s.length || s[pos] != ')') throw IllegalArgumentException("parenthèse")
                 pos++
-                return value
+                return value * percentIfNeeded()
             }
             val start = pos
             while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
             if (pos == start) throw IllegalArgumentException("nombre")
-            return s.substring(start, pos).toDouble()
+            return s.substring(start, pos).toDouble() * percentIfNeeded()
+        }
+
+        /** Un signe « % » après un nombre, une parenthèse ou une racine divise la valeur par 100. */
+        private fun percentIfNeeded(): Double {
+            var value = 1.0
+            while (pos < s.length && s[pos] == '%') {
+                pos++
+                value /= 100.0
+            }
+            return value
         }
     }
 
     /**
-     * Évalue une expression arithmétique simple reconnue (chiffres, + - * / x et parenthèses).
-     * Retourne le résultat formaté, ou null si ce n'est pas une expression valide.
+     * Évalue une expression arithmétique reconnue : chiffres, + - * / x, parenthèses,
+     * décimales, racine carrée (√) et pourcentages (%). Retourne le résultat formaté,
+     * ou null si ce n'est pas une expression valide.
      */
     fun evaluateExpression(text: String): String? {
         val clean = text.trim().replace(" ", "").replace("×", "*").replace("÷", "/").lowercase()
         if (clean.isEmpty() || clean.length > 64) return null
-        if (clean.any { it !in "0123456789+-*/()x." }) return null
+        if (clean.any { it !in "0123456789+-*/()x.√%" }) return null
         val expr = clean.replace('x', '*')
         if (expr.none { it.isDigit() }) return null
         val hasBinaryMinus = expr.indexOf('-') > 0
-        if (expr.none { it == '+' || it == '*' || it == '/' } && !hasBinaryMinus) return null
+        val hasOtherOp = expr.any { it == '+' || it == '*' || it == '/' || it == '%' || it == '√' }
+        if (!hasOtherOp && !hasBinaryMinus) return null
         val value = runCatching { ExprParser(expr).parse() }.getOrNull() ?: return null
         if (!value.isFinite() || kotlin.math.abs(value) > 1e15) return null
         val rounded = Math.round(value * 1_000_000.0) / 1_000_000.0

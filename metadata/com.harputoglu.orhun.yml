@@ -1,10 +1,11 @@
 # Métadonnées F-Droid pour Orhun AI (à placer dans fdroidserver/metadata/ ou à coller dans la demande d'inclusion).
 # Avant l'inclusion :
-#   1. remplacer « commit » par le SHA du tag de la version (le dépôt doit avoir un tag, ex. v0.6.0).
-#   2. Les bibliothèques natives llama.cpp sont précompilées dans app/src/main/jniLibs/<abi>/.
-#      F-Droid exige de construire les bibliothèques depuis les sources : ajouter une étape de build
-#      (ndk r26b, CMake 3.22.1) ou fournir le script de compilation dans le dépôt. Voir app/src/main/cpp/CMakeLists.txt.
+#   1. créer le tag de version (ex. v0.1) sur le commit à publier, puis remplacer « commit: v0.1 » par son SHA complet.
+#   2. Les bibliothèques natives llama.cpp sont encore précompilées dans app/src/main/jniLibs/<abi>/ et importées
+#      par app/src/main/cpp/CMakeLists.txt. F-Droid exige de les reconstruire depuis les sources : ajouter les sources
+#      complètes de llama.cpp et leur CMake (NDK r26b, CMake 3.22.1) avant soumission.
 #   3. Signer les APK release avec une clé (keystore.properties ou secrets GitHub) pour les GitHub Releases.
+#   4. Le bloc « prebuild » ci-dessous ne lance aucune compilation native : il vérifie seulement la présence du NDK/CMake.
 Categories:
   - Science & Education
   - System
@@ -42,10 +43,10 @@ Builds:
     gradle:
       - yes
     ndk: r26b
-    prebuild: echo "NDK/CMake 3.22.1 requis pour llama.cpp"
+    prebuild: echo "llama.cpp précompilé : sources à ajouter pour F-Droid"
     output: app/build/outputs/apk/release/app-release-unsigned.apk
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 0.6.0
-CurrentVersionCode: 6
+CurrentVersion: 0.1
+CurrentVersionCode: 1

@@ -58,7 +58,10 @@ import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
 import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.DiffKind
+import com.harputoglu.orhun.util.DiffLine
 import com.harputoglu.orhun.util.StyleStore
+import com.harputoglu.orhun.util.VersionCompare
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -635,6 +638,7 @@ private fun DocumentHistoryDialog(
     val dao = remember { OrhunApp.database.documentVersionDao() }
     val versions by dao.observeForDocument(documentId).collectAsState(initial = emptyList())
     var selectedId by remember { mutableStateOf<Long?>(null) }
+    var compareMode by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     AlertDialog(
@@ -652,6 +656,7 @@ private fun DocumentHistoryDialog(
                         TextButton(
                             onClick = {
                                 selectedId = if (selectedId == version.id) null else version.id
+                                compareMode = false
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -683,6 +688,9 @@ private fun DocumentHistoryDialog(
                             )
                             VersionTextBox(version.content, currentFont)
                             Row {
+                                TextButton(onClick = { compareMode = !compareMode }) {
+                                    Text(stringResource(R.string.finsearch_compare))
+                                }
                                 TextButton(onClick = {
                                     if (prefs.incognito) {
                                         Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
@@ -703,6 +711,17 @@ private fun DocumentHistoryDialog(
                                     Text(stringResource(R.string.notes2_history_clear))
                                 }
                             }
+                            if (compareMode) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = stringResource(R.string.finsearch_compare_title),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                VersionDiffBox(
+                                    diff = VersionCompare.diff(version.content, currentContent),
+                                    font = currentFont
+                                )
+                            }
                         }
                     }
                 }
@@ -714,6 +733,39 @@ private fun DocumentHistoryDialog(
             }
         }
     )
+}
+
+@Composable
+private fun VersionDiffBox(diff: List<DiffLine>, font: FontFamily) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(8.dp)) {
+            if (diff.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.finsearch_compare_same),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = font
+                )
+            } else {
+                diff.forEach { line ->
+                    val (prefix, color) = when (line.kind) {
+                        DiffKind.SAME -> "  " to MaterialTheme.colorScheme.onSurfaceVariant
+                        DiffKind.ADDED -> "+ " to MaterialTheme.colorScheme.primary
+                        DiffKind.REMOVED -> "- " to MaterialTheme.colorScheme.error
+                    }
+                    Text(
+                        text = prefix + line.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = color,
+                        fontFamily = font
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

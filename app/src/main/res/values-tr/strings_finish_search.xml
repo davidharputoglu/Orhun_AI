@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finsearch_title">Genel arama</string>
+    <string name="finsearch_hint">Notlar, belgeler, geçmiş, kişiler, dosyalar…</string>
+    <string name="finsearch_search">Ara</string>
+    <string name="finsearch_empty">Tüm yerel verilerde aramak için bir kelime yaz.</string>
+    <string name="finsearch_no_result">Yerel sonuç yok.</string>
+    <string name="finsearch_notes">Notlar</string>
+    <string name="finsearch_documents">Belgeler</string>
+    <string name="finsearch_chats">Konuşma geçmişi</string>
+    <string name="finsearch_commands">Özel komutlar</string>
+    <string name="finsearch_scenarios">Senaryolar</string>
+    <string name="finsearch_translations">Çeviriler</string>
+    <string name="finsearch_contacts">Kişiler</string>
+    <string name="finsearch_files">Dosyalar</string>
+    <string name="finsearch_other">Diğer</string>
+    <string name="finsearch_compare">Karşılaştır</string>
+    <string name="finsearch_compare_title">Geçerli sürümle karşılaştırma (— sürüm, + geçerli)</string>
+    <string name="finsearch_compare_same">aynı</string>
+    <string name="finsearch_compare_added">eklendi</string>
+    <string name="finsearch_compare_removed">çıkarıldı</string>
+    <string name="finsearch_extras_title">Çevrimiçi YZ, alışkanlıklar ve TV bildirimleri</string>
+    <string name="finsearch_online_enable">Yerel model başarısız olursa çevrimiçi yedek</string>
+    <string name="finsearch_online_url">Temel URL (ör. https://api.openai.com/v1)</string>
+    <string name="finsearch_online_model">Çevrimiçi model</string>
+    <string name="finsearch_online_key">API anahtarı (yerelde saklanır)</string>
+    <string name="finsearch_online_note">İsteğe bağlı. Sunucu yalnızca gönderdiğini alır. Gizli modda, Çocuk profilinde, çevrimdışıyken veya internet izni olmadan asla kullanılmaz.</string>
+    <string name="finsearch_habits_enable">Alışkanlıklarımı öğren (yerel)</string>
+    <string name="finsearch_habits_note">İstek ve saat sayaçları yalnızca bu cihazda saklanır. Gizli modda yazılmaz.</string>
+    <string name="finsearch_tv_notif_enable">Android TV\'de bildirimleri katman olarak göster</string>
+    <string name="finsearch_tv_notif_note">Yalnızca TV\'de 4 saniyelik küçük bir kart. Gizli modda asla.</string>
+    <string name="finsearch_save">Kaydet</string>
+    <string name="finsearch_saved">Ayarlar kaydedildi.</string>
+    <string name="finsearch_blocked">Gizli modda işlem engellendi.</string>
+    <string name="finsearch_child_blocked">İstek Çocuk profili tarafından engellendi.</string>
+    <string name="finsearch_child_answer">Bu istek Çocuk profilinde izinli değil.</string>
+    <string name="finsearch_online_failed">Çevrimiçi yanıt başarısız oldu.</string>
+    <string name="finsearch_online_unconfigured">Önce çevrimiçi URL ve modeli ayarla.</string>
+</resources>

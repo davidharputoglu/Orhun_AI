@@ -94,7 +94,18 @@ private val actionTypes = listOf(
     ScenarioEngine.ACT_BLUETOOTH_PANEL,
     ScenarioEngine.ACT_AIRPLANE_PANEL,
     ScenarioEngine.ACT_INTERNET_ON,
-    ScenarioEngine.ACT_INTERNET_OFF
+    ScenarioEngine.ACT_INTERNET_OFF,
+    ScenarioEngine.ACT_FILE,
+    ScenarioEngine.ACT_CONTROL_APP,
+    ScenarioEngine.ACT_AI,
+    ScenarioEngine.ACT_WRITE_DOC,
+    ScenarioEngine.ACT_FILL_FORM,
+    ScenarioEngine.ACT_SCREENSHOT,
+    ScenarioEngine.ACT_MUSIC,
+    ScenarioEngine.ACT_PODCAST,
+    ScenarioEngine.ACT_EMAIL,
+    ScenarioEngine.ACT_EXPORT,
+    ScenarioEngine.ACT_LANGUAGE
 )
 
 /** Actions qui ne demandent aucune valeur. */
@@ -105,7 +116,9 @@ private val noValueActions = setOf(
     ScenarioEngine.ACT_BLUETOOTH_PANEL,
     ScenarioEngine.ACT_AIRPLANE_PANEL,
     ScenarioEngine.ACT_INTERNET_ON,
-    ScenarioEngine.ACT_INTERNET_OFF
+    ScenarioEngine.ACT_INTERNET_OFF,
+    ScenarioEngine.ACT_SCREENSHOT,
+    ScenarioEngine.ACT_EXPORT
 )
 
 @Composable
@@ -147,6 +160,17 @@ private fun actionLabel(type: String): String = stringResource(
         ScenarioEngine.ACT_AIRPLANE_PANEL -> R.string.auto2_act_airplane
         ScenarioEngine.ACT_INTERNET_ON -> R.string.auto2_act_internet_on
         ScenarioEngine.ACT_INTERNET_OFF -> R.string.auto2_act_internet_off
+        ScenarioEngine.ACT_FILE -> R.string.auto_extra_act_file
+        ScenarioEngine.ACT_CONTROL_APP -> R.string.auto_extra_act_control_app
+        ScenarioEngine.ACT_AI -> R.string.auto_extra_act_ai
+        ScenarioEngine.ACT_WRITE_DOC -> R.string.auto_extra_act_write_doc
+        ScenarioEngine.ACT_FILL_FORM -> R.string.auto_extra_act_fill_form
+        ScenarioEngine.ACT_SCREENSHOT -> R.string.auto_extra_act_screenshot
+        ScenarioEngine.ACT_MUSIC -> R.string.auto_extra_act_music
+        ScenarioEngine.ACT_PODCAST -> R.string.auto_extra_act_podcast
+        ScenarioEngine.ACT_EMAIL -> R.string.auto_extra_act_email
+        ScenarioEngine.ACT_EXPORT -> R.string.auto_extra_act_export
+        ScenarioEngine.ACT_LANGUAGE -> R.string.auto_extra_act_language
         else -> R.string.auto_action
     }
 )
@@ -189,6 +213,17 @@ private fun actionHint(type: String): String = stringResource(
         ScenarioEngine.ACT_INTERNET_ON,
         ScenarioEngine.ACT_INTERNET_OFF -> R.string.auto2_act_hint_panel
         ScenarioEngine.ACT_INCOGNITO_ON, ScenarioEngine.ACT_INCOGNITO_OFF -> R.string.auto_act_hint_none
+        ScenarioEngine.ACT_FILE -> R.string.auto_extra_act_hint_file
+        ScenarioEngine.ACT_CONTROL_APP -> R.string.auto_extra_act_hint_control_app
+        ScenarioEngine.ACT_AI -> R.string.auto_extra_act_hint_ai
+        ScenarioEngine.ACT_WRITE_DOC -> R.string.auto_extra_act_hint_write_doc
+        ScenarioEngine.ACT_FILL_FORM -> R.string.auto_extra_act_hint_fill_form
+        ScenarioEngine.ACT_SCREENSHOT -> R.string.auto_extra_act_hint_screenshot
+        ScenarioEngine.ACT_MUSIC -> R.string.auto_extra_act_hint_music
+        ScenarioEngine.ACT_PODCAST -> R.string.auto_extra_act_hint_podcast
+        ScenarioEngine.ACT_EMAIL -> R.string.auto_extra_act_hint_email
+        ScenarioEngine.ACT_EXPORT -> R.string.auto_extra_act_hint_export
+        ScenarioEngine.ACT_LANGUAGE -> R.string.auto_extra_act_hint_language
         else -> R.string.auto_action
     }
 )
@@ -808,6 +843,11 @@ fun AutomationScreen() {
         )
         Text(
             text = stringResource(R.string.auto2_cmdperso_help_extra),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = stringResource(R.string.auto_extra_cmd_help),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

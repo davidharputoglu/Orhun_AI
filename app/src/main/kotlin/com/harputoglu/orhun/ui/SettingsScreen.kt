@@ -516,32 +516,6 @@ fun SettingsScreen(
 
         // --- Contacts ---
         SettingsCard(title = stringResource(R.string.settings_section_contacts)) {
-            Text(
-                stringResource(R.string.contacts_pref_app),
-                style = MaterialTheme.typography.titleSmall
-            )
-            ChipRow {
-                FilterChip(
-                    selected = preferredMessageApp == UserPreferences.APP_SMS,
-                    onClick = {
-                        if (!blocked()) {
-                            preferredMessageApp = UserPreferences.APP_SMS
-                            prefs.preferredMessageApp = UserPreferences.APP_SMS
-                        }
-                    },
-                    label = { Text(stringResource(R.string.app_sms)) }
-                )
-                FilterChip(
-                    selected = preferredMessageApp == UserPreferences.APP_WHATSAPP,
-                    onClick = {
-                        if (!blocked()) {
-                            preferredMessageApp = UserPreferences.APP_WHATSAPP
-                            prefs.preferredMessageApp = UserPreferences.APP_WHATSAPP
-                        }
-                    },
-                    label = { Text(stringResource(R.string.app_whatsapp)) }
-                )
-            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.settings_confirm_action),
@@ -577,93 +551,6 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // --- Multi-appareils ---
-        SettingsCard(title = stringResource(R.string.sync_title)) {
-            Text(
-                stringResource(R.string.sync_help),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedTextField(
-                value = syncToken,
-                onValueChange = { value ->
-                    syncToken = value.uppercase().filter { it.isLetterOrDigit() }.take(SyncProtocol.MAX_TOKEN_LENGTH)
-                },
-                label = { Text(stringResource(R.string.sync_token_label)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    if (syncToken.isNotBlank()) {
-                        prefs.syncToken = syncToken
-                        if (syncEnabled) SyncManager.restart(context)
-                    }
-                }) {
-                    Text(stringResource(R.string.sync_save))
-                }
-                OutlinedButton(onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("orhun_token", syncToken))
-                }) {
-                    Text(stringResource(R.string.sync_copy))
-                }
-                OutlinedButton(onClick = {
-                    val token = SyncProtocol.generateToken()
-                    syncToken = token
-                    prefs.syncToken = token
-                    if (syncEnabled) SyncManager.restart(context)
-                }) {
-                    Text(stringResource(R.string.sync_new))
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.sync_enable), modifier = Modifier.weight(1f))
-                Switch(
-                    checked = syncEnabled,
-                    onCheckedChange = {
-                        syncEnabled = it
-                        prefs.syncEnabled = it
-                        if (it) SyncManager.start(context) else SyncManager.stop()
-                    }
-                )
-            }
-            Text(
-                text = stringResource(if (syncEnabled) R.string.sync_state_on else R.string.sync_state_off),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(onClick = {
-                if (discovering) SyncDiscovery.stop() else SyncDiscovery.start(context)
-            }) {
-                Text(stringResource(if (discovering) R.string.sync_discover_stop else R.string.sync_discover))
-            }
-            Text(
-                text = stringResource(R.string.sync_discover_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (discoveredDevices.isNotEmpty()) {
-                discoveredDevices.forEach { device ->
-                    Text(
-                        text = "${device.name} — ${device.host}:${device.port}",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            } else if (discovering) {
-                Text(
-                    text = stringResource(R.string.sync_discover_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

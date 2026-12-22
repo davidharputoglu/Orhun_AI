@@ -18,6 +18,8 @@ data class ProfileEntity(
     val createdAt: Long = System.currentTimeMillis(),
     /** Empreinte PBKDF2 du code PIN du profil (vide = pas de verrou). */
     @ColumnInfo(defaultValue = "''") val pinHash: String = "",
+    /** Empreinte PBKDF2 du motif de verrouillage 3x3 du profil (vide = pas de motif). */
+    @ColumnInfo(defaultValue = "''") val patternHash: String = "",
     /** Limite quotidienne d'utilisation pour un profil Enfant, en minutes (0 = illimitée). */
     @ColumnInfo(defaultValue = "0") val dailyLimitMinutes: Int = 0,
     /** Avatar intégré choisi pour ce profil (voir AvatarCatalog). */

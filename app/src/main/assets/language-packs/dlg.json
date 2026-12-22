@@ -1,0 +1,71 @@
+{
+ "code": "dlg",
+ "name": "Дулган тыла",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Бэлиэлэр",
+  "tab_contacts": "Контакттар",
+  "tab_writer": "Суруйуу",
+  "tab_ai": "AI",
+  "tab_settings": "Туруоруулар",
+  "home_tab_tools": "Туһалар",
+  "action_close": "Сабар",
+  "action_cancel": "Тохторор",
+  "tools_copy": "Көһөрөр",
+  "tools_copied": "Көһөрүлүннэ",
+  "tools_title": "Туһалар",
+  "tools_translate_title": "Тылбаас",
+  "tools_translate_button": "Тылбаас",
+  "tools_tr_voice": "Саҥанан тылбаас",
+  "tools_tr_history": "История",
+  "tools_tr_history_empty": "Тылбаас суруллубатах.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Туһунан",
+  "onboarding_welcome_title": "Орхунҥа кэлбитиҥинэн",
+  "onboarding_privacy_title": "Стандарт быһыыга кистэл",
+  "overlay_notification_title": "Орхун",
+  "overlay_notification_text": "Роботу кытта саҥарарга баттаа",
+  "wake_channel_name": "Уһугуннарар тыл",
+  "trsu_source": "Сүрүн тыл",
+  "trsu_listen": "Истии"
+ },
+ "commands": {
+  "sendVerbs": [
+   "ыыт",
+   "сурут"
+  ],
+  "messageWords": [
+   "билэ",
+   "сурук"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "га",
+   "гэ",
+   "ка"
+  ],
+  "sayingWords": [
+   "диэн"
+  ],
+  "todayWords": [
+   "бүгүн"
+  ],
+  "tomorrowWords": [
+   "сарсыарда"
+  ],
+  "dativeSuffixes": [
+   "га",
+   "гэ",
+   "ка"
+  ]
+ }
+}

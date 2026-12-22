@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clavier : capture d'écran, correction en direct et thèmes -->
+    <string name="ime_tool_capture">Capture</string>
+    <string name="ime_capture_channel">Capture d’écran Orhun</string>
+    <string name="ime_capture_working">Capture de l’écran…</string>
+    <string name="ime_capture_inserted">Capture insérée.</string>
+    <string name="ime_capture_copied">Capture copiée dans le presse-papiers (%1$s). Collez-la dans le champ si l’application l’accepte.</string>
+    <string name="ime_capture_saved_path">Capture enregistrée : %1$s. Copiez-la ou joignez-la depuis ce fichier.</string>
+    <string name="ime_capture_failed">Capture impossible. Autorisez l’enregistrement de l’écran.</string>
+    <string name="ime_capture_incognito">Capture bloquée en mode incognito.</string>
+    <string name="ime_spell_title">Suggestions :</string>
+    <string name="ime_theme_system">Auto</string>
+    <string name="ime_theme_blue">Bleu</string>
+    <string name="ime_theme_green">Vert</string>
+    <string name="ime_theme_violet">Violet</string>
+    <string name="ime_theme_high_contrast">Contraste</string>
+</resources>

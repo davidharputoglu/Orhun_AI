@@ -7,6 +7,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class StorageManagerTest {
 
@@ -124,5 +126,105 @@ class StorageManagerTest {
         val other = File(temp.root, "other/font.ttf").path
         assertEquals(other, StorageManager.rebasePath(other, internalFonts, sdFonts))
         assertEquals("", StorageManager.rebasePath("", internalFonts, sdFonts))
+    }
+
+    @Test
+    fun backupNameContainsTimestampAndExtension() {
+        val name = StorageMigration.formatBackupName(timestamp = 0L, encrypted = false)
+        assertTrue(name.startsWith("orhun_full_"))
+        assertTrue(name.endsWith(".zip"))
+        val encrypted = StorageMigration.formatBackupName(timestamp = 0L, encrypted = true, prefix = StorageMigration.PREFIX_AUTO)
+        assertTrue(encrypted.startsWith("orhun_auto_"))
+        assertTrue(encrypted.endsWith(".orhun"))
+        assertEquals(0, StorageMigration.clampAutoBackupDays(-5))
+        assertEquals(30, StorageMigration.clampAutoBackupDays(99))
+        assertEquals(7, StorageMigration.clampAutoBackupDays(7))
+    }
+
+    @Test
+    fun zipRoundTripVerifiesChecksumsAndManifest() {
+        val files = temp.newFolder("data")
+        File(files, "notes.txt").writeText("bonjour Orhun")
+        File(File(files, "sub"), "doc.json").apply { parentFile?.mkdirs(); writeText("{\"a\":1}") }
+        File(files, "ignore.tmp").writeText("temp")
+        val zip = File(temp.root, "backup.zip")
+        val result = StorageMigration.zipDirs(listOf("data/files" to files), zip)
+        assertTrue(result.ok)
+        assertEquals(2, result.files)
+        val check = StorageMigration.verifyZip(zip)
+        assertTrue(check.ok)
+        assertEquals(2, check.fileCount)
+        assertEquals(result.bytes, check.totalBytes)
+        assertTrue(StorageMigration.isZipFile(zip))
+        assertFalse(StorageMigration.isEncryptedFile(zip))
+        val out = temp.newFolder("out")
+        assertTrue(StorageMigration.extractZipSafely(zip, out))
+        assertEquals("bonjour Orhun", File(out, "data/files/notes.txt").readText())
+        assertEquals("{\"a\":1}", File(out, "data/files/sub/doc.json").readText())
+    }
+
+    @Test
+    fun verifyRejectsNonZipAndIncompleteManifest() {
+        val plain = temp.newFile("plain.bin")
+        plain.writeText("not a zip")
+        assertFalse(StorageMigration.verifyZip(plain).ok)
+        val bad = temp.newFile("bad.zip")
+        ZipOutputStream(bad.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("{\"format\":1,\"fileCount\":2,\"entries\":[]}".toByteArray())
+            zip.closeEntry()
+        }
+        assertFalse(StorageMigration.verifyZip(bad).ok)
+    }
+
+    @Test
+    fun extractRejectsPathTraversal() {
+        val evil = temp.newFile("evil.zip")
+        ZipOutputStream(evil.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("../outside.txt"))
+            zip.write("x".toByteArray())
+            zip.closeEntry()
+        }
+        val out = temp.newFolder("safe")
+        assertFalse(StorageMigration.extractZipSafely(evil, out))
+        assertFalse(File(temp.root, "outside.txt").exists())
+    }
+
+    @Test
+    fun encryptedFileRoundTripNeedsPassword() {
+        val src = temp.newFile("source.bin")
+        src.writeBytes(ByteArray(20_000) { (it * 7).toByte() })
+        val enc = File(temp.root, "source.orhun")
+        assertTrue(StorageMigration.encryptFile(src, enc, "secret"))
+        assertTrue(StorageMigration.isEncryptedFile(enc))
+        assertFalse(StorageMigration.isZipFile(enc))
+        val out = File(temp.root, "out.bin")
+        assertTrue(StorageMigration.decryptFile(enc, out, "secret"))
+        assertTrue(src.readBytes().contentEquals(out.readBytes()))
+        val wrong = File(temp.root, "wrong.bin")
+        assertFalse(StorageMigration.decryptFile(enc, wrong, "mauvais"))
+        assertFalse(wrong.exists())
+    }
+
+    @Test
+    fun compressOldFilesSkipsZipAndDeletesSource() {
+        val dir = temp.newFolder("backups")
+        val old = File(dir, "notes.txt").apply { writeText("a".repeat(2000)) }
+        val already = File(dir, "already.zip").apply { writeText("zip") }
+        val summary = StorageMigration.compressOldFilesInDir(dir)
+        assertTrue(summary.ok)
+        assertEquals(1, summary.filesCompressed)
+        assertFalse(old.exists())
+        assertTrue(File(dir, "notes.txt.zip").isFile)
+        assertEquals("zip", already.readText())
+        assertTrue(summary.bytesAfter > 0L)
+    }
+
+    @Test
+    fun fullDataLocationConstantsExist() {
+        assertEquals("storage_full_dir", StorageManager.KEY_STORAGE_FULL_DIR)
+        assertEquals("sd_auto_backup_days", StorageManager.KEY_AUTO_BACKUP_DAYS)
+        assertEquals("sd_last_auto_backup", StorageManager.KEY_SD_LAST_AUTO_BACKUP)
+        assertEquals("sd_full_migration_at", StorageManager.KEY_SD_FULL_MIGRATION_AT)
     }
 }

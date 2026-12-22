@@ -17,7 +17,7 @@
     <string name="sec2_write_form_pick_file">Choose a DOCX, ODT, TXT or HTML file</string>
     <string name="sec2_write_form_file_loaded">Template loaded: %1$s</string>
     <string name="sec2_write_form_file_failed">Could not read this file</string>
-    <string name="sec2_write_form_pdf_unsupported">PDF and Cerfa forms are not filled. Use DOCX, ODT, TXT or HTML.</string>
+    <string name="sec2_write_form_pdf_unsupported">PDF and Cerfa forms are filled (interactive, automatic or hybrid modes), as well as DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON and XML.</string>
     <string name="sec2_write_form_saved">File saved to %1$s</string>
     <string name="sec2_write_form_save_failed">Failed to save the file</string>
     <string name="sec2_write_form_incognito">Action blocked in incognito mode: no file is saved.</string>
