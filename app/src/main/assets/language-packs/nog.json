@@ -1,0 +1,71 @@
+{
+ "code": "nog",
+ "name": "Ногай тили",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Язувлар",
+  "tab_contacts": "Контактлар",
+  "tab_writer": "Язув",
+  "tab_ai": "AI",
+  "tab_settings": "Туьзетуьвлер",
+  "home_tab_tools": "Кураллар",
+  "action_close": "Ябув",
+  "action_cancel": "Токтатув",
+  "tools_copy": "Коьшируьв",
+  "tools_copied": "Коьширилди",
+  "tools_title": "Кураллар",
+  "tools_translate_title": "Таржума",
+  "tools_translate_button": "Таржума эт",
+  "tools_tr_voice": "Давыс пен таржума",
+  "tools_tr_history": "Тарих",
+  "tools_tr_history_empty": "Таржума сакланмаган.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Аккында",
+  "onboarding_welcome_title": "Орхунга хош кельдинъиз",
+  "onboarding_privacy_title": "Стандартта шахсий",
+  "overlay_notification_title": "Орхун",
+  "overlay_notification_text": "Робот пен соьйлесуьв уьшин аны басынъыз",
+  "wake_channel_name": "Оятув соьзи",
+  "trsu_source": "Дерек тил",
+  "trsu_listen": "Тынълав"
+ },
+ "commands": {
+  "sendVerbs": [
+   "йиберуьв",
+   "йоллау"
+  ],
+  "messageWords": [
+   "хабар",
+   "месеж"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "га",
+   "ге",
+   "ка"
+  ],
+  "sayingWords": [
+   "деп"
+  ],
+  "todayWords": [
+   "буьгуьн"
+  ],
+  "tomorrowWords": [
+   "танъга"
+  ],
+  "dativeSuffixes": [
+   "га",
+   "ге",
+   "ка"
+  ]
+ }
+}

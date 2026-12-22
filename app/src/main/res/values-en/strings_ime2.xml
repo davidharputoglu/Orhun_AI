@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keyboard: light/dark theme, frequent contacts, local history -->
+    <string name="ime2_theme_light">Light</string>
+    <string name="ime2_theme_dark">Dark</string>
+    <string name="ime2_history_clear">Clear history</string>
+</resources>

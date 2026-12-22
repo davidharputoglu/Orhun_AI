@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Services en ligne (météo, actualités, recherche, traduction) -->
+    <string name="web_title">Internet</string>
+    <string name="web_section">Services en ligne (optionnel)</string>
+    <string name="web_offline">Internet est désactivé (mode hors ligne).</string>
+    <string name="web_incognito_blocked">Action bloquée en mode incognito.</string>
+    <string name="web_child_blocked">Action bloquée par le profil enfant.</string>
+    <string name="web_need_consent">L’accès à internet demande ton accord.</string>
+    <string name="web_allow_internet">Autoriser internet</string>
+    <string name="web_error">Connexion impossible. Vérifie internet.</string>
+
+    <string name="web_weather_title">Météo</string>
+    <string name="web_weather_city_hint">Ville (ex. : Paris)</string>
+    <string name="web_weather_loading">Chargement de la météo…</string>
+    <string name="web_weather_error">Météo indisponible.</string>
+
+    <string name="web_news_title">Actualités</string>
+    <string name="web_news_empty">Aucune actualité.</string>
+    <string name="web_news_error">Actualités indisponibles.</string>
+
+    <string name="web_search_title">Recherche internet</string>
+    <string name="web_search_hint">Sujet à chercher</string>
+    <string name="web_search_button">Chercher</string>
+    <string name="web_search_empty">Aucun résultat.</string>
+
+    <string name="trans_title">Traduction</string>
+    <string name="trans_hint">Texte à traduire</string>
+    <string name="trans_target">Langue cible</string>
+    <string name="trans_button">Traduire</string>
+    <string name="trans_need_model">Installe d’abord un modèle d’IA dans l’onglet Assistant.</string>
+    <string name="trans_empty">Rien à traduire.</string>
+    <string name="trans_result">Traduction</string>
+
+    <string name="file_search_title">Recherche de fichiers</string>
+    <string name="file_search_hint">Nom de fichier</string>
+    <string name="file_no_result">Aucun fichier trouvé.</string>
+
+    <string name="form_title">Remplissage de formulaire</string>
+    <string name="form_template_hint">Modèle avec {{champs}} ou [champs]</string>
+    <string name="form_sources_hint">Documents ou informations (une ligne « clé: valeur »)</string>
+    <string name="form_fill">Remplir</string>
+    <string name="form_no_placeholders">Aucun champ détecté dans le modèle.</string>
+</resources>

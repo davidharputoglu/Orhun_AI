@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="langpack_show_more">Other languages to download (%1$d)</string>
+    <string name="langpack_hide_more">Hide other languages</string>
+    <string name="langpack_more_note">Pick a language: Orhun downloads its pack (texts, commands, voice when available). The pack then works offline.</string>
+    <string name="langpack_downloading">Downloading %1$s…</string>
+    <string name="langpack_failed">Download failed for %1$s. Check the connection, then try again.</string>
+    <string name="langpack_voice_note">The voice model (%1$s) downloads in the background.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finexport_export_elsewhere">Şuraya dışa aktar… (bulut, başka klasör)</string>
+    <string name="finexport_share">Yedeği paylaş</string>
+    <string name="finexport_saved">Yedek seçilen konuma kaydedildi.</string>
+    <string name="finexport_failed">Dışa aktarılamadı: parola çok kısa veya hata.</string>
+    <string name="finexport_shared_failed">Yedek paylaşılamadı.</string>
+    <string name="finexport_note">Tam yedek ayrıca ayarları, tercih edilen uygulamaları, kişi düzeltmelerini ve ses profili adlarını içerir. Gizli bilgiler (jeton, PIN, desen) hiçbir zaman dışa aktarılmaz. Paylaş düğmesi cihazda kurulu uygulamaları ve bulut sağlayıcılarını açar; tescilli bir hizmet gerekmez.</string>
+</resources>

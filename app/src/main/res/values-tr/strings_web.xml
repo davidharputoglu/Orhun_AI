@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Çevrimiçi hizmetler (hava durumu, haberler, arama, çeviri) -->
+    <string name="web_title">İnternet</string>
+    <string name="web_section">Çevrimiçi hizmetler (isteğe bağlı)</string>
+    <string name="web_offline">İnternet kapalı (çevrimdışı mod).</string>
+    <string name="web_incognito_blocked">İşlem gizli modda engellendi.</string>
+    <string name="web_child_blocked">İşlem çocuk profili tarafından engellendi.</string>
+    <string name="web_need_consent">İnternet erişimi izninizi gerektirir.</string>
+    <string name="web_allow_internet">İnternete izin ver</string>
+    <string name="web_error">Bağlantı kurulamadı. İnterneti kontrol edin.</string>
+
+    <string name="web_weather_title">Hava durumu</string>
+    <string name="web_weather_city_hint">Şehir (örn. Paris)</string>
+    <string name="web_weather_loading">Hava durumu yükleniyor…</string>
+    <string name="web_weather_error">Hava durumu alınamadı.</string>
+
+    <string name="web_news_title">Haberler</string>
+    <string name="web_news_empty">Haber yok.</string>
+    <string name="web_news_error">Haberler alınamadı.</string>
+
+    <string name="web_search_title">İnternette arama</string>
+    <string name="web_search_hint">Aranacak konu</string>
+    <string name="web_search_button">Ara</string>
+    <string name="web_search_empty">Sonuç yok.</string>
+
+    <string name="trans_title">Çeviri</string>
+    <string name="trans_hint">Çevrilecek metin</string>
+    <string name="trans_target">Hedef dil</string>
+    <string name="trans_button">Çevir</string>
+    <string name="trans_need_model">Önce Asistan sekmesinden bir yapay zeka modeli yükleyin.</string>
+    <string name="trans_empty">Çevrilecek metin yok.</string>
+    <string name="trans_result">Çeviri</string>
+
+    <string name="file_search_title">Dosya arama</string>
+    <string name="file_search_hint">Dosya adı</string>
+    <string name="file_no_result">Dosya bulunamadı.</string>
+
+    <string name="form_title">Form doldurma</string>
+    <string name="form_template_hint">{{alan}} veya [alan] içeren şablon</string>
+    <string name="form_sources_hint">Belgeler veya bilgiler (her satırda “anahtar: değer”)</string>
+    <string name="form_fill">Doldur</string>
+    <string name="form_no_placeholders">Şablonda alan bulunamadı.</string>
+</resources>

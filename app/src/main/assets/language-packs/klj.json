@@ -1,0 +1,69 @@
+{
+ "code": "klj",
+ "name": "Xələc dili",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Yazmalar",
+  "tab_contacts": "Kontaktlar",
+  "tab_writer": "Yazma",
+  "tab_ai": "AI",
+  "tab_settings": "Tüzgülər",
+  "home_tab_tools": "Alətlər",
+  "action_close": "Bağla",
+  "action_cancel": "Ləğv et",
+  "tools_copy": "Kopyala",
+  "tools_copied": "Kopyalandı",
+  "tools_title": "Alətlər",
+  "tools_translate_title": "Çevirmə",
+  "tools_translate_button": "Çevir",
+  "tools_tr_voice": "Səslə çevir",
+  "tools_tr_history": "Tarix",
+  "tools_tr_history_empty": "Çevirmə saxlanmadı.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Haqqında",
+  "onboarding_welcome_title": "Orhuna xoş gəldiniz",
+  "onboarding_privacy_title": "Standartda şəxsi",
+  "overlay_notification_title": "Orhun",
+  "overlay_notification_text": "Robotla danışmaq üçün basın",
+  "wake_channel_name": "Oyatma sözü",
+  "trsu_source": "Mənbə dil",
+  "trsu_listen": "Dinlə"
+ },
+ "commands": {
+  "sendVerbs": [
+   "göndər",
+   "yolla"
+  ],
+  "messageWords": [
+   "xəbər",
+   "mesaj"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "ğa",
+   "gə"
+  ],
+  "sayingWords": [
+   "deyə"
+  ],
+  "todayWords": [
+   "bugün"
+  ],
+  "tomorrowWords": [
+   "sabah"
+  ],
+  "dativeSuffixes": [
+   "ğa",
+   "gə"
+  ]
+ }
+}

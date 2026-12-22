@@ -1,0 +1,69 @@
+{
+ "code": "krc",
+ "name": "Къарачай-малкъар тил",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Жазыула",
+  "tab_contacts": "Контактла",
+  "tab_writer": "Жазыу",
+  "tab_ai": "AI",
+  "tab_settings": "Тюзетиуле",
+  "home_tab_tools": "Коралла",
+  "action_close": "Жабыу",
+  "action_cancel": "Токътатыу",
+  "tools_copy": "Кёчюрюу",
+  "tools_copied": "Кёчюрюлдю",
+  "tools_title": "Коралла",
+  "tools_translate_title": "Кёчюрюу",
+  "tools_translate_button": "Кёчюр",
+  "tools_tr_voice": "Таууш бла кёчюр",
+  "tools_tr_history": "Тарих",
+  "tools_tr_history_empty": "Кёчюрюу сакъланмагъанды.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Юсюнден",
+  "onboarding_welcome_title": "Орхуннга хош келдигиз",
+  "onboarding_privacy_title": "Стандартда шахсий",
+  "overlay_notification_title": "Орхун",
+  "overlay_notification_text": "Робот бла сёлешир ючюн аны басыгъыз",
+  "wake_channel_name": "Оятыу сёзю",
+  "trsu_source": "Башланнган тил",
+  "trsu_listen": "Тынгъла"
+ },
+ "commands": {
+  "sendVerbs": [
+   "иерге",
+   "джолларгъа"
+  ],
+  "messageWords": [
+   "хабар",
+   "месеж"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "гъа",
+   "ге"
+  ],
+  "sayingWords": [
+   "деп"
+  ],
+  "todayWords": [
+   "бюгюн"
+  ],
+  "tomorrowWords": [
+   "тамбла"
+  ],
+  "dativeSuffixes": [
+   "гъа",
+   "ге"
+  ]
+ }
+}

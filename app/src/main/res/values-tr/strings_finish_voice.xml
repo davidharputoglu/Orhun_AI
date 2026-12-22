@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finvoice_quality_title">Çeviri kalitesi</string>
+    <string name="finvoice_quality_fast">Hızlı</string>
+    <string name="finvoice_quality_balanced">Dengeli</string>
+    <string name="finvoice_quality_precise">Hassas</string>
+    <string name="finvoice_quality_note">Hızlı: kısa yanıt. Dengeli: varsayılan ayar. Hassas: daha fazla token ve uzun çevrimiçi metin kesilmek yerine parçalara ayrılır.</string>
+    <string name="finvoice_wake_screen_off_note">Uyandırma kelimesi ekran kapalıyken mikrofon hizmetiyle dinlemeye devam eder. Gerçek pil tüketimi ölçülmedi: günde %1\'in altında hedefi garanti edilmez.</string>
+</resources>

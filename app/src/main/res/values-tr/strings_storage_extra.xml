@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage3_section_title">Tam yedekleme ve taşıma</string>
+    <string name="storage3_backup_password">Şifreleme parolası (isteğe bağlı)</string>
+    <string name="storage3_backup_button">Tüm verilerimi SD karta yedekle</string>
+    <string name="storage3_restore_button">SD karttan geri yükle</string>
+    <string name="storage3_restore_confirm_title">Bu yedek geri yüklensin mi?</string>
+    <string name="storage3_restore_confirm_text">%1$s\n%2$s · %3$s\nMevcut veriler doğrulamadan sonra değiştirilecek. Yeniden başlatma istenebilir.</string>
+    <string name="storage3_restore_confirm_ok">Geri yükle</string>
+    <string name="storage3_confirm_cancel">İptal</string>
+    <string name="storage3_backup_done">Yedek oluşturuldu: %1$s (%2$s).</string>
+    <string name="storage3_backup_failed">Yedekleme başarısız: %1$s</string>
+    <string name="storage3_restore_done">Geri yükleme uygulandı (%1$d dosya).</string>
+    <string name="storage3_restore_pending">Yedek doğrulandı ve hazırlandı. Geri yüklemeyi uygulamak için Orhun\'u yeniden başlat.</string>
+    <string name="storage3_restore_failed">Geri yükleme başarısız: %1$s</string>
+    <string name="storage3_latest_none">SD kartta tam yedek yok.</string>
+    <string name="storage3_latest">Son yedek: %1$s\n%2$s · %3$s</string>
+    <string name="storage3_migrate_button">Tüm verileri SD karta taşı</string>
+    <string name="storage3_migrate_confirm_title">Tüm veriler taşınsın mı?</string>
+    <string name="storage3_migrate_confirm_text">Orhun önce doğrulanmış bir yedek oluşturur, sonra veritabanını, tercihleri ve dosyaları SD karta kopyalar. İşlem başarısız olursa dahili veriler korunur. İşlem sırasında kartı çıkarma.</string>
+    <string name="storage3_migrate_confirm_ok">Taşı</string>
+    <string name="storage3_migrate_done">Taşıma tamamlandı: %1$s kopyalandı. Güvenlik yedeği: %2$s.</string>
+    <string name="storage3_migrate_failed">Taşıma başarısız: %1$s</string>
+    <string name="storage3_compress_button">SD karttaki yedekleri sıkıştır</string>
+    <string name="storage3_compress_done">%1$d dosya sıkıştırıldı, %2$s tasarruf edildi.</string>
+    <string name="storage3_compress_none">Sıkıştırılacak dosya yok.</string>
+    <string name="storage3_compress_failed">Sıkıştırma kısmi veya başarısız: %1$s</string>
+    <string name="storage3_auto_title">SD karta otomatik yedekleme</string>
+    <string name="storage3_auto_days_label">Her X günde bir (0 = kapalı)</string>
+    <string name="storage3_auto_apply">Uygula</string>
+    <string name="storage3_auto_done">Otomatik yedekleme: her %1$d günde bir.</string>
+    <string name="storage3_auto_disabled">Otomatik yedekleme kapalı.</string>
+    <string name="storage3_auto_last">Son otomatik yedek: %1$s</string>
+    <string name="storage3_auto_error">Son otomatik yedek hatası: %1$s</string>
+    <string name="storage3_auto_never">hiç</string>
+    <string name="storage3_full_status_sd">Tam veri konumu: SD kart (%1$s tarihli taşıma).</string>
+    <string name="storage3_full_status_internal">Tam veri konumu: dahili depolama.</string>
+    <string name="storage3_notif_channel">Otomatik yedekleme</string>
+    <string name="storage3_notif_title">Orhun yedekleme</string>
+    <string name="storage3_notif_auto_ok">Otomatik yedek oluşturuldu: %1$s</string>
+    <string name="storage3_notif_auto_failed">Otomatik yedek başarısız: %1$s</string>
+    <string name="storage3_notif_emergency_title">Acil yedekleme</string>
+    <string name="storage3_notif_emergency_text">SD kart çıkarıldı. Kritik veriler dahili depolamaya kopyalandı: %1$s</string>
+</resources>

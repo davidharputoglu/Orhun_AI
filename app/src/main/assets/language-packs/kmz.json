@@ -1,0 +1,69 @@
+{
+ "code": "kmz",
+ "name": "Xorasan Türkçesi",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "یازمالار",
+  "tab_contacts": "کونتَکتلَر",
+  "tab_writer": "یازما",
+  "tab_ai": "AI",
+  "tab_settings": "تنظیملر",
+  "home_tab_tools": "آلتلر",
+  "action_close": "یوما",
+  "action_cancel": "وازگئچ",
+  "tools_copy": "کپی",
+  "tools_copied": "کپی‌لندی",
+  "tools_title": "آلتلر",
+  "tools_translate_title": "چویرمه",
+  "tools_translate_button": "چویر",
+  "tools_tr_voice": "سسله چویر",
+  "tools_tr_history": "تاریخ",
+  "tools_tr_history_empty": "چویرمه ساخلانمادی.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "حاقّیندا",
+  "onboarding_welcome_title": "اورهونا خوش گلدیز",
+  "onboarding_privacy_title": "استانداردا خصوصی",
+  "overlay_notification_title": "اورهون",
+  "overlay_notification_text": "روبوطلا دانیشماق اوچون باسین",
+  "wake_channel_name": "اویانما سؤزو",
+  "trsu_source": "قایناق دیل",
+  "trsu_listen": "دینله"
+ },
+ "commands": {
+  "sendVerbs": [
+   "گؤندر",
+   "یوللا"
+  ],
+  "messageWords": [
+   "مسج",
+   "خبر"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "غا",
+   "گه"
+  ],
+  "sayingWords": [
+   "دئیه"
+  ],
+  "todayWords": [
+   "بوگون"
+  ],
+  "tomorrowWords": [
+   "صاباح"
+  ],
+  "dativeSuffixes": [
+   "غا",
+   "گه"
+  ]
+ }
+}

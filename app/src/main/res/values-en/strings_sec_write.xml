@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sec2_write_style_legal">Legal</string>
+    <string name="sec2_write_style_creative">Creative</string>
+    <string name="sec2_write_style_academic">Academic</string>
+    <string name="sec2_write_style_custom">Custom</string>
+    <string name="sec2_write_custom_label">Custom style (instruction for the AI)</string>
+    <string name="sec2_write_custom_hint">E.g. short sentences, warm tone, no emoji</string>
+    <string name="sec2_write_paste_link">Paste link</string>
+    <string name="sec2_write_clipboard_empty">Clipboard is empty</string>
+    <string name="sec2_write_link_pasted">Link pasted</string>
+    <string name="sec2_write_add_note">Add to notebook</string>
+    <string name="sec2_write_shared_link_title">Shared link</string>
+    <string name="sec2_write_note_added">Note created in notebook</string>
+    <string name="sec2_write_note_failed">Could not create note</string>
+    <string name="sec2_write_incognito_note">Action blocked in incognito mode: nothing is written to the phone.</string>
+    <string name="sec2_write_form_pick_file">Choose a DOCX, ODT, TXT or HTML file</string>
+    <string name="sec2_write_form_file_loaded">Template loaded: %1$s</string>
+    <string name="sec2_write_form_file_failed">Could not read this file</string>
+    <string name="sec2_write_form_pdf_unsupported">PDF and Cerfa forms are filled (interactive, automatic or hybrid modes), as well as DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON and XML.</string>
+    <string name="sec2_write_form_saved">File saved to %1$s</string>
+    <string name="sec2_write_form_save_failed">Failed to save the file</string>
+    <string name="sec2_write_form_incognito">Action blocked in incognito mode: no file is saved.</string>
+</resources>

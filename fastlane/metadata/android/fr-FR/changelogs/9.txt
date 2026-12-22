@@ -1,0 +1,3 @@
+Orhun 0.7.2
+- Bulles de dialogue style bande dessinée entre Orhun et l’utilisateur dans l’écran Assistant.
+- Les réponses du robot flottant s’affichent aussi dans une bulle à pointe.

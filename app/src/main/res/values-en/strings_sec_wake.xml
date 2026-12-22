@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sec2_wake_ime_suggest">AI continuation</string>
+    <string name="sec2_wake_ime_suggest_loading">AI…</string>
+    <string name="sec2_wake_ime_suggest_incognito">AI suggestions are unavailable in incognito mode.</string>
+    <string name="sec2_wake_ime_suggest_short">Type at least 3 characters for a suggestion.</string>
+    <string name="sec2_wake_ime_suggest_error">No suggestion available.</string>
+    <string name="sec2_wake_hand_shape">Recognized shape: %1$s</string>
+    <string name="sec2_wake_hand_shape_line">line</string>
+    <string name="sec2_wake_hand_shape_circle">circle</string>
+    <string name="sec2_wake_hand_shape_rectangle">rectangle</string>
+    <string name="sec2_wake_hand_shape_triangle">triangle</string>
+    <string name="sec2_wake_hand_math_result">Result: %1$s</string>
+</resources>

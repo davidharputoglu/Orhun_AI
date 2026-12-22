@@ -1,0 +1,71 @@
+{
+ "code": "kjh",
+ "name": "Хакас тілі",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Пастағлар",
+  "tab_contacts": "Контакттар",
+  "tab_writer": "Пастағ",
+  "tab_ai": "AI",
+  "tab_settings": "Тӱзетістер",
+  "home_tab_tools": "Құралдар",
+  "action_close": "Чабырға",
+  "action_cancel": "Тоқтадарға",
+  "tools_copy": "Көшірірге",
+  "tools_copied": "Көшірілді",
+  "tools_title": "Құралдар",
+  "tools_translate_title": "Аударыс",
+  "tools_translate_button": "Аудар",
+  "tools_tr_voice": "Тілмен аудар",
+  "tools_tr_history": "Тарих",
+  "tools_tr_history_empty": "Аударыс сақталбаан.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Керектігінде",
+  "onboarding_welcome_title": "Орхунға хош келдіңіз",
+  "onboarding_privacy_title": "Стандарт бойынша азырақ",
+  "overlay_notification_title": "Орхун",
+  "overlay_notification_text": "Роботпен сөйлесу үшін оны басыңыз",
+  "wake_channel_name": "Оятатын сөз",
+  "trsu_source": "Түпкі тіл",
+  "trsu_listen": "Тыңда"
+ },
+ "commands": {
+  "sendVerbs": [
+   "ыс",
+   "чолла"
+  ],
+  "messageWords": [
+   "хабар",
+   "месеж"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "ға",
+   "ге",
+   "ха"
+  ],
+  "sayingWords": [
+   "тип"
+  ],
+  "todayWords": [
+   "пӱгӱн"
+  ],
+  "tomorrowWords": [
+   "иртен"
+  ],
+  "dativeSuffixes": [
+   "ға",
+   "ге",
+   "ха"
+  ]
+ }
+}

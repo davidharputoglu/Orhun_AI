@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_discover">Rechercher des appareils sur le réseau</string>
+    <string name="sync_discover_stop">Arrêter la recherche</string>
+    <string name="sync_discover_note">Les appareils Orhun du même réseau Wi-Fi apparaissent ici. Pour synchroniser, activez la synchronisation et saisissez le même jeton sur les deux appareils.</string>
+    <string name="sync_discover_empty">Recherche en cours…</string>
+</resources>

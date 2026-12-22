@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notifications: categories, summary, translation, voice reply, history -->
+    <string name="notif2_filter_all">All</string>
+    <string name="notif2_cat_message">Messages</string>
+    <string name="notif2_cat_email">Emails</string>
+    <string name="notif2_cat_social">Social</string>
+    <string name="notif2_cat_call">Calls</string>
+    <string name="notif2_cat_system">System</string>
+    <string name="notif2_cat_other">Other</string>
+    <string name="notif2_translate">Translate</string>
+    <string name="notif2_show_original">Show original</string>
+    <string name="notif2_translate_need_model">Install a model in the Assistant tab to translate offline.</string>
+    <string name="notif2_translated_label">Translation (%1$s):</string>
+    <string name="notif2_voice_reply">Voice reply</string>
+    <string name="notif2_voice_unavailable">Speech recognition is unavailable.</string>
+    <string name="notif2_history">Reply history</string>
+    <string name="notif2_history_empty">No reply sent yet.</string>
+    <string name="notif2_history_clear">Clear history</string>
+    <string name="notif2_history_cleared">History cleared.</string>
+    <string name="notif2_history_close">Close</string>
+</resources>

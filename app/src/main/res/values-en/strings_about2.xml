@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Precise YouTube and Spotify commands -->
+    <string name="about2_cmd_precise_opened">%1$s: search for “%2$s” started.</string>
+
+    <!-- About, credits and licence -->
+    <string name="about2_title">About Orhun</string>
+    <string name="about2_version">Version %1$s</string>
+    <string name="about2_developer">Developer: HARPUTOGLU David</string>
+    <string name="about2_contact">Contact: kasparof57@gmail.com</string>
+    <string name="about2_copyright">© 2026 HARPUTOGLU David - All rights reserved</string>
+    <string name="about2_license">Licence: GNU General Public License v3.0 (GPL-3.0)</string>
+    <string name="about2_license_short">Free software: you can use, study, share and modify it under the terms of the GPL-3.0. No warranty is provided.</string>
+    <string name="about2_show_license">View licence</string>
+    <string name="about2_open_license_online">Read the full licence online</string>
+    <string name="about2_license_link">Full text: https://www.gnu.org/licenses/gpl-3.0.txt</string>
+    <string name="about2_repo">GitHub repository</string>
+    <string name="about2_repo_open">Open repository</string>
+    <string name="about2_contributors">Contributions: community contributions are welcome (see CONTRIBUTING.md in the repository).</string>
+    <string name="about2_emergent">Application created via Emergent.sh</string>
+    <string name="about2_free">100% free: no paid version, no ads, no in-app purchases.</string>
+    <string name="about2_license_dialog_title">GPL-3.0 licence</string>
+    <string name="about2_close">Close</string>
+</resources>

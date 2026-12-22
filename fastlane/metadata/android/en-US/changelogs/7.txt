@@ -1,0 +1,8 @@
+Orhun 0.7.0
+- Notes and documents: formatting, images, history and restore.
+- Profiles: data separated per profile, PIN or fingerprint, child time limit.
+- Incognito: PIN or fingerprint to leave, screenshots blocked.
+- Scenarios and commands: new conditions and actions, calendar edit and delete.
+- Notifications: categories, summary, translation, voice reply, history.
+- Keyboard themes and contacts, fonts (Lato, Open Sans, Montserrat, Noto Sans, custom import), 42 translation languages, handwriting line recognition.
+- YouTube/Spotify search, screenshot to notes, SD card tools, tablet and TV layout, About credits.

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Komutlar -->
+    <string name="cmd_app_denied">Uygulama reddedildi: %1$s</string>
+    <string name="cmd_app_bank_blocked">Banka uygulaması güvenlik için engellendi: %1$s</string>
+    <string name="cmd_app_ask">%1$s için izin gerekli. “%1$s izin ver” veya “%1$s engelle” deyin.</string>
+    <string name="cmd_perso_done">Komut çalıştırıldı.</string>
+    <string name="cmd_perso_failed">Komut çalıştırılmadı (bilinmeyen veya engellenen eylem).</string>
+    <string name="cmd_calc_error">Hesaplanamıyor: ifadeyi kontrol edin.</string>
+    <string name="cmd_runes_result">Orhun runeleri: %1$s</string>
+    <string name="cmd_time">Saat %1$s.</string>
+    <string name="cmd_date">Bugün %1$s.</string>
+    <string name="cmd_agenda_empty">Bugün etkinlik yok (veya takvim izni yok).</string>
+    <string name="cmd_event_opening">“%1$s” için takvim açılıyor.</string>
+    <string name="cmd_event_failed">Takvim açılamadı.</string>
+    <string name="cmd_reminder_set">%1$s için hatırlatma kuruldu: %2$s</string>
+    <string name="cmd_weather_ask_city">Bir şehir belirtin, örn. “Paris hava durumu”.</string>
+    <string name="cmd_weather_error">%1$s için hava durumu alınamadı.</string>
+    <string name="cmd_weather_fmt">%1$s: %2$s °C, %3$s, rüzgar %4$d km/sa</string>
+    <string name="cmd_news_empty">Haber bulunamadı.</string>
+    <string name="cmd_news_header">Haberler:</string>
+    <string name="cmd_file_empty">“%1$s” için dosya bulunamadı.</string>
+    <string name="cmd_file_header">Bulunan dosyalar:</string>
+    <string name="cmd_translate_need_text">Neyi çevireyim? Örnek: “merhaba turkceye cevir”.</string>
+    <string name="cmd_translate_need_model">Çevrimdışı çeviri için önce Asistan sekmesinden bir model yükleyin.</string>
+    <string name="cmd_translate_error">Çeviri yapılamadı. Daha kısa bir metin deneyin.</string>
+    <string name="cmd_blocked_child">Çocuk profili bu eyleme izin vermiyor.</string>
+
+    <!-- Gezinme -->
+    <string name="home_menu">Menü</string>
+    <string name="home_incognito">Gizli mod</string>
+    <string name="home_incognito_exit">Çık</string>
+    <string name="home_tab_tools">Araçlar</string>
+    <string name="home_tab_profiles">Profiller &amp; gizli mod</string>
+    <string name="home_tab_automation">Otomasyonlar</string>
+    <string name="home_tab_notifications">Bildirimler</string>
+    <string name="home_drawer_header">Gezinme</string>
+
+    <!-- Ayarlar: profiller, gizli mod -->
+    <string name="se_section_profiles">Profiller &amp; gizli mod</string>
+    <string name="se_incognito_switch">Gizli mod</string>
+    <string name="se_incognito_note">Gizli modda: diske hiçbir şey yazılmaz, internet yok, uygulama kontrolü yok.</string>
+    <string name="se_incognito_panic">Panik: geçmişi sil</string>
+    <string name="se_incognito_auto">Otomatik kapanma (dakika, 0 = asla)</string>
+    <string name="se_profiles_open">Profilleri, uygulama izinlerini ve günlüğü yönet</string>
+
+    <!-- Ayarlar: uyandırma kelimesi -->
+    <string name="se_wake_title">Uyandırma kelimesi</string>
+    <string name="se_wake_hint">Virgülle ayrılmış kelimeler, örn. Orhun, hey Orhun</string>
+    <string name="se_wake_enable">Uyandırma kelimesini dinle</string>
+    <string name="se_wake_note">Vosk ile çevrimdışı dinleme. Mikrofon açık kalır: pil daha hızlı azalabilir. Mikrofon, kelime veya Vosk modeli yoksa durur.</string>
+    <string name="se_wake_no_word">Önce bir uyandırma kelimesi girin.</string>
+    <string name="se_wake_no_model">Asistan sekmesinden bir Vosk ses modeli yükleyin.</string>
+    <string name="se_wake_no_mic">Uyandırma kelimesi için mikrofona izin verin.</string>
+
+    <!-- Ayarlar: yazı tipleri -->
+    <string name="se_font_title">Yazı tipi</string>
+    <string name="se_font_system">Sistem</string>
+    <string name="se_font_orkhon">Orkhon</string>
+    <string name="se_font_serif">Serif</string>
+    <string name="se_font_mono">Monospace</string>
+    <string name="se_font_note">Orkhon yazı tipi runelerde (notlar, yazım, PDF dışa aktarma ve Araçlar ekranı) kullanılır. Serif ve Monospace belgelerde kullanılır.</string>
+
+    <!-- Ayarlar: yazı stili -->
+    <string name="se_style_title">Yazı stili öğrenimi</string>
+    <string name="se_style_consent">Metinlerimin (mesajlar, notlar, belgeler) stilimi öğrenmek için cihazda analiz edilmesini kabul ediyorum. İnternete hiçbir şey gönderilmez.</string>
+    <string name="se_style_analyze">Metinlerimi analiz et</string>
+    <string name="se_style_result">Stil profili</string>
+    <string name="se_style_clear">Profili ve öğrenilen metinleri sil</string>
+    <string name="se_style_cleared">Stil profili silindi.</string>
+    <string name="se_style_need_consent">Önce stil öğrenimini açın.</string>
+    <string name="se_style_export">Dışa aktar (şifreli)</string>
+    <string name="se_style_import">İçe aktar (şifreli)</string>
+    <string name="se_style_password">Parola</string>
+    <string name="se_style_export_empty">Aktarılacak profil yok. Önce “Metinlerimi analiz et”e basın.</string>
+    <string name="se_style_import_ok">Stil profili içe aktarıldı.</string>
+    <string name="se_style_import_fail">İçe aktarılamadı: metin veya parola yanlış.</string>
+    <string name="se_style_paste_hint">Şifreli profili buraya yapıştırın</string>
+    <string name="se_style_exported">Şifreli profil kopyalandı. İstediğiniz yere yapıştırın.</string>
+    <string name="se_style_export_fail">Dışa aktarılamadı.</string>
+    <string name="se_style_copied">Kopyalandı.</string>
+
+    <!-- Ayarlar: yedekleme -->
+    <string name="se_backup_title">Yedekleme &amp; dışa aktarma</string>
+    <string name="se_backup_zip">ZIP olarak dışa aktar</string>
+    <string name="se_backup_enc">Şifreli dışa aktar (parola)</string>
+    <string name="se_backup_import">Yedekten içe aktar</string>
+    <string name="se_backup_password">Parola (düz ZIP için boş bırakın)</string>
+    <string name="se_backup_done">Yedek İndirilenler/Orhun klasörüne kaydedildi.</string>
+    <string name="se_backup_fail">Dışa aktarılamadı (parola kısa veya hata).</string>
+    <string name="se_backup_import_ok">İçe aktarma tamam: %1$d not, %2$d belge, %3$d komut, %4$d senaryo, %5$d metin.</string>
+    <string name="se_backup_import_fail">İçe aktarılamadı: dosya veya parola yanlış.</string>
+    <string name="se_backup_pick_fail">Dosya okunamadı.</string>
+    <string name="se_backup_schedule">Otomatik dışa aktarma</string>
+    <string name="se_backup_days_0">Asla</string>
+    <string name="se_backup_days_1">Her gün</string>
+    <string name="se_backup_days_7">Her hafta</string>
+    <string name="se_backup_days_30">Her ay</string>
+    <string name="se_backup_note">Otomatik dışa aktarma İndirilenler/Orhun klasörüne şifresiz ZIP yazar. Notlar, belgeler, komutlar, senaryolar, stil profili ve sohbet geçmişi içerir.</string>
+
+    <!-- Ayarlar: günlük ve tanılama -->
+    <string name="se_log_title">Günlük &amp; tanılama</string>
+    <string name="se_log_enable">Eylem günlüğünü kaydet</string>
+    <string name="se_log_share">Hata raporunu paylaş</string>
+    <string name="se_log_clear">Günlüğü temizle</string>
+    <string name="se_log_cleared">Günlük temizlendi.</string>
+
+    <!-- Ayarlar: yasal -->
+    <string name="se_legal_title">Gizlilik &amp; koşullar</string>
+    <string name="se_privacy_btn">Gizlilik politikası</string>
+    <string name="se_terms_btn">Kullanım koşulları</string>
+    <string name="se_privacy_text">Orhun tüm verileri cihazda tutar: notlar, kişiler, belgeler, geçmiş, ses, stil profili. Sizin işleminiz olmadan hiçbir veri gönderilmez. İnternet yalnızca model indirme, Hugging Face arama, hava durumu, haberler ve web arama için ve yalnızca izin verirseniz kullanılır. Verilerinizi dışa aktarabilir (ZIP) veya her şeyi silebilirsiniz. İletişim: kasparof57@gmail.com. Lisans GPL-3.0. © 2026 HARPUTOGLU David.</string>
+    <string name="se_terms_text">Orhun “olduğu gibi” sunulur, garanti yoktur. Resmi kullanımdan önce yapay zekanın yazdığı belgeyi ve gönderme veya aramadan önce seçilen kişiyi mutlaka kontrol edin. Yapay zeka Android güvenliğini aşmaz ve hassas verileri (parolalar, banka verileri) okumaz. Banka uygulamaları varsayılan olarak engellenir. Geliştirici HARPUTOGLU David uygulamanın kullanımından sorumlu tutulamaz. Lisans GPL-3.0.</string>
+
+    <!-- Ayarlar: depolama -->
+    <string name="se_storage_title">Depolama</string>
+    <string name="se_storage_info">%2$s alanın %1$s kadarı boş.</string>
+    <string name="se_storage_low">Dikkat: 3 GB’den az boş alan. Model indirmeden önce yer açın.</string>
+    <string name="se_storage_ok">Yeterli alan var.</string>
+    <string name="se_storage_sd_note">Uygulama SD karta kurulabilir (Android izin verir). Modeller ve veriler uygulama deposunda kalır.</string>
+
+    <!-- Ayarlar: klavye -->
+    <string name="se_keyboard_title">Yapay zeka klavyesi</string>
+    <string name="se_keyboard_open">Orhun klavyesini etkinleştir</string>
+    <string name="se_keyboard_pick">Klavye seç</string>
+    <string name="se_keyboard_note">Orhun klavyesi isteğe bağlıdır; sistem klavyeleri kullanılabilir kalır. Sundukları: YZ, Ses, Yapıştır, Düzelt, Çevir.</string>
+
+    <!-- Ayarlar: tek el -->
+    <string name="se_one_hand_title">Tek elle kullanım</string>
+    <string name="se_one_hand_note">Büyük ekranlarda alt kontrollere ulaşmak için üste boşluk ekler.</string>
+
+    <!-- YZ ile yazma -->
+    <string name="writer_ai_title">Yapay zeka ile yaz</string>
+    <string name="writer_ai_prompt">Ne yazayım?</string>
+    <string name="writer_ai_style">Stil</string>
+    <string name="writer_ai_normal">Normal</string>
+    <string name="writer_ai_mine">Benim gibi yaz</string>
+    <string name="writer_ai_formal">Resmi</string>
+    <string name="writer_ai_casual">Günlük</string>
+    <string name="writer_ai_pro">Profesyonel</string>
+    <string name="writer_ai_generate">Yaz</string>
+    <string name="writer_ai_need_model">Önce Asistan sekmesinden bir model yükleyin.</string>
+    <string name="writer_ai_need_prompt">İsteğinizi yazın.</string>
+    <string name="writer_ai_error">Yazılamadı.</string>
+    <string name="writer_ai_incognito">Gizli modda yapay zeka ile yazma kapalıdır.</string>
+
+    <!-- Kişiler: izinler -->
+    <string name="contacts_incognito_blocked">Gizli modda veya Çocuk profilinde bu eylem kapalıdır.</string>
+    <string name="contacts_perm_title">%1$s izin verilsin mi?</string>
+    <string name="contacts_perm_text">Uygulama bu eylem için %1$s kullanmak istiyor. İzin verebilir, reddedebilir veya bir kez izin verebilirsiniz.</string>
+    <string name="contacts_perm_allow">İzin ver</string>
+    <string name="contacts_perm_deny">Reddet</string>
+    <string name="contacts_perm_once">Bir kez</string>
+    <string name="contacts_perm_denied">%1$s reddedildi.</string>
+    <string name="contacts_bank_blocked">Banka uygulaması varsayılan olarak engellendi.</string>
+
+    <!-- Kurulum: stil ve uyandırma kelimesi -->
+    <string name="onboarding_style_title">Yazı stili öğrenimi</string>
+    <string name="onboarding_style_text">Orhun “senin gibi” yazmak için yazı stilini (kelime dağarcığı, cümle uzunluğu, ton) öğrenebilir. Analiz cihazda kalır. Ayarlardan değiştirebilirsin.</string>
+    <string name="onboarding_style_accept">Yazı stilimin cihazda öğrenilmesini kabul ediyorum</string>
+    <string name="onboarding_wake_title">Uyandırma kelimesi</string>
+    <string name="onboarding_wake_text">Orhun’u sesle uyandırmak için bir kelime seç (isteğe bağlı). Dinleme Vosk ile çevrimdışıdır ve Ayarlar’dan yönetilir. Boş bırakabilirsin.</string>
+    <string name="onboarding_wake_hint">Örn.: Orhun, hey Orhun</string>
+
+    <!-- Notlarda ve belgelerde runler -->
+    <string name="runes_dialog_insert">Ekle</string>
+    <string name="runes_dialog_close">Kapat</string>
+    <string name="runes_clear">Temizle</string>
+    <string name="cmd_runes_decoded">Çevrilmiş metin: %1$s</string>
+</resources>

@@ -1,0 +1,3 @@
+Orhun 0.7.3
+- La discussion avec le robot flottant s’affiche en bulles : votre message, puis la réponse d’Orhun écrite progressivement.
+- Avec la lecture vocale, la réponse s’écrit dans sa bulle au rythme de la voix.

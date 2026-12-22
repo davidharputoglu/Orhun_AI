@@ -1,0 +1,34 @@
+<resources>
+    <string name="sec2_core_appellations_label">AI nicknames (separated by commas)</string>
+    <string name="sec2_core_temperature">Model temperature: %1$.2f</string>
+    <string name="sec2_core_max_tokens_label">Max tokens per reply</string>
+    <string name="sec2_core_brightness">App brightness: %1$d %%</string>
+    <string name="sec2_core_data_limit_label">Daily internet limit (MB, 0 = unlimited)</string>
+    <string name="sec2_core_notify_internet">Notify when internet is used</string>
+    <string name="sec2_core_notify_app">Notify when an app is controlled</string>
+
+    <string name="sec2_core_style_profiles_title">Writing style profiles (e.g. work, personal, family)</string>
+    <string name="sec2_core_style_profile_new_hint">New profile name</string>
+    <string name="sec2_core_style_profile_create">Create</string>
+    <string name="sec2_core_style_profile_delete">Delete active profile</string>
+    <string name="sec2_core_style_profile_fail">Could not create or change this writing style profile.</string>
+
+    <string name="sec2_core_wake_sensitivity">Sensitivity: %1$d %%</string>
+    <string name="sec2_core_wake_whisper">Whisper mode (higher microphone gain)</string>
+    <string name="sec2_core_wake_haptic">Vibrate when the word is recognized</string>
+    <string name="sec2_core_wake_history_title">Activation history</string>
+    <string name="sec2_core_wake_history_empty">No activation recorded.</string>
+    <string name="sec2_core_wake_history_clear">Clear history</string>
+
+    <string name="sec2_core_wipe_title">Advanced: erase all my data</string>
+    <string name="sec2_core_wipe_note">Deletes the local database, settings, notes and images, imported fonts, style profiles, language packs, logs and caches. This cannot be undone. Blocked in incognito mode.</string>
+    <string name="sec2_core_wipe_button">Erase all my data</string>
+    <string name="sec2_core_wipe_confirm_title">Erase everything?</string>
+    <string name="sec2_core_wipe_confirm_text">All local Orhun data will be permanently deleted. This action cannot be undone.</string>
+    <string name="sec2_core_wipe_confirm_button">Erase permanently</string>
+    <string name="sec2_core_wipe_cancel">Cancel</string>
+    <string name="sec2_core_wipe_done">All local data has been erased.</string>
+    <string name="sec2_core_wipe_failed">Could not erase data. Please try again.</string>
+
+    <string name="sec2_core_profiles_isolated_note">Each profile keeps its own app permissions, writing style profile, preferred app, internet settings, wake word and related settings.</string>
+</resources>

@@ -1,0 +1,86 @@
+package com.harputoglu.orhun.util
+
+import java.text.Normalizer
+import java.util.Locale
+
+/**
+ * Reconnaissance du mot d'activation dans un texte reconnu hors ligne (Vosk).
+ * Fonctions pures : normalisation, variantes séparées par des virgules, tolérance aux fautes.
+ */
+object WakeWordMatcher {
+
+    /** Minuscules, sans accents, sans ponctuation, espaces réduits. */
+    fun normalize(text: String): String {
+        val lower = text.lowercase(Locale.ROOT).replace('ı', 'i')
+        val plain = Normalizer.normalize(lower, Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace('ß', 's')
+        return plain.replace(Regex("[^a-z0-9]+"), " ").trim()
+    }
+
+    fun phraseVariants(raw: String): List<String> =
+        raw.split(',', ';', '\n').map { normalize(it) }.filter { it.isNotEmpty() }.distinct()
+
+    /**
+     * Vrai si [text] contient une des variantes de [wakeWords].
+     * - correspondance exacte d'un mot ou de la phrase ;
+     * - mot à distance de Levenshtein ≤ 1 d'une variante d'au moins 4 caractères
+     *   (résultats partiels ou petite erreur de reconnaissance) ;
+     * - texte partiel : au moins la variante moins un caractère.
+     */
+    fun matches(text: String, wakeWords: String, sensitivity: Float = 0.5f): Boolean {
+        val variants = phraseVariants(wakeWords)
+        if (variants.isEmpty()) return false
+        val norm = normalize(text)
+        if (norm.isEmpty()) return false
+        val level = sensitivity.coerceIn(0f, 1f)
+        val maxDistance = when {
+            level < 0.35f -> 0
+            level <= 0.7f -> 1
+            else -> 2
+        }
+        val padded = " $norm "
+        val words = norm.split(' ').filter { it.isNotEmpty() }
+        for (v in variants) {
+            if (padded.contains(" $v ")) return true
+            if (v.length >= 4) {
+                if (maxDistance > 0) {
+                    val minWord = if (maxDistance >= 2) maxOf(3, v.length - 3) else 3
+                    val maxWord = v.length + maxDistance + 1
+                    val minVariant = if (maxDistance >= 2) 5 else 4
+                    if (v.length >= minVariant) {
+                        for (w in words) {
+                            if (w.length >= minWord && w.length <= maxWord && levenshtein(w, v) <= maxDistance) return true
+                        }
+                    }
+                }
+                // texte partiel : la variante sans son dernier caractère forme un mot reconnu
+                val shortened = v.dropLast(1)
+                if (shortened.length >= 3 && padded.contains(" $shortened ")) return true
+            }
+        }
+        return false
+    }
+
+    /** Distance d'édition de Levenshtein (insensible à la casse). */
+    fun levenshtein(a: String, b: String): Int {
+        val s = a.lowercase(Locale.ROOT)
+        val t = b.lowercase(Locale.ROOT)
+        if (s == t) return 0
+        if (s.isEmpty()) return t.length
+        if (t.isEmpty()) return s.length
+        var prev = IntArray(t.length + 1) { it }
+        var cur = IntArray(t.length + 1)
+        for (i in 1..s.length) {
+            cur[0] = i
+            for (j in 1..t.length) {
+                val cost = if (s[i - 1] == t[j - 1]) 0 else 1
+                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            }
+            val tmp = prev
+            prev = cur
+            cur = tmp
+        }
+        return prev[t.length]
+    }
+}

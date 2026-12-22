@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Raccourcis statiques (appui long sur l'icône). Chaque raccourci passe par
+     ShortcutActivity (exportée) avec une action dédiée. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="notes"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_notes">
+        <intent
+            android:action="com.harputoglu.orhun.action.SHORTCUT_NOTES"
+            android:targetPackage="com.harputoglu.orhun"
+            android:targetClass="com.harputoglu.orhun.ui.ShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="assistant"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_assistant">
+        <intent
+            android:action="com.harputoglu.orhun.action.SHORTCUT_ASSISTANT"
+            android:targetPackage="com.harputoglu.orhun"
+            android:targetClass="com.harputoglu.orhun.ui.ShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="voice"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_voice">
+        <intent
+            android:action="com.harputoglu.orhun.action.SHORTCUT_VOICE"
+            android:targetPackage="com.harputoglu.orhun"
+            android:targetClass="com.harputoglu.orhun.ui.ShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_settings">
+        <intent
+            android:action="com.harputoglu.orhun.action.SHORTCUT_SETTINGS"
+            android:targetPackage="com.harputoglu.orhun"
+            android:targetClass="com.harputoglu.orhun.ui.ShortcutActivity" />
+    </shortcut>
+</shortcuts>

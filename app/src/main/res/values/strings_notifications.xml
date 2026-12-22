@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Réponses aux notifications -->
+    <string name="notif_title">Réponses aux notifications</string>
+    <string name="notif_note">Suggestions de réponse calculées sur l’appareil, sans internet. Répondre à la notification source demande l’accès aux notifications.</string>
+    <string name="notif_access_needed">L’accès aux notifications n’est pas activé. Activez-le pour lire les notifications et proposer des réponses.</string>
+    <string name="notif_open_settings">Ouvrir les paramètres</string>
+    <string name="notif_empty">Aucune notification récente. Les nouvelles notifications apparaîtront ici.</string>
+    <string name="notif_reply_hint">Votre réponse</string>
+    <string name="notif_send">Envoyer</string>
+    <string name="notif_sent">Réponse envoyée.</string>
+    <string name="notif_send_failed">Envoi impossible.</string>
+
+    <!-- Mot d'activation -->
+    <string name="wake_channel_name">Mot d’activation</string>
+    <string name="wake_notification_title">Orhun écoute le mot d’activation</string>
+    <string name="wake_notification_text">Dites votre mot d’activation pour ouvrir la saisie vocale.</string>
+    <string name="wake_stop">Arrêter</string>
+
+    <!-- Diagnostic -->
+    <string name="diag_title">Diagnostic et rapport de bug</string>
+    <string name="diag_note">Le rapport contient l’appareil, la version, les réglages utiles et le journal local. Il n’est jamais envoyé automatiquement.</string>
+    <string name="diag_share">Partager le rapport</string>
+    <string name="diag_chooser">Partager le rapport de bug</string>
+    <string name="diag_clear_log">Effacer le journal</string>
+    <string name="diag_cleared">Journal effacé.</string>
+</resources>

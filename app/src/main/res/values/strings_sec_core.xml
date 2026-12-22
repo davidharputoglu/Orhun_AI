@@ -1,0 +1,34 @@
+<resources>
+    <string name="sec2_core_appellations_label">Appellations de l\'IA (séparées par des virgules)</string>
+    <string name="sec2_core_temperature">Température du modèle : %1$.2f</string>
+    <string name="sec2_core_max_tokens_label">Tokens max par réponse</string>
+    <string name="sec2_core_brightness">Luminosité de l\'application : %1$d %%</string>
+    <string name="sec2_core_data_limit_label">Limite internet quotidienne (Mo, 0 = illimité)</string>
+    <string name="sec2_core_notify_internet">Notification quand internet est utilisé</string>
+    <string name="sec2_core_notify_app">Notification quand une application est contrôlée</string>
+
+    <string name="sec2_core_style_profiles_title">Profils stylistiques (ex. pro, perso, famille)</string>
+    <string name="sec2_core_style_profile_new_hint">Nom du nouveau profil</string>
+    <string name="sec2_core_style_profile_create">Créer</string>
+    <string name="sec2_core_style_profile_delete">Supprimer le profil actif</string>
+    <string name="sec2_core_style_profile_fail">Impossible de créer ou modifier ce profil stylistique.</string>
+
+    <string name="sec2_core_wake_sensitivity">Sensibilité : %1$d %%</string>
+    <string name="sec2_core_wake_whisper">Mode chuchotement (gain du micro renforcé)</string>
+    <string name="sec2_core_wake_haptic">Vibration quand le mot est reconnu</string>
+    <string name="sec2_core_wake_history_title">Historique des activations</string>
+    <string name="sec2_core_wake_history_empty">Aucune activation enregistrée.</string>
+    <string name="sec2_core_wake_history_clear">Effacer l\'historique</string>
+
+    <string name="sec2_core_wipe_title">Avancé : effacer toutes mes données</string>
+    <string name="sec2_core_wipe_note">Supprime la base locale, les réglages, les notes et images, les polices importées, les profils stylistiques, les packs de langue, les journaux et les caches. Action irréversible. Bloqué en mode incognito.</string>
+    <string name="sec2_core_wipe_button">Effacer toutes mes données</string>
+    <string name="sec2_core_wipe_confirm_title">Tout effacer ?</string>
+    <string name="sec2_core_wipe_confirm_text">Toutes les données locales d\'Orhun seront supprimées définitivement. Cette action ne peut pas être annulée.</string>
+    <string name="sec2_core_wipe_confirm_button">Effacer définitivement</string>
+    <string name="sec2_core_wipe_cancel">Annuler</string>
+    <string name="sec2_core_wipe_done">Toutes les données locales ont été effacées.</string>
+    <string name="sec2_core_wipe_failed">Effacement impossible. Réessayez.</string>
+
+    <string name="sec2_core_profiles_isolated_note">Chaque profil garde ses propres permissions d\'applications, profil stylistique, app préférée, réglages internet, mot d\'activation et paramètres associés.</string>
+</resources>

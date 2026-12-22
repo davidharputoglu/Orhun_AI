@@ -1,0 +1,3 @@
+Orhun 0.7.5
+- Envoie un WhatsApp ou un SMS depuis la discussion : « envoie un whatsapp à Emre : bonjour ». L’application s’ouvre avec le message pré-rempli.
+- Programme-le : « programme un message à Emre demain à 14h30 pour dire bonjour ». À l’heure dite, une notification permet de l’envoyer.

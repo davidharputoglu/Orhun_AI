@@ -1,0 +1,3 @@
+Orhun 0.7.2
+- Asistan ekranında Orhun ile kullanıcı arasında çizgi roman tarzı konuşma balonları.
+- Yüzen robotun yanıtları da uca doğru sivrilen bir konuşma balonunda görünür.

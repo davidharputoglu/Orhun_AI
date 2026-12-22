@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fonts (Settings) -->
+    <string name="fontset_title">Fonts</string>
+    <string name="fontset_preview">Orhun — write like me 123</string>
+    <string name="fontset_note">Free fonts: Lato, Open Sans, Montserrat, Noto Sans (OFL) and Orkhon for runes. The chosen font applies to documents and the preview. You can import your own .ttf or .otf file.</string>
+    <string name="fontset_import">Import a font (.ttf/.otf)</string>
+    <string name="fontset_remove">Remove imported font</string>
+    <string name="fontset_imported">Font imported: %1$s</string>
+    <string name="fontset_import_error">Import failed. Choose a valid .ttf or .otf font file.</string>
+    <string name="fontset_custom_missing">No imported font. Import a .ttf or .otf file.</string>
+    <string name="fontset_custom_current">Imported font: %1$s</string>
+</resources>

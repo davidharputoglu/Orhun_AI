@@ -1,0 +1,19 @@
+Orhun AI, varsayılan olarak çevrimdışı çalışan özgür ve açık kaynaklı (GPL-3.0) bir kişisel asistandır.
+
+- Açılışta yüzen robot katmanı; taşınabilir, boyutlandırılabilir ve diğer uygulamaların üzerinde her zaman kullanılabilir.
+- llama.cpp ile yerel yapay zeka ve özgür GGUF modelleri (Qwen2.5, Mistral 7B). Uygulama cihazın RAM, depolama ve işlemcisini okur, uygun modeli önerir ve ağır modelleri engeller. Diğer özgür modeller için isteğe bağlı Hugging Face araması. İsteğe bağlı çevrimiçi YZ yedeği (OpenAI uyumlu API, varsayılan kapalı, internet izni gerekir).
+- 42 arayüz dili (29 Türk dili/lehçesi ve Latince dahil), kalite ayarlı metin ve konuşma çevirisi, dil algılama, geçmiş ve favoriler.
+- Vosk ile çevrimdışı konuşma tanıma (indirmeye açık 29 dil) ve Android sesiyle yanıt okuma; MP3/WAV/M4A/FLAC/OGG ses içe aktarma ve hız/perde ayarlı hafif ses profili.
+- El yazısı (küçük harf, rakam, Türkçe ç ğ ı ö ş ü, aritmetik ve basit şekiller), resimli ve sürümlü notlar, 30 günlük çöp kutusu, fonetik ve bulanık kişi araması, belge yazımı ve 9 formatta dışa aktarma.
+- Profil başına ayrı AES-256 SQLCipher veritabanı ve anahtar, PIN/desen/biyometri, içerik filtresi ve günlük süre sınırlı Çocuk profili, panik düğmeli Gizli mod.
+- Senaryolar ("eğer ... ise ..."), özel komutlar, hatırlatıcılar, takvim etkinlikleri, alarmlar, genel yerel arama ve satır satır belge sürüm karşılaştırması.
+- Üçüncü taraf uygulamalar: açma, ses, oynat/duraklat, YouTube/Spotify bağlantıları, erişilebilirlikle otomatik gönderme (WhatsApp, Telegram, Messenger, Signal, Instagram) ve onaylı aramalar; banka uygulamaları varsayılan olarak engelli.
+- Hesap makinesi, birim dönüştürme, hava durumu, haberler, web araması, yerel dosya araması, PDF/Cerfa ve belge formları.
+- İsteğe bağlı YZ klavyesi, ana ekran widget'ları (1x1, 2x2, 4x2), uygulama kısayolları, Orhun runeleri dönüştürücüsü, akıllı bildirim yanıtları, TV bildirim katmanı, konuşmacı doğrulamalı özel uyandırma sözcüğü ve 10-fit TV arayüzü.
+- Depolama: modeller, sesler, yazı tipleri, resimler ve etkin veritabanı için SD kart (ilerlemeli doğrulanmış taşıma), tam ZIP yedeği (ayarlar, tercih edilen uygulamalar, düzeltmeler, ses profilleri), AES-256 şifreleme, sistem seçiciyle başka klasöre veya buluta dışa aktarma/paylaşma.
+- İşlem günlüğü, uygulama başına izinler, hata raporu ve günlük dışa aktarma.
+
+Gizlilik: reklam yok, uygulama içi satın alma yok, izleme yok, Google Play Services yok, ML Kit yok. Verileriniz cihazınızda kalır. İnternet yalnızca siz izin verdiğinizde kullanılır.
+
+Geliştirici: HARPUTOGLU David - kasparof57@gmail.com
+Kaynak: https://github.com/davidharputoglu/Orhun_AI

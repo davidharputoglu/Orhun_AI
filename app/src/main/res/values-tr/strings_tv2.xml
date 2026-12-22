@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Uyarlanabilir arayüz (tablet / TV) ve Çocuk profili süre sınırı -->
+    <string name="tv2_dashboard_hi">Merhaba, %1$s</string>
+    <string name="tv2_dashboard_profile">Profil: %1$s</string>
+    <string name="tv2_dashboard_incognito">Gizli mod</string>
+    <string name="tv2_child_block_title">Ekran süresi doldu</string>
+    <string name="tv2_child_block_text">Bu Çocuk profilinin günlük ekran süresi bitti. Devam etmek için bir yetişkinden profil değiştirmesini isteyin.</string>
+    <string name="tv2_child_block_profiles">Profil değiştir</string>
+</resources>

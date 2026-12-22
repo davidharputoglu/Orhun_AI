@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trsu_source">Kaynak dil</string>
+    <string name="trsu_source_auto">Otomatik</string>
+    <string name="trsu_detected">Algılanan dil: %1$s</string>
+    <string name="trsu_listen">Dinle</string>
+    <string name="trsu_online_toggle">Yerel model yoksa çevrimiçi yedeğe izin ver</string>
+    <string name="trsu_online_used">çevrimiçi çeviri</string>
+    <string name="trsu_online_blocked">Çevrimiçi çeviri engellendi (çevrimdışı mod, izin yok veya gizli mod). Yerel bir model yükleyin.</string>
+    <string name="trsu_mode_text">Metin</string>
+    <string name="trsu_mode_conversation">Konuşma</string>
+    <string name="trsu_conv_source">A kişisinin dili</string>
+    <string name="trsu_conv_hint_a">A kişisinin metni</string>
+    <string name="trsu_conv_hint_b">B kişisinin metni</string>
+    <string name="trsu_conv_translate_a">A → B çevir</string>
+    <string name="trsu_conv_translate_b">B → A çevir</string>
+    <string name="trsu_conv_swap">Değiştir</string>
+    <string name="trsu_conv_live">Anında sesli çeviri</string>
+    <string name="trsu_conv_autospeak">Otomatik okuma</string>
+    <string name="trsu_conv_clear">Temizle</string>
+    <string name="trsu_conv_history">Konuşmalar</string>
+    <string name="trsu_conversation_empty">İki yönlü çeviri için konuşun veya yazın.</string>
+    <string name="trsu_voice_prompt">Çevirmek için konuşun</string>
+</resources>

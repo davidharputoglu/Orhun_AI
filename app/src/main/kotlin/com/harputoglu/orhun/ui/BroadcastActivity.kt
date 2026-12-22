@@ -1,21 +1,33 @@
 package com.harputoglu.orhun.ui
 
+import android.media.MediaPlayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ui.theme.OrhunTheme
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 class BroadcastActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,7 +36,7 @@ class BroadcastActivity : ComponentActivity() {
         val content = intent.getStringExtra("CONTENT") ?: ""
 
         setContent {
-            OrhunTheme {
+            OrhunTheme(dynamicColor = false) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = Color.Black.copy(alpha = 0.8f)
@@ -36,14 +48,17 @@ class BroadcastActivity : ComponentActivity() {
                         when (type) {
                             "NOTE" -> NoteDisplay(content)
                             "ANNOUNCEMENT" -> AnnouncementDisplay(content)
-                            "VOICE_ANNOUNCEMENT" -> VoiceAnnouncementDisplay(intent.getStringExtra("AUDIO_URL") ?: "", onFinished = { 
-                                // Signaler la fin pour restaurer le son
-                                val controlIntent = android.content.Intent("com.harputoglu.orhun.MEDIA_CONTROL").apply {
-                                    putExtra("ACTION", "DUCK_END")
+                            "VOICE_ANNOUNCEMENT" -> VoiceAnnouncementDisplay(
+                                audioUrl = intent.getStringExtra("AUDIO_URL") ?: "",
+                                onFinished = {
+                                    // Signaler la fin pour restaurer le son
+                                    val controlIntent = android.content.Intent("com.harputoglu.orhun.MEDIA_CONTROL").apply {
+                                        putExtra("ACTION", "DUCK_END")
+                                    }
+                                    sendBroadcast(controlIntent)
+                                    finish()
                                 }
-                                sendBroadcast(controlIntent)
-                                finish() 
-                            })
+                            )
                         }
                     }
                 }
@@ -62,7 +77,7 @@ fun NoteDisplay(text: String) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Note reçue",
+            text = stringResource(R.string.broadcast_note_received),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.primary
         )
@@ -86,12 +101,43 @@ fun AnnouncementDisplay(text: String) {
     )
 }
 
+private suspend fun playAudioFromUrl(url: String): Boolean =
+    suspendCancellableCoroutine { continuation ->
+        if (url.isBlank()) {
+            continuation.resume(false)
+            return@suspendCancellableCoroutine
+        }
+        val player = MediaPlayer()
+        fun finish(ok: Boolean) {
+            runCatching { player.release() }
+            if (continuation.isActive) continuation.resume(ok)
+        }
+        try {
+            player.setDataSource(url)
+            player.setOnPreparedListener { it.start() }
+            player.setOnCompletionListener { finish(true) }
+            player.setOnErrorListener { _, _, _ ->
+                finish(false)
+                true
+            }
+            continuation.invokeOnCancellation { finish(false) }
+            player.prepareAsync()
+        } catch (e: Exception) {
+            finish(false)
+        }
+    }
+
 @Composable
 fun VoiceAnnouncementDisplay(audioUrl: String, onFinished: () -> Unit) {
-    androidx.compose.runtime.LaunchedEffect(audioUrl) {
-        // Simulation de lecture audio
-        kotlinx.coroutines.delay(5000)
-        onFinished()
+    var failed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(audioUrl) {
+        val ok = playAudioFromUrl(audioUrl)
+        if (ok) {
+            onFinished()
+        } else {
+            failed = true
+        }
     }
 
     Column(
@@ -101,8 +147,19 @@ fun VoiceAnnouncementDisplay(audioUrl: String, onFinished: () -> Unit) {
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Lecture de l'annonce vocale...", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(
+                if (failed) R.string.broadcast_voice_failed else R.string.broadcast_voice_playing
+            ),
+            style = MaterialTheme.typography.titleMedium
+        )
         Spacer(modifier = Modifier.height(16.dp))
-        androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (failed) {
+            Button(onClick = onFinished) {
+                Text(stringResource(R.string.action_close))
+            }
+        } else {
+            CircularProgressIndicator()
+        }
     }
 }

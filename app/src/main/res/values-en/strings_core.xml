@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Commands -->
+    <string name="cmd_app_denied">App denied: %1$s</string>
+    <string name="cmd_app_bank_blocked">Banking app blocked for safety: %1$s</string>
+    <string name="cmd_app_ask">Permission needed for %1$s. Say “allow %1$s” or “deny %1$s”.</string>
+    <string name="cmd_perso_done">Command done.</string>
+    <string name="cmd_perso_failed">Command not run (unknown or blocked action).</string>
+    <string name="cmd_calc_error">Cannot calculate: check the expression.</string>
+    <string name="cmd_runes_result">Orkhon runes: %1$s</string>
+    <string name="cmd_time">It is %1$s.</string>
+    <string name="cmd_date">Today is %1$s.</string>
+    <string name="cmd_agenda_empty">No event today (or calendar permission is missing).</string>
+    <string name="cmd_event_opening">Opening the calendar for “%1$s”.</string>
+    <string name="cmd_event_failed">Cannot open the calendar.</string>
+    <string name="cmd_reminder_set">Reminder set at %1$s: %2$s</string>
+    <string name="cmd_weather_ask_city">Give a city, for example “weather in Paris”.</string>
+    <string name="cmd_weather_error">Weather not available for %1$s.</string>
+    <string name="cmd_weather_fmt">%1$s: %2$s °C, %3$s, wind %4$d km/h</string>
+    <string name="cmd_news_empty">No news found.</string>
+    <string name="cmd_news_header">News:</string>
+    <string name="cmd_file_empty">No file found for “%1$s”.</string>
+    <string name="cmd_file_header">Files found:</string>
+    <string name="cmd_translate_need_text">What should I translate? Example: “translate hello to Turkish”.</string>
+    <string name="cmd_translate_need_model">Install a model in the Assistant tab first to translate offline.</string>
+    <string name="cmd_translate_error">Translation failed. Try a shorter text.</string>
+    <string name="cmd_blocked_child">Action not allowed by the Child profile.</string>
+
+    <!-- Navigation -->
+    <string name="home_menu">Menu</string>
+    <string name="home_incognito">Incognito mode</string>
+    <string name="home_incognito_exit">Exit</string>
+    <string name="home_tab_tools">Tools</string>
+    <string name="home_tab_profiles">Profiles &amp; incognito</string>
+    <string name="home_tab_automation">Automations</string>
+    <string name="home_tab_notifications">Notifications</string>
+    <string name="home_drawer_header">Navigation</string>
+
+    <!-- Settings: profiles, incognito -->
+    <string name="se_section_profiles">Profiles &amp; incognito</string>
+    <string name="se_incognito_switch">Incognito mode</string>
+    <string name="se_incognito_note">In incognito: nothing is written to disk, no internet, no app control.</string>
+    <string name="se_incognito_panic">Panic: erase history</string>
+    <string name="se_incognito_auto">Auto close (minutes, 0 = never)</string>
+    <string name="se_profiles_open">Manage profiles, per-app permissions and log</string>
+
+    <!-- Settings: wake word -->
+    <string name="se_wake_title">Wake word</string>
+    <string name="se_wake_hint">Words separated by commas, e.g. Orhun, hey Orhun</string>
+    <string name="se_wake_enable">Listen for the wake word</string>
+    <string name="se_wake_note">Offline listening with Vosk. The microphone stays on: battery may drain faster. Stops if microphone, wake word or a Vosk model is missing.</string>
+    <string name="se_wake_no_word">Enter a wake word first.</string>
+    <string name="se_wake_no_model">Install a Vosk voice model in the Assistant tab.</string>
+    <string name="se_wake_no_mic">Allow the microphone to use the wake word.</string>
+
+    <!-- Settings: fonts -->
+    <string name="se_font_title">Writing font</string>
+    <string name="se_font_system">System</string>
+    <string name="se_font_orkhon">Orkhon</string>
+    <string name="se_font_serif">Serif</string>
+    <string name="se_font_mono">Monospace</string>
+    <string name="se_font_note">The Orkhon font applies to runes (notes, writing, PDF export and Tools screen). Serif and Monospace apply to documents.</string>
+
+    <!-- Settings: writing style -->
+    <string name="se_style_title">Writing style learning</string>
+    <string name="se_style_consent">I agree that my texts (messages, notes, documents) are analysed locally to learn my style. Nothing is sent to the internet.</string>
+    <string name="se_style_analyze">Analyse my texts</string>
+    <string name="se_style_result">Style profile</string>
+    <string name="se_style_clear">Erase profile and learned texts</string>
+    <string name="se_style_cleared">Style profile erased.</string>
+    <string name="se_style_need_consent">Enable writing style learning first.</string>
+    <string name="se_style_export">Export (encrypted)</string>
+    <string name="se_style_import">Import (encrypted)</string>
+    <string name="se_style_password">Password</string>
+    <string name="se_style_export_empty">No profile to export. Run “Analyse my texts” first.</string>
+    <string name="se_style_import_ok">Style profile imported.</string>
+    <string name="se_style_import_fail">Import failed: wrong text or password.</string>
+    <string name="se_style_paste_hint">Paste the encrypted profile here</string>
+    <string name="se_style_exported">Encrypted profile copied. Paste it where you want.</string>
+    <string name="se_style_export_fail">Export failed.</string>
+    <string name="se_style_copied">Copied.</string>
+
+    <!-- Settings: backup -->
+    <string name="se_backup_title">Backup &amp; export</string>
+    <string name="se_backup_zip">Export as ZIP</string>
+    <string name="se_backup_enc">Export encrypted (password)</string>
+    <string name="se_backup_import">Import a backup</string>
+    <string name="se_backup_password">Password (leave empty for a plain ZIP)</string>
+    <string name="se_backup_done">Backup saved in Downloads/Orhun.</string>
+    <string name="se_backup_fail">Export failed (password too short or error).</string>
+    <string name="se_backup_import_ok">Import done: %1$d note(s), %2$d document(s), %3$d command(s), %4$d scenario(s), %5$d text(s).</string>
+    <string name="se_backup_import_fail">Import failed: wrong file or password.</string>
+    <string name="se_backup_pick_fail">Cannot read the file.</string>
+    <string name="se_backup_schedule">Automatic export</string>
+    <string name="se_backup_days_0">Never</string>
+    <string name="se_backup_days_1">Every day</string>
+    <string name="se_backup_days_7">Every week</string>
+    <string name="se_backup_days_30">Every month</string>
+    <string name="se_backup_note">Automatic export writes an unencrypted ZIP in Downloads/Orhun. It contains notes, documents, commands, scenarios, style profile and chat history.</string>
+
+    <!-- Settings: log and diagnostics -->
+    <string name="se_log_title">Log &amp; diagnostics</string>
+    <string name="se_log_enable">Record the action log</string>
+    <string name="se_log_share">Share bug report</string>
+    <string name="se_log_clear">Clear log</string>
+    <string name="se_log_cleared">Log cleared.</string>
+
+    <!-- Settings: legal -->
+    <string name="se_legal_title">Privacy &amp; terms</string>
+    <string name="se_privacy_btn">Privacy policy</string>
+    <string name="se_terms_btn">Terms of use</string>
+    <string name="se_privacy_text">Orhun keeps all data on the device: notes, contacts, documents, history, voice, style profile. No data is sent without your action. Internet is only used to download models, search Hugging Face, weather, news and web search, and only if you allow it. You can export your data (ZIP) or erase everything. Contact: kasparof57@gmail.com. License GPL-3.0. © 2026 HARPUTOGLU David.</string>
+    <string name="se_terms_text">Orhun is provided “as is”, without warranty. Always check a document written by the AI before official use, and check the selected contact before sending or calling. The AI does not bypass Android security and does not read sensitive data (passwords, banking data). Banking apps are blocked by default. Developer HARPUTOGLU David cannot be held responsible for how the app is used. License GPL-3.0.</string>
+
+    <!-- Settings: storage -->
+    <string name="se_storage_title">Storage</string>
+    <string name="se_storage_info">%1$s free out of %2$s.</string>
+    <string name="se_storage_low">Warning: less than 3 GB free. Free space before downloading a model.</string>
+    <string name="se_storage_ok">Enough space.</string>
+    <string name="se_storage_sd_note">The app can be installed on an SD card (Android allows it). Models and data stay in app storage.</string>
+
+    <!-- Settings: keyboard -->
+    <string name="se_keyboard_title">AI keyboard</string>
+    <string name="se_keyboard_open">Enable Orhun keyboard</string>
+    <string name="se_keyboard_pick">Choose keyboard</string>
+    <string name="se_keyboard_note">The Orhun keyboard is optional; native keyboards stay available. It offers: AI, Voice, Paste, Fix, Translate.</string>
+
+    <!-- Settings: one hand -->
+    <string name="se_one_hand_title">One-hand mode</string>
+    <string name="se_one_hand_note">Adds space at the top on large screens to reach bottom controls.</string>
+
+    <!-- AI writing -->
+    <string name="writer_ai_title">Write with AI</string>
+    <string name="writer_ai_prompt">What should I write?</string>
+    <string name="writer_ai_style">Style</string>
+    <string name="writer_ai_normal">Normal</string>
+    <string name="writer_ai_mine">Write like me</string>
+    <string name="writer_ai_formal">Formal</string>
+    <string name="writer_ai_casual">Casual</string>
+    <string name="writer_ai_pro">Professional</string>
+    <string name="writer_ai_generate">Write</string>
+    <string name="writer_ai_need_model">Install a model in the Assistant tab first.</string>
+    <string name="writer_ai_need_prompt">Write your request.</string>
+    <string name="writer_ai_error">Writing failed.</string>
+    <string name="writer_ai_incognito">AI writing is disabled in incognito mode.</string>
+
+    <!-- Contacts: permissions -->
+    <string name="contacts_incognito_blocked">Action disabled in incognito mode or Child profile.</string>
+    <string name="contacts_perm_title">Allow %1$s?</string>
+    <string name="contacts_perm_text">The app wants to use %1$s for this action. You can allow, deny or allow once.</string>
+    <string name="contacts_perm_allow">Allow</string>
+    <string name="contacts_perm_deny">Deny</string>
+    <string name="contacts_perm_once">Once</string>
+    <string name="contacts_perm_denied">%1$s denied.</string>
+    <string name="contacts_bank_blocked">Banking app blocked by default.</string>
+
+    <!-- Onboarding: style and wake word -->
+    <string name="onboarding_style_title">Writing style learning</string>
+    <string name="onboarding_style_text">Orhun can learn your writing style (vocabulary, sentence length, tone) to write “like you”. Analysis stays on the device. You can change this in Settings.</string>
+    <string name="onboarding_style_accept">I accept local learning of my writing style</string>
+    <string name="onboarding_wake_title">Wake word</string>
+    <string name="onboarding_wake_text">Choose a word to wake Orhun by voice (optional). Listening is offline with Vosk and is set in Settings. You can leave it empty.</string>
+    <string name="onboarding_wake_hint">E.g. Orhun, hey Orhun</string>
+
+    <!-- Runes in notes and documents -->
+    <string name="runes_dialog_insert">Insert</string>
+    <string name="runes_dialog_close">Close</string>
+    <string name="runes_clear">Clear</string>
+    <string name="cmd_runes_decoded">Transcribed text: %1$s</string>
+</resources>

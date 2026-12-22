@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="apps_extra_pref_title">Preferred apps by action</string>
+    <string name="apps_extra_pref_messages">Messages</string>
+    <string name="apps_extra_pref_calls">Calls</string>
+    <string name="apps_extra_pref_files">Files</string>
+    <string name="apps_extra_pref_help">Orhun opens the chosen app on the conversation or contact. Android does not allow sending without your action, except for automatic WhatsApp, Telegram, Messenger or Signal sending when accessibility is on and the app is allowed.</string>
+    <string name="apps_extra_pref_auto_help">For calls in WhatsApp, Telegram or Signal, the app opens on the contact: you then tap Call. Phone numbers need the country code for these apps.</string>
+    <string name="apps_extra_label_sms">SMS</string>
+    <string name="apps_extra_label_whatsapp">WhatsApp</string>
+    <string name="apps_extra_label_telegram">Telegram</string>
+    <string name="apps_extra_label_messenger">Messenger</string>
+    <string name="apps_extra_label_signal">Signal</string>
+    <string name="apps_extra_label_instagram">Instagram</string>
+    <string name="apps_extra_label_phone">Phone</string>
+    <string name="apps_extra_label_system">System share</string>
+    <string name="apps_extra_label_email">E-mail</string>
+    <string name="apps_extra_contact_email">E-mail</string>
+</resources>

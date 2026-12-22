@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiller -->
+    <string name="profiles_title">Profiller</string>
+    <string name="profiles_section">Kullanıcı profilleri</string>
+    <string name="profiles_note">Her profil kendi ayarlarını saklar: yapay zeka adı, kişilik, dil, tema ve başlatma sözcüğü. Dışa aktarımlar şifrelenebilir (AES-256).</string>
+    <string name="profiles_empty">Profil yok. Ana profil ilk açılışta oluşturulur.</string>
+    <string name="profiles_active">Etkin</string>
+    <string name="profiles_select">Seç</string>
+    <string name="profiles_delete">Sil</string>
+    <string name="profiles_new_name">Profil adı</string>
+    <string name="profiles_new_ai_name">Yapay zeka adı (isteğe bağlı)</string>
+    <string name="profiles_kind_main">Ana</string>
+    <string name="profiles_kind_custom">Özel</string>
+    <string name="profiles_kind_child">Çocuk</string>
+    <string name="profiles_kind_guest">Misafir</string>
+    <string name="profiles_create">Profil oluştur</string>
+    <string name="profiles_child_note">Çocuk profili: internet ve uygulama kontrolü kapalı, komutlar sınırlı.</string>
+    <string name="profiles_enter_guest">Misafir moduna gir</string>
+    <string name="profiles_exit_guest">Misafir modundan çık</string>
+    <string name="profiles_guest_note">Misafir profili geçicidir: çıkınca geçmişi silinir.</string>
+    <string name="profiles_switched">Profil değiştirildi.</string>
+    <string name="profiles_created">Profil oluşturuldu.</string>
+    <string name="profiles_deleted">Profil silindi.</string>
+    <string name="profiles_guest_entered">Misafir modu açık.</string>
+    <string name="profiles_guest_exited">Misafir modu kapandı. Geçici veriler silindi.</string>
+    <string name="profiles_name_required">Bir profil adı girin.</string>
+    <string name="profiles_main_protected">Ana profil silinemez.</string>
+
+    <!-- Gizli mod -->
+    <string name="incognito_title">Gizli mod</string>
+    <string name="incognito_toggle">Gizli mod</string>
+    <string name="incognito_auto_close">Otomatik kapanma (dakika, 0 = asla)</string>
+    <string name="incognito_save">Kaydet</string>
+    <string name="incognito_panic">Panik: şimdi sil</string>
+    <string name="incognito_on_note">Gizli mod açık: diske hiçbir şey yazılmaz, internet yok, uygulama kontrolü yok, notlar ve belgeler kaydedilemez, değiştirilemez veya dışa aktarılamaz.</string>
+    <string name="incognito_off_note">Gizli mod kapalı.</string>
+    <string name="incognito_restriction_history">Geçmiş kaydedilmez</string>
+    <string name="incognito_restriction_no_net">İnternet erişimi yok</string>
+    <string name="incognito_restriction_no_apps">Uygulama kontrolü yok</string>
+    <string name="incognito_restriction_no_docs">Notlar ve belgeler kaydedilmez veya dışa aktarılmaz</string>
+    <string name="incognito_write_blocked">Gizli modda işlem engellendi: telefona hiçbir şey yazılmaz.</string>
+    <string name="incognito_save_blocked">Gizli modda kaydetme engellendi: telefona hiçbir not veya belge yazılmaz.</string>
+    <string name="incognito_edit_blocked">Gizli modda işlem engellendi: mevcut notlar ve belgeler değiştirilemez, sabitlenemez, arşivlenemez, silinemez veya geri yüklenemez.</string>
+    <string name="incognito_export_blocked">Gizli modda dışa aktarma engellendi: telefona hiçbir dosya yazılmaz.</string>
+    <string name="incognito_backup_blocked">Gizli modda yedekleme engellendi: telefona hiçbir dosya veya kopya yazılmaz.</string>
+    <string name="incognito_restore_blocked">Gizli modda geri yükleme engellendi: telefona hiçbir veri yazılmaz.</string>
+    <string name="incognito_restriction_no_learn">Kişi öğrenimi yok</string>
+    <string name="incognito_restriction_ram">Geçici veriler yalnızca RAM’de</string>
+    <string name="incognito_panic_done">Geçmiş, günlük ve medya silindi.</string>
+    <string name="incognito_auto_saved">Süre kaydedildi.</string>
+
+    <!-- Uygulama başına izinler -->
+    <string name="appperm_title">Uygulama başına izinler</string>
+    <string name="appperm_note">Yapay zeka bir üçüncü taraf uygulamasını kontrol etmeden önce izin ister. Banka uygulamaları varsayılan olarak engellidir.</string>
+    <string name="appperm_empty">Kayıtlı izin yok.</string>
+    <string name="appperm_allow">İzin ver</string>
+    <string name="appperm_deny">Reddet</string>
+    <string name="appperm_once">Bir kez</string>
+    <string name="appperm_revoke">İptal et</string>
+    <string name="appperm_revoke_all">Tümünü iptal et</string>
+    <string name="appperm_revoked_all">İzinler iptal edildi.</string>
+    <string name="appperm_decision_allow">İzinli</string>
+    <string name="appperm_decision_deny">Reddedildi</string>
+    <string name="appperm_decision_once">Yalnızca bir kez</string>
+    <string name="appperm_decision_ask">Sorulacak</string>
+
+    <!-- İşlem günlüğü -->
+    <string name="actlog_title">İşlem günlüğü</string>
+    <string name="actlog_empty">Günlük boş.</string>
+    <string name="actlog_clear">Günlüğü temizle</string>
+    <string name="actlog_cleared">Günlük temizlendi.</string>
+</resources>

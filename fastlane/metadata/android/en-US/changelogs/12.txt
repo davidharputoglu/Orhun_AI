@@ -1,0 +1,3 @@
+Orhun 0.7.5
+- Send a WhatsApp or SMS from the chat: “send a whatsapp to Emre: hello”. The app opens with the message filled in.
+- Schedule it: “schedule a message to Emre tomorrow at 2:30 pm saying hello”. At the chosen time, a notification lets you send it.

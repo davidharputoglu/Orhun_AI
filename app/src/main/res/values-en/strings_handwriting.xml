@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hand3_thin">Thin</string>
+    <string name="hand3_medium">Medium</string>
+    <string name="hand3_thick">Thick</string>
+    <string name="hand3_opacity_half">50%</string>
+    <string name="hand3_opacity_high">75%</string>
+    <string name="hand3_opacity_full">100%</string>
+    <string name="hand3_pen">Pen</string>
+    <string name="hand3_eraser">Eraser</string>
+    <string name="hand3_lowercase_on">Lowercase: on</string>
+    <string name="hand3_lowercase_off">Lowercase: off</string>
+    <string name="hand3_undo">Undo</string>
+    <string name="hand3_redo">Redo</string>
+    <string name="hand3_export_pdf">Export PDF</string>
+    <string name="hand3_pdf_saved">PDF saved in %1$s</string>
+    <string name="hand3_pdf_error">PDF export failed</string>
+    <string name="hand3_preview">Preview: %1$s</string>
+</resources>

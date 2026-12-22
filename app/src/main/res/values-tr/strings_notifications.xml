@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Akıllı bildirim yanıtları -->
+    <string name="notif_title">Bildirim yanıtları</string>
+    <string name="notif_note">Yanıt önerileri cihazda, internetsiz hesaplanır. Kaynak bildirime yanıt vermek için bildirim erişimi gerekir.</string>
+    <string name="notif_access_needed">Bildirim erişimi etkin değil. Bildirimleri okumak ve yanıt önermek için etkinleştirin.</string>
+    <string name="notif_open_settings">Ayarları aç</string>
+    <string name="notif_empty">Yakın zamanda bildirim yok. Yeni bildirimler burada görünecek.</string>
+    <string name="notif_reply_hint">Yanıtınız</string>
+    <string name="notif_send">Gönder</string>
+    <string name="notif_sent">Yanıt gönderildi.</string>
+    <string name="notif_send_failed">Gönderilemedi.</string>
+
+    <!-- Uyandırma sözcüğü -->
+    <string name="wake_channel_name">Uyandırma sözcüğü</string>
+    <string name="wake_notification_title">Orhun uyandırma sözcüğünü dinliyor</string>
+    <string name="wake_notification_text">Sesli girişi açmak için uyandırma sözcüğünüzü söyleyin.</string>
+    <string name="wake_stop">Durdur</string>
+
+    <!-- Tanılama -->
+    <string name="diag_title">Tanılama ve hata raporu</string>
+    <string name="diag_note">Rapor cihazı, sürümü, yararlı ayarları ve yerel günlüğü içerir. Asla otomatik olarak gönderilmez.</string>
+    <string name="diag_share">Raporu paylaş</string>
+    <string name="diag_chooser">Hata raporunu paylaş</string>
+    <string name="diag_clear_log">Günlüğü temizle</string>
+    <string name="diag_cleared">Günlük temizlendi.</string>
+</resources>

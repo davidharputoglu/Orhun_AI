@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Yerleşik avatar galerisi -->
+    <string name="avatar_pick_title">YZ avatarı</string>
+    <string name="avatar_pick_note">Yerleşik bir avatar seç (robot kafası veya mini karakter). Her YZ profilinin kendi avatarı olabilir. İçe aktarılan resim avatarın önüne geçer.</string>
+    <string name="avatar_default">Orhun</string>
+    <string name="avatar_robot_1">Robot</string>
+    <string name="avatar_robot_2">Vizör</string>
+    <string name="avatar_robot_3">Kedi</string>
+    <string name="avatar_robot_4">TV</string>
+    <string name="avatar_mini_1">Yardımcı</string>
+    <string name="avatar_mini_2">Tekerlek</string>
+    <string name="avatar_mini_3">Bilgin</string>
+    <string name="avatar_mini_4">Baloncuk</string>
+</resources>

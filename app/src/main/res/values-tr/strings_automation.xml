@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Senaryolar -->
+    <string name="auto_title">Otomasyonlar</string>
+    <string name="auto_section_scenarios">Senaryolar ve otomasyonlar</string>
+    <string name="auto_section_commands">Özel komutlar</string>
+    <string name="auto_empty_scenarios">Henüz senaryo yok. “Koşul ise eylem” oluşturun.</string>
+    <string name="auto_empty_commands">Henüz özel komut yok.</string>
+    <string name="auto_new_scenario">Yeni senaryo</string>
+    <string name="auto_name">Ad</string>
+    <string name="auto_condition">Koşul</string>
+    <string name="auto_action">Eylem</string>
+    <string name="auto_add">Ekle</string>
+    <string name="auto_added">Senaryo eklendi.</string>
+    <string name="auto_delete">Sil</string>
+    <string name="auto_reschedule">Yeniden planla</string>
+    <string name="auto_rescheduled">Senaryolar yeniden planlandı.</string>
+    <string name="auto_required">Bir ad ve bir değer girin.</string>
+    <string name="auto_cond_time">Saat</string>
+    <string name="auto_cond_day">Gün</string>
+    <string name="auto_cond_battery">Pil</string>
+    <string name="auto_cond_wifi">Wi-Fi</string>
+    <string name="auto_cond_internet">İnternet</string>
+    <string name="auto_cond_notification">Bildirim</string>
+    <string name="auto_cond_app_open">Uygulama açık</string>
+    <string name="auto_cond_wake_word">Uyandırma sözcüğü</string>
+    <string name="auto_act_notify">Bildir</string>
+    <string name="auto_act_open_app">Uygulama aç</string>
+    <string name="auto_act_speak">Sesli oku</string>
+    <string name="auto_act_theme">Tema</string>
+    <string name="auto_act_incognito_on">Gizli modu aç</string>
+    <string name="auto_act_incognito_off">Gizli modu kapat</string>
+    <string name="auto_act_url">Bağlantı aç</string>
+    <string name="auto_act_note">Not al</string>
+    <string name="auto_cond_hint_time">08:00 veya 08:00,18:30</string>
+    <string name="auto_cond_hint_day">pazartesi, cuma</string>
+    <string name="auto_cond_hint_battery">&lt;20 veya charging</string>
+    <string name="auto_cond_hint_wifi">on veya off</string>
+    <string name="auto_cond_hint_internet">on veya off</string>
+    <string name="auto_cond_hint_notification">whatsapp (boş = tümü)</string>
+    <string name="auto_cond_hint_app_open">youtube</string>
+    <string name="auto_cond_hint_wake_word">Orhun</string>
+    <string name="auto_act_hint_notify">Bildirim metni</string>
+    <string name="auto_act_hint_open_app">youtube</string>
+    <string name="auto_act_hint_speak">Okunacak metin</string>
+    <string name="auto_act_hint_theme">dark, light veya system</string>
+    <string name="auto_act_hint_none">Değer gerekmiyor</string>
+    <string name="auto_act_hint_url">https://ornek.org</string>
+    <string name="auto_act_hint_note">Not metni</string>
+    <string name="auto_notif_title">Orhun</string>
+    <string name="auto_channel_name">Orhun senaryoları</string>
+    <string name="auto_note_default_title">Senaryo notu</string>
+    <string name="auto_reminder_channel_name">Orhun hatırlatmaları</string>
+    <string name="auto_reminder_channel_desc">Planlanan hatırlatmalar için bildirimler.</string>
+    <string name="auto_reminder_title">Orhun hatırlatması</string>
+
+    <!-- Özel komutlar -->
+    <string name="cmdperso_phrase">İfadeler (; ile ayrılmış)</string>
+    <string name="cmdperso_action">Eylem</string>
+    <string name="cmdperso_category">Kategori</string>
+    <string name="cmdperso_hint_phrase">lambayı yak</string>
+    <string name="cmdperso_hint_action">notify:Lamba yandı</string>
+    <string name="cmdperso_hint_category">ev</string>
+    <string name="cmdperso_add">Komutu ekle</string>
+    <string name="cmdperso_added">Komut eklendi.</string>
+    <string name="cmdperso_required">Bir ifade ve bir eylem girin.</string>
+    <string name="cmdperso_export">Dışa aktar (kopyala)</string>
+    <string name="cmdperso_import">İçe aktar (yapıştır)</string>
+    <string name="cmdperso_exported">Komutlar panoya kopyalandı.</string>
+    <string name="cmdperso_imported">İçe aktarılan komutlar: %1$d</string>
+    <string name="cmdperso_import_empty">Panoda içe aktarılacak bir şey yok.</string>
+    <string name="cmdperso_help">Eylemler: notify:Metin, open_app:youtube, speak:Merhaba, url:https://…, note:Metin, theme:dark, incognito_on, incognito_off. * ile biten bir ifade kalan kısmı yakalar; %s bu metinle değiştirilir.</string>
+</resources>

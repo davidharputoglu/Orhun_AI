@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translation: voice, history and favourites -->
+    <string name="tools_tr_voice">Voice translation</string>
+    <string name="tools_tr_voice_prompt">Speak to translate</string>
+    <string name="tools_tr_voice_unavailable">Speech recognition is not available on this device. Enable a speech recognition service in Android settings.</string>
+    <string name="tools_tr_history">History</string>
+    <string name="tools_tr_history_title">Translation history</string>
+    <string name="tools_tr_history_empty">No saved translation.</string>
+    <string name="tools_tr_favorite">Favourite</string>
+    <string name="tools_tr_delete">Delete</string>
+    <string name="tools_tr_clear_all">Clear all</string>
+    <string name="tools_tr_close">Close</string>
+
+    <!-- Handwriting: character line, note and PNG export -->
+    <string name="hand2_line_hint">Write several characters side by side, then tap “Read line”.</string>
+    <string name="hand2_line_read">Read line</string>
+    <string name="hand2_line_result">Recognised text</string>
+    <string name="hand2_line_none">No character recognised on this line.</string>
+    <string name="hand2_insert_line">Insert text</string>
+    <string name="hand2_save_note">Into a note</string>
+    <string name="hand2_note_title">Handwriting</string>
+    <string name="hand2_note_saved">Note created: Handwriting</string>
+    <string name="hand2_note_error">Could not create the note.</string>
+    <string name="hand2_export_png">Export PNG</string>
+    <string name="hand2_png_saved">Image saved in %1$s</string>
+    <string name="hand2_png_error">PNG export failed.</string>
+</resources>

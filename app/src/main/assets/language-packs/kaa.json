@@ -1,0 +1,74 @@
+{
+ "code": "kaa",
+ "name": "Qaraqalpaqsha",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Jazıwlar",
+  "tab_contacts": "Baylanıslar",
+  "tab_writer": "Jazıw",
+  "tab_ai": "AI",
+  "tab_settings": "Sazlawlar",
+  "home_tab_tools": "Qurallar",
+  "action_close": "Jabıw",
+  "action_cancel": "Biykar etiw",
+  "tools_copy": "Kóshiriw",
+  "tools_copied": "Kóshirildi",
+  "tools_title": "Qurallar",
+  "tools_translate_title": "Awдарма",
+  "tools_translate_button": "Awдар",
+  "tools_tr_voice": "Dawıs penen awdar",
+  "tools_tr_history": "Tariyx",
+  "tools_tr_history_empty": "Awдарma saqlanbağan.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Haqqında",
+  "onboarding_welcome_title": "Orhınǵa xosh keldińiz",
+  "onboarding_privacy_title": "Standart boyınsha jeke",
+  "overlay_notification_title": "Orhun",
+  "overlay_notification_text": "Robot penen sóylesiw ushın onı basıń",
+  "wake_channel_name": "Oyatıw sózi",
+  "trsu_source": "Derek til",
+  "trsu_listen": "Tıńlaw"
+ },
+ "commands": {
+  "sendVerbs": [
+   "jiberiw",
+   "yollaw"
+  ],
+  "messageWords": [
+   "xabar",
+   "mesaj"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "ga",
+   "ge",
+   "ke",
+   "qa"
+  ],
+  "sayingWords": [
+   "dep",
+   "tiyip"
+  ],
+  "todayWords": [
+   "búgin"
+  ],
+  "tomorrowWords": [
+   "erteń"
+  ],
+  "dativeSuffixes": [
+   "ga",
+   "ge",
+   "ke",
+   "qa"
+  ]
+ }
+}

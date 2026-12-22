@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles: editing, PIN lock, child limit -->
+    <string name="profiles_edit">Edit</string>
+    <string name="profiles_edit_title">Edit profile “%1$s”</string>
+    <string name="profiles_save">Save</string>
+    <string name="profiles_cancel">Cancel</string>
+    <string name="profiles_saved">Profile saved.</string>
+    <string name="profiles_name_label">Profile name</string>
+    <string name="profiles_ai_name_label">AI name</string>
+    <string name="profiles_personality_label">AI personality</string>
+    <string name="profiles_language_label">Language</string>
+    <string name="profiles_theme_label">Theme</string>
+    <string name="profiles_theme_system">System</string>
+    <string name="profiles_theme_light">Light</string>
+    <string name="profiles_theme_dark">Dark</string>
+    <string name="profiles_wake_word_label">Wake word</string>
+    <string name="profiles_locked">Locked</string>
+    <string name="profiles_need_pin">This profile is protected by a PIN code.</string>
+    <string name="profiles_pin_section">Profile PIN code</string>
+    <string name="profiles_pin_note">The code protects access to the profile. Leave empty to remove the code.</string>
+    <string name="profiles_pin_field">PIN code (4 to 8 digits)</string>
+    <string name="profiles_pin_set">Set code</string>
+    <string name="profiles_pin_change">Change code</string>
+    <string name="profiles_pin_remove">Remove code</string>
+    <string name="profiles_pin_saved">PIN code saved.</string>
+    <string name="profiles_pin_removed">PIN code removed.</string>
+    <string name="profiles_pin_too_short">The code must have at least 4 digits.</string>
+    <string name="profiles_pin_wrong">Wrong code.</string>
+    <string name="profiles_pin_title">Protected profile</string>
+    <string name="profiles_pin_prompt">Enter the PIN code of profile “%1$s”.</string>
+    <string name="profiles_pin_validate">Confirm</string>
+    <string name="profiles_pin_cancel">Cancel</string>
+    <string name="profiles_biometric">Use fingerprint or face</string>
+    <string name="profiles_biometric_title">Unlock profile</string>
+    <string name="profiles_biometric_failed">Biometrics unavailable or refused. Use the PIN code.</string>
+    <string name="profiles_guest_exit_locked">The main profile is protected: enter its code to leave Guest mode.</string>
+    <string name="profiles_child_limit_section">Daily limit (child profile)</string>
+    <string name="profiles_child_limit_short">Limit: %1$d min/day</string>
+    <string name="profiles_child_limit_hint">Minutes per day (0 = unlimited)</string>
+    <string name="profiles_child_limit_saved">Limit saved.</string>
+    <string name="profiles_child_remaining">Screen time left today: %1$d min</string>
+    <string name="profiles_child_unlimited">No daily limit.</string>
+    <string name="profiles_child_limit_reached">Daily limit reached for today.</string>
+    <string name="profiles_data_note">Each profile keeps its own notes, documents, chat, commands and scenarios. Data of a deleted or guest profile is erased.</string>
+</resources>

@@ -1,0 +1,12 @@
+Orhun AI 0.1 — ilk sürüm.
+
+Önemli özellikler:
+- Çevrimdışı asistan (llama.cpp, cihaza göre seçilen özgür GGUF modelleri), isteğe bağlı çevrimiçi YZ yedeği (OpenAI uyumlu API).
+- 42 arayüz dili (29 Türk dili + Latince), kalite ayarlı metin/konuşma çevirisi, 29 Vosk ses modeli.
+- Yüzen robot katmanı, notlar, fonetik kişiler, 9 formatta yazım ve dışa aktarma, PDF/Cerfa formları, el yazısı (Türkçe ç ğ ı ö ş ü dahil).
+- Profil başına ayrı AES-256 SQLCipher veritabanı ve anahtar, PIN/desen/biyometri, filtreli Çocuk profili, panik düğmeli gizli mod.
+- Senaryolar, özel komutlar, alarmlar, hatırlatıcılar, takvim, genel yerel arama, belge sürüm karşılaştırması.
+- Üçüncü taraf uygulamalar: erişilebilirlikle otomatik gönderme (WhatsApp, Telegram, Messenger, Signal, Instagram), YouTube/Spotify bağlantıları, aramalar.
+- YZ klavyesi, widget'lar, kısayollar, Orhun runeleri, akıllı bildirim yanıtları, TV bildirim katmanı, 10-fit TV ekranı.
+- SD kart: modeller, sesler, yazı tipleri, resimler ve etkin veritabanı (ilerlemeli doğrulanmış taşıma), tam ZIP yedeği (ayarlar, tercih edilen uygulamalar, düzeltmeler, ses profilleri), sistem seçiciyle buluta dışa aktarma/paylaşma.
+- 413 birim testi geçiyor. Hata ayıklama APK'sı derlendi. Henüz gerçek cihazda test edilmedi. Ses klonlama: hafif profil, sinirsel değil. Sürüm APK/AAB kendi anahtarınızla imzalanmalıdır.

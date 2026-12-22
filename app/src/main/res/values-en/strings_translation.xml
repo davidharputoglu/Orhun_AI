@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trsu_source">Source language</string>
+    <string name="trsu_source_auto">Auto</string>
+    <string name="trsu_detected">Detected language: %1$s</string>
+    <string name="trsu_listen">Listen</string>
+    <string name="trsu_online_toggle">Allow online fallback when the local model is missing</string>
+    <string name="trsu_online_used">online translation</string>
+    <string name="trsu_online_blocked">Online translation blocked (offline mode, missing consent or incognito). Install a local model.</string>
+    <string name="trsu_mode_text">Text</string>
+    <string name="trsu_mode_conversation">Conversation</string>
+    <string name="trsu_conv_source">Language of person A</string>
+    <string name="trsu_conv_hint_a">Text from A</string>
+    <string name="trsu_conv_hint_b">Text from B</string>
+    <string name="trsu_conv_translate_a">Translate A → B</string>
+    <string name="trsu_conv_translate_b">Translate B → A</string>
+    <string name="trsu_conv_swap">Swap</string>
+    <string name="trsu_conv_live">Instant voice translation</string>
+    <string name="trsu_conv_autospeak">Automatic speech</string>
+    <string name="trsu_conv_clear">Clear</string>
+    <string name="trsu_conv_history">Exchanges</string>
+    <string name="trsu_conversation_empty">Speak or write to translate both ways.</string>
+    <string name="trsu_voice_prompt">Speak to translate</string>
+</resources>

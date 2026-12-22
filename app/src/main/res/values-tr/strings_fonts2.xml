@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Yazı tipleri (Ayarlar) -->
+    <string name="fontset_title">Yazı Tipleri</string>
+    <string name="fontset_preview">Orhun — benim gibi yaz 123</string>
+    <string name="fontset_note">Özgür yazı tipleri: Lato, Open Sans, Montserrat, Noto Sans (OFL) ve runlar için Orkhon. Seçilen yazı tipi belgelerde ve önizlemede kullanılır. Kendi .ttf veya .otf dosyanızı içe aktarabilirsiniz.</string>
+    <string name="fontset_import">Yazı tipi içe aktar (.ttf/.otf)</string>
+    <string name="fontset_remove">İçe aktarılan yazı tipini sil</string>
+    <string name="fontset_imported">Yazı tipi içe aktarıldı: %1$s</string>
+    <string name="fontset_import_error">İçe aktarma başarısız. Geçerli bir .ttf veya .otf yazı tipi dosyası seçin.</string>
+    <string name="fontset_custom_missing">İçe aktarılan yazı tipi yok. Bir .ttf veya .otf dosyası içe aktarın.</string>
+    <string name="fontset_custom_current">İçe aktarılan yazı tipi: %1$s</string>
+</resources>

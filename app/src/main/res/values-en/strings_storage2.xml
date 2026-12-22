@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Storage and SD card (Settings) -->
+    <string name="storage2_title">Storage and SD card</string>
+    <string name="storage2_internal">Internal storage</string>
+    <string name="storage2_sd">SD card</string>
+    <string name="storage2_usage">%1$s used · %2$s free · %3$s total</string>
+    <string name="storage2_low">Low space: less than 3 GB free.</string>
+    <string name="storage2_ok">Enough space.</string>
+    <string name="storage2_sd_removable">Removable SD card detected.</string>
+    <string name="storage2_sd_secondary">Second storage volume detected.</string>
+    <string name="storage2_no_sd">No SD card detected. The app uses internal storage.</string>
+    <string name="storage2_sd_removed_alert">SD card removed on %1$s: exports, backups, AI models and fonts stored on the card are no longer available.</string>
+    <string name="storage2_clear_alert">Clear alert</string>
+    <string name="storage2_folders_title">App folders</string>
+    <string name="storage2_folder_models">AI models</string>
+    <string name="storage2_folder_voice">Offline voice</string>
+    <string name="storage2_folder_notes">Note images</string>
+    <string name="storage2_folder_fonts">Fonts</string>
+    <string name="storage2_folder_exports">Exports</string>
+    <string name="storage2_folder_backups">Backups</string>
+    <string name="storage2_folder_logs">Logs</string>
+    <string name="storage2_folder_cache">Temporary cache</string>
+    <string name="storage2_estimate_title">Estimated space needed</string>
+    <string name="storage2_estimate_model">Local AI model: about 1 GB</string>
+    <string name="storage2_estimate_voice">Offline voice (Vosk): about 50 MB</string>
+    <string name="storage2_estimate_exports">Exports and backups: about 15 MB</string>
+    <string name="storage2_estimate_total">Estimated total: %1$s</string>
+    <string name="storage2_exports_location">Exports and backups are saved on: %1$s</string>
+    <string name="storage2_loc_internal">internal storage</string>
+    <string name="storage2_loc_sd">SD card</string>
+    <string name="storage2_move_to_sd">Move exports to the SD card</string>
+    <string name="storage2_move_to_internal">Go back to internal storage</string>
+    <string name="storage2_move_done">%1$d file(s) moved.</string>
+    <string name="storage2_move_none">No file to move.</string>
+    <string name="storage2_move_no_sd">SD card unavailable.</string>
+    <string name="storage2_move_failed">Move failed: check free space and the SD card.</string>
+    <string name="storage2_auto_backup_note">When a ZIP backup is created, a copy is also written to the chosen backup folder (internal storage or SD card).</string>
+    <string name="storage2_big_location">AI models and fonts are saved on: %1$s</string>
+    <string name="storage2_move_big_to_sd">Move models and fonts to the SD card</string>
+    <string name="storage2_move_big_to_internal">Move models and fonts back to internal storage</string>
+    <string name="storage2_big_note">AI models (text and voice) and imported fonts are read from this location. If the SD card is removed, these files are no longer available.</string>
+    <string name="storage2_speed_button">Test SD card speed</string>
+    <string name="storage2_speed_result">Write speed: %1$s MB/s</string>
+    <string name="storage2_speed_ok">Speed is fine for the app.</string>
+    <string name="storage2_speed_slow">Slow card: use a class 10 card (U3 recommended).</string>
+    <string name="storage2_speed_note">Test: writes an 8 MB temporary file on the card, then deletes it.</string>
+    <string name="storage2_speed_failed">Speed test failed.</string>
+    <string name="storage2_clean_button">Clean temporary files</string>
+    <string name="storage2_clean_result">%1$s freed.</string>
+    <string name="storage2_notif_channel">SD card</string>
+    <string name="storage2_notif_removed_title">SD card removed</string>
+    <string name="storage2_notif_removed_text">Exports, backups, AI models and fonts on the SD card are no longer available.</string>
+</resources>

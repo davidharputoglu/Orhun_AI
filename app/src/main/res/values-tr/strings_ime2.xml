@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Klavye: açık/koyu tema, sık kişiler, yerel geçmiş -->
+    <string name="ime2_theme_light">Açık</string>
+    <string name="ime2_theme_dark">Koyu</string>
+    <string name="ime2_history_clear">Geçmişi temizle</string>
+</resources>

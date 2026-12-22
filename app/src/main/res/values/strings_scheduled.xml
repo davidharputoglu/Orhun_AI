@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Messages WhatsApp / SMS immédiats ou programmés -->
+    <string name="sched_msg_channel">Messages programmés</string>
+    <string name="sched_msg_channel_desc">Notifications des messages à envoyer à l’heure dite.</string>
+    <string name="sched_msg_notif_title">Message pour %1$s</string>
+    <string name="sched_msg_notif_text">%1$s : %2$s</string>
+    <string name="sched_msg_action_send">Envoyer</string>
+    <string name="sched_msg_scheduled_fmt">Message programmé à %1$s pour %2$s via %3$s. À l’heure dite, une notification te permettra de l’envoyer.</string>
+    <string name="sched_msg_contact_missing">Contact « %1$s » introuvable ou sans numéro de téléphone.</string>
+    <string name="sched_msg_open_ok">%1$s s’ouvre sur la conversation de %2$s avec ton message pré-rempli. Appuie sur Envoyer pour confirmer.</string>
+    <string name="sched_msg_open_failed">Impossible d’ouvrir %1$s.</string>
+    <string name="sched_msg_child_blocked">Action indisponible avec le profil Enfant.</string>
+    <string name="sched_msg_scheduled_auto">Message programmé à %1$s pour %2$s via %3$s. Il sera envoyé automatiquement à cette heure.</string>
+    <string name="sched_msg_sending_auto">J’envoie le message à %1$s sur %2$s.</string>
+    <string name="sched_msg_auto_sent_title">Message envoyé à %1$s</string>
+    <string name="sched_msg_auto_failed_text">Appuie ici pour ouvrir %1$s avec le message prêt, puis appuie sur Envoyer.</string>
+    <string name="sched_msg_auto_needs">Pour l’envoi automatique, active le service d’accessibilité Orhun et autorise WhatsApp (dis « autorise WhatsApp »).</string>
+</resources>

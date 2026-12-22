@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hand3_thin">İnce</string>
+    <string name="hand3_medium">Orta</string>
+    <string name="hand3_thick">Kalın</string>
+    <string name="hand3_opacity_half">%50</string>
+    <string name="hand3_opacity_high">%75</string>
+    <string name="hand3_opacity_full">%100</string>
+    <string name="hand3_pen">Kalem</string>
+    <string name="hand3_eraser">Silgi</string>
+    <string name="hand3_lowercase_on">Küçük harf: açık</string>
+    <string name="hand3_lowercase_off">Küçük harf: kapalı</string>
+    <string name="hand3_undo">Geri al</string>
+    <string name="hand3_redo">Yinele</string>
+    <string name="hand3_export_pdf">PDF dışa aktar</string>
+    <string name="hand3_pdf_saved">PDF %1$s klasörüne kaydedildi</string>
+    <string name="hand3_pdf_error">PDF dışa aktarma başarısız</string>
+    <string name="hand3_preview">Önizleme: %1$s</string>
+</resources>

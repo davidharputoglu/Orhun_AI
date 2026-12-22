@@ -1,12 +1,107 @@
 package com.harputoglu.orhun.util
 
+import java.text.Normalizer
+import java.util.Locale
 import kotlin.math.min
 
+/**
+ * Correspondance de noms : accents et lettres turques, distance d'édition,
+ * squelette phonétique (consonnes), Soundex et correspondance partielle.
+ * 100 % local, aucune dépendance externe.
+ */
 object PhoneticMatcher {
 
+    private val COMBINING_MARKS = Regex("\\p{M}+")
+    private val NON_ALNUM = Regex("[^a-z0-9]+")
+    private val VOWELS = "aeiouy"
+
+    /** Ramène le texte en minuscules ASCII sans accents ni lettres spéciales. */
+    fun fold(input: String): String {
+        val sb = StringBuilder(input.length)
+        for (ch in input.lowercase(Locale.ROOT)) {
+            when (ch) {
+                'ı' -> sb.append('i')
+                'ş' -> sb.append('s')
+                'ğ' -> sb.append('g')
+                'ç' -> sb.append('c')
+                'ü' -> sb.append('u')
+                'ö' -> sb.append('o')
+                'ñ' -> sb.append('n')
+                'ß' -> sb.append("ss")
+                'ә' -> sb.append('a')
+                'ғ' -> sb.append('g')
+                'қ' -> sb.append('k')
+                'ң' -> sb.append('n')
+                'ө' -> sb.append('o')
+                'ұ' -> sb.append('u')
+                'ү' -> sb.append('u')
+                'һ' -> sb.append('h')
+                'і' -> sb.append('i')
+                else -> sb.append(ch)
+            }
+        }
+        return Normalizer.normalize(sb.toString(), Normalizer.Form.NFD)
+            .replace(COMBINING_MARKS, "")
+            .lowercase(Locale.ROOT)
+    }
+
+    /** Minuscules, sans accents, ponctuation remplacée par des espaces. */
+    fun normalize(input: String): String =
+        fold(input).replace(NON_ALNUM, " ").trim().replace(Regex("\\s+"), " ")
+
+    /** Clé utilisée pour mémoriser une correction de contact. */
+    fun correctionKey(query: String): String = normalize(query)
+
     /**
-     * Simple Levenshtein distance for fuzzy matching.
+     * Squelette phonétique simplifié : consonnes principales.
+     * Ex. "Mohammed" et "Muhammad" -> "mmd", "Mehmet" -> "mmt".
      */
+    fun skeleton(input: String): String {
+        val raw = fold(input).replace(NON_ALNUM, "")
+        // Réduit les lettres doublées à la source (ex. "mm" -> "m") avant de retirer les voyelles
+        val s = StringBuilder()
+        for (c in raw) {
+            if (s.isEmpty() || s[s.length - 1] != c) s.append(c)
+        }
+        val sb = StringBuilder()
+        var i = 0
+        while (i < s.length) {
+            val c = s[i]
+            val next = if (i + 1 < s.length) s[i + 1] else '\u0000'
+            when {
+                c == 'p' && next == 'h' -> { sb.append('f'); i += 2 }
+                c == 'q' && next == 'u' -> { sb.append('k'); i += 2 }
+                c == 'c' && next == 'k' -> { sb.append('k'); i += 2 }
+                c == 'c' && next == 'h' -> { sb.append('s'); i += 2 }
+                c == 'c' -> {
+                    val soft = next == 'e' || next == 'i' || next == 'y'
+                    sb.append(if (soft) 's' else 'k')
+                    i += 1
+                }
+                c == 'w' -> { sb.append('v'); i += 1 }
+                c == 'x' -> { sb.append('k'); sb.append('s'); i += 1 }
+                c in VOWELS || c == 'h' -> i += 1
+                c in 'a'..'z' || c in '0'..'9' -> { sb.append(c); i += 1 }
+                else -> i += 1
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Compare deux squelettes phonétiques avec tolérance d'une lettre.
+     * Pour les squelettes très courts (2 lettres), la première consonne doit être identique.
+     */
+    private fun skeletonFuzzyMatch(a: String, b: String): Boolean {
+        if (a.isEmpty() || b.isEmpty()) return false
+        val d = levenshteinDistance(a, b)
+        if (d == 0) return true
+        if (d != 1) return false
+        val shorter = min(a.length, b.length)
+        return shorter >= 3 || (shorter == 2 && a.first() == b.first())
+    }
+
+    /** Distance d'édition (Levenshtein). */
     fun levenshteinDistance(s1: String, s2: String): Int {
         val dp = Array(s1.length + 1) { IntArray(s2.length + 1) }
         for (i in 0..s1.length) dp[i][0] = i
@@ -21,13 +116,12 @@ object PhoneticMatcher {
         return dp[s1.length][s2.length]
     }
 
-    /**
-     * Simplified Soundex Implementation.
-     */
+    /** Soundex simplifié (conservé pour compatibilité). */
     fun soundex(s: String): String {
-        if (s.isEmpty()) return ""
-        val firstLetter = s[0].uppercaseChar()
-        val tail = s.substring(1).lowercase(java.util.Locale.ROOT)
+        val folded = fold(s).uppercase(Locale.ROOT).replace(Regex("[^A-Z]"), "")
+        if (folded.isEmpty()) return ""
+        val firstLetter = folded[0]
+        val tail = folded.substring(1)
         var res = firstLetter.toString()
         val codes = mapOf(
             'b' to '1', 'f' to '1', 'p' to '1', 'v' to '1',
@@ -37,10 +131,9 @@ object PhoneticMatcher {
             'm' to '5', 'n' to '5',
             'r' to '6'
         )
-        
         var lastCode = codes[firstLetter.lowercaseChar()] ?: '0'
         for (char in tail) {
-            val code = codes[char] ?: '0'
+            val code = codes[char.lowercaseChar()] ?: '0'
             if (code != '0' && code != lastCode) {
                 res += code
             }
@@ -51,16 +144,187 @@ object PhoneticMatcher {
     }
 
     /**
-     * Check if two names match either exactly, fuzzy or phonetically.
+     * Double Metaphone simplifié (codes primaire et secondaire), adapté aux noms
+     * européens et turciques après repliement des accents. Les deux codes sont égaux
+     * sauf pour les consonnes à double lecture (c doux, g doux, ch).
      */
+    fun doubleMetaphone(input: String): Pair<String, String> {
+        val words = normalize(input).split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty()) return "" to ""
+        val pairs = words.map { dmWord(it) }
+        return pairs.joinToString(" ") { it.first } to pairs.joinToString(" ") { it.second }
+    }
+
+    private fun dmWord(word: String): Pair<String, String> {
+        val s = fold(word).replace(Regex("[^a-z]"), "")
+        if (s.isEmpty()) return "" to ""
+        val primary = StringBuilder()
+        val secondary = StringBuilder()
+        fun add(p: Char, sec: Char = p) {
+            primary.append(p)
+            secondary.append(sec)
+        }
+        var i = 0
+        // Lettres muettes initiales (gn, kn, pn, wr, ps).
+        if (s.length >= 2) {
+            val head = s.substring(0, 2)
+            if (head == "gn" || head == "kn" || head == "pn" || head == "wr" || head == "ps") i = 1
+        }
+        if (s.startsWith("x")) {
+            add('S')
+            i = 1
+        }
+        while (i < s.length) {
+            val c = s[i]
+            val next = s.getOrNull(i + 1)
+            val next2 = s.getOrNull(i + 2)
+            when (c) {
+                'a', 'e', 'i', 'o', 'u', 'y' -> {
+                    if (i == 0) add('A')
+                    i++
+                }
+                'b' -> { add('P'); i++ }
+                'p' -> if (next == 'h') { add('F'); i += 2 } else { add('P'); i++ }
+                'f' -> { add('F'); i++ }
+                'v' -> { add('F'); i++ }
+                'w' -> { add('F'); i++ }
+                'm' -> { add('M'); i++ }
+                'n' -> { add('N'); i++ }
+                'r' -> { add('R'); i++ }
+                'l' -> { add('L'); i++ }
+                't' -> when {
+                    next == 'h' -> { add('0'); i += 2 }
+                    next == 'c' && next2 == 'h' -> { add('X'); i += 3 }
+                    else -> { add('T'); i++ }
+                }
+                'd' -> if (next == 'g') { add('J'); i += 2 } else { add('T'); i++ }
+                'k' -> { add('K'); i++ }
+                'q' -> { add('K'); i++ }
+                'c' -> when {
+                    next == 'h' -> { add('X', 'K'); i += 2 }
+                    next == 'k' -> { add('K'); i += 2 }
+                    next == 'e' || next == 'i' || next == 'y' -> { add('S', 'K'); i++ }
+                    else -> { add('K'); i++ }
+                }
+                'g' -> when {
+                    next == 'h' -> i += 2 // gh muet
+                    next == 'n' -> i++ // gn : le n est traité au tour suivant
+                    next == 'e' || next == 'i' || next == 'y' -> { add('J', 'K'); i++ }
+                    else -> { add('K'); i++ }
+                }
+                's' -> when {
+                    next == 'c' && next2 == 'h' -> { add('X'); i += 3 }
+                    next == 'h' -> { add('X'); i += 2 }
+                    next == 'i' && (next2 == 'o' || next2 == 'a') -> { add('X'); i++ }
+                    else -> { add('S'); i++ }
+                }
+                'z' -> { add('S'); i++ }
+                'j' -> { add('J'); i++ }
+                'x' -> { add('K'); primary.append('S'); secondary.append('S'); i++ }
+                'h' -> i++ // h aspiré ignoré dans les noms
+                else -> i++
+            }
+        }
+        fun collapse(code: StringBuilder): String {
+            val out = StringBuilder()
+            for (ch in code) if (out.isEmpty() || out[out.length - 1] != ch) out.append(ch)
+            return out.toString()
+        }
+        return collapse(primary) to collapse(secondary)
+    }
+
+    /** Vrai si les codes Double Metaphone primaire/secondaire se croisent. */
+    fun doubleMetaphoneMatch(a: String, b: String): Boolean {
+        if (a.isBlank() || b.isBlank()) return false
+        val ap = doubleMetaphone(a)
+        val bp = doubleMetaphone(b)
+        val p1 = ap.first
+        val s1 = ap.second
+        val p2 = bp.first
+        val s2 = bp.second
+        if (minOf(p1.length, p2.length) < 2) return false
+        return p1 == p2 || p1 == s2 || s1 == p2 || (s1.isNotEmpty() && s1 == s2)
+    }
+
+    /**
+     * Score de correspondance : plus petit = meilleur, null = pas de correspondance.
+     */
+    fun matchScore(query: String, target: String): Int? {
+        val q = normalize(query)
+        val t = normalize(target)
+        if (q.isEmpty() || t.isEmpty()) return null
+        if (q == t) return 0
+        if (t.contains(q)) return 1 + (t.length - q.length).coerceAtMost(9)
+
+        val qTokens = q.split(' ')
+        val tTokens = t.split(' ')
+        var best: Int? = null
+
+        // 1. Distance d'édition sur le texte complet
+        val fullDistance = levenshteinDistance(q, t)
+        val fullAllowed = maxOf(1, min(q.length, t.length) / 3)
+        if (fullDistance <= fullAllowed) {
+            best = 10 + fullDistance
+        }
+
+        // 2. Squelette phonétique du texte complet
+        val qSkeleton = skeleton(q)
+        val tSkeleton = skeleton(t)
+        if (skeletonFuzzyMatch(qSkeleton, tSkeleton)) {
+            val d = levenshteinDistance(qSkeleton, tSkeleton)
+            best = min(best ?: Int.MAX_VALUE, if (d == 0) 5 else 15 + d)
+        }
+
+        // 2 bis. Double Metaphone du texte complet (formes inter-langues).
+        if (doubleMetaphoneMatch(q, t)) {
+            best = min(best ?: Int.MAX_VALUE, 14)
+        }
+
+        // 3. Comparaison mot à mot
+        for (qToken in qTokens) {
+            val qTokSkeleton = skeleton(qToken)
+            var tokenBest: Int? = null
+            for (tToken in tTokens) {
+                if (qToken == tToken) {
+                    tokenBest = min(tokenBest ?: Int.MAX_VALUE, 2)
+                    continue
+                }
+                val tokenDistance = levenshteinDistance(qToken, tToken)
+                val tokenAllowed = maxOf(1, min(qToken.length, tToken.length) / 3)
+                if (tokenDistance <= tokenAllowed) {
+                    tokenBest = min(tokenBest ?: Int.MAX_VALUE, 20 + tokenDistance)
+                    continue
+                }
+                val tTokSkeleton = skeleton(tToken)
+                if (skeletonFuzzyMatch(qTokSkeleton, tTokSkeleton)) {
+                    val d = levenshteinDistance(qTokSkeleton, tTokSkeleton)
+                    tokenBest = min(tokenBest ?: Int.MAX_VALUE, if (d == 0) 6 else 25 + d)
+                }
+                if (doubleMetaphoneMatch(qToken, tToken)) {
+                    val qp = doubleMetaphone(qToken).first
+                    val tp = doubleMetaphone(tToken).first
+                    tokenBest = min(tokenBest ?: Int.MAX_VALUE, if (qp == tp) 8 else 15)
+                }
+            }
+            if (tokenBest == null) return null
+            best = min(best ?: Int.MAX_VALUE, tokenBest)
+        }
+
+        // 4. Soundex identique sur le premier mot
+        val qSoundex = soundex(qTokens.first())
+        val tSoundex = soundex(tTokens.first())
+        if (qSoundex.isNotEmpty() && qSoundex == tSoundex &&
+            qTokens.first().first() == tTokens.first().first()
+        ) {
+            best = min(best ?: Int.MAX_VALUE, 30)
+        }
+
+        return best
+    }
+
+    /** Vérifie si deux noms correspondent. */
     fun isMatch(query: String, target: String, threshold: Int = 2): Boolean {
-        val q = query.lowercase().trim()
-        val t = target.lowercase().trim()
-        
-        if (t.contains(q)) return true
-        if (levenshteinDistance(q, t) <= threshold) return true
-        if (soundex(q) == soundex(t)) return true
-        
-        return false
+        val score = matchScore(query, target) ?: return false
+        return score <= 30 + threshold
     }
 }

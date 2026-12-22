@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_tool_capture">Capture</string>
+    <string name="ime_capture_channel">Orhun screenshot</string>
+    <string name="ime_capture_working">Capturing the screen…</string>
+    <string name="ime_capture_inserted">Screenshot inserted.</string>
+    <string name="ime_capture_copied">Screenshot copied to the clipboard (%1$s). Paste it into the field if the app accepts images.</string>
+    <string name="ime_capture_saved_path">Screenshot saved: %1$s. Copy or attach it from this file.</string>
+    <string name="ime_capture_failed">Could not capture the screen. Allow screen recording.</string>
+    <string name="ime_capture_incognito">Screenshot blocked in incognito mode.</string>
+    <string name="ime_spell_title">Suggestions:</string>
+    <string name="ime_theme_system">Auto</string>
+    <string name="ime_theme_blue">Blue</string>
+    <string name="ime_theme_green">Green</string>
+    <string name="ime_theme_violet">Violet</string>
+    <string name="ime_theme_high_contrast">Contrast</string>
+</resources>

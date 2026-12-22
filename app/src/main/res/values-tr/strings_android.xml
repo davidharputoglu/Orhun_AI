@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- İsteğe bağlı yapay zeka klavyesi -->
+    <string name="ime_label">Orhun AI</string>
+    <string name="ime_tool_ai">YZ</string>
+    <string name="ime_tool_voice">Ses</string>
+    <string name="ime_tool_paste">Yapıştır</string>
+    <string name="ime_tool_fix">Düzelt</string>
+    <string name="ime_tool_translate">Çevir</string>
+    <string name="ime_space">boşluk</string>
+    <string name="ime_no_model">Asistan sekmesinden bir model yükleyin.</string>
+    <string name="ime_no_text">İşlenecek metin yok.</string>
+    <string name="ime_working">İşleniyor…</string>
+    <string name="ime_error">İşlem yapılamadı.</string>
+
+    <!-- Ana ekran widget'ları -->
+    <string name="widget_small_label">Orhun 1x1</string>
+    <string name="widget_medium_label">Orhun 2x2</string>
+    <string name="widget_wide_label">Orhun 4x2</string>
+    <string name="widget_small_desc">Orhun robotu: asistan için hızlı erişim</string>
+    <string name="widget_medium_desc">Orhun asistanı: sor veya konuş</string>
+    <string name="widget_wide_desc">Orhun asistanı: notlar, yapay zeka, ses ve ayarlar</string>
+    <string name="widget_title">Orhun</string>
+    <string name="widget_ask">Sor</string>
+    <string name="widget_voice">Ses</string>
+    <string name="widget_notes">Notlar</string>
+    <string name="widget_ai">Asistan</string>
+    <string name="widget_settings">Ayarlar</string>
+
+    <!-- Sabit kısayollar -->
+    <string name="shortcut_notes">Notlar</string>
+    <string name="shortcut_assistant">Asistan</string>
+    <string name="shortcut_voice">Ses</string>
+    <string name="shortcut_settings">Ayarlar</string>
+</resources>

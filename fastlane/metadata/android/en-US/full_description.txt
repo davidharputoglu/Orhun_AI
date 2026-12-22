@@ -1,0 +1,19 @@
+Orhun AI is a free and open source (GPL-3.0) personal assistant that works offline by default.
+
+- Floating robot overlay at launch, draggable and resizable, always available on top of other apps.
+- Local AI with llama.cpp and free GGUF models (Qwen2.5, Mistral 7B). The app reads your device RAM, storage and processor, recommends the right model and blocks models that are too heavy. Optional Hugging Face search for other free models. Optional online AI fallback (OpenAI-compatible API, off by default, internet consent required).
+- 42 interface languages (including all 29 Turkic languages/dialects and Latin), text and conversation translation with quality setting, language detection, history and favourites.
+- Offline speech recognition with Vosk (29 languages available for download) and voice output with the Android system voice; lightweight voice profile with MP3/WAV/M4A/FLAC/OGG audio import and pitch/rate tuning.
+- Handwriting pad (lowercase, digits, Turkish letters ç ğ ı ö ş ü, arithmetic and simple shapes), notes with images, versions and 30-day trash, contacts with phonetic and fuzzy search, document writing and export in 9 formats.
+- User profiles with a separate AES-256 SQLCipher database and key per profile, PIN/pattern/biometrics, Child profile with content filter and daily time limit, Incognito mode with panic button.
+- Scenarios ("if ... then ..."), custom commands, reminders, calendar events, alarms, global local search and line-by-line document version comparison.
+- Third-party apps: open, volume, play/pause, YouTube/Spotify deep links, accessibility auto-send (WhatsApp, Telegram, Messenger, Signal, Instagram) and calls with confirmation; banking apps blocked by default.
+- Calculator, unit conversions, weather, news, web search, local file search, PDF/Cerfa and document forms.
+- Optional AI keyboard, home screen widgets (1x1, 2x2, 4x2), app shortcuts, Orkhon runes converter, smart notification replies, TV notification overlay, custom wake word with speaker verification and 10-foot TV interface.
+- Storage: SD card for models, voices, fonts, images and the active database (verified move with progress), full ZIP backup (settings, preferred apps, corrections, voice profiles), AES-256 encryption, export/share to another folder or cloud through the system picker.
+- Action log, per-app permissions, bug report and log export.
+
+Privacy: no ads, no in-app purchases, no tracking, no Google Play Services, no ML Kit. Your data stays on your device. Internet is used only when you allow it.
+
+Developer: HARPUTOGLU David - kasparof57@gmail.com
+Source: https://github.com/davidharputoglu/Orhun_AI

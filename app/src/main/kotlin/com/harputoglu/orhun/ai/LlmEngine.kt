@@ -1,0 +1,356 @@
+package com.harputoglu.orhun.ai
+
+import android.content.Context
+import android.util.Log
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.ChildFilter
+import com.harputoglu.orhun.util.HabitStore
+import com.harputoglu.orhun.util.ProfileStore
+import com.harputoglu.orhun.util.StorageManager
+import com.harputoglu.orhun.util.StyleStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.HttpURLConnection
+import java.net.URL
+
+sealed interface EngineState {
+    data object NoModel : EngineState
+    data class Downloading(val modelId: String, val downloaded: Long, val total: Long) : EngineState
+    data class Loading(val modelId: String) : EngineState
+    data class Ready(val modelId: String, val desc: String) : EngineState
+    data class Error(val message: String) : EngineState
+}
+
+data class GenerateResult(
+    val text: String,
+    val errorCode: Int = 0,
+    val cancelled: Boolean = false
+) {
+    val isSuccess: Boolean get() = errorCode == 0 && !cancelled && text.isNotBlank()
+}
+
+/**
+ * Moteur d'IA hors ligne : télécharge un modèle GGUF libre, le charge dans llama.cpp
+ * et génère les réponses. Tout reste sur l'appareil.
+ */
+object LlmEngine {
+    private const val TAG = "LlmEngine"
+    private const val MIN_VALID_SIZE_MARGIN = 4096L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val loadMutex = Mutex()
+    private val genMutex = Mutex()
+
+    private val _state = MutableStateFlow<EngineState>(EngineState.NoModel)
+    val state: StateFlow<EngineState> = _state
+
+    @Volatile
+    private var handle: Long = 0L
+
+    @Volatile
+    private var loadedModelId: String? = null
+
+    @Volatile
+    private var downloadJob: Job? = null
+
+    /** Dossier des modèles : stockage interne ou carte SD selon le réglage de stockage. */
+    fun modelsDir(context: Context): File = StorageManager.bigDir(context, "models")
+
+    fun modelFile(context: Context, model: ModelInfo): File = File(modelsDir(context), model.fileName)
+
+    fun isInstalled(context: Context, model: ModelInfo): Boolean {
+        val f = modelFile(context, model)
+        return f.exists() && f.length() >= model.sizeBytes - MIN_VALID_SIZE_MARGIN
+    }
+
+    fun installedModel(context: Context): ModelInfo? {
+        val catalogModel = ModelCatalog.models.firstOrNull { isInstalled(context, it) }
+        if (catalogModel != null) return catalogModel
+        return loadRegistry(context).firstOrNull { isInstalled(context, it) }
+    }
+
+    // Registre des modèles téléchargés depuis Hugging Face (hors liste vérifiée).
+    private fun registryFile(context: Context): File = File(modelsDir(context), "installed.json")
+
+    private fun loadRegistry(context: Context): List<ModelInfo> {
+        val f = registryFile(context)
+        if (!f.exists()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(f.readText())
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val fileName = o.optString("fileName")
+                if (fileName.isBlank() || fileName.contains("/") || fileName.contains("..")) return@mapNotNull null
+                ModelInfo(
+                    id = o.optString("id", fileName),
+                    displayName = o.optString("displayName", fileName),
+                    fileName = fileName,
+                    url = o.optString("url", ""),
+                    sizeBytes = o.optLong("sizeBytes", 0L),
+                    nCtx = o.optInt("nCtx", 4096).coerceIn(1024, 16384),
+                    recommended = false,
+                    license = o.optString("license", "")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun readRegistryRaw(context: Context): List<Pair<String, JSONObject>> {
+        val f = registryFile(context)
+        if (!f.exists()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(f.readText())
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                o.optString("fileName") to o
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveToRegistry(context: Context, model: ModelInfo) {
+        val entries = readRegistryRaw(context).filter { it.first != model.fileName } + (model.fileName to JSONObject().apply {
+            put("id", model.id)
+            put("displayName", model.displayName)
+            put("fileName", model.fileName)
+            put("url", model.url)
+            put("sizeBytes", model.sizeBytes)
+            put("nCtx", model.nCtx)
+            put("license", model.license)
+        })
+        runCatching {
+            val arr = JSONArray()
+            entries.forEach { arr.put(it.second) }
+            registryFile(context).writeText(arr.toString())
+        }
+    }
+
+    private fun removeFromRegistry(context: Context, fileName: String) {
+        val entries = readRegistryRaw(context).filter { it.first != fileName }
+        runCatching {
+            val arr = JSONArray()
+            entries.forEach { arr.put(it.second) }
+            registryFile(context).writeText(arr.toString())
+        }
+    }
+
+    /** Synchronise l'état affiché avec les modèles réellement présents. */
+    fun refresh(context: Context) {
+        val current = _state.value
+        if (current is EngineState.Downloading || current is EngineState.Loading) return
+        val installed = installedModel(context)
+        _state.value = if (installed != null && loadedModelId == installed.id && handle != 0L) {
+            EngineState.Ready(installed.id, "")
+        } else {
+            EngineState.NoModel
+        }
+    }
+
+    fun download(context: Context, model: ModelInfo) {
+        // Incognito : aucun téléchargement (pas d'internet).
+        if (UserPreferences(context.applicationContext).incognito) return
+        if (downloadJob?.isActive == true) return
+        val app = context.applicationContext
+        downloadJob = scope.launch {
+            val dir = modelsDir(app)
+            val target = File(dir, model.fileName + ".part")
+            val finalFile = File(dir, model.fileName)
+            var conn: HttpURLConnection? = null
+            try {
+                var existing = if (target.exists()) target.length() else 0L
+                if (existing >= model.sizeBytes - MIN_VALID_SIZE_MARGIN) existing = 0L
+
+                conn = (URL(model.url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 20_000
+                    readTimeout = 30_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "Orhun/1.0 (Android)")
+                    if (existing > 0) setRequestProperty("Range", "bytes=$existing-")
+                }
+                val code = conn.responseCode
+                if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
+                    error("HTTP $code")
+                }
+                if (code == HttpURLConnection.HTTP_OK) existing = 0L
+                val total = if (conn.contentLengthLong > 0) conn.contentLengthLong + existing else model.sizeBytes
+                _state.value = EngineState.Downloading(model.id, existing, total)
+
+                conn.inputStream.use { input ->
+                    RandomAccessFile(target, "rw").use { raf ->
+                        raf.seek(existing)
+                        val buffer = ByteArray(128 * 1024)
+                        var done = existing
+                        var lastUpdate = 0L
+                        while (true) {
+                            ensureActive()
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            raf.write(buffer, 0, read)
+                            done += read
+                            if (done - lastUpdate >= 256 * 1024 || done >= total) {
+                                lastUpdate = done
+                                _state.value = EngineState.Downloading(model.id, done, total)
+                            }
+                        }
+                    }
+                }
+                val len = target.length()
+                if (len < model.sizeBytes - MIN_VALID_SIZE_MARGIN) error("Téléchargement incomplet ($len octets)")
+                if (finalFile.exists()) finalFile.delete()
+                if (!target.renameTo(finalFile)) error("Renommage impossible")
+                saveToRegistry(app, model.copy(fileName = finalFile.name, sizeBytes = finalFile.length()))
+                _state.value = EngineState.NoModel
+                refresh(app)
+            } catch (e: CancellationException) {
+                _state.value = EngineState.NoModel
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "download failed", e)
+                _state.value = EngineState.Error(e.message ?: "download")
+            } finally {
+                runCatching { conn?.disconnect() }
+            }
+        }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _state.value = EngineState.NoModel
+    }
+
+    fun deleteModel(context: Context, model: ModelInfo) {
+        if (com.harputoglu.orhun.util.IncognitoWriteGate.isIncognito(context)) {
+            com.harputoglu.orhun.util.IncognitoWriteGate.notifyBlocked(context)
+            return
+        }
+        scope.launch {
+            loadMutex.withLock {
+                unloadLocked()
+                File(modelsDir(context), model.fileName).delete()
+                File(modelsDir(context), model.fileName + ".part").delete()
+                removeFromRegistry(context, model.fileName)
+                _state.value = EngineState.NoModel
+            }
+        }
+    }
+
+    fun unload() {
+        scope.launch { loadMutex.withLock { unloadLocked() } }
+    }
+
+    /** Décharge le modèle immédiatement (avant un déplacement vers la carte SD). */
+    suspend fun unloadNow() {
+        loadMutex.withLock { unloadLocked() }
+    }
+
+    private fun unloadLocked() {
+        if (handle != 0L) {
+            runCatching { LlmNative.nativeFree(handle) }
+            handle = 0L
+        }
+        loadedModelId = null
+    }
+
+    private suspend fun ensureLoaded(context: Context, model: ModelInfo): Long {
+        if (handle != 0L && loadedModelId == model.id) return handle
+        return loadMutex.withLock {
+            if (handle != 0L && loadedModelId == model.id) return@withLock handle
+            unloadLocked()
+            val file = modelFile(context, model)
+            if (!file.exists()) return@withLock 0L
+            _state.value = EngineState.Loading(model.id)
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+            val h = LlmNative.nativeInit(file.absolutePath, model.nCtx, threads)
+            if (h == 0L) {
+                _state.value = EngineState.Error("load")
+                return@withLock 0L
+            }
+            handle = h
+            loadedModelId = model.id
+            val desc = runCatching { LlmNative.nativeModelDesc(h) }.getOrDefault("")
+            _state.value = EngineState.Ready(model.id, desc)
+            h
+        }
+    }
+
+    /**
+     * Génère une réponse à partir de l'historique (dernier message = demande de l'utilisateur).
+     * [onToken] est appelé depuis un thread de fond avec chaque morceau de texte.
+     */
+    suspend fun generate(
+        context: Context,
+        history: List<ChatTurn>,
+        maxTokens: Int = -1,
+        temperature: Float = -1f,
+        onToken: (String) -> Unit = {}
+    ): GenerateResult {
+        val model = installedModel(context) ?: return GenerateResult("", errorCode = -20)
+        val h = ensureLoaded(context, model)
+        if (h == 0L) return GenerateResult("", errorCode = -21)
+
+        val prefs = UserPreferences(context)
+        val effectiveMaxTokens = if (maxTokens > 0) maxTokens else prefs.aiMaxTokens
+        val effectiveTemperature = if (temperature >= 0f) temperature else prefs.aiTemperature
+        var system = PromptBuilder.systemPrompt(
+            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
+        )
+        if (prefs.styleLearningEnabled && !prefs.incognito) {
+            val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
+            if (hint.isNotBlank()) system = system + "\n" + hint
+        }
+        if (!prefs.incognito) {
+            val habitHint = runCatching { HabitStore.promptHint(context, prefs.activeProfileId, prefs.uiLanguage) }.getOrDefault("")
+            if (habitHint.isNotBlank()) system = system + "\n" + habitHint
+        }
+        val turns = PromptBuilder.buildTurns(system, history)
+        val roles = turns.map { it.role }.toTypedArray()
+        val contents = turns.map { it.content }.toTypedArray()
+        val prompt = String(LlmNative.nativeChatPrompt(h, roles, contents, true), Charsets.UTF_8)
+        if (prompt.isEmpty()) return GenerateResult("", errorCode = -22)
+
+        return genMutex.withLock {
+            if (handle != h) return@withLock GenerateResult("", errorCode = -21)
+            val buffer = StringBuilder()
+            val rc = LlmNative.nativeGenerate(
+                h, prompt, effectiveMaxTokens, effectiveTemperature, 0.9f, 40,
+                object : LlmNative.TokenCallback {
+                    override fun onToken(bytes: ByteArray) {
+                        val piece = String(bytes, Charsets.UTF_8)
+                        if (piece.isNotEmpty()) {
+                            buffer.append(piece)
+                            runCatching { onToken(piece) }
+                        }
+                    }
+                }
+            )
+            val raw = buffer.toString()
+            val safe = if (raw.isNotBlank() && ProfileStore.isChildRestricted(prefs)) {
+                runCatching { ChildFilter.filterResponse(raw) }.getOrDefault(raw)
+            } else {
+                raw
+            }
+            when {
+                rc == -4 -> GenerateResult(raw, cancelled = true)
+                rc < 0 -> GenerateResult(raw, errorCode = rc)
+                else -> GenerateResult(safe)
+            }
+        }
+    }
+
+    fun cancelGeneration() {
+        runCatching { LlmNative.nativeCancel() }
+    }
+}

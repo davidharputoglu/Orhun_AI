@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Traduction : vocal, historique et favoris -->
+    <string name="tools_tr_voice">Traduction vocale</string>
+    <string name="tools_tr_voice_prompt">Parlez pour traduire</string>
+    <string name="tools_tr_voice_unavailable">La reconnaissance vocale n’est pas disponible sur cet appareil. Activez un service de reconnaissance vocale dans les paramètres Android.</string>
+    <string name="tools_tr_history">Historique</string>
+    <string name="tools_tr_history_title">Historique des traductions</string>
+    <string name="tools_tr_history_empty">Aucune traduction enregistrée.</string>
+    <string name="tools_tr_favorite">Favori</string>
+    <string name="tools_tr_delete">Supprimer</string>
+    <string name="tools_tr_clear_all">Effacer tout</string>
+    <string name="tools_tr_close">Fermer</string>
+
+    <!-- Écriture manuscrite : ligne de caractères, note et export PNG -->
+    <string name="hand2_line_hint">Écrivez plusieurs caractères côte à côte, puis « Lire la ligne ».</string>
+    <string name="hand2_line_read">Lire la ligne</string>
+    <string name="hand2_line_result">Texte reconnu</string>
+    <string name="hand2_line_none">Aucun caractère reconnu sur cette ligne.</string>
+    <string name="hand2_insert_line">Insérer le texte</string>
+    <string name="hand2_save_note">Dans une note</string>
+    <string name="hand2_note_title">Écriture manuscrite</string>
+    <string name="hand2_note_saved">Note créée : Écriture manuscrite</string>
+    <string name="hand2_note_error">Impossible de créer la note.</string>
+    <string name="hand2_export_png">Exporter PNG</string>
+    <string name="hand2_png_saved">Image enregistrée dans %1$s</string>
+    <string name="hand2_png_error">Export PNG impossible.</string>
+</resources>

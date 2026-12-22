@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pattern_section">Pattern lock</string>
+    <string name="pattern_note">Connect at least 4 dots on the 3 × 3 grid. The pattern replaces or complements the PIN.</string>
+    <string name="pattern_set">Set a pattern</string>
+    <string name="pattern_change">Change pattern</string>
+    <string name="pattern_remove">Remove pattern</string>
+    <string name="pattern_remove_title">Remove pattern</string>
+    <string name="pattern_remove_text">Pattern lock will be removed. PIN and biometrics stay available.</string>
+    <string name="pattern_set_title">Set a pattern</string>
+    <string name="pattern_draw_hint">Draw a pattern with at least 4 dots.</string>
+    <string name="pattern_confirm_hint">Draw the same pattern again.</string>
+    <string name="pattern_unlock_hint">Draw your pattern to unlock.</string>
+    <string name="pattern_too_short">The pattern must contain at least 4 dots.</string>
+    <string name="pattern_mismatch">The two patterns do not match. Try again.</string>
+    <string name="pattern_wrong">Wrong pattern.</string>
+    <string name="pattern_saved">Pattern saved.</string>
+    <string name="pattern_removed">Pattern removed.</string>
+    <string name="pattern_restart">Clear</string>
+    <string name="pattern_cancel">Cancel</string>
+</resources>

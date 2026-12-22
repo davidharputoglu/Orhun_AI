@@ -1,0 +1,3 @@
+Orhun 0.7.1
+- Avatar gallery: 9 built-in avatars (Orhun robot, 4 robot heads, 4 mini characters).
+- One avatar per AI profile, chosen in Settings or when creating or editing a profile.

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sec2_write_style_legal">Juridique</string>
+    <string name="sec2_write_style_creative">Créatif</string>
+    <string name="sec2_write_style_academic">Académique</string>
+    <string name="sec2_write_style_custom">Personnalisé</string>
+    <string name="sec2_write_custom_label">Style personnalisé (consigne pour l’IA)</string>
+    <string name="sec2_write_custom_hint">Ex. : phrases courtes, ton chaleureux, sans emoji</string>
+    <string name="sec2_write_paste_link">Coller le lien</string>
+    <string name="sec2_write_clipboard_empty">Presse-papiers vide</string>
+    <string name="sec2_write_link_pasted">Lien collé</string>
+    <string name="sec2_write_add_note">Ajouter au bloc-notes</string>
+    <string name="sec2_write_shared_link_title">Lien partagé</string>
+    <string name="sec2_write_note_added">Note créée dans le bloc-notes</string>
+    <string name="sec2_write_note_failed">Impossible de créer la note</string>
+    <string name="sec2_write_incognito_note">Action impossible en mode incognito : aucune écriture n’est enregistrée sur le téléphone.</string>
+    <string name="sec2_write_form_pick_file">Choisir un fichier DOCX, ODT, TXT ou HTML</string>
+    <string name="sec2_write_form_file_loaded">Modèle chargé : %1$s</string>
+    <string name="sec2_write_form_file_failed">Impossible de lire ce fichier</string>
+    <string name="sec2_write_form_pdf_unsupported">Les formulaires PDF et Cerfa sont remplis (champs interactifs, automatiques ou hybrides), ainsi que DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON et XML.</string>
+    <string name="sec2_write_form_saved">Fichier enregistré dans %1$s</string>
+    <string name="sec2_write_form_save_failed">Échec de l’enregistrement du fichier</string>
+    <string name="sec2_write_form_incognito">Action impossible en mode incognito : aucun fichier n’est enregistré.</string>
+</resources>

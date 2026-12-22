@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stockage : alerte espace faible, migration et portée -->
+    <string name="sec2_onboard_low_space">Attention : moins de 3 Go libres (%1$s). Libère de l’espace avant de télécharger un modèle.</string>
+    <string name="sec2_onboard_migrating">Migration en cours…</string>
+    <string name="sec2_onboard_free_estimate">Espace libre : %1$s</string>
+    <string name="sec2_onboard_move_scope_note">Les exports, sauvegardes, modèles d’IA, voix hors ligne, polices et images des notes sont déplacés. La base de données reste en stockage interne.</string>
+    <string name="sec2_onboard_rollback_note">En cas d’échec, les fichiers déjà déplacés reviennent en arrière.</string>
+
+    <!-- Onboarding : étapes ajoutées -->
+    <string name="sec2_onboard_font_title">Police d’écriture</string>
+    <string name="sec2_onboard_font_text">Choisis la police de l’application. Tu pourras importer ta propre police .ttf ou .otf dans les paramètres.</string>
+    <string name="sec2_onboard_appellations_label">Autres noms de l’IA (séparés par des virgules)</string>
+    <string name="sec2_onboard_appellations_hint">Ex. : Orhun, Mon assistant</string>
+    <string name="sec2_onboard_overlay_title">Robot flottant</string>
+    <string name="sec2_onboard_overlay_text">Le robot s’affiche par-dessus les autres applications. Tu pourras régler sa taille, son image, son opacité et son accrochage aux bords dans les paramètres.</string>
+    <string name="sec2_onboard_overlay_button">Autoriser l’affichage par-dessus les autres applications</string>
+    <string name="sec2_onboard_app_control_title">Contrôle des applications</string>
+    <string name="sec2_onboard_app_control_text">Pour ouvrir ou contrôler une application tierce, Orhun a besoin du service d’accessibilité Android et de ton autorisation pour chaque application. Les applications bancaires sont bloquées par défaut. Rien n’est fait sans permission.</string>
+    <string name="sec2_onboard_preferred_apps_title">Applications préférées</string>
+    <string name="sec2_onboard_preferred_apps_text">Choisis l’application utilisée par défaut pour envoyer des messages. Tu pourras changer ce choix dans les paramètres.</string>
+    <string name="sec2_onboard_preferred_sms">SMS</string>
+    <string name="sec2_onboard_preferred_whatsapp">WhatsApp</string>
+    <string name="sec2_onboard_contact_learning_title">Apprentissage des contacts</string>
+    <string name="sec2_onboard_contact_learning_text">Orhun peut mémoriser localement tes corrections de contacts (prononciation, surnom) pour mieux reconnaître les noms. Aucun contact n’est envoyé vers le cloud.</string>
+    <string name="sec2_onboard_contact_learning_accept">J’accepte l’apprentissage local des corrections de contacts</string>
+    <string name="sec2_onboard_voice_title">Voix de l’assistant</string>
+    <string name="sec2_onboard_voice_text">Orhun lit ses réponses avec la voix du système Android (vitesse et hauteur réglables) et reconnaît la voix hors ligne avec Vosk. Il crée un profil vocal léger (analyse F0 et spectrale, import audio MP3/WAV/M4A/FLAC/OGG) qui adapte la hauteur et le débit du TTS Android ; ce n’est pas un clonage neuronal.</string>
+
+    <string name="sec2_onboard_tut_app_control_title">Tutoriel : contrôle des applications</string>
+    <string name="sec2_onboard_tut_app_control_text">1. Active le service d’accessibilité Orhun dans les réglages Android.\n2. Demande par exemple « ouvre YouTube » ou « envoie un WhatsApp à Emre ».\n3. La première fois, autorise ou refuse l’application. Tu peux révoquer chaque permission dans les paramètres.</string>
+    <string name="sec2_onboard_tut_internet_title">Tutoriel : Internet</string>
+    <string name="sec2_onboard_tut_internet_text">Orhun reste hors ligne par défaut. La météo, les actualités, la recherche web et les modèles demandent ton accord. En mode incognito, Internet est totalement bloqué et un journal indique chaque utilisation.</string>
+    <string name="sec2_onboard_tut_writing_title">Tutoriel : rédaction de documents</string>
+    <string name="sec2_onboard_tut_writing_text">Dans l’onglet Rédaction, choisis un modèle (lettre, e-mail, rapport…) ou demande à l’IA de rédiger. Tu peux exporter en TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT ou PDF et vérifier le document avant usage officiel.</string>
+    <string name="sec2_onboard_tut_forms_title">Tutoriel : remplissage de formulaires</string>
+    <string name="sec2_onboard_tut_forms_text">Dans Outils, remplis un modèle texte avec des champs comme {{nom}} ou [nom] : Orhun pose les questions ou cherche les réponses dans tes documents. Les fichiers DOCX et ODT à champs sont aussi acceptés.</string>
+    <string name="sec2_onboard_tut_style_title">Tutoriel : style d’écriture</string>
+    <string name="sec2_onboard_tut_style_text">Avec ton consentement, Orhun analyse tes textes sur l’appareil et crée un profil de style. Active « écris comme moi » dans la rédaction, gère plusieurs profils (Pro, Perso…) et exporte le profil chiffré.</string>
+    <string name="sec2_onboard_tut_contacts_title">Tutoriel : contacts</string>
+    <string name="sec2_onboard_tut_contacts_text">Appelle ou écris à un contact par son nom, même avec une prononciation approximative : Orhun utilise une recherche phonétique et floue. Vérifie toujours le contact choisi avant un envoi ou un appel.</string>
+    <string name="sec2_onboard_tut_preferred_title">Tutoriel : applications préférées</string>
+    <string name="sec2_onboard_tut_preferred_text">Choisis l’application de messages préférée (SMS ou WhatsApp) et l’application de partage de fichiers dans les paramètres. Les applications bancaires restent bloquées par défaut.</string>
+    <string name="sec2_onboard_tut_notes_title">Tutoriel : bloc-notes</string>
+    <string name="sec2_onboard_tut_notes_text">Crée des notes avec mise en forme, images et liens collés depuis le presse-papiers. Épingle, archive ou mets en corbeille (30 jours), et retrouve l’historique des versions.</string>
+    <string name="sec2_onboard_tut_storage_title">Tutoriel : stockage et carte SD</string>
+    <string name="sec2_onboard_tut_storage_text">Dans Paramètres → Stockage, consulte l’espace libre, teste la vitesse de la carte SD et déplace exports, sauvegardes, modèles, voix, polices et images des notes vers la carte. Une alerte apparaît sous 3 Go libres.</string>
+
+    <string name="sec2_onboard_profile_title">Ton premier profil</string>
+    <string name="sec2_onboard_profile_text">Orhun crée ton profil principal. Tu pourras ajouter des profils personnalisé, enfant ou invité, les protéger par PIN ou empreinte et séparer notes, documents, chats, commandes et scénarios.</string>
+    <string name="sec2_onboard_ready_title">Prêt à utiliser Orhun</string>
+    <string name="sec2_onboard_ready_text">Tout est prêt. Touche le robot flottant pour lui parler, ou ouvre l’application pour retrouver l’assistant, les notes, la rédaction et les outils.</string>
+</resources>

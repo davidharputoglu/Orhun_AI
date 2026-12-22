@@ -1,0 +1,71 @@
+{
+ "code": "kum",
+ "name": "Къумукъ тил",
+ "version": 1,
+ "note": "Pack minimal : libellés de base et mots de commande ; les textes absents utilisent le français par défaut.",
+ "strings": {
+  "app_name": "Orhun",
+  "tab_notes": "Yazıwlar",
+  "tab_contacts": "Kontaktlar",
+  "tab_writer": "Yazma",
+  "tab_ai": "AI",
+  "tab_settings": "Тюзетювлер",
+  "home_tab_tools": "Къураллар",
+  "action_close": "Ябув",
+  "action_cancel": "Токътатыв",
+  "tools_copy": "Кёчюрюв",
+  "tools_copied": "Кёчюрюлдю",
+  "tools_title": "Къураллар",
+  "tools_translate_title": "Таржума",
+  "tools_translate_button": "Таржума эт",
+  "tools_tr_voice": "Сес билен таржума",
+  "tools_tr_history": "Тарих",
+  "tools_tr_history_empty": "Таржума сакъланмагъан.",
+  "tools_tr_close": "Jabıw",
+  "tools_tr_favorite": "Saylanğan",
+  "tools_tr_delete": "Óshiriw",
+  "settings_section_about": "Гьакъда",
+  "onboarding_welcome_title": "Оргьунгъа хош гелдигиз",
+  "onboarding_privacy_title": "Стандартда шахси",
+  "overlay_notification_title": "Оргьун",
+  "overlay_notification_text": "Робот бла сёйлешмек учун аны басыгъыз",
+  "wake_channel_name": "Оятыв сёзю",
+  "trsu_source": "Дерек тил",
+  "trsu_listen": "Тынгъла"
+ },
+ "commands": {
+  "sendVerbs": [
+   "йибермек",
+   "йолламакъ"
+  ],
+  "messageWords": [
+   "хабар",
+   "месеж"
+  ],
+  "whatsappWords": [
+   "whatsapp"
+  ],
+  "smsWords": [
+   "sms"
+  ],
+  "toWords": [
+   "гъа",
+   "ге",
+   "къа"
+  ],
+  "sayingWords": [
+   "деп"
+  ],
+  "todayWords": [
+   "бугюн"
+  ],
+  "tomorrowWords": [
+   "танга"
+  ],
+  "dativeSuffixes": [
+   "гъа",
+   "ге",
+   "къа"
+  ]
+ }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sec2_write_style_legal">Hukuki</string>
+    <string name="sec2_write_style_creative">Yaratıcı</string>
+    <string name="sec2_write_style_academic">Akademik</string>
+    <string name="sec2_write_style_custom">Özel</string>
+    <string name="sec2_write_custom_label">Özel stil (yapay zeka talimatı)</string>
+    <string name="sec2_write_custom_hint">Örn. kısa cümleler, sıcak ton, emoji yok</string>
+    <string name="sec2_write_paste_link">Bağlantıyı yapıştır</string>
+    <string name="sec2_write_clipboard_empty">Pano boş</string>
+    <string name="sec2_write_link_pasted">Bağlantı yapıştırıldı</string>
+    <string name="sec2_write_add_note">Not defterine ekle</string>
+    <string name="sec2_write_shared_link_title">Paylaşılan bağlantı</string>
+    <string name="sec2_write_note_added">Not defterinde not oluşturuldu</string>
+    <string name="sec2_write_note_failed">Not oluşturulamadı</string>
+    <string name="sec2_write_incognito_note">Gizli modda işlem engellendi: telefona hiçbir şey yazılmaz.</string>
+    <string name="sec2_write_form_pick_file">DOCX, ODT, TXT veya HTML dosyası seç</string>
+    <string name="sec2_write_form_file_loaded">Şablon yüklendi: %1$s</string>
+    <string name="sec2_write_form_file_failed">Bu dosya okunamadı</string>
+    <string name="sec2_write_form_pdf_unsupported">PDF ve Cerfa formları doldurulur (etkileşimli, otomatik veya karma mod); DOCX, ODT, TXT, HTML, Markdown, RTF, CSV, JSON ve XML de desteklenir.</string>
+    <string name="sec2_write_form_saved">Dosya %1$s konumuna kaydedildi</string>
+    <string name="sec2_write_form_save_failed">Dosya kaydedilemedi</string>
+    <string name="sec2_write_form_incognito">Gizli modda işlem engellendi: hiçbir dosya kaydedilmez.</string>
+</resources>

@@ -2,4 +2,303 @@
 <resources>
     <string name="app_name">Orhun</string>
     <string name="welcome_message">Welcome to Orhun AI</string>
+
+    <!-- Common actions and states -->
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_finish">Finish</string>
+    <string name="action_authorize">Allow</string>
+    <string name="action_change_image">Change image</string>
+    <string name="action_default_image">Default image</string>
+    <string name="state_granted">Granted</string>
+    <string name="state_denied">Not granted</string>
+    <string name="error_generic">Something went wrong.</string>
+    <string name="ai_not_installed">The offline AI engine is not installed yet. Open the Assistant tab to download a model.</string>
+
+    <!-- Overlay -->
+    <string name="robot_desc">Orhun assistant</string>
+    <string name="overlay_input_hint">Type or dictate your request…</string>
+    <string name="overlay_voice">Voice</string>
+    <string name="overlay_send">Send</string>
+    <string name="robot_size_small">Small</string>
+    <string name="robot_size_medium">Medium</string>
+    <string name="robot_size_large">Large</string>
+    <string name="overlay_menu_size">Size: %1$s</string>
+    <string name="overlay_menu_image">Change image</string>
+    <string name="overlay_menu_settings">Settings</string>
+    <string name="overlay_menu_hide">Hide the robot</string>
+    <string name="overlay_channel_name">Floating assistant</string>
+    <string name="overlay_notification_title">Orhun is active</string>
+    <string name="overlay_notification_text">Tap the robot to talk to it</string>
+    <string name="voice_listening">Listening…</string>
+
+    <!-- Broadcast -->
+    <string name="broadcast_note_received">Note received</string>
+    <string name="broadcast_voice_playing">Playing the voice announcement…</string>
+    <string name="broadcast_voice_failed">Cannot play the voice announcement.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_welcome_title">Welcome to Orhun</string>
+    <string name="onboarding_welcome_text">Your personal Android assistant. It lives in a floating bubble: tap the robot to talk to it without leaving your app.</string>
+    <string name="onboarding_privacy_title">Private by default</string>
+    <string name="onboarding_privacy_text">Your data stays on your device. Nothing is sent to the cloud without your consent. Orhun is free, has no ads and is licensed under GPL-3.0.</string>
+    <string name="onboarding_device_title">One assistant for all your devices</string>
+    <string name="onboarding_device_text">Phone, tablet and Android TV. You can change the robot size, image and transparency at any time.</string>
+    <string name="onboarding_language_title">Main language</string>
+    <string name="onboarding_language_text">Choose the assistant language. The interface follows your device language (French, English, Turkish).</string>
+    <string name="onboarding_ai_title">Your AI</string>
+    <string name="onboarding_ai_text">Give your assistant a name and choose its personality. You can change them in the settings.</string>
+    <string name="onboarding_ai_name_label">AI name</string>
+    <string name="onboarding_ai_personality_label">Personality</string>
+    <string name="onboarding_theme_title">Theme</string>
+    <string name="onboarding_internet_title">Internet use</string>
+    <string name="onboarding_internet_text">By default, Orhun never connects to the internet. You can change this setting at any time.</string>
+    <string name="onboarding_permissions_title">Permissions</string>
+    <string name="onboarding_permissions_text">Orhun needs a few permissions to work. You can grant them now or later.</string>
+    <string name="onboarding_device_detect_title">Your device</string>
+    <string name="onboarding_device_detect_text">Orhun adapts its interface to the detected device type.</string>
+    <string name="onboarding_device_type_label">Device type</string>
+    <string name="onboarding_storage_label">Free internal storage</string>
+    <string name="onboarding_storage_value">%1$s GB</string>
+    <string name="onboarding_sdcard_label">SD card</string>
+    <string name="onboarding_sdcard_detected">Detected</string>
+    <string name="onboarding_sdcard_absent">None</string>
+    <string name="onboarding_sdcard_note">Since Android 11, only the system decides to move the app to the SD card. Models and data will be storable there in a future version.</string>
+    <string name="onboarding_legal_title">Legal notice</string>
+    <string name="onboarding_legal_text">© 2026 HARPUTOGLU David - All rights reserved\nContact: kasparof57@gmail.com\n\nDisclaimer: the developer HARPUTOGLU David cannot be held liable for how this application is used. The user is solely responsible for their actions and for respecting the laws of their country. This application is provided “AS IS”, without warranty of any kind. Always check documents written by the AI, especially official, legal or administrative documents. Always check the selected contact before sending a message, a file or a call.\n\nPersonal data (GDPR): all data is stored locally on the device. No data is sent to external servers, unless you explicitly enable internet.\n\nLicense: GNU General Public License v3.0 (GPL-3.0). Source code: https://github.com/davidharputoglu/Orhun_AI</string>
+    <string name="onboarding_legal_accept">I have read and accept the terms of use and the disclaimer.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_robot">Floating robot</string>
+    <string name="settings_robot_show">Show the robot</string>
+    <string name="toast_overlay_permission_needed">First allow display over other apps.</string>
+    <string name="settings_robot_size">Size</string>
+    <string name="settings_robot_opacity_value">Opacity: %1$d %%</string>
+    <string name="settings_robot_snap">Snap to edges</string>
+    <string name="settings_section_assistant">Assistant</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_permissions">Permissions</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_developer">Developer: HARPUTOGLU David</string>
+    <string name="settings_contact">Contact: kasparof57@gmail.com</string>
+    <string name="settings_license">License: GNU GPL-3.0 (free software)</string>
+    <string name="settings_free_note">100% free. No ads. No in-app purchases.</string>
+    <string name="settings_github">GitHub repository</string>
+    <string name="settings_copyright">© 2026 HARPUTOGLU David - All rights reserved</string>
+    <string name="settings_disclaimer">Disclaimer: the application is provided “AS IS”, without warranty. Always check documents written by the AI and the selected contact before any send or call. You remain solely responsible for your actions.</string>
+
+    <!-- Permissions -->
+    <string name="permission_overlay">Display over other apps</string>
+    <string name="permission_notifications">Notifications</string>
+    <string name="permission_microphone">Microphone</string>
+    <string name="permission_contacts">Contacts</string>
+    <string name="permission_accessibility">Accessibility service</string>
+
+    <!-- Languages -->
+    <string name="language_fr">Français</string>
+    <string name="language_en">English</string>
+    <string name="language_tr">Türkçe</string>
+
+    <!-- Personalities -->
+    <string name="personality_pro">Professional</string>
+    <string name="personality_friend">Friend</string>
+    <string name="personality_humor">Humorous</string>
+    <string name="personality_coach">Coach</string>
+    <string name="personality_expert">Expert</string>
+    <string name="personality_minimal">Minimalist</string>
+    <string name="personality_teacher">Teacher</string>
+    <string name="personality_empathetic">Empathetic</string>
+    <string name="personality_creative">Creative</string>
+
+    <!-- Internet modes -->
+    <string name="internet_offline">Offline only</string>
+    <string name="internet_on_demand">Online when needed</string>
+    <string name="internet_always">Always online</string>
+    <string name="internet_ask">Ask every time</string>
+
+    <!-- Navigation -->
+    <string name="tab_notes">Notes</string>
+    <string name="tab_contacts">Contacts</string>
+    <string name="tab_writer">Writing</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Notes -->
+    <string name="notes_title">Notebook</string>
+    <string name="notes_new">New note</string>
+    <string name="notes_edit">Edit note</string>
+    <string name="notes_search_hint">Search notes</string>
+    <string name="notes_filter_active">Active</string>
+    <string name="notes_filter_archived">Archived</string>
+    <string name="notes_filter_trash">Trash</string>
+    <string name="notes_empty">No notes. Tap “New note” to start.</string>
+    <string name="notes_trash_empty">Trash is empty.</string>
+    <string name="notes_empty_trash">Empty</string>
+    <string name="notes_trash_note">Notes in the trash are deleted after 30 days.</string>
+    <string name="notes_untitled">Untitled</string>
+    <string name="notes_title_label">Title</string>
+    <string name="notes_content_label">Content</string>
+    <string name="notes_category_label">Category</string>
+    <string name="notes_tags_label">Tags (comma separated)</string>
+    <string name="notes_pin">Pin</string>
+    <string name="notes_pinned">Pinned</string>
+    <string name="notes_archive">Archive</string>
+    <string name="notes_unarchive">Unarchive</string>
+    <string name="notes_restore">Restore</string>
+    <string name="notes_delete">Move to trash</string>
+    <string name="notes_delete_forever">Delete permanently</string>
+    <string name="notes_confirm_delete">Delete this note permanently?</string>
+    <string name="notes_save">Save</string>
+    <string name="notes_saved">Note saved</string>
+    <string name="notes_paste">Paste</string>
+    <string name="notes_share">Share</string>
+    <string name="notes_export">Export</string>
+
+    <!-- Export -->
+    <string name="export_choose_format">Choose export format</string>
+    <string name="export_done">File exported to Downloads/Orhun</string>
+    <string name="export_failed">Export failed</string>
+
+    <!-- Contacts -->
+    <string name="contacts_title">Contacts</string>
+    <string name="contacts_permission_text">Orhun needs access to contacts to search them. Contacts stay on your device.</string>
+    <string name="contacts_search_hint">Name, nickname or pronunciation…</string>
+    <string name="contacts_empty">No contact found.</string>
+    <string name="contacts_call">Call</string>
+    <string name="contacts_message">Message</string>
+    <string name="contacts_file">File</string>
+    <string name="contacts_learn">Remember</string>
+    <string name="contacts_learned">Learned corrections</string>
+    <string name="contacts_learned_done">Correction saved</string>
+    <string name="contacts_log">Recently contacted</string>
+    <string name="contacts_clear">Clear</string>
+    <string name="contacts_action_call_title">Call %1$s?</string>
+    <string name="contacts_action_message_title">Send a message to %1$s?</string>
+    <string name="contacts_action_file_title">Send a file to %1$s?</string>
+    <string name="contacts_action_call">Call</string>
+    <string name="contacts_action_message">Message</string>
+    <string name="contacts_action_file">File</string>
+    <string name="contacts_no_number">This contact has no phone number.</string>
+    <string name="contacts_open_failed">Cannot open the app.</string>
+    <string name="contacts_pref_app">Preferred messaging app</string>
+    <string name="app_sms">SMS</string>
+    <string name="app_whatsapp">WhatsApp</string>
+    <string name="settings_section_contacts">Contacts</string>
+    <string name="settings_confirm_action">Ask for confirmation before a call or message</string>
+    <string name="settings_contact_learning">Learn my contact corrections</string>
+    <string name="settings_contacts_privacy">Contacts and corrections stay on the device. No contact is sent to the cloud.</string>
+
+    <!-- Writer -->
+    <string name="writer_title">Writing</string>
+    <string name="writer_new">New document</string>
+    <string name="writer_edit">Edit document</string>
+    <string name="writer_empty">No document. Tap “New document” to start.</string>
+    <string name="writer_templates">Choose a template</string>
+    <string name="writer_template_blank">Blank document</string>
+    <string name="writer_template_letter">Administrative letter</string>
+    <string name="writer_template_email">Professional email</string>
+    <string name="writer_template_report">Activity report</string>
+    <string name="writer_template_motivation">Cover letter</string>
+    <string name="writer_template_social">Social media post</string>
+    <string name="writer_tpl_letter_content">[First name Last name]\n[Address]\n[Phone]\n[Email]\n\nTo the attention of [recipient]\n[Recipient address]\n\n[City], [date]\n\nSubject: [letter subject]\n\nDear Sir or Madam,\n\n[Explain your request here in a few clear sentences.]\n\nYours faithfully,\n\n[Signature]</string>
+    <string name="writer_tpl_email_content">Subject: [email subject]\n\nHello [First name],\n\n[Write the content of your message here.]\n\nBest regards,\n[Your first and last name]</string>
+    <string name="writer_tpl_report_content">ACTIVITY REPORT\n\nPeriod: [from … to …]\nWritten by: [First name Last name]\n\n1. Context\n[Present the context and the goals.]\n\n2. Actions completed\n[List the actions carried out.]\n\n3. Results\n[Describe the results and indicators.]\n\n4. Points of attention\n[Report any difficulties encountered.]\n\n5. Next steps\n[Describe the next steps.]</string>
+    <string name="writer_tpl_motivation_content">[First name Last name]\n[Address]\n[Phone]\n[Email]\n\nTo the attention of [recruiter / company]\n[Address]\n\n[City], [date]\n\nSubject: Application for the position of [job title]\n\nDear Sir or Madam,\n\n[Explain why the position interests you and what you can bring to the company.]\n\n[Present your background and skills related to the position.]\n\nI remain available for an interview. Yours faithfully,\n\n[Signature]</string>
+    <string name="writer_tpl_social_content">[Short, direct hook]\n\n[Main idea in one or two sentences.]\n\n[Concrete example or useful tip.]\n\n#hashtag1 #hashtag2 #hashtag3</string>
+    <string name="writer_warning">Always check a document before official use. You can ask the offline assistant (Assistant tab) for help, use the templates, or write freely.</string>
+    <string name="writer_doc_title">Document title</string>
+    <string name="writer_updated">Modified %1$s</string>
+    <string name="writer_saved">Document saved</string>
+    <string name="writer_untitled">Untitled</string>
+    <string name="writer_delete_confirm">Delete this document?</string>
+
+    <!-- Offline AI assistant -->
+    <string name="tab_ai">Assistant</string>
+    <string name="ai_title">Offline assistant</string>
+    <string name="ai_intro">To answer without internet, Orhun needs a free language model stored on your device. Download it once: it then works offline.</string>
+    <string name="ai_model_recommended">Recommended</string>
+    <string name="ai_download">Download</string>
+    <string name="ai_cancel">Cancel</string>
+    <string name="ai_delete_model">Delete model</string>
+    <string name="ai_installed">Installed model: %1$s</string>
+    <string name="ai_loading">Loading model…</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_downloading">%1$s / %2$s</string>
+    <string name="ai_license">License: %1$s</string>
+    <string name="ai_input_hint">Write your message…</string>
+    <string name="ai_clear">Clear conversation</string>
+    <string name="ai_stop">Stop</string>
+    <string name="ai_empty">Ask the assistant your first question.</string>
+    <string name="ai_error_no_model">Download a model first.</string>
+    <string name="ai_error_load">Cannot load the model.</string>
+    <string name="ai_error_generic">The model could not answer.</string>
+    <string name="ai_error_context">Your request is too long for the model.</string>
+    <string name="ai_cancelled">Answer stopped.</string>
+    <string name="voice_offline">Offline</string>
+    <string name="voice_offline_title">Offline voice (Vosk)</string>
+    <string name="voice_models_note">Speech recognition without internet. Vosk models (Apache-2.0 license), about 40 MB per language.</string>
+    <string name="voice_installed">Installed</string>
+    <string name="permission_notification_listener">Notification access (media control)</string>
+
+    <!-- Local commands -->
+    <string name="cmd_opened">App opened.</string>
+    <string name="cmd_open_failed">App not found.</string>
+    <string name="cmd_volume_up">Volume up.</string>
+    <string name="cmd_volume_down">Volume down.</string>
+    <string name="cmd_media_ok">Done.</string>
+    <string name="cmd_media_failed">Action not possible. Allow notification access for media and enable the accessibility service.</string>
+    <string name="cmd_nav_ok">Done.</string>
+    <string name="cmd_nav_failed">Enable the Orhun accessibility service in settings.</string>
+
+    <!-- Handwriting -->
+    <string name="hand_title">Handwriting</string>
+    <string name="hand_hint">Write one character with your finger (digit or uppercase letter).</string>
+    <string name="hand_candidates">Suggestions:</string>
+    <string name="hand_none">Character not recognised. Try again.</string>
+    <string name="hand_insert">Insert</string>
+    <string name="hand_clear">Clear</string>
+
+    <!-- Multi-device sync -->
+    <string name="sync_title">Multi-device sync</string>
+    <string name="sync_help">To link two devices, use the same token on both. Messages travel on your local network and are rejected if the token does not match.</string>
+    <string name="sync_token_label">Pairing token</string>
+    <string name="sync_save">Save</string>
+    <string name="sync_copy">Copy</string>
+    <string name="sync_new">New</string>
+    <string name="sync_enable">Enable sync</string>
+    <string name="sync_state_on">Sync is active on the local network.</string>
+    <string name="sync_state_off">Sync is off.</string>
+
+    <!-- Voice -->
+    <string name="settings_section_voice">Voice</string>
+    <string name="voice_speak_replies">Read answers aloud</string>
+    <string name="voice_rate">Speed: %1$d %%</string>
+    <string name="voice_pitch">Pitch: %1$d %%</string>
+    <string name="voice_note">Uses the Android system voice. Speed and pitch personalise the voice; voice cloning is not available.</string>
+
+    <!-- Device-based model selection -->
+    <string name="device_profile">Device: %1$s GB RAM, %2$s GB free, %3$d cores</string>
+    <string name="device_cpu_unsupported">Processor not compatible with local AI.</string>
+    <string name="ai_model_recommended_device">Recommended for this device</string>
+    <string name="ai_model_compatible">Compatible</string>
+    <string name="ai_model_ram_insufficient">Not enough RAM on this device</string>
+    <string name="ai_model_storage_insufficient">Not enough storage</string>
+    <string name="hf_title">Hugging Face search (optional)</string>
+    <string name="hf_note">Searches free GGUF models on Hugging Face. Only known free licenses and sizes that fit this device are offered. Internet is used for search and download only.</string>
+    <string name="hf_hint">E.g. qwen, mistral, llama…</string>
+    <string name="hf_search">Search</string>
+    <string name="hf_searching">Searching…</string>
+    <string name="hf_no_result">No compatible free model found.</string>
+    <string name="hf_error">Search failed. Check the internet connection.</string>
 </resources>

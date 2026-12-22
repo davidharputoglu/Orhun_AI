@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notes: formatting, images, history, undo/redo -->
+    <string name="notes2_formats_hint">Select text, then apply a style: **bold**, *italic*, __underline__, {{r:red}}, {{b:blue}}, {{g:green}}.</string>
+    <string name="notes2_fmt_bold">Bold</string>
+    <string name="notes2_fmt_italic">Italic</string>
+    <string name="notes2_fmt_underline">Underline</string>
+    <string name="notes2_fmt_red">Red</string>
+    <string name="notes2_fmt_blue">Blue</string>
+    <string name="notes2_fmt_green">Green</string>
+    <string name="notes2_preview">Preview</string>
+    <string name="notes2_undo">Undo</string>
+    <string name="notes2_redo">Redo</string>
+    <string name="notes2_add_image">Add image</string>
+    <string name="notes2_remove_image">Remove image</string>
+    <string name="notes2_images_label">Images</string>
+    <string name="notes2_history">History</string>
+    <string name="notes2_history_title">Version history</string>
+    <string name="notes2_history_empty">No saved version. Each save keeps the previous version (50 maximum).</string>
+    <string name="notes2_history_current">Current version</string>
+    <string name="notes2_history_version">Previous version</string>
+    <string name="notes2_history_restore">Restore</string>
+    <string name="notes2_history_clear">Clear history</string>
+    <string name="notes2_shared_image_title">Shared image</string>
+    <string name="notes2_image_shared">Image added to notes.</string>
+    <string name="notes2_image_failed">Could not add the image.</string>
+</resources>

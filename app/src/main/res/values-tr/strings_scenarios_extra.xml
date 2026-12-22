@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_extra_act_file">Dosya gönder</string>
+    <string name="auto_extra_act_control_app">Uygulamayı yönet</string>
+    <string name="auto_extra_act_ai">Yapay zekâ komutu</string>
+    <string name="auto_extra_act_write_doc">Belge yaz</string>
+    <string name="auto_extra_act_fill_form">Form doldur</string>
+    <string name="auto_extra_act_screenshot">Ekran görüntüsü</string>
+    <string name="auto_extra_act_music">Müzik çal</string>
+    <string name="auto_extra_act_podcast">Podcast çal</string>
+    <string name="auto_extra_act_email">E-posta gönder</string>
+    <string name="auto_extra_act_export">Verileri dışa aktar</string>
+    <string name="auto_extra_act_language">Dili değiştir</string>
+
+    <string name="auto_extra_act_hint_file">+33612345678|/dosya/yolu.pdf</string>
+    <string name="auto_extra_act_hint_control_app">youtube|Ara</string>
+    <string name="auto_extra_act_hint_ai">Notlarımı özetle</string>
+    <string name="auto_extra_act_hint_write_doc">Yazılım geliştirici işi için ön yazı</string>
+    <string name="auto_extra_act_hint_fill_form">/yol/sablon.txt|ad=David;sehir=Paris</string>
+    <string name="auto_extra_act_hint_screenshot">Değer gerekmez</string>
+    <string name="auto_extra_act_hint_music">caz çalma listesi</string>
+    <string name="auto_extra_act_hint_podcast">Fransa tarihi</string>
+    <string name="auto_extra_act_hint_email">contact@example.com|Konu|Mesaj</string>
+    <string name="auto_extra_act_hint_export">Değer gerekmez</string>
+    <string name="auto_extra_act_hint_language">fr, en, tr, es…</string>
+
+    <string name="auto_extra_cmd_help">Ek eylemler: file:numara|yol, control_app:uygulama|eylem, ai:istek, write_doc:istek, fill_form:yol|anahtar=deger;anahtar2=deger2, screenshot, music:arama, podcast:arama, email:alici|konu|gövde, export, language:kod.</string>
+    <string name="auto_extra_share_title">%1$s gönder</string>
+    <string name="auto_extra_doc_default_title">Senaryo belgesi</string>
+    <string name="auto_extra_doc_created">Belge oluşturuldu: %1$s</string>
+    <string name="auto_extra_form_saved">Form kaydedildi: %1$s</string>
+    <string name="auto_extra_screenshot_title">Ekran görüntüsü</string>
+    <string name="auto_extra_screenshot_saved">Ekran görüntüsü notlara eklendi.</string>
+    <string name="auto_extra_export_done">Dışa aktarma tamamlandı.</string>
+</resources>

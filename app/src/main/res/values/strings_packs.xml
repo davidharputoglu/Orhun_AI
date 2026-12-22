@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="langpack_show_more">Autres langues à télécharger (%1$d)</string>
+    <string name="langpack_hide_more">Masquer les autres langues</string>
+    <string name="langpack_more_note">Choisissez une langue : Orhun télécharge son pack (textes, commandes, voix quand elle existe). Le pack fonctionne ensuite hors ligne.</string>
+    <string name="langpack_downloading">Téléchargement de %1$s…</string>
+    <string name="langpack_failed">Téléchargement impossible pour %1$s. Vérifiez la connexion, puis réessayez.</string>
+    <string name="langpack_voice_note">Le modèle vocal (%1$s) se télécharge en arrière-plan.</string>
+</resources>

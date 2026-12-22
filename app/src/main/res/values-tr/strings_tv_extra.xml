@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android TV 10-foot arayüzü -->
+    <string name="tvx_profile">Profil: %1$s</string>
+    <string name="tvx_assistant_title">Orhun Asistanı</string>
+    <string name="tvx_assistant_hint">İsteğinizi yazın veya söyleyin…</string>
+    <string name="tvx_ask">Sor</string>
+    <string name="tvx_voice">Konuş</string>
+    <string name="tvx_voice_prompt">Orhun’a ne sormak istiyorsunuz?</string>
+    <string name="tvx_voice_unavailable">Ses tanıma bu cihazda kullanılamıyor.</string>
+    <string name="tvx_answer_title">Yanıt</string>
+    <string name="tvx_thinking">Orhun düşünüyor…</string>
+    <string name="tvx_no_model">Yerel yapay zeka modeli yüklü değil. Yüklemek için Asistan’ı açın veya yerel bir komut kullanın.</string>
+    <string name="tvx_error_context">Metin yerel model için çok uzun.</string>
+    <string name="tvx_error_no_model">Yerel yapay zeka modeli kullanılamıyor.</string>
+    <string name="tvx_error_generic">Şu anda yanıt verilemiyor.</string>
+    <string name="tvx_section_notes">Son notlar</string>
+    <string name="tvx_no_notes">Bu profil için not yok.</string>
+    <string name="tvx_section_quick">Hızlı işlemler</string>
+    <string name="tvx_card_notes">Notlar</string>
+    <string name="tvx_card_notes_desc">Notlarınızı okuyun, oluşturun ve arayın</string>
+    <string name="tvx_card_writer">Yazım</string>
+    <string name="tvx_card_writer_desc">Mektup, e-posta ve belge yazın</string>
+    <string name="tvx_card_ai">Asistan</string>
+    <string name="tvx_card_ai_desc">Sohbet edin ve yerel modelleri yönetin</string>
+    <string name="tvx_card_tools">Araçlar</string>
+    <string name="tvx_card_tools_desc">Hesap, çeviri, hava durumu, formlar</string>
+    <string name="tvx_card_automation">Otomasyonlar</string>
+    <string name="tvx_card_automation_desc">Senaryolar, komutlar ve hatırlatıcılar</string>
+    <string name="tvx_card_profiles">Profiller</string>
+    <string name="tvx_card_profiles_desc">Profiller, kilitleme ve gizli mod</string>
+    <string name="tvx_card_settings">Ayarlar</string>
+    <string name="tvx_card_settings_desc">Dil, ses, depolama ve izinler</string>
+    <string name="tvx_action_voice">Orhun ile konuş</string>
+    <string name="tvx_action_sleep">Uyku modu</string>
+    <string name="tvx_action_incognito_on">Gizli modu aç</string>
+    <string name="tvx_action_incognito_off">Gizli moddan çık</string>
+    <string name="tvx_sleep_title">Orhun uyuyor</string>
+    <string name="tvx_sleeping">Uyku — devam etmek için herhangi bir tuşa basın</string>
+    <string name="tvx_recommendation_assistant_title">Orhun’a sor</string>
+    <string name="tvx_recommendation_assistant_desc">Sesli asistan ve yerel komutlar</string>
+    <string name="tvx_recommendation_notes_desc">Son notlarınıza dönün</string>
+    <string name="tvx_recommendation_writer_desc">Belge yazın</string>
+    <string name="tvx_recommendation_automation_desc">Senaryolar ve hatırlatıcılar</string>
+    <string name="tvx_recommendation_note_desc">Not: %1$s</string>
+    <string name="tvx_loading">Yükleniyor…</string>
+    <string name="tvx_dpad_hint">Kumanda yön tuşlarını ve OK tuşunu kullanın</string>
+</resources>

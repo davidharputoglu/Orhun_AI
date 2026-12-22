@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clavier AI optionnel -->
+    <string name="ime_label">Orhun AI</string>
+    <string name="ime_tool_ai">IA</string>
+    <string name="ime_tool_voice">Vocal</string>
+    <string name="ime_tool_paste">Coller</string>
+    <string name="ime_tool_fix">Corriger</string>
+    <string name="ime_tool_translate">Traduire</string>
+    <string name="ime_space">espace</string>
+    <string name="ime_no_model">Installez un modèle dans l’onglet Assistant.</string>
+    <string name="ime_no_text">Aucun texte à traiter.</string>
+    <string name="ime_working">Traitement…</string>
+    <string name="ime_error">Traitement impossible.</string>
+
+    <!-- Widgets écran d'accueil -->
+    <string name="widget_small_label">Orhun 1x1</string>
+    <string name="widget_medium_label">Orhun 2x2</string>
+    <string name="widget_wide_label">Orhun 4x2</string>
+    <string name="widget_small_desc">Robot Orhun : accès rapide à l’assistant</string>
+    <string name="widget_medium_desc">Assistant Orhun : demander ou parler</string>
+    <string name="widget_wide_desc">Assistant Orhun : notes, IA, vocal et paramètres</string>
+    <string name="widget_title">Orhun</string>
+    <string name="widget_ask">Demander</string>
+    <string name="widget_voice">Vocal</string>
+    <string name="widget_notes">Notes</string>
+    <string name="widget_ai">Assistant</string>
+    <string name="widget_settings">Paramètres</string>
+
+    <!-- Raccourcis statiques -->
+    <string name="shortcut_notes">Notes</string>
+    <string name="shortcut_assistant">Assistant</string>
+    <string name="shortcut_voice">Vocal</string>
+    <string name="shortcut_settings">Paramètres</string>
+</resources>

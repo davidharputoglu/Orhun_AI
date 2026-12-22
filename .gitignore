@@ -4,10 +4,13 @@ build/
 *.aar
 *.jks
 *.keystore
+keystore.properties
 
 # Kotlin / Java
 .gradle/
 app/build/
+app/.cxx/
+.cxx/
 *.class
 *.jar
 !gradle/wrapper/gradle-wrapper.jar

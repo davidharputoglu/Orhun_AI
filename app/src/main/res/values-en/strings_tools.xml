@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tools screen: calculator, runes, weather, news, search, translation, files, forms -->
+    <string name="tools_title">Tools</string>
+    <string name="tools_intro">Calculations, Orkhon runes, weather, news, search, translation, files and forms.</string>
+    <string name="tools_internet_ok">Internet is allowed for the services below.</string>
+    <string name="tools_allow_internet">Allow internet</string>
+    <string name="tools_blocked_offline">Internet is off (offline mode). Change the mode in Settings, Internet section.</string>
+    <string name="tools_blocked_incognito">Action blocked in incognito mode or child profile.</string>
+    <string name="tools_need_consent">Internet access needs your consent.</string>
+    <string name="tools_copy">Copy</string>
+    <string name="tools_copied">Copied</string>
+
+    <string name="tools_calc_title">Calculator and conversions</string>
+    <string name="tools_calc_hint">E.g. 12 * (3 + 4), 2^10, convert 5 km to miles</string>
+    <string name="tools_calc_button">Calculate</string>
+    <string name="tools_calc_error">Cannot calculate. Check the expression.</string>
+    <string name="tools_calc_examples">Examples: “2 + 2”, “15 * 4”, “convert 10 kg to pounds”, “100 fahrenheit to celsius”.</string>
+
+    <string name="tools_runes_title">Orkhon runes</string>
+    <string name="tools_runes_hint">Text in Latin letters or rune message</string>
+    <string name="tools_runes_note">Simplified transcription: one rune per letter, based on the Orkhon alphabet.</string>
+    <string name="tools_runes_copy">Copy</string>
+    <string name="runes_mode_encode">Text to encode (into runes)</string>
+    <string name="runes_mode_decode">Rune message (to transcribe)</string>
+    <string name="runes_note_decode">Transcription to normal text: runes become Latin letters again (a, ı, o, ö, c, ş…).</string>
+    <string name="runes_paste">Paste</string>
+    <string name="runes_share">Share</string>
+    <string name="runes_share_chooser">Send by SMS, WhatsApp…</string>
+    <string name="runes_share_label">Orhun — runes</string>
+    <string name="runes_encode_title">Encode a message in runes</string>
+    <string name="runes_decode_title">Transcribe a rune message</string>
+    <string name="runes_message_label">Message</string>
+    <string name="runes_result_label">Result</string>
+
+    <string name="tools_weather_title">Weather</string>
+    <string name="tools_weather_city">City (e.g. Paris)</string>
+    <string name="tools_weather_button">Show weather</string>
+    <string name="tools_weather_loading">Loading…</string>
+    <string name="tools_weather_error">Weather unavailable. Check the connection.</string>
+    <string name="tools_weather_result">%1$s: %2$s °C, %3$s, wind %4$s km/h</string>
+
+    <string name="tools_news_title">News</string>
+    <string name="tools_news_button">Read news</string>
+    <string name="tools_news_empty">No news.</string>
+    <string name="tools_news_error">News unavailable.</string>
+
+    <string name="tools_search_title">Internet search</string>
+    <string name="tools_search_hint">Topic to search</string>
+    <string name="tools_search_button">Search</string>
+    <string name="tools_search_empty">No result.</string>
+    <string name="tools_search_error">Search failed. Check the connection.</string>
+
+    <string name="tools_translate_title">Translation</string>
+    <string name="tools_translate_hint">Text to translate</string>
+    <string name="tools_translate_button">Translate</string>
+    <string name="tools_translate_target">Target language</string>
+    <string name="tools_translate_need_model">Install a model in the Assistant tab to translate offline.</string>
+    <string name="tools_translate_result">Translation into %1$s:</string>
+
+    <string name="tools_files_title">File search</string>
+    <string name="tools_files_hint">File name</string>
+    <string name="tools_files_button">Search</string>
+    <string name="tools_files_empty">No file found.</string>
+    <string name="tools_files_open_error">Cannot open this file.</string>
+
+    <string name="tools_form_title">Form filling</string>
+    <string name="tools_form_template">Template (e.g. Hello {{name}}, I write to you about {{subject}}…)</string>
+    <string name="tools_form_sources">Sources: one line per field, “key: value”</string>
+    <string name="tools_form_analyze">Analyze</string>
+    <string name="tools_form_no_placeholders">No field to fill. Use {{field}} or [field] in the template.</string>
+    <string name="tools_form_answer_hint">Value for %1$s</string>
+    <string name="tools_form_fill">Fill</string>
+    <string name="tools_form_result">Result</string>
+
+    <string name="tools_notif_channel">Internet used</string>
+    <string name="tools_notif_text">Internet used: %1$s</string>
+</resources>

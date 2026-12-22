@@ -1,0 +1,785 @@
+package com.harputoglu.orhun.ui
+
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.harputoglu.orhun.OrhunApp
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.data.local.entity.DocumentEntity
+import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.DiffKind
+import com.harputoglu.orhun.util.DiffLine
+import com.harputoglu.orhun.util.StyleStore
+import com.harputoglu.orhun.util.VersionCompare
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private data class TemplateOption(val id: String, val name: String, val content: String)
+
+@Composable
+fun WriterScreen() {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val profileId = prefs.activeProfileId
+    val dao = remember { OrhunApp.database.documentDao() }
+    val scope = rememberCoroutineScope()
+    val documents by remember(profileId) { dao.getAllDocumentsForProfile(profileId) }
+        .collectAsState(initial = emptyList())
+
+    var editing by remember { mutableStateOf<DocumentEntity?>(null) }
+    var editorOpen by remember { mutableStateOf(false) }
+    var showTemplates by remember { mutableStateOf(false) }
+    var showAi by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<DocumentEntity?>(null) }
+
+    fun blockedEdit(): Boolean {
+        if (!prefs.incognito) return false
+        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+        return true
+    }
+
+    val templates = listOf(
+        TemplateOption(
+            "blank",
+            stringResource(R.string.writer_template_blank),
+            ""
+        ),
+        TemplateOption(
+            "letter",
+            stringResource(R.string.writer_template_letter),
+            stringResource(R.string.writer_tpl_letter_content)
+        ),
+        TemplateOption(
+            "email",
+            stringResource(R.string.writer_template_email),
+            stringResource(R.string.writer_tpl_email_content)
+        ),
+        TemplateOption(
+            "report",
+            stringResource(R.string.writer_template_report),
+            stringResource(R.string.writer_tpl_report_content)
+        ),
+        TemplateOption(
+            "motivation",
+            stringResource(R.string.writer_template_motivation),
+            stringResource(R.string.writer_tpl_motivation_content)
+        ),
+        TemplateOption(
+            "social",
+            stringResource(R.string.writer_template_social),
+            stringResource(R.string.writer_tpl_social_content)
+        )
+    )
+
+    if (editorOpen) {
+        DocumentEditor(
+            document = editing,
+            profileId = profileId,
+            onClose = {
+                editorOpen = false
+                editing = null
+            }
+        )
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.writer_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(onClick = { showTemplates = true }) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.writer_new))
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.writer_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(onClick = { showAi = true }) {
+                Text(stringResource(R.string.writer_ai_title))
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (documents.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.writer_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 24.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(documents, key = { it.id }) { document ->
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    editing = document
+                                    editorOpen = true
+                                },
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = document.title.ifBlank {
+                                            stringResource(R.string.writer_untitled)
+                                        },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (document.content.isNotBlank()) {
+                                        Text(
+                                            text = document.content,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(
+                                            R.string.writer_updated,
+                                            formatDateTime(document.updatedAt)
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    if (!blockedEdit()) deleteTarget = document
+                                }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.action_delete)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showTemplates) {
+        AlertDialog(
+            onDismissRequest = { showTemplates = false },
+            title = { Text(stringResource(R.string.writer_templates)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    templates.forEach { template ->
+                        TextButton(
+                            onClick = {
+                                showTemplates = false
+                                if (template.id == "blank") {
+                                    editing = null
+                                    editorOpen = true
+                                } else if (prefs.incognito) {
+                                    Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    scope.launch {
+                                        val now = System.currentTimeMillis()
+                                        val entity = DocumentEntity(
+                                            title = template.name,
+                                            content = template.content,
+                                            templateId = template.id,
+                                            createdAt = now,
+                                            updatedAt = now,
+                                            profileId = profileId
+                                        )
+                                        val id = withContext(Dispatchers.IO) {
+                                            dao.insertDocument(entity)
+                                        }
+                                        editing = entity.copy(id = id)
+                                        editorOpen = true
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(template.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTemplates = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    deleteTarget?.let { document ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.writer_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (!blockedEdit()) {
+                        scope.launch(Dispatchers.IO) { dao.deleteDocument(document) }
+                        deleteTarget = null
+                    }
+                }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    if (showAi) {
+        WriterAiDialog(
+            onDismiss = { showAi = false },
+            onCreated = { doc ->
+                showAi = false
+                editing = doc
+                editorOpen = true
+            }
+        )
+    }
+}
+
+@Composable
+private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+    val dao = remember { OrhunApp.database.documentDao() }
+    var prompt by remember { mutableStateOf("") }
+    var style by remember { mutableStateOf("normal") }
+    var customStyle by remember { mutableStateOf(prefs.writerCustomStyle) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.writer_ai_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = prompt,
+                    onValueChange = { prompt = it },
+                    label = { Text(stringResource(R.string.writer_ai_prompt)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    enabled = !busy
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(stringResource(R.string.writer_ai_style), style = MaterialTheme.typography.labelLarge)
+                val styles = listOf(
+                    "normal" to R.string.writer_ai_normal,
+                    "mine" to R.string.writer_ai_mine,
+                    "formal" to R.string.writer_ai_formal,
+                    "casual" to R.string.writer_ai_casual,
+                    "pro" to R.string.writer_ai_pro,
+                    "legal" to R.string.sec2_write_style_legal,
+                    "creative" to R.string.sec2_write_style_creative,
+                    "academic" to R.string.sec2_write_style_academic,
+                    "custom" to R.string.sec2_write_style_custom
+                )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    styles.forEach { (key, label) ->
+                        FilterChip(
+                            selected = style == key,
+                            onClick = { style = key },
+                            label = { Text(stringResource(label)) }
+                        )
+                    }
+                }
+                if (style == "custom") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = customStyle,
+                        onValueChange = {
+                            customStyle = it.take(500)
+                            if (!prefs.incognito) prefs.writerCustomStyle = customStyle
+                        },
+                        label = { Text(stringResource(R.string.sec2_write_custom_label)) },
+                        placeholder = { Text(stringResource(R.string.sec2_write_custom_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        enabled = !busy
+                    )
+                }
+                error?.let {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = prompt.isNotBlank() && !busy, onClick = {
+                if (prompt.isBlank()) {
+                    error = context.getString(R.string.writer_ai_need_prompt)
+                    return@Button
+                }
+                if (prefs.incognito) {
+                    error = context.getString(R.string.writer_ai_incognito)
+                    return@Button
+                }
+                busy = true
+                error = null
+                scope.launch {
+                    val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
+                    if (model == null) {
+                        error = context.getString(R.string.writer_ai_need_model)
+                        busy = false
+                        return@launch
+                    }
+                    val styleInstruction = when (style) {
+                        "formal" -> "Écris dans un style soutenu et formel."
+                        "casual" -> "Écris dans un style familier et décontracté."
+                        "pro" -> "Écris dans un style professionnel, clair et précis."
+                        "legal" -> "Écris dans un style juridique, précis et formel, adapté à un document officiel."
+                        "creative" -> "Écris dans un style créatif et original."
+                        "academic" -> "Écris dans un style académique, structuré et rigoureux."
+                        "custom" -> customStyle.trim().ifBlank { "Écris dans un style clair et naturel." }
+                            .let { "Respecte cette consigne de style : $it" }
+                        "mine" -> withContext(Dispatchers.IO) { runCatching { StyleStore.hint(context, prefs) }.getOrDefault("") }
+                            .ifBlank { "Écris comme l’utilisateur." }
+                        else -> "Écris dans un style clair et naturel."
+                    }
+                    val ask = "$styleInstruction\n\nRédige : ${prompt.trim()}\nRéponds uniquement par le document, sans commentaire."
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { LlmEngine.generate(context, listOf(ChatTurn("user", ask)), maxTokens = 768, temperature = 0.7f) }.getOrNull()
+                    }
+                    val content = result?.text?.trim().orEmpty()
+                    if (content.isBlank()) {
+                        error = context.getString(R.string.writer_ai_error)
+                        busy = false
+                        return@launch
+                    }
+                    val now = System.currentTimeMillis()
+                    val entity = DocumentEntity(
+                        title = prompt.trim().take(60),
+                        content = content,
+                        templateId = "ai",
+                        createdAt = now,
+                        updatedAt = now,
+                        profileId = prefs.activeProfileId
+                    )
+                    val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
+                    busy = false
+                    onCreated(entity.copy(id = id))
+                }
+            }) {
+                Text(stringResource(if (busy) R.string.ai_thinking else R.string.writer_ai_generate))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { if (!busy) onDismiss() }) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val dao = remember { OrhunApp.database.documentDao() }
+    val scope = rememberCoroutineScope()
+    val isNew = document == null || document.id == 0L
+    val docFont = com.harputoglu.orhun.util.Fonts.resolveFontFamily(prefs.fontChoice, prefs.customFontPath)
+
+    var title by remember(document?.id) { mutableStateOf(document?.title ?: "") }
+    var content by remember(document?.id) { mutableStateOf(document?.content ?: "") }
+    var showExport by remember { mutableStateOf(false) }
+    var showRunes by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back)
+                )
+            }
+            Text(
+                text = stringResource(
+                    if (isNew) R.string.writer_new else R.string.writer_edit
+                ),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Button(onClick = {
+                if (prefs.incognito) {
+                    Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
+                    return@Button
+                }
+                val now = System.currentTimeMillis()
+                val old = document
+                val entity = (old ?: DocumentEntity(title = "", content = "")).copy(
+                    title = title.trim().ifEmpty { "Sans titre" },
+                    content = content,
+                    updatedAt = now,
+                    profileId = old?.profileId?.takeIf { it != 0L } ?: profileId
+                )
+                scope.launch(Dispatchers.IO) {
+                    if (isNew || old == null) {
+                        dao.insertDocument(entity)
+                    } else {
+                        recordDocumentVersion(old.id, old.title, old.content)
+                        dao.updateDocument(entity)
+                    }
+                    runCatching { StyleStore.record(context, prefs, content, "document") }
+                    runCatching { com.harputoglu.orhun.util.ActionLogger.log(context, prefs, com.harputoglu.orhun.util.ActionLogger.TYPE_DOCUMENT, title.ifBlank { "Document" }) }
+                }
+                Toast.makeText(context, R.string.writer_saved, Toast.LENGTH_SHORT).show()
+                onClose()
+            }) {
+                Text(stringResource(R.string.notes_save))
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it },
+            label = { Text(stringResource(R.string.writer_doc_title)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = content,
+            onValueChange = { content = it },
+            label = { Text(stringResource(R.string.notes_content_label)) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 280.dp),
+            minLines = 12,
+            textStyle = TextStyle(fontFamily = docFont)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(onClick = {
+                if (prefs.incognito) {
+                    Toast.makeText(context, R.string.incognito_export_blocked, Toast.LENGTH_SHORT).show()
+                } else {
+                    showExport = true
+                }
+            }) {
+                Text(stringResource(R.string.notes_export))
+            }
+            OutlinedButton(
+                onClick = { showRunes = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_runes_title))
+            }
+            OutlinedButton(
+                onClick = { showHistory = true },
+                enabled = !isNew && document != null
+            ) {
+                Text(stringResource(R.string.notes2_history))
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.writer_warning),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    if (showExport) {
+        ExportDialog(
+            title = title,
+            content = content,
+            onDismiss = { showExport = false },
+            onFinished = {}
+        )
+    }
+
+    if (showRunes) {
+        RunesDialog(
+            text = content,
+            onDismiss = { showRunes = false },
+            onInsert = { runes ->
+                content = if (content.isBlank()) runes else content.trimEnd() + "\n" + runes
+            }
+        )
+    }
+
+    if (showHistory && document != null) {
+        DocumentHistoryDialog(
+            documentId = document.id,
+            currentContent = content,
+            currentFont = docFont,
+            onRestore = { version ->
+                title = version.title
+                content = version.content
+                showHistory = false
+            },
+            onDismiss = { showHistory = false }
+        )
+    }
+}
+
+/** Enregistre l'ancienne version d'un document (historique illimité). */
+private suspend fun recordDocumentVersion(documentId: Long, title: String, content: String) {
+    runCatching {
+        val vDao = OrhunApp.database.documentVersionDao()
+        vDao.insert(
+            DocumentVersionEntity(
+                documentId = documentId,
+                title = title,
+                content = content,
+                savedAt = System.currentTimeMillis()
+            )
+        )
+    }
+}
+
+@Composable
+private fun DocumentHistoryDialog(
+    documentId: Long,
+    currentContent: String,
+    currentFont: FontFamily,
+    onRestore: (DocumentVersionEntity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val dao = remember { OrhunApp.database.documentVersionDao() }
+    val versions by dao.observeForDocument(documentId).collectAsState(initial = emptyList())
+    var selectedId by remember { mutableStateOf<Long?>(null) }
+    var compareMode by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.notes2_history_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (versions.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.notes2_history_empty),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    versions.forEach { version ->
+                        TextButton(
+                            onClick = {
+                                selectedId = if (selectedId == version.id) null else version.id
+                                compareMode = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(horizontalAlignment = Alignment.Start) {
+                                Text(
+                                    text = formatDateTime(version.savedAt),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = version.title.ifBlank {
+                                        stringResource(R.string.writer_untitled)
+                                    } + " — " + version.content.take(60),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (selectedId == version.id) {
+                            Text(
+                                text = stringResource(R.string.notes2_history_current),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            VersionTextBox(currentContent, currentFont)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.notes2_history_version),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            VersionTextBox(version.content, currentFont)
+                            Row {
+                                TextButton(onClick = { compareMode = !compareMode }) {
+                                    Text(stringResource(R.string.finsearch_compare))
+                                }
+                                TextButton(onClick = {
+                                    if (prefs.incognito) {
+                                        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        onRestore(version)
+                                    }
+                                }) {
+                                    Text(stringResource(R.string.notes2_history_restore))
+                                }
+                                TextButton(onClick = {
+                                    if (prefs.incognito) {
+                                        Toast.makeText(context, R.string.incognito_edit_blocked, Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        scope.launch(Dispatchers.IO) { dao.deleteForDocument(documentId) }
+                                        selectedId = null
+                                    }
+                                }) {
+                                    Text(stringResource(R.string.notes2_history_clear))
+                                }
+                            }
+                            if (compareMode) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = stringResource(R.string.finsearch_compare_title),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                                VersionDiffBox(
+                                    diff = VersionCompare.diff(version.content, currentContent),
+                                    font = currentFont
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.runes_dialog_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun VersionDiffBox(diff: List<DiffLine>, font: FontFamily) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(8.dp)) {
+            if (diff.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.finsearch_compare_same),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = font
+                )
+            } else {
+                diff.forEach { line ->
+                    val (prefix, color) = when (line.kind) {
+                        DiffKind.SAME -> "  " to MaterialTheme.colorScheme.onSurfaceVariant
+                        DiffKind.ADDED -> "+ " to MaterialTheme.colorScheme.primary
+                        DiffKind.REMOVED -> "- " to MaterialTheme.colorScheme.error
+                    }
+                    Text(
+                        text = prefix + line.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = color,
+                        fontFamily = font
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VersionTextBox(text: String, font: FontFamily) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = font,
+            modifier = Modifier.padding(8.dp)
+        )
+    }
+}

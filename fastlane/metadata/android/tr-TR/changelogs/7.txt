@@ -1,0 +1,8 @@
+Orhun 0.7.0
+- Notlar ve belgeler: biçimlendirme, resimler, geçmiş ve geri yükleme.
+- Profiller: profil başına ayrı veriler, PIN veya parmak izi, çocuk süre sınırı.
+- Gizli mod: çıkmak için PIN veya parmak izi, ekran görüntüleri engelli.
+- Senaryolar ve komutlar: yeni koşullar ve eylemler, takvim düzenleme ve silme.
+- Bildirimler: kategoriler, özet, çeviri, sesli yanıt, geçmiş.
+- Klavye: temalar ve kişiler, yazı tipleri (Lato, Open Sans, Montserrat, Noto Sans, içe aktarma), 42 dilde çeviri, satır bazında el yazısı tanıma.
+- YouTube/Spotify arama, notlara ekran görüntüsü, SD kart araçları, tablet ve TV arayüzü, Hakkında kredileri.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hemen veya zamanlanmış WhatsApp / SMS mesajları -->
+    <string name="sched_msg_channel">Zamanlanmış mesajlar</string>
+    <string name="sched_msg_channel_desc">Seçilen saatte gönderilecek mesajlar için bildirimler.</string>
+    <string name="sched_msg_notif_title">%1$s için mesaj</string>
+    <string name="sched_msg_notif_text">%1$s: %2$s</string>
+    <string name="sched_msg_action_send">Gönder</string>
+    <string name="sched_msg_scheduled_fmt">Mesaj %1$s saatine %2$s için %3$s üzerinden zamanlandı. O saatte bir bildirim göndermeni sağlar.</string>
+    <string name="sched_msg_contact_missing">“%1$s” kişisi bulunamadı veya telefon numarası yok.</string>
+    <string name="sched_msg_open_ok">%1$s, %2$s ile konuşmayı mesajın hazır olarak açar. Onaylamak için Gönder’e bas.</string>
+    <string name="sched_msg_open_failed">%1$s açılamadı.</string>
+    <string name="sched_msg_child_blocked">Çocuk profiliyle bu işlem kullanılamaz.</string>
+    <string name="sched_msg_scheduled_auto">Mesaj %1$s saatine %2$s için %3$s üzerinden zamanlandı. O saatte otomatik olarak gönderilecek.</string>
+    <string name="sched_msg_sending_auto">Mesaj %1$s kişisine %2$s üzerinden gönderiliyor.</string>
+    <string name="sched_msg_auto_sent_title">%1$s kişisine mesaj gönderildi</string>
+    <string name="sched_msg_auto_failed_text">Mesaj hazır olarak %1$s uygulamasını açmak için buraya bas, sonra Gönder’e bas.</string>
+    <string name="sched_msg_auto_needs">Otomatik gönderim için Orhun erişilebilirlik hizmetini aç ve WhatsApp’a izin ver (“autorise WhatsApp” yaz).</string>
+</resources>

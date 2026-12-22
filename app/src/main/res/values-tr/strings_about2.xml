@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- YouTube ve Spotify hassas komutları -->
+    <string name="about2_cmd_precise_opened">%1$s: «%2$s» araması başlatıldı.</string>
+
+    <!-- Hakkında, katkılar ve lisans -->
+    <string name="about2_title">Orhun hakkında</string>
+    <string name="about2_version">Sürüm %1$s</string>
+    <string name="about2_developer">Geliştirici: HARPUTOGLU David</string>
+    <string name="about2_contact">İletişim: kasparof57@gmail.com</string>
+    <string name="about2_copyright">© 2026 HARPUTOGLU David - Tüm hakları saklıdır</string>
+    <string name="about2_license">Lisans: GNU General Public License v3.0 (GPL-3.0)</string>
+    <string name="about2_license_short">Özgür yazılım: GPL-3.0 koşulları altında kullanabilir, inceleyebilir, paylaşabilir ve değiştirebilirsiniz. Hiçbir garanti verilmez.</string>
+    <string name="about2_show_license">Lisansı gör</string>
+    <string name="about2_open_license_online">Tam lisansı çevrimiçi oku</string>
+    <string name="about2_license_link">Tam metin: https://www.gnu.org/licenses/gpl-3.0.txt</string>
+    <string name="about2_repo">GitHub deposu</string>
+    <string name="about2_repo_open">Depoyu aç</string>
+    <string name="about2_contributors">Katkılar: topluluk katkıları memnuniyetle karşılanır (depodaki CONTRIBUTING.md dosyasına bakın).</string>
+    <string name="about2_emergent">Uygulama Emergent.sh aracılığıyla oluşturuldu</string>
+    <string name="about2_free">%100 ücretsiz: ücretli sürüm, reklam ve uygulama içi satın alma yoktur.</string>
+    <string name="about2_license_dialog_title">GPL-3.0 lisansı</string>
+    <string name="about2_close">Kapat</string>
+</resources>

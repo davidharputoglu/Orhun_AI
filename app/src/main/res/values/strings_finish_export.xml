@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finexport_export_elsewhere">Exporter vers… (cloud, autre dossier)</string>
+    <string name="finexport_share">Partager la sauvegarde</string>
+    <string name="finexport_saved">Sauvegarde enregistrée à l’emplacement choisi.</string>
+    <string name="finexport_failed">Export impossible : mot de passe trop court ou erreur.</string>
+    <string name="finexport_shared_failed">Partage de la sauvegarde impossible.</string>
+    <string name="finexport_note">La sauvegarde complète contient aussi les réglages, les applications préférées, les corrections de contacts et les noms des profils vocaux. Les secrets (jeton, PIN, motifs) ne sont jamais exportés. Le bouton Partager ouvre les applications et fournisseurs cloud installés sur l’appareil ; aucun service propriétaire n’est imposé.</string>
+</resources>
