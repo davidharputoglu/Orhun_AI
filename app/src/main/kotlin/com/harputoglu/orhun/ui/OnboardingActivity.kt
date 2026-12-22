@@ -367,10 +367,22 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                             if (main != null) ProfileStore.saveCurrentSettings(prefs, main)
                                         }
                                     }
-                                    runCatching {
-                                        context.startForegroundService(
-                                            Intent(context, OverlayService::class.java)
-                                        )
+                                    if (PermissionUtil.hasOverlay(context)) {
+                                        runCatching {
+                                            context.startForegroundService(
+                                                Intent(context, OverlayService::class.java)
+                                            )
+                                        }
+                                    } else {
+                                        // Sans la permission d'affichage par-dessus les autres applis,
+                                        // le service flottant planterait : on ouvre l'accueil sur les permissions.
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(context, HomeActivity::class.java)
+                                                    .putExtra(HomeActivity.EXTRA_TAB, HomeActivity.TAB_SETTINGS)
+                                                    .putExtra(HomeActivity.EXTRA_FOCUS_PERMISSIONS, true)
+                                            )
+                                        }
                                     }
                                     onFinished()
                                 }

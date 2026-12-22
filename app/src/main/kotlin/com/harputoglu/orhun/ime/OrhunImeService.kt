@@ -57,7 +57,7 @@ import java.util.Locale
  * dans les paramètres Android s'il le souhaite.
  *
  * Barre supérieure : IA (ouvre l'onglet Assistant), Vocal, Coller, Corriger, Traduire,
- * Capture (MediaProjection), thème (auto, clair, sombre, bleu, vert, violet, contraste).
+ * Capture (MediaProjection), thème (auto, clair, sombre, turquoise, vert, violet, contraste).
  * Corriger et Traduire utilisent le modèle local installé (aucune donnée n'est envoyée).
  * Bandeaux : contacts fréquents (répertoire + journal des contacts), historique local
  * des textes validés (effaçable) affiché quand le champ est vide, suggestions
@@ -71,11 +71,11 @@ class OrhunImeService : InputMethodService() {
         const val DARK_ROOT_BG = 0xFF15171C.toInt()
         const val DARK_KEY_BG = 0xFF2A2F3A.toInt()
         const val DARK_SPECIAL_BG = 0xFF1F232B.toInt()
-        const val DARK_ACCENT = 0xFF2979FF.toInt()
+        const val DARK_ACCENT = 0xFF00897B.toInt()
         const val LIGHT_ROOT_BG = 0xFFECEFF4.toInt()
         const val LIGHT_KEY_BG = 0xFFFFFFFF.toInt()
         const val LIGHT_SPECIAL_BG = 0xFFD8DEE9.toInt()
-        const val LIGHT_ACCENT = 0xFF2979FF.toInt()
+        const val LIGHT_ACCENT = 0xFF00BFA5.toInt()
         const val LIGHT_TEXT = 0xFF1B1F27.toInt()
         const val PREFS_HISTORY = "ime_history"
         const val HISTORY_MAX = 30
@@ -331,7 +331,7 @@ class OrhunImeService : InputMethodService() {
             else -> night
         }
         when (theme) {
-            "blue" -> palette(0xFF0B1B33.toInt(), 0xFF1B3A66.toInt(), 0xFF122947.toInt(), 0xFF2979FF.toInt(), Color.WHITE)
+            "blue" -> palette(0xFF0B1F1C.toInt(), 0xFF1D4A42.toInt(), 0xFF12332E.toInt(), 0xFF00897B.toInt(), Color.WHITE)
             "green" -> palette(0xFF0B1F14.toInt(), 0xFF1D4A2F.toInt(), 0xFF12331F.toInt(), 0xFF2E7D32.toInt(), 0xFFE8F5E9.toInt())
             "violet" -> palette(0xFF1B1030.toInt(), 0xFF3A2466.toInt(), 0xFF261642.toInt(), 0xFF8E5CF7.toInt(), Color.WHITE)
             "high_contrast" -> palette(0xFF000000.toInt(), 0xFF1A1A1A.toInt(), 0xFF0D0D0D.toInt(), 0xFFFFD600.toInt(), Color.WHITE)

@@ -30,6 +30,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
 
     <!-- Applications visibles pour la commande « ouvre <application> » -->
@@ -308,6 +309,10 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Mise à jour automatique depuis GitHub (alarme périodique + résultat d'installation) -->
+        <receiver android:name=".receiver.UpdateReceiver" android:exported="false" />
+        <receiver android:name=".receiver.UpdateInstallReceiver" android:exported="false" />
 
         <!-- Carte SD retirée / insérée : alerte et état du stockage -->
         <receiver android:name=".receiver.MediaReceiver" android:exported="true">

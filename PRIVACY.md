@@ -18,7 +18,7 @@ Orhun AI est conçue pour fonctionner hors ligne par défaut. Vos données reste
 
 **Internet**
 - Aucune connexion n'est faite sans votre accord.
-- Internet sert uniquement aux fonctions que vous lancez : télécharger un modèle d'IA ou vocal, recherche et téléchargement de modèles sur Hugging Face, météo, actualités, recherche web et traduction en ligne si vous les utilisez.
+- Internet sert uniquement aux fonctions que vous lancez : télécharger un modèle d'IA ou vocal, recherche et téléchargement de modèles sur Hugging Face, météo, actualités, recherche web, traduction en ligne et mise à jour depuis GitHub si vous l'activez.
 - Aucun outil de suivi, aucune publicité, aucune analyse d'audience.
 - En mode Incognito : pas d'internet, pas de synchronisation, pas de journal, pas d'historique ; les notes et documents ne peuvent être enregistrés, modifiés ni exportés ; les sauvegardes (manuelles et planifiées), la restauration et l’export PNG de l’écriture manuscrite sont bloqués ; toutes les écritures locales sont bloquées avec un message clair : réglages et préférences, profil de style, import de police et d’image, profils et permissions, automatisations, agenda, rappels et messages programmés, historique (traduction, clavier, médias, contacts), stockage et carte SD, journaux et diagnostics ; la conversation et les données temporaires restent en RAM uniquement et sont effacées à la sortie.
 
@@ -49,7 +49,7 @@ Orhun AI works offline by default. Your data stays on your device.
 
 **Internet**
 - No connection is made without your agreement.
-- Internet is used only for the features you start: downloading an AI or voice model, Hugging Face search and model download, weather, news, web search and online translation if you use them.
+- Internet is used only for the features you start: downloading an AI or voice model, Hugging Face search and model download, weather, news, web search, online translation and updating from GitHub if you enable it.
 - No tracking, no advertising, no analytics.
 - In Incognito mode: no internet, no sync, no logs, no history; notes and documents cannot be saved, changed or exported; backups (manual and scheduled), restore and handwriting PNG export are blocked; all local writes are blocked with a clear message: settings and preferences, style profile, font and image import, profiles and permissions, automations, calendar, reminders and scheduled messages, history (translation, keyboard, media, contacts), storage and SD card, logs and diagnostics; the conversation and temporary data stay in RAM only and are erased on exit.
 
@@ -80,7 +80,7 @@ Orhun AI varsayılan olarak çevrimdışı çalışır. Verileriniz cihazınızd
 
 **İnternet**
 - Onayınız olmadan bağlantı kurulmaz.
-- İnternet yalnızca başlattığınız işlevler için kullanılır: yapay zeka veya ses modeli indirme, Hugging Face araması ve model indirme, hava durumu, haberler, web araması ve çevrimiçi çeviri.
+- İnternet yalnızca başlattığınız işlevler için kullanılır: yapay zeka veya ses modeli indirme, Hugging Face araması ve model indirme, hava durumu, haberler, web araması, çevrimiçi çeviri ve etkinleştirdiğinizde GitHub üzerinden güncelleme.
 - Takip yok, reklam yok, analiz yok.
 - Gizli modda: internet yok, eşitleme yok, günlük yok, geçmiş yok; notlar ve belgeler kaydedilemez, değiştirilemez veya dışa aktarılamaz; yedekleme (elle veya zamanlanmış), geri yükleme ve el yazısı PNG dışa aktarma engellenir; sohbet ve geçici veriler yalnızca RAM’de kalır ve çıkışta silinir.
 
