@@ -6,6 +6,7 @@ import android.content.Intent
 import com.harputoglu.orhun.util.BackupManager
 import com.harputoglu.orhun.util.ScenarioScheduler
 import com.harputoglu.orhun.util.ScheduledMessageStore
+import com.harputoglu.orhun.util.UpdateManager
 
 /** Après un redémarrage ou une mise à jour : replanifie les scénarios horaires. */
 class BootReceiver : BroadcastReceiver() {
@@ -15,6 +16,7 @@ class BootReceiver : BroadcastReceiver() {
             runCatching { ScenarioScheduler.reschedule(context.applicationContext) }
             runCatching { ScheduledMessageStore.rescheduleAll(context.applicationContext) }
             runCatching { BackupManager.ensureScheduled(context.applicationContext) }
+            runCatching { UpdateManager.ensureScheduled(context.applicationContext) }
         }
     }
 }

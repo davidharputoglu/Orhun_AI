@@ -88,7 +88,7 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 
 ## 7. Clavier, widgets, raccourcis / Keyboard, widgets, shortcuts
 
-- Clavier AI : activer dans Paramètres → Clavier, puis choisir « Orhun AI ». Barre d'outils : IA, micro, presse-papiers, traduction, capture d'écran, correction orthographique en direct, continuation IA, thèmes (clair/sombre/bleu/vert/violet/haut contraste), contacts fréquents.
+- Clavier AI : activer dans Paramètres → Clavier, puis choisir « Orhun AI ». Barre d'outils : IA, micro, presse-papiers, traduction, capture d'écran, correction orthographique en direct, continuation IA, thèmes (clair/sombre/turquoise/vert/violet/haut contraste), contacts fréquents.
 - Widgets : 1x1, 2x2, 4x2. Raccourcis : Notes, IA, Voix, Incognito.
 
 ## 8. Export, sauvegarde, journal / Export, backup, log

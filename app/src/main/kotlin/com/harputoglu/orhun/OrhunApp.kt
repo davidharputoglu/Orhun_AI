@@ -19,6 +19,7 @@ import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.ScenarioEngine
 import com.harputoglu.orhun.util.ScenarioExecutor
 import com.harputoglu.orhun.util.StorageMigration
+import com.harputoglu.orhun.util.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -206,6 +207,8 @@ class OrhunApp : Application() {
             }
             runCatching { BackupManager.ensureScheduled(this@OrhunApp) }
             runCatching { StorageMigration.ensureAutoBackupScheduled(this@OrhunApp) }
+            runCatching { UpdateManager.ensureScheduled(this@OrhunApp) }
+            runCatching { UpdateManager.autoUpdateIfDue(this@OrhunApp) }
         }
 
         // Scénarios « internet / wifi » : surveille les changements de réseau.
