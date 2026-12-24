@@ -110,8 +110,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
     override fun onCreate() {
         super.onCreate()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        // L'état doit être restauré avant ON_CREATE : sinon la bibliothèque refuse
+        // ("Restarter must be created only during owner's initialization stage").
         savedStateRegistryController.performRestore(null)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
 
         prefs = UserPreferences(this)
         RobotState.loadFrom(prefs)
