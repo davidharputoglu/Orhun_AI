@@ -71,17 +71,16 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
             try {
                 val reader = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
                 val writer = BufferedWriter(OutputStreamWriter(socket.outputStream, Charsets.UTF_8))
-                val line = reader.readLine()
+                val line = SyncProtocol.readLine(reader)
                 if (!line.isNullOrBlank()) {
-                    val message = SyncProtocol.decode(line)
-                    val token = SyncProtocol.tokenOf(line)
+                    val token = prefs.syncToken
+                    val verified = SyncProtocol.verifyFrame(line, token)
                     if (prefs.incognito) {
                         Log.w("SyncService", "Message refusé : mode incognito")
-                    } else if (message != null && token != null &&
-                        SyncProtocol.tokenMatches(prefs.syncToken, token)
-                    ) {
+                    } else if (verified != null) {
+                        val message = verified.message
                         if (SyncProtocol.isSyncCommand(message.command)) {
-                            handleSync(message, token, writer)
+                            handleSync(message, token, writer, verified)
                         } else {
                             val payload = if (message.data.isEmpty()) message.command else "${message.command}|${message.data}"
                             commandProcessor.processPayload(payload)
@@ -98,11 +97,16 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
         }
     }
 
-    private fun handleSync(message: SyncProtocol.Message, token: String, writer: BufferedWriter) {
+    private fun handleSync(
+        message: SyncProtocol.Message,
+        token: String,
+        writer: BufferedWriter,
+        verified: SyncProtocol.VerifiedFrame
+    ) {
         try {
             val incoming = when (message.command) {
                 SyncProtocol.CMD_SYNC_EXCHANGE, SyncProtocol.CMD_SYNC_PUSH -> {
-                    val snap = SyncSnapshots.decodePayload(message.data)
+                    val snap = SyncSnapshots.decodePayload(message.data, token)
                     if (snap == null) {
                         Log.w("SyncService", "Instantané reçu invalide")
                         return
@@ -124,11 +128,23 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
             }
             if (message.command == SyncProtocol.CMD_SYNC_EXCHANGE || message.command == SyncProtocol.CMD_SYNC_PULL) {
                 val local = runBlocking { SyncSnapshots.collect(appContext) }
-                val response = SyncProtocol.encode(
-                    token,
-                    SyncProtocol.CMD_SYNC_SNAPSHOT,
-                    SyncSnapshots.encodePayload(local)
-                )
+                // Un pair récent reçoit un instantané chiffré et une preuve HMAC.
+                // Un ancien pair qui envoie une trame en clair reçoit une réponse en clair.
+                val response = if (verified.v2) {
+                    val payload = SyncSnapshots.encodeEncryptedPayload(local, token)
+                    SyncProtocol.encodeResponse(
+                        token,
+                        SyncProtocol.CMD_SYNC_SNAPSHOT,
+                        payload,
+                        verified.nonce.orEmpty()
+                    )
+                } else {
+                    SyncProtocol.encode(
+                        token,
+                        SyncProtocol.CMD_SYNC_SNAPSHOT,
+                        SyncSnapshots.encodePayload(local)
+                    )
+                }
                 writer.write(response)
                 writer.newLine()
                 writer.flush()
@@ -154,11 +170,16 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
     fun sendCommand(targetIp: String, targetPort: Int, command: String, data: String = "") {
         // Incognito : aucune synchronisation.
         if (prefs.incognito) return
+        val token = prefs.syncToken
+        if (!SyncProtocol.isValidToken(token)) return
         thread {
             try {
+                val frame = SyncProtocol.encodeAuthenticated(token, command, data)
                 val socket = Socket(targetIp, targetPort)
-                val writer = PrintWriter(socket.outputStream, true)
-                writer.println(SyncProtocol.encode(prefs.syncToken, command, data))
+                val writer = PrintWriter(
+                    OutputStreamWriter(socket.outputStream, Charsets.UTF_8), true
+                )
+                writer.println(frame.raw)
                 socket.close()
             } catch (e: Exception) {
                 Log.e("SyncService", "Send error", e)

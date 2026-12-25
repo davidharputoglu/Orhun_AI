@@ -27,7 +27,7 @@ Orhun AI is designed to work offline by default.
 
 - Data (notes, contacts, chats, history, settings) is stored on the device.
 - Internet is used only when the user allows it: model download, Hugging Face search, optional online tools. There is no analytics, no advertising SDK and no hidden collection.
-- The sync server uses a shared token and signed messages (`ORHUN1|token|command|data`). Keep the token secret; anyone with the token can send commands to a paired device on the same network.
+- The sync server uses a shared token, HMAC-authenticated frames (`ORHUN1|S2.<nonce>.<hmac>|command|data`) and AES-256-GCM encrypted snapshots. The token is not sent in clear. Old `ORHUN1|token|command|data` frames are still accepted for compatibility. Keep the token secret; anyone with the token can send commands to a paired device on the same network.
 - Speech recognition uses on-device models (Vosk). The system recognizer is used only as a fallback.
 - Export files with sensitive content should be encrypted (encrypted ZIP export) or kept private.
 

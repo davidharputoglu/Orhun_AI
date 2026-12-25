@@ -121,10 +121,13 @@ object SyncSnapshots {
     const val MAX_ITEMS = 5000
     const val MAX_PAYLOAD_BYTES = 6 * 1024 * 1024
     const val MAX_DECOMPRESSED_BYTES = 12 * 1024 * 1024
+    const val ENCRYPTED_PREFIX = "ORHUN_ENC1:"
     private const val SETTINGS_KEY = "sync_accept_settings"
+    private const val SYNC_KEY_DOMAIN = "orhun-sync-v1:"
 
-    // ----- Encodage GZIP + Base64 -----
+    // ----- Encodage GZIP + Base64, puis chiffrement AES-256-GCM -----
 
+    /** Ancien format en clair (GZIP+Base64), conservé pour la compatibilité. */
     fun encodePayload(snapshot: SyncSnapshot): String {
         val json = toJson(snapshot).toByteArray(Charsets.UTF_8)
         val out = ByteArrayOutputStream()
@@ -132,8 +135,29 @@ object SyncSnapshots {
         return Base64.getEncoder().encodeToString(out.toByteArray())
     }
 
-    fun decodePayload(payload: String): SyncSnapshot? = runCatching {
-        val raw = Base64.getDecoder().decode(payload.trim())
+    /** Instantané chiffré avec une clé dérivée du jeton partagé (AES-256-GCM). */
+    fun encodeEncryptedPayload(snapshot: SyncSnapshot, token: String): String {
+        require(SyncProtocol.isValidToken(token)) { "jeton de synchronisation invalide" }
+        val encrypted = CryptoBox.encryptText(encodePayload(snapshot), SYNC_KEY_DOMAIN + token)
+        return ENCRYPTED_PREFIX + encrypted
+    }
+
+    /**
+     * Décode un instantané chiffré (si le préfixe est présent et le jeton fourni)
+     * ou un ancien instantané en clair. Retourne null si le jeton est faux, si les
+     * données sont abîmées ou si la taille dépasse les limites.
+     */
+    fun decodePayload(payload: String, token: String? = null): SyncSnapshot? = runCatching {
+        val trimmed = payload.trim()
+        if (trimmed.isEmpty() || trimmed.length > SyncProtocol.MAX_DATA_CHARS) return@runCatching null
+        val clear = if (trimmed.startsWith(ENCRYPTED_PREFIX)) {
+            if (token.isNullOrEmpty()) return@runCatching null
+            CryptoBox.decryptText(trimmed.removePrefix(ENCRYPTED_PREFIX), SYNC_KEY_DOMAIN + token)
+                ?: return@runCatching null
+        } else {
+            trimmed
+        }
+        val raw = Base64.getDecoder().decode(clear)
         if (raw.isEmpty() || raw.size > MAX_PAYLOAD_BYTES) return@runCatching null
         val text = readLimited(GZIPInputStream(ByteArrayInputStream(raw)), MAX_DECOMPRESSED_BYTES)
             ?: return@runCatching null
@@ -556,66 +580,97 @@ object SyncSnapshots {
             val local = (db.noteDao().getActiveNotesForProfile(pid).first() +
                 db.noteDao().getArchivedNotesForProfile(pid).first() +
                 db.noteDao().getTrashNotesForProfile(pid).first())
-            val byKey = local.associateBy { it.title.trim() to it.timestamp }.toMutableMap()
+            val byKey = local.associateBy { it.title.trim().take(200) to it.timestamp }.toMutableMap()
             incoming.notes.take(MAX_ITEMS).forEach { n ->
                 if (n.title.isBlank() && n.content.isBlank()) return@forEach
-                val existing = byKey[n.title.trim() to n.timestamp]
+                val title = n.title.take(200)
+                val key = title.trim() to n.timestamp
+                val existing = byKey[key]
                 if (existing == null) {
                     val id = db.noteDao().insertNote(
                         NoteEntity(
-                            title = n.title.take(200), content = n.content,
+                            title = title, content = n.content,
                             timestamp = n.timestamp, updatedAt = n.updatedAt,
                             category = n.category, tags = n.tags,
                             isPinned = n.isPinned, isArchived = n.isArchived,
                             deletedAt = n.deletedAt, hasInk = n.hasInk, profileId = pid
                         )
                     )
-                    byKey[n.title.trim() to n.timestamp] = NoteEntity(
-                        id = id, title = n.title, content = n.content, timestamp = n.timestamp,
+                    byKey[key] = NoteEntity(
+                        id = id, title = title, content = n.content, timestamp = n.timestamp,
                         updatedAt = n.updatedAt, category = n.category, tags = n.tags,
                         isPinned = n.isPinned, isArchived = n.isArchived,
                         deletedAt = n.deletedAt, hasInk = n.hasInk, profileId = pid
                     )
                     notesChanged++
-                } else if (n.updatedAt > existing.updatedAt) {
-                    db.noteDao().updateNote(
-                        existing.copy(
-                            title = n.title.take(200), content = n.content, updatedAt = n.updatedAt,
+                } else {
+                    val localFp = SyncMergePolicy.fingerprint(
+                        existing.title.trim().take(200), existing.content, existing.category,
+                        existing.tags, existing.isPinned, existing.isArchived,
+                        existing.deletedAt, existing.hasInk
+                    )
+                    val incomingFp = SyncMergePolicy.fingerprint(
+                        title.trim(), n.content, n.category, n.tags,
+                        n.isPinned, n.isArchived, n.deletedAt, n.hasInk
+                    )
+                    if (SyncMergePolicy.resolve(
+                            existing.updatedAt, existing.deletedAt != null, localFp,
+                            n.updatedAt, n.deletedAt != null, incomingFp
+                        )
+                    ) {
+                        val updated = existing.copy(
+                            title = title, content = n.content, updatedAt = n.updatedAt,
                             category = n.category, tags = n.tags, isPinned = n.isPinned,
                             isArchived = n.isArchived, deletedAt = n.deletedAt, hasInk = n.hasInk
                         )
-                    )
-                    notesChanged++
+                        db.noteDao().updateNote(updated)
+                        byKey[key] = updated
+                        notesChanged++
+                    }
                 }
             }
         }
 
         runCatching {
             val local = db.documentDao().getAllDocumentsForProfile(pid).first()
-            val byKey = local.associateBy { it.title.trim() to it.createdAt }.toMutableMap()
+            val byKey = local.associateBy { it.title.trim().take(200) to it.createdAt }.toMutableMap()
             incoming.documents.take(MAX_ITEMS).forEach { d ->
-                val existing = byKey[d.title.trim() to d.createdAt]
+                val title = d.title.take(200)
+                val key = title.trim() to d.createdAt
+                val existing = byKey[key]
                 if (existing == null) {
                     val id = db.documentDao().insertDocument(
                         DocumentEntity(
-                            title = d.title.take(200), content = d.content,
+                            title = title, content = d.content,
                             templateId = d.templateId, createdAt = d.createdAt,
                             updatedAt = d.updatedAt, profileId = pid
                         )
                     )
-                    byKey[d.title.trim() to d.createdAt] = DocumentEntity(
-                        id = id, title = d.title, content = d.content, templateId = d.templateId,
+                    byKey[key] = DocumentEntity(
+                        id = id, title = title, content = d.content, templateId = d.templateId,
                         createdAt = d.createdAt, updatedAt = d.updatedAt, profileId = pid
                     )
                     docsChanged++
-                } else if (d.updatedAt > existing.updatedAt) {
-                    db.documentDao().updateDocument(
-                        existing.copy(
-                            title = d.title.take(200), content = d.content,
+                } else {
+                    val localFp = SyncMergePolicy.fingerprint(
+                        existing.title.trim().take(200), existing.content, existing.templateId
+                    )
+                    val incomingFp = SyncMergePolicy.fingerprint(
+                        title.trim(), d.content, d.templateId
+                    )
+                    if (SyncMergePolicy.resolve(
+                            existing.updatedAt, false, localFp,
+                            d.updatedAt, false, incomingFp
+                        )
+                    ) {
+                        val updated = existing.copy(
+                            title = title, content = d.content,
                             templateId = d.templateId, updatedAt = d.updatedAt
                         )
-                    )
-                    docsChanged++
+                        db.documentDao().updateDocument(updated)
+                        byKey[key] = updated
+                        docsChanged++
+                    }
                 }
             }
         }
@@ -639,30 +694,58 @@ object SyncSnapshots {
 
         runCatching {
             val local = db.customCommandDao().observeAllForProfile(pid).first()
-            val keys = local.map { it.phrase.trim().lowercase() }.toMutableSet()
+            val byKey = local.associateBy { it.phrase.trim().lowercase() }.toMutableMap()
             incoming.commands.take(MAX_ITEMS).forEach { c ->
                 val key = c.phrase.trim().lowercase()
-                if (c.phrase.isNotBlank() && c.action.isNotBlank() && keys.add(key)) {
-                    db.customCommandDao().insert(
+                if (key.isEmpty() || c.action.isBlank()) return@forEach
+                val existing = byKey[key]
+                if (existing == null) {
+                    val id = db.customCommandDao().insert(
                         CustomCommandEntity(
                             phrase = c.phrase, action = c.action, category = c.category,
                             enabled = c.enabled, createdAt = c.createdAt, profileId = pid
                         )
                     )
+                    byKey[key] = CustomCommandEntity(
+                        id = id, phrase = c.phrase, action = c.action, category = c.category,
+                        enabled = c.enabled, createdAt = c.createdAt, profileId = pid
+                    )
                     commandsAdded++
+                } else {
+                    val localFp = SyncMergePolicy.fingerprint(
+                        existing.phrase.trim().lowercase(), existing.action, existing.category, existing.enabled
+                    )
+                    val incomingFp = SyncMergePolicy.fingerprint(
+                        key, c.action, c.category, c.enabled
+                    )
+                    if (SyncMergePolicy.resolve(
+                            existing.createdAt, false, localFp,
+                            c.createdAt, false, incomingFp
+                        )
+                    ) {
+                        val updated = existing.copy(
+                            action = c.action, category = c.category,
+                            enabled = c.enabled, createdAt = c.createdAt
+                        )
+                        db.customCommandDao().update(updated)
+                        byKey[key] = updated
+                        commandsAdded++
+                    }
                 }
             }
         }
 
         runCatching {
             val local = db.scenarioDao().observeAllForProfile(pid).first()
-            val keys = local.map {
+            val byKey = local.associateBy {
                 listOf(it.name, it.conditionType, it.conditionValue, it.actionType, it.actionValue)
-            }.toMutableSet()
+            }.toMutableMap()
             incoming.scenarios.take(MAX_ITEMS).forEach { sc ->
+                if (sc.name.isBlank()) return@forEach
                 val key = listOf(sc.name, sc.conditionType, sc.conditionValue, sc.actionType, sc.actionValue)
-                if (sc.name.isNotBlank() && keys.add(key)) {
-                    db.scenarioDao().insert(
+                val existing = byKey[key]
+                if (existing == null) {
+                    val id = db.scenarioDao().insert(
                         ScenarioEntity(
                             name = sc.name, conditionType = sc.conditionType,
                             conditionValue = sc.conditionValue, actionType = sc.actionType,
@@ -670,7 +753,32 @@ object SyncSnapshots {
                             createdAt = sc.createdAt, profileId = pid
                         )
                     )
+                    byKey[key] = ScenarioEntity(
+                        id = id, name = sc.name, conditionType = sc.conditionType,
+                        conditionValue = sc.conditionValue, actionType = sc.actionType,
+                        actionValue = sc.actionValue, enabled = sc.enabled,
+                        createdAt = sc.createdAt, profileId = pid
+                    )
                     scenariosAdded++
+                } else {
+                    val localFp = SyncMergePolicy.fingerprint(
+                        existing.name, existing.conditionType, existing.conditionValue,
+                        existing.actionType, existing.actionValue, existing.enabled
+                    )
+                    val incomingFp = SyncMergePolicy.fingerprint(
+                        sc.name, sc.conditionType, sc.conditionValue,
+                        sc.actionType, sc.actionValue, sc.enabled
+                    )
+                    if (SyncMergePolicy.resolve(
+                            existing.createdAt, false, localFp,
+                            sc.createdAt, false, incomingFp
+                        )
+                    ) {
+                        val updated = existing.copy(enabled = sc.enabled, createdAt = sc.createdAt)
+                        db.scenarioDao().update(updated)
+                        byKey[key] = updated
+                        scenariosAdded++
+                    }
                 }
             }
         }
@@ -736,10 +844,16 @@ object SyncClient {
         val app = context.applicationContext
         val prefs = UserPreferences(app)
         if (prefs.incognito) return@withContext ExchangeResult(false, message = "incognito")
+        val syncToken = prefs.syncToken
+        if (!SyncProtocol.isValidToken(syncToken)) {
+            return@withContext ExchangeResult(false, message = "jeton invalide")
+        }
         val local = runCatching { SyncSnapshots.collect(app) }.getOrNull()
             ?: return@withContext ExchangeResult(false, message = "snapshot")
-        val payload = SyncSnapshots.encodePayload(local)
-        val request = SyncProtocol.encode(prefs.syncToken, SyncProtocol.CMD_SYNC_EXCHANGE, payload)
+        val request = runCatching {
+            val payload = SyncSnapshots.encodeEncryptedPayload(local, syncToken)
+            SyncProtocol.encodeAuthenticated(syncToken, SyncProtocol.CMD_SYNC_EXCHANGE, payload)
+        }.getOrNull() ?: return@withContext ExchangeResult(false, message = "instantané")
         var socket: Socket? = null
         try {
             socket = Socket()
@@ -748,24 +862,30 @@ object SyncClient {
             val writer = java.io.BufferedWriter(
                 java.io.OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)
             )
-            writer.write(request)
+            writer.write(request.raw)
             writer.write("\n")
             writer.flush()
             val reader = java.io.BufferedReader(
                 java.io.InputStreamReader(socket.getInputStream(), Charsets.UTF_8)
             )
-            val line = reader.readLine()
+            val line = SyncProtocol.readLine(reader)
             if (line.isNullOrBlank()) {
-                return@withContext ExchangeResult(false, message = "réponse vide")
+                return@withContext ExchangeResult(
+                    false,
+                    message = "aucune réponse : mettez à jour l'autre appareil ou vérifiez le jeton"
+                )
             }
-            val msg = SyncProtocol.decode(line)
-            val token = SyncProtocol.tokenOf(line)
-            if (msg == null || token == null || !SyncProtocol.tokenMatches(prefs.syncToken, token) ||
-                msg.command != SyncProtocol.CMD_SYNC_SNAPSHOT
-            ) {
+            val verified = SyncProtocol.verifyFrame(
+                line,
+                syncToken,
+                role = "response",
+                expectedCommand = SyncProtocol.CMD_SYNC_SNAPSHOT,
+                requestNonce = request.nonce
+            )
+            if (verified == null) {
                 return@withContext ExchangeResult(false, message = "réponse invalide ou jeton différent")
             }
-            val remote = SyncSnapshots.decodePayload(msg.data)
+            val remote = SyncSnapshots.decodePayload(verified.message.data, syncToken)
                 ?: return@withContext ExchangeResult(false, message = "instantané invalide")
             val merge = SyncSnapshots.merge(app, remote, acceptSettings)
             ExchangeResult(ok = merge.ok, merge = merge, remoteDevice = remote.device, message = merge.message)
