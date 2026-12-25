@@ -100,7 +100,7 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 
 ## 9. Polices et runes Orkhon
 
-- 20 polices libres : Roboto, Lato, Open Sans, Montserrat, Noto Sans, Noto Sans Turkish/Azerbaijani/Kazakh/Uzbek/Turkmen/Kyrgyz/Tatar/Arabe, EB Garamond (Latin Classical), Noto Serif, Orkhon/Yenisei (runes), Serif, Monospace, police personnalisée .ttf/.otf.
+- 21 polices libres : Roboto, Lato, Open Sans, Montserrat, Caveat (manuscrite), Noto Sans, Noto Sans Turkish/Azerbaijani/Kazakh/Uzbek/Turkmen/Kyrgyz/Tatar/Arabe, EB Garamond (Latin Classical), Noto Serif, Orkhon/Yenisei (runes), Serif, Monospace, police personnalisée .ttf/.otf.
 - Convertisseur latin turc → runes Orkhon (Unicode U+10C00, police Noto Sans Old Turkic, licence SIL OFL).
 
 ## 10. Android TV, tablettes, écrans

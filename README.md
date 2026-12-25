@@ -28,7 +28,7 @@
 - **Rédaction & export** : 13 formats — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP et PDF. Les styles et les couleurs sont conservés. Le nom du fichier est modifiable dans la fenêtre d'export et chaque nouvel export remplace le fichier existant du même nom.
 - **Vie privée** : profils séparés (dont Enfant et Invité), mode Incognito strict, base Room chiffrée en AES-256 avec SQLCipher et clé Android Keystore, PIN/empreinte, sauvegardes ZIP chiffrées.
 - **Multi-appareils** : synchronisation locale par TCP/NSD avec jeton partagé et instantanés chiffrés AES-256-GCM.
-- **Langues** : interface en 42 langues (FR/EN/TR intégrés + 39 packs hors ligne, dont 29 langues/dialectes turciques et le latin), 20 polices libres, recherche phonétique des contacts.
+- **Langues** : interface en 42 langues (FR/EN/TR intégrés + 39 packs hors ligne, dont 29 langues/dialectes turciques et le latin), 21 polices libres, recherche phonétique des contacts.
 - **Outils** : automatisations, calculs et conversions, météo, actualités, recherche web, remplissage de formulaires (PDF/AcroForm, DOCX, ODT, TXT, HTML, Markdown), écriture manuscrite, clavier IA optionnel, widgets et raccourcis.
 
 ### 🆕 Version 0.2.3 (versionCode 3)
