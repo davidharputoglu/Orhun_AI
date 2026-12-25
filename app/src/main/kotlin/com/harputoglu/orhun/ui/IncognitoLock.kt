@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.ui.tv.LocalTvMode
+import com.harputoglu.orhun.ui.tv.tvDpadKeys
 import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.PatternLockPure
 import com.harputoglu.orhun.util.PinLock
@@ -97,6 +99,7 @@ fun IncognitoExitGate(
     var error by remember { mutableStateOf(false) }
     val hasPin = remember { prefs.incognitoPinHash.isNotEmpty() }
     val hasPattern = remember { hasIncognitoPattern(prefs) }
+    val isTv = LocalTvMode.current
     val biometricAvailable = remember { BiometricGate.canAuthenticate(context) }
     val storedPattern = remember { incognitoPatternHash(prefs) }
     val patternEncoded = PatternLockPure.encodeNormalized(pattern)
@@ -105,7 +108,7 @@ fun IncognitoExitGate(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.incog2_exit_title)) },
         text = {
-            Column {
+            Column(modifier = Modifier.tvDpadKeys()) {
                 if (hasPin) {
                     OutlinedTextField(
                         value = pin,
@@ -124,15 +127,26 @@ fun IncognitoExitGate(
                 if (hasPattern) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = stringResource(R.string.pattern_unlock_hint),
+                        text = stringResource(
+                            if (isTv) R.string.pattern_tv_unlock_hint else R.string.pattern_unlock_hint
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     PatternLock(
                         selected = pattern,
+                        tvConfirm = true,
                         onSelected = { pts ->
                             pattern = pts
                             error = false
+                        },
+                        onCompleted = { pts ->
+                            val encoded = PatternLockPure.encodeNormalized(pts)
+                            val ok = hasPattern && runCatching {
+                                PatternLockPure.verifyPattern(encoded, storedPattern)
+                            }.getOrDefault(false)
+                            pattern = emptyList()
+                            if (ok) onUnlocked() else error = true
                         }
                     )
                 }
@@ -362,7 +376,7 @@ private fun PinSetupDialog(onDismiss: () -> Unit, onSaved: (String) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.incog2_pin_set)) },
         text = {
-            Column {
+            Column(modifier = Modifier.tvDpadKeys()) {
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { value -> pin = value.filter { it.isDigit() }.take(8) },

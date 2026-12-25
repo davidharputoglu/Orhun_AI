@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="forms_mode_label">Fill mode</string>
+    <string name="forms_mode_interactive">Interactive questions</string>
+    <string name="forms_mode_auto">Automatic search</string>
+    <string name="forms_mode_hybrid">Hybrid</string>
+    <string name="forms_mode_interactive_hint">The app asks the questions one by one; the answers come from you.</string>
+    <string name="forms_mode_auto_hint">Answers are searched in your notes, documents and entered sources.</string>
+    <string name="forms_mode_hybrid_hint">Automatic search first, then questions for the remaining fields.</string>
+    <string name="forms_pdf_fields">PDF / Cerfa fields (%1$d)</string>
+    <string name="forms_pdf_no_form">This PDF does not contain a fillable AcroForm form.</string>
+    <string name="forms_pdf_no_fields">This PDF contains no fillable fields.</string>
+    <string name="forms_pdf_protected">This PDF is password-protected. Remove the protection before filling it.</string>
+    <string name="forms_pdf_read_error">Cannot read this PDF.</string>
+    <string name="forms_pdf_loaded">PDF loaded: %1$d field(s) found.</string>
+    <string name="forms_pdf_fill_failed">Cannot fill the PDF. Check the fields and make sure the PDF is not protected.</string>
+    <string name="forms_sources_optional">Additional sources (optional): one line per field, “key: value”</string>
+    <string name="forms_template_optional">Optional template (PDF fields are read automatically)</string>
+    <string name="forms_auto_filled">%1$d answer(s) found automatically. Fill in the remaining fields.</string>
+    <string name="forms_fields_found">%1$d field(s) to fill.</string>
+    <string name="forms_analyze_first">First choose a file or enter a template.</string>
+</resources>

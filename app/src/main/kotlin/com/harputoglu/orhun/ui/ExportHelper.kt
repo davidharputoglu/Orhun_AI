@@ -2,17 +2,25 @@ package com.harputoglu.orhun.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.DocumentExporter
@@ -30,16 +38,32 @@ fun ExportDialog(
     title: String,
     content: String,
     onDismiss: () -> Unit,
-    onFinished: (Boolean) -> Unit
+    onFinished: (Boolean) -> Unit,
+    pdfPages: List<String> = emptyList(),
+    inkPages: List<List<NoteInkStroke>> = emptyList(),
+    inkAspects: Map<Int, Float> = emptyMap(),
+    imagePaths: List<String> = emptyList(),
+    youTubeUrls: List<String> = emptyList(),
+    audioNames: List<String> = emptyList(),
+    styledPages: List<String>? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var exportName by remember(title) { mutableStateOf(title.trim()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.export_choose_format)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = exportName,
+                    onValueChange = { exportName = it },
+                    label = { Text(stringResource(R.string.export_file_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 ExportFormat.entries.forEach { format ->
                     TextButton(
                         onClick = {
@@ -51,10 +75,18 @@ fun ExportDialog(
                             scope.launch {
                                 val ok = withContext(Dispatchers.IO) {
                                     DocumentExporter.exportToDownloads(
-                                        context.applicationContext,
+                                        context,
                                         format,
                                         title,
-                                        content
+                                        content,
+                                        pdfPages = pdfPages.takeIf { it.isNotEmpty() },
+                                        styledPages = styledPages?.takeIf { it.isNotEmpty() },
+                                        inkPages = inkPages,
+                                        inkAspects = inkAspects,
+                                        imagePaths = imagePaths,
+                                        youTubeUrls = youTubeUrls,
+                                        audioNames = audioNames,
+                                        fileName = exportName
                                     ) != null
                                 }
                                 onDismiss()

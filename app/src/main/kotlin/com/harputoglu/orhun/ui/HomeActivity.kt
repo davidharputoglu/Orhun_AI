@@ -1,7 +1,6 @@
 package com.harputoglu.orhun.ui
 
 import android.content.Context
-import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -54,7 +53,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,19 +66,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.AppLocale
+import com.harputoglu.orhun.util.DeviceUtil
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +98,7 @@ class HomeActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_TAB = "TAB"
+        const val EXTRA_NEW_NOTE = "NEW_NOTE"
         const val EXTRA_FOCUS_PERMISSIONS = "FOCUS_PERMISSIONS"
         const val EXTRA_OPEN_IMAGE_PICKER = "OPEN_IMAGE_PICKER"
 
@@ -121,6 +121,7 @@ class HomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val initialTab = intent.getStringExtra(EXTRA_TAB) ?: TAB_NOTES
+        val openNewNote = intent.getBooleanExtra(EXTRA_NEW_NOTE, false)
         val focusPermissions = intent.getBooleanExtra(EXTRA_FOCUS_PERMISSIONS, false)
         val openImagePicker = intent.getBooleanExtra(EXTRA_OPEN_IMAGE_PICKER, false)
 
@@ -128,6 +129,7 @@ class HomeActivity : ComponentActivity() {
             val prefs = remember { UserPreferences(this) }
             LocalizedApp(uiLanguage = prefs.uiLanguage) {
             var tab by rememberSaveable { mutableStateOf(initialTab) }
+            var newNotePending by rememberSaveable { mutableStateOf(openNewNote) }
             var theme by remember { mutableStateOf(prefs.appTheme) }
             var imagePickerPending by rememberSaveable { mutableStateOf(openImagePicker) }
             var incognito by remember { mutableStateOf(prefs.incognito) }
@@ -223,23 +225,18 @@ class HomeActivity : ComponentActivity() {
             }
             val context = LocalContext.current
             val configuration = LocalConfiguration.current
-            val isTelevision = remember(configuration.uiMode) {
-                val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
-                configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION ||
-                    uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+            val isTelevision = remember(configuration.uiMode) { DeviceUtil.isAndroidTV(context) }
+
+            val tvRailFocus = remember { FocusRequester() }
+            // Sur TV, le focus revient sur l'onglet sélectionné à chaque changement d'onglet.
+            LaunchedEffect(tab, isTelevision) {
+                if (isTelevision) {
+                    delay(80)
+                    runCatching { tvRailFocus.requestFocus() }
+                }
             }
 
             OrhunTheme(darkTheme = darkTheme, dynamicColor = false) {
-                val baseDensity = LocalDensity.current
-                // Vision à distance (TV) : agrandit l'interface d'environ 25 %.
-                val tvDensity = remember(baseDensity, isTelevision) {
-                    if (isTelevision) {
-                        Density(baseDensity.density * 1.25f, baseDensity.fontScale * 1.15f)
-                    } else {
-                        baseDensity
-                    }
-                }
-                CompositionLocalProvider(LocalDensity provides tvDensity) {
                     val drawerItems: List<Triple<String, Int, ImageVector>> = listOf(
                         Triple(TAB_NOTES, R.string.tab_notes, Icons.Default.Edit),
                         Triple(TAB_CONTACTS, R.string.tab_contacts, Icons.Default.Person),
@@ -313,6 +310,20 @@ class HomeActivity : ComponentActivity() {
                                                             Icon(
                                                                 Icons.Default.Menu,
                                                                 contentDescription = stringResource(R.string.home_menu)
+                                                            )
+                                                        }
+                                                    }
+                                                },
+                                                actions = {
+                                                    // Note rapide : ouvre directement une nouvelle note depuis n'importe quel onglet.
+                                                    if (!childGuardActive && tab != TAB_NOTES) {
+                                                        IconButton(onClick = {
+                                                            newNotePending = true
+                                                            tab = TAB_NOTES
+                                                        }) {
+                                                            Icon(
+                                                                Icons.Default.Edit,
+                                                                contentDescription = stringResource(R.string.tvx_action_quick_note)
                                                             )
                                                         }
                                                     }
@@ -418,7 +429,10 @@ class HomeActivity : ComponentActivity() {
                                         ) {
                                             when {
                                                 childGuardActive -> ChildLimitBlocked(onOpenProfiles = { selectTab(TAB_PROFILES) })
-                                                tab == TAB_NOTES -> NotesScreen()
+                                                tab == TAB_NOTES -> NotesScreen(
+                                                    startNewNote = newNotePending,
+                                                    onNewNoteStarted = { newNotePending = false }
+                                                )
                                                 tab == TAB_CONTACTS -> ContactsScreen()
                                                 tab == TAB_WRITER -> WriterScreen()
                                                 tab == TAB_AI -> AssistantScreen()
@@ -448,7 +462,11 @@ class HomeActivity : ComponentActivity() {
                         if (wide) {
                             // Tablette / TV / paysage : rail de navigation permanent à gauche.
                             Row(modifier = Modifier.fillMaxSize()) {
-                                NavigationRail(modifier = Modifier.fillMaxHeight()) {
+                                NavigationRail(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .width(if (isTelevision) 116.dp else 80.dp)
+                                ) {
                                     Column(
                                         modifier = Modifier.verticalScroll(rememberScrollState()),
                                         horizontalAlignment = Alignment.CenterHorizontally
@@ -457,6 +475,11 @@ class HomeActivity : ComponentActivity() {
                                             NavigationRailItem(
                                                 selected = tab == key,
                                                 onClick = { selectTab(key) },
+                                                modifier = if (isTelevision && tab == key) {
+                                                    Modifier.focusRequester(tvRailFocus)
+                                                } else {
+                                                    Modifier
+                                                },
                                                 icon = {
                                                     Icon(
                                                         icon,
@@ -466,9 +489,13 @@ class HomeActivity : ComponentActivity() {
                                                 label = {
                                                     Text(
                                                         text = stringResource(label),
-                                                        maxLines = 1,
+                                                        maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis,
-                                                        style = MaterialTheme.typography.labelSmall
+                                                        style = if (isTelevision) {
+                                                            MaterialTheme.typography.labelMedium
+                                                        } else {
+                                                            MaterialTheme.typography.labelSmall
+                                                        }
                                                     )
                                                 }
                                             )
@@ -520,7 +547,6 @@ class HomeActivity : ComponentActivity() {
                             }
                         )
                     }
-                }
             }
             }
         }

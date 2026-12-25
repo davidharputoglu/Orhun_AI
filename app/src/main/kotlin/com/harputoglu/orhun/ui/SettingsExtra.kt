@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.harputoglu.orhun.ui.tv.tvSliderKeys
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -269,7 +270,15 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
                 prefs.wakeSensitivity = value
             },
             valueRange = 0f..1f,
-            steps = 9
+            steps = 9,
+            modifier = Modifier
+                .tvSliderKeys(wakeSensitivity, 0f..1f, 9) { raw ->
+                    if (!blocked()) {
+                        val value = (raw * 10).toInt() / 10f
+                        wakeSensitivity = value
+                        prefs.wakeSensitivity = value
+                    }
+                }
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.sec2_core_wake_whisper), modifier = Modifier.weight(1f))
@@ -752,6 +761,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
 
     // ---------- Synchronisation multi-appareils ----------
     SyncSettingsSection()
+    Spacer(modifier = Modifier.height(12.dp))
+
+    // ---------- Diffusion Chromecast / Android TV ----------
+    CastSettingsSection()
     Spacer(modifier = Modifier.height(12.dp))
 
     // ---------- Stockage et carte SD ----------

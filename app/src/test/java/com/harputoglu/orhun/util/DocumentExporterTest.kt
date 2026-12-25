@@ -80,6 +80,81 @@ class DocumentExporterTest {
     }
 
     @Test
+    fun fileName_doesNotRepeatExtension() {
+        assertEquals("mon-export.txt", DocumentExporter.fileName("mon-export.TXT", ExportFormat.TXT))
+        assertEquals("mon-export.pdf", DocumentExporter.fileName("mon-export", ExportFormat.PDF))
+    }
+
+    @Test
+    fun txt_isTitleThenPlainContent() {
+        val txt = String(DocumentExporter.buildBytes(ExportFormat.TXT, title, content))
+        assertEquals("$title\n\n$content\n", txt)
+    }
+
+    @Test
+    fun newOfficeFormatsCreateTextCopy() {
+        val expected = setOf(ExportFormat.XLSX, ExportFormat.PPTX, ExportFormat.ODS, ExportFormat.ODP)
+        assertEquals(expected, ExportFormat.entries.filter { it.withTextCopy }.toSet())
+    }
+
+    @Test
+    fun newOfficeFormats_keepStyledTextAndColors() {
+        val styled = listOf("**Gras** {{r:rouge}} __souligne__")
+
+        val pptx = zipEntries(DocumentExporter.buildBytes(ExportFormat.PPTX, title, content, styled))
+        val slide = pptx["ppt/slides/slide1.xml"] ?: ""
+        assertTrue(pptx.containsKey("ppt/presentation.xml"))
+        assertTrue(slide.contains("Gras"))
+        assertTrue(slide.contains("b=\"1\""))
+        assertTrue(slide.contains("D32F2F"))
+        assertTrue(slide.contains("u=\"sng\""))
+
+        val xlsx = zipEntries(DocumentExporter.buildBytes(ExportFormat.XLSX, title, content, styled))
+        val sheet = xlsx["xl/worksheets/sheet1.xml"] ?: ""
+        assertTrue(xlsx.containsKey("xl/workbook.xml"))
+        assertTrue(sheet.contains("Gras"))
+        assertTrue(sheet.contains("<b/>"))
+        assertTrue(sheet.contains("FFD32F2F"))
+        assertTrue(sheet.contains("<u/>"))
+
+        val odp = zipEntries(DocumentExporter.buildBytes(ExportFormat.ODP, title, content, styled))
+        val odpXml = odp["content.xml"] ?: ""
+        assertEquals("application/vnd.oasis.opendocument.presentation", odp["mimetype"])
+        assertTrue(odpXml.contains("Gras"))
+        assertTrue(odpXml.contains("fo:font-weight=\"bold\""))
+        assertTrue(odpXml.contains("#D32F2F"))
+        assertTrue(odpXml.contains("text-underline-style=\"solid\""))
+
+        val ods = zipEntries(DocumentExporter.buildBytes(ExportFormat.ODS, title, content, styled))
+        val odsXml = ods["content.xml"] ?: ""
+        assertEquals("application/vnd.oasis.opendocument.spreadsheet", ods["mimetype"])
+        assertTrue(odsXml.contains("Gras"))
+        assertTrue(odsXml.contains("fo:font-weight=\"bold\""))
+        assertTrue(odsXml.contains("#D32F2F"))
+        assertTrue(odsXml.contains("text-underline-style=\"solid\""))
+    }
+
+    @Test
+    fun addedColorsAreExportedEverywhere() {
+        val styled = listOf("{{or:orange}} {{vi:violet}} {{ro:rose}} {{ma:marron}} {{gr:gris}}")
+        val hexes = listOf("EF6C00", "7B1FA2", "C2185B", "6D4C41", "616161")
+        val html = String(DocumentExporter.buildBytes(ExportFormat.HTML, title, content, styled))
+        hexes.forEach { assertTrue("HTML $it", html.contains("#$it")) }
+        val parts = mapOf(
+            ExportFormat.DOCX to "word/document.xml",
+            ExportFormat.XLSX to "xl/worksheets/sheet1.xml",
+            ExportFormat.PPTX to "ppt/slides/slide1.xml",
+            ExportFormat.ODT to "content.xml",
+            ExportFormat.ODS to "content.xml",
+            ExportFormat.ODP to "content.xml"
+        )
+        for ((format, part) in parts) {
+            val xml = zipEntries(DocumentExporter.buildBytes(format, title, content, styled))[part] ?: ""
+            hexes.forEach { assertTrue("$format $it", xml.contains(it)) }
+        }
+    }
+
+    @Test
     fun pdf_returnsEmptyBufferInBuildBytes() {
         assertEquals(0, DocumentExporter.buildBytes(ExportFormat.PDF, title, content).size)
     }

@@ -182,6 +182,7 @@
 
     <!-- Export -->
     <string name="export_choose_format">Choisir le format d’export</string>
+    <string name="export_file_name">Nom du fichier</string>
     <string name="export_done">Fichier exporté dans Téléchargements/Orhun</string>
     <string name="export_failed">Export impossible</string>
 
@@ -278,6 +279,9 @@
 
     <!-- Écriture manuscrite -->
     <string name="hand_title">Écriture manuscrite</string>
+    <string name="hand_tv_hint">Sur TV, saisissez le texte avec la télécommande ou le clavier TV.</string>
+    <string name="hand_tv_label">Texte à insérer</string>
+    <string name="hand_tv_insert">Insérer</string>
     <string name="hand_hint">Écrivez un caractère au doigt (chiffre ou lettre majuscule).</string>
     <string name="hand_candidates">Suggestions :</string>
     <string name="hand_none">Caractère non reconnu. Réessayez.</string>

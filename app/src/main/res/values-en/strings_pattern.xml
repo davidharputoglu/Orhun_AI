@@ -11,6 +11,9 @@
     <string name="pattern_draw_hint">Draw a pattern with at least 4 dots.</string>
     <string name="pattern_confirm_hint">Draw the same pattern again.</string>
     <string name="pattern_unlock_hint">Draw your pattern to unlock.</string>
+    <string name="pattern_tv_draw_hint">Pick at least 4 dots with the remote, then confirm.</string>
+    <string name="pattern_tv_unlock_hint">Pick your dots with the remote, then confirm.</string>
+    <string name="pattern_tv_confirm">Confirm pattern</string>
     <string name="pattern_too_short">The pattern must contain at least 4 dots.</string>
     <string name="pattern_mismatch">The two patterns do not match. Try again.</string>
     <string name="pattern_wrong">Wrong pattern.</string>

@@ -32,7 +32,7 @@
     <string name="sec2_onboard_tut_internet_title">Eğitim: İnternet</string>
     <string name="sec2_onboard_tut_internet_text">Orhun varsayılan olarak çevrimdışıdır. Hava durumu, haberler, web arama ve modeller izninizi ister. Gizli modda İnternet tamamen engellenir ve her kullanım günlüğe yazılır.</string>
     <string name="sec2_onboard_tut_writing_title">Eğitim: belge yazma</string>
-    <string name="sec2_onboard_tut_writing_text">Yazım sekmesinde bir şablon seçin (mektup, e-posta, rapor…) veya yapay zekadan yazmasını isteyin. TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT veya PDF olarak dışa aktarabilir ve resmi kullanımdan önce belgeyi kontrol edebilirsiniz.</string>
+    <string name="sec2_onboard_tut_writing_text">Yazım sekmesinde bir şablon seçin (mektup, e-posta, rapor…) veya yapay zekadan yazmasını isteyin. TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP veya PDF olarak dışa aktarabilir ve resmi kullanımdan önce belgeyi kontrol edebilirsiniz.</string>
     <string name="sec2_onboard_tut_forms_title">Eğitim: form doldurma</string>
     <string name="sec2_onboard_tut_forms_text">Araçlar bölümünde {{ad}} veya [ad] gibi alanları olan bir metin şablonu doldurun: Orhun sorular sorar veya yanıtları belgelerinizde arar. Alanlı DOCX ve ODT dosyaları da kabul edilir.</string>
     <string name="sec2_onboard_tut_style_title">Eğitim: yazı stili</string>

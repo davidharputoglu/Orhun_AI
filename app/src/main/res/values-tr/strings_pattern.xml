@@ -11,6 +11,9 @@
     <string name="pattern_draw_hint">En az 4 noktalı bir desen çizin.</string>
     <string name="pattern_confirm_hint">Aynı deseni ikinci kez çizin.</string>
     <string name="pattern_unlock_hint">Kilidi açmak için deseninizi çizin.</string>
+    <string name="pattern_tv_draw_hint">Kumandayla en az 4 nokta seçin, sonra onaylayın.</string>
+    <string name="pattern_tv_unlock_hint">Noktalarınızı kumandayla seçin, sonra onaylayın.</string>
+    <string name="pattern_tv_confirm">Deseni onayla</string>
     <string name="pattern_too_short">Desen en az 4 nokta içermelidir.</string>
     <string name="pattern_mismatch">Desenler eşleşmiyor. Tekrar deneyin.</string>
     <string name="pattern_wrong">Yanlış desen.</string>

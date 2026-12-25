@@ -11,6 +11,9 @@
     <string name="pattern_draw_hint">Tracez un motif d’au moins 4 points.</string>
     <string name="pattern_confirm_hint">Tracez le même motif une seconde fois.</string>
     <string name="pattern_unlock_hint">Tracez votre motif pour déverrouiller.</string>
+    <string name="pattern_tv_draw_hint">Choisissez au moins 4 points avec la télécommande, puis validez.</string>
+    <string name="pattern_tv_unlock_hint">Choisissez vos points avec la télécommande, puis validez.</string>
+    <string name="pattern_tv_confirm">Valider le motif</string>
     <string name="pattern_too_short">Le motif doit contenir au moins 4 points.</string>
     <string name="pattern_mismatch">Les deux motifs ne correspondent pas. Recommencez.</string>
     <string name="pattern_wrong">Motif incorrect.</string>

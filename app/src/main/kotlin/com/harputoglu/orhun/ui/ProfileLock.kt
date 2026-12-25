@@ -12,29 +12,41 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ui.tv.LocalTvMode
+import com.harputoglu.orhun.ui.tv.tvDpadKeys
 import com.harputoglu.orhun.util.PatternLockPure
 
 private const val ERROR_CANCELED = 5
@@ -110,7 +122,10 @@ fun ProfilePinDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.tvDpadKeys(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(message, style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = pin,
@@ -158,8 +173,21 @@ fun PatternLock(
     enabled: Boolean = true,
     onSelected: (List<Int>) -> Unit,
     onCompleted: (List<Int>) -> Unit = {},
+    tvConfirm: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    if (LocalTvMode.current) {
+        // Android TV : grille de points utilisable à la télécommande (OK ajoute un point).
+        TvPatternGrid(
+            selected = selected,
+            enabled = enabled,
+            tvConfirm = tvConfirm,
+            onSelected = onSelected,
+            onCompleted = onCompleted,
+            modifier = modifier
+        )
+        return
+    }
     val primary = MaterialTheme.colorScheme.primary
     val idle = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
     val surface = MaterialTheme.colorScheme.surfaceVariant
@@ -244,6 +272,82 @@ fun PatternLock(
     }
 }
 
+/** Grille 3 × 3 sélectionnable à la télécommande, avec validation explicite. */
+@Composable
+private fun TvPatternGrid(
+    selected: List<Int>,
+    enabled: Boolean,
+    tvConfirm: Boolean,
+    onSelected: (List<Int>) -> Unit,
+    onCompleted: (List<Int>) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var working by remember { mutableStateOf(selected) }
+    LaunchedEffect(selected) { working = selected }
+    // Focus initial sur le premier point pour que la grille soit tout de suite pilotable.
+    val firstPointFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { firstPointFocus.requestFocus() }
+    }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        for (row in 0..2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (col in 0..2) {
+                    val index = row * 3 + col
+                    val isSelected = index in working
+                    val select = {
+                        if (enabled && !isSelected && working.size < 9) {
+                            working = working + index
+                            onSelected(working)
+                        }
+                    }
+                    // Un seul composant Button par point : le focus reste sur la case
+                    // quand elle passe de « non sélectionnée » à « sélectionnée ».
+                    Button(
+                        onClick = select,
+                        enabled = enabled,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .then(if (index == 0) Modifier.focusRequester(firstPointFocus) else Modifier),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            contentColor = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    ) {
+                        Text(
+                            text = "${index + 1}",
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        }
+        if (tvConfirm) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = { if (enabled) onCompleted(working) },
+                // Toujours actif : le focus reste sur Valider après une erreur ou une
+                // remise à zéro du tracé (un bouton désactivé perdrait le focus TV).
+                enabled = enabled
+            ) {
+                Text(stringResource(R.string.pattern_tv_confirm))
+            }
+        }
+    }
+}
+
 /** Définition d'un nouveau motif : saisie puis confirmation. */
 @Composable
 fun PatternSetupDialog(
@@ -254,6 +358,7 @@ fun PatternSetupDialog(
     var selected by remember { mutableStateOf<List<Int>>(emptyList()) }
     var confirming by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val isTv = LocalTvMode.current
     val tooShortMsg = stringResource(R.string.pattern_too_short)
     val mismatchMsg = stringResource(R.string.pattern_mismatch)
 
@@ -261,13 +366,23 @@ fun PatternSetupDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pattern_set_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.tvDpadKeys(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    text = stringResource(if (confirming) R.string.pattern_confirm_hint else R.string.pattern_draw_hint),
+                    text = stringResource(
+                        when {
+                            confirming -> R.string.pattern_confirm_hint
+                            isTv -> R.string.pattern_tv_draw_hint
+                            else -> R.string.pattern_draw_hint
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 PatternLock(
                     selected = selected,
+                    tvConfirm = true,
                     onSelected = { selected = it },
                     onCompleted = { points ->
                         val encoded = PatternLockPure.encodeNormalized(points)
@@ -335,12 +450,16 @@ fun ProfileUnlockDialog(
 ) {
     var pin by remember { mutableStateOf("") }
     var pattern by remember { mutableStateOf<List<Int>>(emptyList()) }
+    val isTv = LocalTvMode.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.tvDpadKeys(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(message, style = MaterialTheme.typography.bodyMedium)
                 if (hasPin) {
                     OutlinedTextField(
@@ -355,12 +474,15 @@ fun ProfileUnlockDialog(
                 }
                 if (hasPattern) {
                     Text(
-                        text = stringResource(R.string.pattern_unlock_hint),
+                        text = stringResource(
+                            if (isTv) R.string.pattern_tv_unlock_hint else R.string.pattern_unlock_hint
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     PatternLock(
                         selected = pattern,
+                        tvConfirm = true,
                         onSelected = { pattern = it },
                         onCompleted = { points ->
                             val encoded = PatternLockPure.encodeNormalized(points)

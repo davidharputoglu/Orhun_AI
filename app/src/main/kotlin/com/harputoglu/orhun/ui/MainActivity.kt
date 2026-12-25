@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.service.WakeWordService
+import com.harputoglu.orhun.ui.tv.TvHomeActivity
+import com.harputoglu.orhun.util.DeviceUtil
 
 /**
  * Point d'entrée sans interface plein écran.
@@ -18,6 +20,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = UserPreferences(this)
+        // Sur Android TV, le robot flottant n'est pas utilisé : on ouvre l'accueil TV.
+        if (DeviceUtil.isAndroidTV(this)) {
+            startActivity(Intent(this, TvHomeActivity::class.java))
+            finish()
+            return
+        }
         when {
             !prefs.onboardingDone -> {
                 startActivity(Intent(this, OnboardingActivity::class.java))

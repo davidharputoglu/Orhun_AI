@@ -39,9 +39,12 @@ object StorageManager {
     const val LOCATION_SD = "sd"
 
     const val NOTE_IMAGES_KIND = "note_images"
+    const val NOTE_AUDIO_KIND = "note_audio"
+    const val NOTE_INK_KIND = "note_ink"
+    const val NOTE_SOUND_KIND = "note_sounds"
 
-    /** Dossiers déplaçables vers la carte SD : modèles d'IA, voix hors ligne, polices importées, images des notes. */
-    val BIG_KINDS = listOf("models", "vosk", "fonts", NOTE_IMAGES_KIND)
+    /** Dossiers déplaçables vers la carte SD : modèles d'IA, voix hors ligne, polices importées, images, vocaux, dessins et sons de page des notes. */
+    val BIG_KINDS = listOf("models", "vosk", "fonts", NOTE_IMAGES_KIND, NOTE_AUDIO_KIND, NOTE_INK_KIND, NOTE_SOUND_KIND)
 
     /** Seuil d'alerte : 3 Go libres (base décimale, comme les réglages Android). */
     const val LOW_STORAGE_BYTES = 3_000_000_000L
@@ -273,6 +276,15 @@ object StorageManager {
 
     /** Dossier des images des notes selon l'emplacement choisi (interne ou carte SD). */
     fun noteImagesDir(context: Context): File = bigDir(context, NOTE_IMAGES_KIND)
+
+    /** Dossier des enregistrements vocaux des notes. */
+    fun noteAudioDir(context: Context): File = bigDir(context, NOTE_AUDIO_KIND)
+
+    /** Dossier des dessins et de l'écriture au doigt des notes. */
+    fun noteInkDir(context: Context): File = bigDir(context, NOTE_INK_KIND)
+
+    /** Dossier des sons personnalisés des notes (son de tourne-page). */
+    fun noteSoundDir(context: Context): File = bigDir(context, NOTE_SOUND_KIND)
 
     /** Espace libre (octets) du stockage interne ou de la carte SD selon [location]. */
     fun freeSpaceBytes(context: Context, location: String = LOCATION_INTERNAL): Long {

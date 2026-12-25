@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.harputoglu.orhun.ui.tv.tvSliderKeys
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -724,7 +725,15 @@ fun VoiceSettingsSection() {
                 VoiceProfileStore.setSpeakerThreshold(context, rounded)
             },
             valueRange = 0.35f..0.90f,
-            steps = 10
+            steps = 10,
+            modifier = Modifier
+                .tvSliderKeys(speakerThreshold, 0.35f..0.90f, 10) { raw ->
+                    if (!blocked()) {
+                        val rounded = (raw * 20).toInt() / 20f
+                        speakerThreshold = rounded
+                        VoiceProfileStore.setSpeakerThreshold(context, rounded)
+                    }
+                }
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(

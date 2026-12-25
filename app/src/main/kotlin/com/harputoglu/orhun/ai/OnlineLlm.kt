@@ -233,21 +233,36 @@ object OnlineLlm {
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Déplace les anciens secrets des préférences normales vers le fichier exclu de la sauvegarde. */
+    /**
+     * Déplace les anciens secrets des préférences normales vers le fichier exclu de la sauvegarde
+     * et chiffre les valeurs en clair déjà présentes dans ce fichier.
+     */
     internal fun migrateSecrets(context: Context) {
         val normal = prefs(context)
         val secret = SecretPrefs.online(context)
+        SecretPrefs.migrateEncryption(secret)
+
         val oldServices = normal.getString(KEY_SERVICES, null)
         if (oldServices != null) {
-            if (!secret.contains(KEY_SERVICES)) secret.edit().putString(KEY_SERVICES, oldServices).apply()
-            normal.edit().remove(KEY_SERVICES).apply()
+            val existing = secret.getString(KEY_SERVICES, null)
+            if (existing.isNullOrEmpty()) {
+                if (oldServices.isBlank() || SecretPrefs.write(secret, KEY_SERVICES, oldServices)) {
+                    normal.edit().remove(KEY_SERVICES).apply()
+                }
+            } else {
+                normal.edit().remove(KEY_SERVICES).apply()
+            }
         }
         if (normal.contains(KEY_API_KEY)) {
             val oldKey = normal.getString(KEY_API_KEY, "") ?: ""
-            if (oldKey.isNotBlank() && (secret.getString(KEY_API_KEY, "") ?: "").isBlank()) {
-                secret.edit().putString(KEY_API_KEY, oldKey).apply()
+            val existing = SecretPrefs.read(secret, KEY_API_KEY)
+            if (oldKey.isNotBlank() && existing.isBlank()) {
+                if (SecretPrefs.write(secret, KEY_API_KEY, oldKey)) {
+                    normal.edit().remove(KEY_API_KEY).apply()
+                }
+            } else {
+                normal.edit().remove(KEY_API_KEY).apply()
             }
-            normal.edit().remove(KEY_API_KEY).apply()
         }
     }
 
@@ -446,11 +461,12 @@ object OnlineLlm {
         migrateSecrets(context)
         val p = prefs(context)
         val secret = SecretPrefs.online(context)
-        val raw = secret.getString(KEY_SERVICES, null)
-        if (raw != null) return decodeServices(raw)
+        if (secret.contains(KEY_SERVICES)) {
+            return decodeServices(SecretPrefs.read(secret, KEY_SERVICES))
+        }
         val endpoint = p.getString(KEY_ENDPOINT, "") ?: ""
         val model = p.getString(KEY_MODEL, "") ?: ""
-        val key = secret.getString(KEY_API_KEY, "") ?: ""
+        val key = SecretPrefs.read(secret, KEY_API_KEY)
         if (endpoint.isBlank() && model.isBlank() && key.isBlank()) return emptyList()
         val clean = endpoint.trim().trimEnd('/')
         val matched = PRESETS.firstOrNull {
@@ -469,7 +485,8 @@ object OnlineLlm {
         }
     }
 
-    fun saveServices(context: Context, services: List<OnlineService>, selectedId: String) {
+    /** Enregistre les services (clés comprises, chiffrées). Retourne false si le chiffrement échoue. */
+    fun saveServices(context: Context, services: List<OnlineService>, selectedId: String): Boolean {
         val clean = services.filter { it.id !in retiredIds }.map { s ->
             val p = preset(s.id)
             s.copy(
@@ -479,14 +496,14 @@ object OnlineLlm {
                 apiKey = s.apiKey.trim()
             )
         }
-        SecretPrefs.online(context).edit()
-            .putString(KEY_SERVICES, encodeServices(clean))
-            .apply()
+        val saved = SecretPrefs.write(SecretPrefs.online(context), KEY_SERVICES, encodeServices(clean))
+        if (!saved) return false
         prefs(context).edit()
             .remove(KEY_SERVICES)
             .remove(KEY_API_KEY)
             .putString(KEY_SELECTED, selectedId)
             .apply()
+        return true
     }
 
     fun selectedServiceId(context: Context): String {
@@ -542,7 +559,7 @@ object OnlineLlm {
         return OnlineLlmConfig(
             endpoint = p.getString(KEY_ENDPOINT, "") ?: "",
             model = p.getString(KEY_MODEL, "") ?: "",
-            apiKey = SecretPrefs.online(context).getString(KEY_API_KEY, "") ?: "",
+            apiKey = SecretPrefs.read(SecretPrefs.online(context), KEY_API_KEY),
             fallbackEnabled = fallback
         )
     }
@@ -580,10 +597,10 @@ object OnlineLlm {
     fun clearKey(context: Context) {
         migrateSecrets(context)
         val cleared = loadServices(context).map { it.copy(apiKey = "") }
-        SecretPrefs.online(context).edit()
-            .putString(KEY_SERVICES, encodeServices(cleared))
-            .remove(KEY_API_KEY)
-            .apply()
+        val secret = SecretPrefs.online(context)
+        val saved = SecretPrefs.write(secret, KEY_SERVICES, encodeServices(cleared))
+        if (!saved) SecretPrefs.remove(secret, KEY_SERVICES)
+        SecretPrefs.remove(secret, KEY_API_KEY)
         prefs(context).edit().remove(KEY_API_KEY).apply()
     }
 

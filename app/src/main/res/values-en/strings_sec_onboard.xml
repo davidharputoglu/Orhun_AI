@@ -32,7 +32,7 @@
     <string name="sec2_onboard_tut_internet_title">Tutorial: Internet</string>
     <string name="sec2_onboard_tut_internet_text">Orhun stays offline by default. Weather, news, web search and models ask for your consent. In incognito mode, Internet is fully blocked and a log records each use.</string>
     <string name="sec2_onboard_tut_writing_title">Tutorial: document writing</string>
-    <string name="sec2_onboard_tut_writing_text">In the Writing tab, choose a template (letter, email, report…) or ask the AI to write. You can export to TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT or PDF and check the document before official use.</string>
+    <string name="sec2_onboard_tut_writing_text">In the Writing tab, choose a template (letter, email, report…) or ask the AI to write. You can export to TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP or PDF and check the document before official use.</string>
     <string name="sec2_onboard_tut_forms_title">Tutorial: form filling</string>
     <string name="sec2_onboard_tut_forms_text">In Tools, fill a text template with fields like {{name}} or [name]: Orhun asks questions or finds answers in your documents. DOCX and ODT files with fields are also accepted.</string>
     <string name="sec2_onboard_tut_style_title">Tutorial: writing style</string>

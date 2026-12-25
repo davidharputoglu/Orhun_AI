@@ -330,6 +330,42 @@ object ProfileStore {
                     if (file.exists() && allowed) file.delete()
                 }
             }
+            // 1b) Enregistrements vocaux des notes du profil.
+            val audioNames = mutableSetOf<String>()
+            runCatching {
+                notes.forEach { n ->
+                    n.audioPaths.split('\n', ',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+                        .forEach { audioNames.add(it) }
+                }
+            }
+            val audioDir = runCatching { StorageManager.noteAudioDir(context.applicationContext) }
+                .getOrElse { File(context.filesDir, StorageManager.NOTE_AUDIO_KIND) }
+            audioNames.forEach { name ->
+                runCatching {
+                    val file = if (name.startsWith("/")) File(name) else File(audioDir, name)
+                    val allowed = file.canonicalPath.startsWith(audioDir.canonicalPath) ||
+                        file.canonicalPath.startsWith(context.filesDir.canonicalPath)
+                    if (file.exists() && allowed) file.delete()
+                }
+            }
+            // 1c) Dessins et écriture au doigt des notes du profil.
+            val inkNames = mutableSetOf<String>()
+            runCatching {
+                notes.forEach { n ->
+                    n.inkPaths.split('\n', ',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+                        .forEach { entry -> inkNames.add(entry.substringAfter('|', entry)) }
+                }
+            }
+            val inkDir = runCatching { StorageManager.noteInkDir(context.applicationContext) }
+                .getOrElse { File(context.filesDir, StorageManager.NOTE_INK_KIND) }
+            inkNames.forEach { name ->
+                runCatching {
+                    val file = if (name.startsWith("/")) File(name) else File(inkDir, name)
+                    val allowed = file.canonicalPath.startsWith(inkDir.canonicalPath) ||
+                        file.canonicalPath.startsWith(context.filesDir.canonicalPath)
+                    if (file.exists() && allowed) file.delete()
+                }
+            }
         }
         // 2) Versions des notes et des documents du profil.
         runCatching { notes.forEach { n -> db.noteVersionDao().deleteForNote(n.id) } }

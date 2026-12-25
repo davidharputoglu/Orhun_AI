@@ -21,6 +21,7 @@ object Fonts {
     const val LATO = "lato"
     const val OPEN_SANS = "open_sans"
     const val MONTSERRAT = "montserrat"
+    const val CAVEAT = "caveat"
     const val NOTO_SANS = "noto_sans"
     const val EB_GARAMOND = "latin_classical"
     const val NOTO_SERIF = "noto_serif"
@@ -46,6 +47,7 @@ object Fonts {
         Option(LATO, "Lato"),
         Option(OPEN_SANS, "Open Sans"),
         Option(MONTSERRAT, "Montserrat"),
+        Option(CAVEAT, "Caveat (manuscrite)"),
         Option(NOTO_SANS, "Noto Sans"),
         Option(NOTO_TR, "Noto Sans Turkish"),
         Option(NOTO_AZ, "Noto Sans Azerbaijani"),
@@ -85,6 +87,7 @@ object Fonts {
             LATO -> FontFamily(Font(R.font.lato_regular))
             OPEN_SANS -> FontFamily(Font(R.font.open_sans))
             MONTSERRAT -> FontFamily(Font(R.font.montserrat))
+            CAVEAT -> FontFamily(Font(R.font.caveat))
             NOTO_SANS -> FontFamily(Font(R.font.noto_sans))
             NOTO_TR, NOTO_AZ, NOTO_KK, NOTO_UZ, NOTO_TK, NOTO_KY, NOTO_TT ->
                 FontFamily(Font(R.font.noto_sans))
@@ -113,6 +116,7 @@ object Fonts {
             LATO -> runCatching { ResourcesCompat.getFont(context, R.font.lato_regular) }.getOrNull()
             OPEN_SANS -> runCatching { ResourcesCompat.getFont(context, R.font.open_sans) }.getOrNull()
             MONTSERRAT -> runCatching { ResourcesCompat.getFont(context, R.font.montserrat) }.getOrNull()
+            CAVEAT -> runCatching { ResourcesCompat.getFont(context, R.font.caveat) }.getOrNull()
             NOTO_SANS -> runCatching { ResourcesCompat.getFont(context, R.font.noto_sans) }.getOrNull()
             NOTO_TR, NOTO_AZ, NOTO_KK, NOTO_UZ, NOTO_TK, NOTO_KY, NOTO_TT ->
                 runCatching { ResourcesCompat.getFont(context, R.font.noto_sans) }.getOrNull()

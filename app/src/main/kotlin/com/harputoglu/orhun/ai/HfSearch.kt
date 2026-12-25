@@ -34,38 +34,48 @@ object HfSearch {
     private fun authPrefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE)
 
-    /** Déplace l'ancien jeton des préférences normales vers le fichier exclu de la sauvegarde. */
+    /**
+     * Déplace l'ancien jeton des préférences normales vers le fichier exclu de la sauvegarde
+     * et chiffre les valeurs en clair déjà présentes dans ce fichier.
+     */
     internal fun migrateSecrets(context: Context) {
         val normal = authPrefs(context)
+        val secret = SecretPrefs.huggingFace(context)
+        SecretPrefs.migrateEncryption(secret)
         if (!normal.contains(KEY_TOKEN)) return
         val old = normal.getString(KEY_TOKEN, "") ?: ""
-        val secret = SecretPrefs.huggingFace(context)
-        if (old.isNotBlank() && (secret.getString(KEY_TOKEN, "") ?: "").isBlank()) {
-            secret.edit().putString(KEY_TOKEN, old).apply()
+        val existing = SecretPrefs.read(secret, KEY_TOKEN)
+        if (old.isNotBlank() && existing.isBlank()) {
+            if (SecretPrefs.write(secret, KEY_TOKEN, old)) {
+                normal.edit().remove(KEY_TOKEN).apply()
+            }
+        } else {
+            normal.edit().remove(KEY_TOKEN).apply()
         }
-        normal.edit().remove(KEY_TOKEN).apply()
     }
 
-    /** Jeton Hugging Face enregistré (fichier exclu de la sauvegarde, jamais journalisé). Vide si non connecté. */
+    /** Jeton Hugging Face enregistré (chiffré, fichier exclu de la sauvegarde, jamais journalisé). Vide si non connecté. */
     fun token(context: Context): String {
         migrateSecrets(context)
-        return SecretPrefs.huggingFace(context).getString(KEY_TOKEN, "") ?: ""
+        return SecretPrefs.read(SecretPrefs.huggingFace(context), KEY_TOKEN)
     }
 
     fun username(context: Context): String = authPrefs(context).getString(KEY_USER, "") ?: ""
 
-    fun saveAuth(context: Context, token: String, username: String) {
+    /** Enregistre le jeton chiffré. Retourne false si le chiffrement échoue. */
+    fun saveAuth(context: Context, token: String, username: String): Boolean {
         migrateSecrets(context)
-        SecretPrefs.huggingFace(context).edit().putString(KEY_TOKEN, token.trim()).apply()
+        if (!SecretPrefs.write(SecretPrefs.huggingFace(context), KEY_TOKEN, token.trim())) return false
         authPrefs(context).edit()
             .remove(KEY_TOKEN)
             .putString(KEY_USER, username.trim())
             .apply()
+        return true
     }
 
     fun clearAuth(context: Context) {
         migrateSecrets(context)
-        SecretPrefs.huggingFace(context).edit().remove(KEY_TOKEN).apply()
+        SecretPrefs.remove(SecretPrefs.huggingFace(context), KEY_TOKEN)
         authPrefs(context).edit().remove(KEY_TOKEN).remove(KEY_USER).apply()
     }
 

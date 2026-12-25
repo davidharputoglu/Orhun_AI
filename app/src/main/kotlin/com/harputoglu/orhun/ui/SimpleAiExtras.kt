@@ -215,7 +215,10 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
                         saved.any { it.id == previous } -> previous
                         else -> OnlineLlm.AUTO_ID
                     }
-                    OnlineLlm.saveServices(context, saved, nextSelection)
+                    if (!OnlineLlm.saveServices(context, saved, nextSelection)) {
+                        message = context.getString(R.string.finsearch_save_failed)
+                        return@Button
+                    }
                     OnlineLlm.setFallbackEnabled(context, fallback)
                     services = saved.associateBy { it.id }
                     message = context.getString(R.string.finsearch_saved)

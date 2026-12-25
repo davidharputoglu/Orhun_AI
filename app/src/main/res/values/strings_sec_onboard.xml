@@ -32,7 +32,7 @@
     <string name="sec2_onboard_tut_internet_title">Tutoriel : Internet</string>
     <string name="sec2_onboard_tut_internet_text">Orhun reste hors ligne par défaut. La météo, les actualités, la recherche web et les modèles demandent ton accord. En mode incognito, Internet est totalement bloqué et un journal indique chaque utilisation.</string>
     <string name="sec2_onboard_tut_writing_title">Tutoriel : rédaction de documents</string>
-    <string name="sec2_onboard_tut_writing_text">Dans l’onglet Rédaction, choisis un modèle (lettre, e-mail, rapport…) ou demande à l’IA de rédiger. Tu peux exporter en TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT ou PDF et vérifier le document avant usage officiel.</string>
+    <string name="sec2_onboard_tut_writing_text">Dans l’onglet Rédaction, choisis un modèle (lettre, e-mail, rapport…) ou demande à l’IA de rédiger. Tu peux exporter en TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP ou PDF et vérifier le document avant usage officiel.</string>
     <string name="sec2_onboard_tut_forms_title">Tutoriel : remplissage de formulaires</string>
     <string name="sec2_onboard_tut_forms_text">Dans Outils, remplis un modèle texte avec des champs comme {{nom}} ou [nom] : Orhun pose les questions ou cherche les réponses dans tes documents. Les fichiers DOCX et ODT à champs sont aussi acceptés.</string>
     <string name="sec2_onboard_tut_style_title">Tutoriel : style d’écriture</string>

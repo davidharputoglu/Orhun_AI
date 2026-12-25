@@ -62,6 +62,7 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.ui.theme.OrhunTheme
+import com.harputoglu.orhun.ui.tv.TvHomeActivity
 import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.DeviceUtil
 import com.harputoglu.orhun.util.Fonts
@@ -392,15 +393,23 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                     } else {
                                         prefs.wakeWordEnabled = false
                                     }
-                                    runCatching {
-                                        context.startForegroundService(
-                                            Intent(context, OverlayService::class.java)
-                                        )
-                                    }
-                                    if (prefs.wakeWordEnabled &&
-                                        VoskEngine.installedForLanguage(context, language) != null
-                                    ) {
-                                        runCatching { WakeWordService.start(context) }
+                                    if (DeviceUtil.isAndroidTV(context)) {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(context, TvHomeActivity::class.java)
+                                            )
+                                        }
+                                    } else {
+                                        runCatching {
+                                            context.startForegroundService(
+                                                Intent(context, OverlayService::class.java)
+                                            )
+                                        }
+                                        if (prefs.wakeWordEnabled &&
+                                            VoskEngine.installedForLanguage(context, language) != null
+                                        ) {
+                                            runCatching { WakeWordService.start(context) }
+                                        }
                                     }
                                     onFinished()
                                 }
@@ -824,10 +833,15 @@ private fun WakeStep(value: String, onValueChange: (String) -> Unit) {
 @Composable
 private fun LegalStep(accepted: Boolean, onAcceptedChange: (Boolean) -> Unit) {
     Column {
-        StepTitle(
-            title = stringResource(R.string.onboarding_legal_title),
-            text = stringResource(R.string.onboarding_legal_text)
+        Text(
+            text = stringResource(R.string.onboarding_legal_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
         )
+        Spacer(modifier = Modifier.height(12.dp))
+        // Case à cocher placée avant le texte : sur TV, le texte long poussait la
+        // case hors écran et la validation restait inaccessible à la télécommande.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -839,6 +853,11 @@ private fun LegalStep(accepted: Boolean, onAcceptedChange: (Boolean) -> Unit) {
                 modifier = Modifier.weight(1f)
             )
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.onboarding_legal_text),
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }
 

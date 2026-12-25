@@ -42,11 +42,14 @@ object SyncProtocol {
     const val CMD_SYNC_PULL = "SYNC_PULL"
     const val CMD_SYNC_PUSH = "SYNC_PUSH"
     const val CMD_SYNC_SNAPSHOT = "SYNC_SNAPSHOT"
+    const val CMD_TV_COMMAND = "TV_COMMAND"
+    const val CMD_ACK = "ACK"
 
     val ALLOWED_COMMANDS = setOf(
         "OPEN_TELEX", "OPEN_TELEXT", "VOLUME_UP", "VOLUME_DOWN",
         "SHOW_NOTE", "SHOW_ANNOUNCEMENT", "LAUNCH_APP", "PLAY_MEDIA",
         "MEDIA_PLAY", "MEDIA_PAUSE", "MEDIA_SEEK", "ANNOUNCE_VOICE",
+        CMD_TV_COMMAND, CMD_ACK,
         CMD_SYNC_EXCHANGE, CMD_SYNC_PULL, CMD_SYNC_PUSH, CMD_SYNC_SNAPSHOT
     )
 
@@ -178,6 +181,28 @@ object SyncProtocol {
         val providedHash = MessageDigest.getInstance("SHA-256")
             .digest(provided.toByteArray(Charsets.UTF_8))
         return MessageDigest.isEqual(expectedHash, providedHash)
+    }
+
+    /** Extrait le nonce d'une preuve HMAC v2 (ou null), sans vérifier la signature. */
+    fun authNonceOf(raw: String): String? {
+        val parts = raw.trim().split("|", limit = 4)
+        if (parts.size < 3 || parts[0] != VERSION) return null
+        val auth = parts[1]
+        if (!auth.startsWith(AUTH_V2_PREFIX)) return null
+        val fields = auth.removePrefix(AUTH_V2_PREFIX).split(".")
+        if (fields.size != 2) return null
+        return fields[0].takeIf { it.isNotEmpty() && it.length <= 32 }
+    }
+
+    /** Lit commande et données sans vérifier l'authenticité (pour reconnaître un refus de jeton). */
+    fun peekFrame(raw: String): Message? {
+        val parts = raw.trim().split("|", limit = 4)
+        if (parts.size < 3 || parts[0] != VERSION) return null
+        val command = parts[2].trim().uppercase()
+        if (command !in ALLOWED_COMMANDS) return null
+        val data = if (parts.size > 3) parts[3] else ""
+        if (data.length > MAX_DATA_CHARS) return null
+        return Message(command, data)
     }
 
     /** Extrait le jeton d'un message brut ancien format (ou null). */

@@ -183,6 +183,7 @@ class UserPreferences(context: Context) {
         private const val KEY_WAKE_WHISPER = "wake_whisper_mode"
         private const val KEY_WAKE_HAPTIC = "wake_haptic"
         private const val KEY_WAKE_HISTORY = "wake_history"
+        private const val KEY_NOTE_PAGE_SOUND = "note_page_sound"
 
         /** Clés dont la valeur est propre à chaque profil utilisateur. */
         private val PROFILE_SCOPED_KEYS = setOf(
@@ -488,6 +489,11 @@ class UserPreferences(context: Context) {
     var aiAvatar: String
         get() = getString(KEY_AI_AVATAR, "robot_default") ?: "robot_default"
         set(value) = putString(KEY_AI_AVATAR, value)
+
+    /** Son de tourne-page personnalisé : nom du fichier dans le dossier privé des sons de notes (vide = son d'origine). */
+    var notePageSound: String
+        get() = getString(KEY_NOTE_PAGE_SOUND, "") ?: ""
+        set(value) = putString(KEY_NOTE_PAGE_SOUND, value)
 }
 
 /** Noms des profils stylistiques : utilitaires purs partagés entre préférences et stockage. */

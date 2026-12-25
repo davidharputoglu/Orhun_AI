@@ -56,7 +56,7 @@ import com.harputoglu.orhun.data.local.dao.TranslationHistoryDao
         TranslationHistoryEntity::class,
         NotificationReplyEntity::class
     ],
-    version = 7,
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -188,6 +188,27 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `profiles` ADD COLUMN `patternHash` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** v8 : enregistrements vocaux dans les notes. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `audioPaths` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** v9 : dessins et écriture au doigt dans les notes. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `inkPaths` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** v10 : vidéos YouTube jointes aux notes (miniature cliquable et lien). */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `notes` ADD COLUMN `youtubeUrls` TEXT NOT NULL DEFAULT ''")
             }
         }
     }

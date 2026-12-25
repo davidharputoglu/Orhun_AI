@@ -22,6 +22,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -155,6 +156,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Diffusion Cast V2 directe vers Chromecast / Android TV (sans Google Play Services) -->
+        <activity
+            android:name=".ui.CastActivity"
+            android:exported="true"
+            android:label="@string/cast_activity_title"
+            android:theme="@style/Theme.Orhun">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
@@ -201,6 +217,17 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- Cast V2 : garde le mini-serveur HTTP local actif pendant la diffusion -->
+        <service
+            android:name=".cast.CastService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Diffusion locale d’un média vers Chromecast ou Android TV" />
+        </service>
 
         <!-- Accessibility Service -->
         <service

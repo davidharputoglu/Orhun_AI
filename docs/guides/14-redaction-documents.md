@@ -18,7 +18,7 @@ Lettre, e-mail, rapport, motivation, réseaux sociaux, texte libre. Tu peux part
 ## Runes et export
 
 - Bouton **Runes Orkhon** : aperçu en runes et insertion dans le document.
-- Export en 9 formats : TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF (police Orkhon dans le PDF si le texte contient des runes).
+- Export en 13 formats : TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP, PDF (police Orkhon dans le PDF si le texte contient des runes). Dans la fenêtre d'export, le champ « Nom du fichier » permet de changer le nom du fichier. Les exports XLSX, PPTX, ODS et ODP créent aussi un fichier `.txt` du même nom avec le titre et le texte brut.
 
 ## Incognito
 

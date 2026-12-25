@@ -1,0 +1,6 @@
+Orhun 0.2.3 (code 3)
+- Android TV: 10-foot home, D-pad, voice remote, recommendations, sleep timer.
+- Notes: parchment/runes, unlimited pages, 10 colours, images, audio, drawing, PDF and sharing.
+- 13 export formats with styles and colours; XLSX/PPTX/ODS/ODP also create a .txt file.
+- Editable file name; every export replaces the existing file, with no (1) or (2) copy.
+- Per-profile AES-256 encrypted database and online AI service checks.

@@ -5,6 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -83,6 +85,7 @@ import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.EngineState
 import com.harputoglu.orhun.ai.Fit
 import com.harputoglu.orhun.ai.GenerateResult
+import com.harputoglu.orhun.ui.tv.LocalTvMode
 import com.harputoglu.orhun.ai.HfModelResult
 import com.harputoglu.orhun.ai.HfSearch
 import com.harputoglu.orhun.ai.LlmEngine
@@ -347,49 +350,70 @@ fun AssistantScreen() {
         }
         Spacer(modifier = Modifier.height(8.dp))
 
-        ModelPanel(
-            context = context,
-            profile = profile,
-            state = engineState,
-            installed = installed,
-            refreshKey = modelKey,
-            onChanged = { refreshInstalled() }
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        HfSearchPanel(context = context, profile = profile, onChanged = { refreshInstalled() })
-        Spacer(modifier = Modifier.height(6.dp))
-        VoicePanel(context = context, state = sttState, refreshKey = sttKey) { sttKey++ }
-        Spacer(modifier = Modifier.height(6.dp))
-        SimpleAiExtrasPanel(context, prefs, onChanged = { refreshOnline() })
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (messages.isEmpty() && streaming == null) {
-                Text(
-                    text = stringResource(if (installed != null) R.string.ai_empty else R.string.ai_intro),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp)
-                )
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(messages, key = { it.key }) { msg ->
-                        ChatBubble(text = msg.message, fromUser = msg.sender == "user")
-                    }
-                    streaming?.let { partial ->
-                        item(key = "streaming") {
-                            ChatBubble(
-                                text = partial.ifEmpty { stringResource(R.string.ai_thinking) },
-                                fromUser = false
-                            )
+        val isTv = LocalTvMode.current
+        val panels: @Composable () -> Unit = {
+            ModelPanel(
+                context = context,
+                profile = profile,
+                state = engineState,
+                installed = installed,
+                refreshKey = modelKey,
+                onChanged = { refreshInstalled() }
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            HfSearchPanel(context = context, profile = profile, onChanged = { refreshInstalled() })
+            Spacer(modifier = Modifier.height(6.dp))
+            VoicePanel(context = context, state = sttState, refreshKey = sttKey) { sttKey++ }
+            Spacer(modifier = Modifier.height(6.dp))
+            SimpleAiExtrasPanel(context, prefs, onChanged = { refreshOnline() })
+        }
+        val chatArea: @Composable (Modifier) -> Unit = { areaModifier ->
+            Box(modifier = areaModifier.fillMaxWidth()) {
+                if (messages.isEmpty() && streaming == null) {
+                    Text(
+                        text = stringResource(if (installed != null) R.string.ai_empty else R.string.ai_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(messages, key = { it.key }) { msg ->
+                            ChatBubble(text = msg.message, fromUser = msg.sender == "user")
+                        }
+                        streaming?.let { partial ->
+                            item(key = "streaming") {
+                                ChatBubble(
+                                    text = partial.ifEmpty { stringResource(R.string.ai_thinking) },
+                                    fromUser = false
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+        if (isTv) {
+            // Android TV : les panneaux de réglages défilent dans une zone dédiée pour
+            // garder la conversation et la barre de saisie visibles à l'écran.
+            Column(
+                modifier = Modifier
+                    .weight(0.45f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                panels()
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            chatArea(Modifier.weight(0.55f))
+        } else {
+            panels()
+            Spacer(modifier = Modifier.height(8.dp))
+            chatArea(Modifier.weight(1f))
         }
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -835,10 +859,14 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: (
                                     val res = HfSearch.whoAmI(tokenInput)
                                     authBusy = false
                                     res.onSuccess { user ->
-                                        HfSearch.saveAuth(context, tokenInput, user)
-                                        hfUser = user
-                                        tokenInput = ""
-                                        authMessage = context.getString(R.string.hf_connected, user)
+                                        if (HfSearch.saveAuth(context, tokenInput, user)) {
+                                            hfUser = user
+                                            tokenInput = ""
+                                            authMessage = context.getString(R.string.hf_connected, user)
+                                        } else {
+                                            authFailed = true
+                                            authMessage = context.getString(R.string.hf_login_failed)
+                                        }
                                     }
                                     res.onFailure {
                                         authFailed = true

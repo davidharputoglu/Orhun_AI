@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.util.Log
+import com.harputoglu.orhun.util.OrhunTvAck
 import com.harputoglu.orhun.util.SyncProtocol
 import com.harputoglu.orhun.util.SyncSnapshots
 import kotlinx.coroutines.runBlocking
@@ -75,25 +76,77 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
                 if (!line.isNullOrBlank()) {
                     val token = prefs.syncToken
                     val verified = SyncProtocol.verifyFrame(line, token)
-                    if (prefs.incognito) {
-                        Log.w("SyncService", "Message refusé : mode incognito")
-                    } else if (verified != null) {
+                    if (verified != null) {
                         val message = verified.message
                         if (SyncProtocol.isSyncCommand(message.command)) {
-                            handleSync(message, token, writer, verified)
+                            if (prefs.incognito) {
+                                Log.w("SyncService", "Sync refusée : mode incognito")
+                            } else {
+                                handleSync(message, token, writer, verified)
+                            }
+                        } else if (prefs.incognito) {
+                            Log.w("SyncService", "Message refusé : mode incognito")
+                            respondAck(
+                                writer,
+                                token,
+                                verified,
+                                OrhunTvAck.STATUS_DENIED_INCOGNITO
+                            )
                         } else {
                             val payload = if (message.data.isEmpty()) message.command else "${message.command}|${message.data}"
                             commandProcessor.processPayload(payload)
                             onCommandReceived(message.command)
+                            respondAck(writer, token, verified, OrhunTvAck.STATUS_OK)
                         }
                     } else {
                         Log.w("SyncService", "Message refusé : jeton ou commande invalide")
+                        // Répond un refus signé avec le jeton de la TV pour que le téléphone
+                        // distingue un mauvais jeton d'une absence de réponse.
+                        val nonce = SyncProtocol.authNonceOf(line)
+                        val denial = if (nonce != null) {
+                            SyncProtocol.encodeResponse(
+                                token,
+                                SyncProtocol.CMD_ACK,
+                                OrhunTvAck.STATUS_DENIED_TOKEN,
+                                nonce
+                            )
+                        } else {
+                            SyncProtocol.encode(token, SyncProtocol.CMD_ACK, OrhunTvAck.STATUS_DENIED_TOKEN)
+                        }
+                        runCatching {
+                            writer.write(denial)
+                            writer.newLine()
+                            writer.flush()
+                        }
                     }
                 }
                 socket.close()
             } catch (e: Exception) {
                 Log.e("SyncService", "Client error", e)
             }
+        }
+    }
+
+    private fun respondAck(
+        writer: BufferedWriter,
+        token: String,
+        verified: SyncProtocol.VerifiedFrame,
+        status: String
+    ) {
+        runCatching {
+            val response = if (verified.v2) {
+                SyncProtocol.encodeResponse(
+                    token,
+                    SyncProtocol.CMD_ACK,
+                    status,
+                    verified.nonce.orEmpty()
+                )
+            } else {
+                SyncProtocol.encode(token, SyncProtocol.CMD_ACK, status)
+            }
+            writer.write(response)
+            writer.newLine()
+            writer.flush()
         }
     }
 

@@ -31,6 +31,7 @@
     <string name="tvx_card_profiles_desc">Profiles, locking and incognito</string>
     <string name="tvx_card_settings">Settings</string>
     <string name="tvx_card_settings_desc">Language, voice, storage and permissions</string>
+    <string name="tvx_action_quick_note">Quick note</string>
     <string name="tvx_action_voice">Talk to Orhun</string>
     <string name="tvx_action_sleep">Sleep mode</string>
     <string name="tvx_action_incognito_on">Turn incognito on</string>

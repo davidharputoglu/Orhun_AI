@@ -67,6 +67,11 @@ object CommandRouter {
             return childRestrictedMessage(lang)
         }
 
+        // ----- Orhun AI écrit dans le bloc-notes -----
+        AiNoteWriter.parse(text)?.let { request ->
+            return AiNoteWriter.write(context, prefs, request)
+        }
+
         // ----- Incognito / Panic -----
         if (Regex("^(active|activer|demarre|entre en|start|enable|turn on|aç)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
             flat == "incognito on" || flat == "mode incognito"
