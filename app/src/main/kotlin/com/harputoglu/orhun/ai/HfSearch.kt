@@ -1,6 +1,9 @@
 package com.harputoglu.orhun.ai
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
+import com.harputoglu.orhun.data.local.prefs.SecretPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -23,6 +26,84 @@ data class HfModelResult(
 object HfSearch {
     private const val TAG = "HfSearch"
     private const val API = "https://huggingface.co/api/models"
+    private const val WHOAMI = "https://huggingface.co/api/whoami-v2"
+    private const val AUTH_PREFS = "orhun_hf_auth"
+    private const val KEY_TOKEN = "token"
+    private const val KEY_USER = "user"
+
+    private fun authPrefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * Déplace l'ancien jeton des préférences normales vers le fichier exclu de la sauvegarde
+     * et chiffre les valeurs en clair déjà présentes dans ce fichier.
+     */
+    internal fun migrateSecrets(context: Context) {
+        val normal = authPrefs(context)
+        val secret = SecretPrefs.huggingFace(context)
+        SecretPrefs.migrateEncryption(secret)
+        if (!normal.contains(KEY_TOKEN)) return
+        val old = normal.getString(KEY_TOKEN, "") ?: ""
+        val existing = SecretPrefs.read(secret, KEY_TOKEN)
+        if (old.isNotBlank() && existing.isBlank()) {
+            if (SecretPrefs.write(secret, KEY_TOKEN, old)) {
+                normal.edit().remove(KEY_TOKEN).apply()
+            }
+        } else {
+            normal.edit().remove(KEY_TOKEN).apply()
+        }
+    }
+
+    /** Jeton Hugging Face enregistré (chiffré, fichier exclu de la sauvegarde, jamais journalisé). Vide si non connecté. */
+    fun token(context: Context): String {
+        migrateSecrets(context)
+        return SecretPrefs.read(SecretPrefs.huggingFace(context), KEY_TOKEN)
+    }
+
+    fun username(context: Context): String = authPrefs(context).getString(KEY_USER, "") ?: ""
+
+    /** Enregistre le jeton chiffré. Retourne false si le chiffrement échoue. */
+    fun saveAuth(context: Context, token: String, username: String): Boolean {
+        migrateSecrets(context)
+        if (!SecretPrefs.write(SecretPrefs.huggingFace(context), KEY_TOKEN, token.trim())) return false
+        authPrefs(context).edit()
+            .remove(KEY_TOKEN)
+            .putString(KEY_USER, username.trim())
+            .apply()
+        return true
+    }
+
+    fun clearAuth(context: Context) {
+        migrateSecrets(context)
+        SecretPrefs.remove(SecretPrefs.huggingFace(context), KEY_TOKEN)
+        authPrefs(context).edit().remove(KEY_TOKEN).remove(KEY_USER).apply()
+    }
+
+    /** Vérifie le jeton auprès de Hugging Face et retourne le nom du compte. */
+    suspend fun whoAmI(token: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val clean = token.trim()
+            if (clean.isEmpty()) error("token")
+            val conn = (URL(WHOAMI).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Orhun/1.0 (Android)")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", "Bearer $clean")
+            }
+            try {
+                val code = conn.responseCode
+                if (code !in 200..299) error("HTTP $code")
+                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val obj = JSONObject(body)
+                obj.optString("name").ifBlank { obj.optString("fullname") }.ifBlank { obj.optString("email") }
+                    .ifBlank { error("user") }
+            } finally {
+                conn.disconnect()
+            }
+        }
+    }
 
     val ALLOWED_LICENSES = setOf(
         "apache-2.0", "mit", "bsd-3-clause", "bsd-2-clause",
@@ -32,21 +113,24 @@ object HfSearch {
     suspend fun search(
         query: String,
         profile: DeviceProfile,
-        maxResults: Int = 6
+        maxResults: Int = 6,
+        token: String = ""
     ): Result<List<HfModelResult>> = withContext(Dispatchers.IO) {
         val q = query.trim()
         if (q.isEmpty()) return@withContext Result.success(emptyList())
+        // Processeur non compatible : aucun modèle local n'est installable.
+        if (!profile.supportsNativeLlm) return@withContext Result.success(emptyList())
         try {
             val maxBytes = minOf(profile.ramModelLimitBytes, profile.storageModelLimitBytes)
             if (maxBytes <= 0L) return@withContext Result.success(emptyList())
-            val listUrl = "$API?search=${URLEncoder.encode(q, "UTF-8")}&filter=gguf&sort=downloads&direction=-1&limit=12"
-            val listJson = JSONArray(httpGet(listUrl))
+            val listUrl = "$API?search=${URLEncoder.encode(q, "UTF-8")}&filter=gguf&sort=downloads&direction=-1&limit=25"
+            val listJson = JSONArray(httpGet(listUrl, token))
             val out = ArrayList<HfModelResult>()
             for (i in 0 until listJson.length()) {
                 if (out.size >= maxResults) break
                 val repoId = listJson.optJSONObject(i)?.optString("id").orEmpty()
                 if (repoId.isEmpty() || !repoId.contains("/") || repoId.contains("..")) continue
-                val info = runCatching { httpGet("$API/$repoId?blobs=true") }.getOrNull() ?: continue
+                val info = runCatching { httpGet("$API/$repoId?blobs=true", token) }.getOrNull() ?: continue
                 val parsed = parseModel(info, repoId, maxBytes) ?: continue
                 if (parsed.license !in ALLOWED_LICENSES) continue
                 out.add(parsed)
@@ -99,7 +183,7 @@ object HfSearch {
         com.harputoglu.orhun.data.local.prefs.UserPreferences(com.harputoglu.orhun.OrhunApp.appContext).incognito
     }.getOrDefault(false)
 
-    private fun httpGet(url: String): String {
+    private fun httpGet(url: String, token: String = ""): String {
         if (incognito()) error("incognito")
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
@@ -107,6 +191,7 @@ object HfSearch {
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "Orhun/1.0 (Android)")
             setRequestProperty("Accept", "application/json")
+            if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer ${token.trim()}")
         }
         try {
             val code = conn.responseCode

@@ -48,10 +48,14 @@
     <string name="se_wake_title">Mot d’activation (wake word)</string>
     <string name="se_wake_hint">Mots séparés par des virgules, ex. : Orhun, hey Orhun</string>
     <string name="se_wake_enable">Écouter le mot d’activation</string>
-    <string name="se_wake_note">Écoute hors ligne avec Vosk. Le micro reste actif : la batterie peut baisser plus vite. Arrêt automatique si le micro, le mot ou un modèle Vosk manque.</string>
+    <string name="se_wake_note">Écoute hors ligne avec Vosk. Le micro reste actif : la batterie peut baisser plus vite. Le modèle vocal de votre langue se télécharge automatiquement (environ 40 Mo) s’il manque.</string>
     <string name="se_wake_no_word">Saisissez d’abord un mot d’activation.</string>
     <string name="se_wake_no_model">Installez un modèle vocal Vosk dans l’onglet Assistant.</string>
     <string name="se_wake_no_mic">Autorisez le microphone pour utiliser le mot d’activation.</string>
+    <string name="se_wake_downloading_model">Téléchargement du modèle vocal pour le mot d’activation…</string>
+    <string name="se_wake_downloading_progress">Téléchargement du modèle vocal : %1$d %%</string>
+    <string name="se_wake_download_failed">Téléchargement du modèle vocal impossible. Vérifiez la connexion internet puis activez à nouveau l’écoute.</string>
+    <string name="se_wake_model_missing">Modèle vocal absent : activez l’écoute pour le télécharger.</string>
 
     <!-- Paramètres : polices -->
     <string name="se_font_title">Police d’écriture</string>
@@ -159,7 +163,7 @@
     <string name="onboarding_style_text">Orhun peut apprendre ton style d’écriture (vocabulaire, longueur des phrases, ton) pour écrire « comme toi ». L’analyse reste sur l’appareil. Tu peux changer d’avis dans les paramètres.</string>
     <string name="onboarding_style_accept">J’accepte l’apprentissage local de mon style d’écriture</string>
     <string name="onboarding_wake_title">Mot d’activation</string>
-    <string name="onboarding_wake_text">Choisis un mot pour réveiller Orhun à la voix (facultatif). L’écoute se fait hors ligne avec Vosk et se règle dans Paramètres. Tu peux laisser vide.</string>
+    <string name="onboarding_wake_text">Choisis un mot pour réveiller Orhun à la voix (facultatif). L’écoute se fait hors ligne avec Vosk : Orhun télécharge le modèle vocal de ta langue (environ 40 Mo) et active l’écoute si le micro est autorisé. Tu peux modifier ou arrêter l’écoute dans Paramètres. Tu peux laisser vide.</string>
     <string name="onboarding_wake_hint">Ex. : Orhun, hey Orhun</string>
 
     <!-- Runes dans les notes et les documents -->

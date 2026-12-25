@@ -143,6 +143,8 @@ class UserPreferences(context: Context) {
         private const val KEY_SPEAK_REPLIES = "speak_replies"
         private const val KEY_VOICE_RATE = "voice_rate"
         private const val KEY_VOICE_PITCH = "voice_pitch"
+        private const val KEY_TTS_VOICE = "tts_voice_key"
+        private const val KEY_ACTIVE_MODEL_ID = "active_model_id"
         private const val KEY_ACTIVE_PROFILE_ID = "active_profile_id"
         private const val KEY_INCOGNITO = "incognito"
         private const val KEY_INCOGNITO_LAST_ACTIVITY = "incognito_last_activity"
@@ -181,6 +183,7 @@ class UserPreferences(context: Context) {
         private const val KEY_WAKE_WHISPER = "wake_whisper_mode"
         private const val KEY_WAKE_HAPTIC = "wake_haptic"
         private const val KEY_WAKE_HISTORY = "wake_history"
+        private const val KEY_NOTE_PAGE_SOUND = "note_page_sound"
         private const val KEY_AUTO_UPDATE = "auto_update_enabled"
         private const val KEY_UPDATE_LAST_CHECK = "update_last_check"
         private const val KEY_UPDATE_LAST_VERSION = "update_last_version"
@@ -335,6 +338,16 @@ class UserPreferences(context: Context) {
         get() = getFloat(KEY_VOICE_PITCH, 1f).coerceIn(0.5f, 2f)
         set(value) = putFloat(KEY_VOICE_PITCH, value.coerceIn(0.5f, 2f))
 
+    /** Voix de synthèse hors ligne choisie (paquet du moteur | nom de la voix). Vide = automatique. */
+    var ttsVoiceKey: String
+        get() = getString(KEY_TTS_VOICE, "") ?: ""
+        set(value) = putString(KEY_TTS_VOICE, value.trim().take(300))
+
+    /** Identifiant du modèle d’IA actif parmi les modèles installés. */
+    var activeModelId: String
+        get() = getString(KEY_ACTIVE_MODEL_ID, "") ?: ""
+        set(value) = putString(KEY_ACTIVE_MODEL_ID, value.trim().take(200))
+
     /** Profil utilisateur actif (voir ProfileStore). */
     var activeProfileId: Long
         get() = prefs.getLong(KEY_ACTIVE_PROFILE_ID, 1L)
@@ -481,6 +494,11 @@ class UserPreferences(context: Context) {
     var aiAvatar: String
         get() = getString(KEY_AI_AVATAR, "robot_default") ?: "robot_default"
         set(value) = putString(KEY_AI_AVATAR, value)
+
+    /** Son de tourne-page personnalisé : nom du fichier dans le dossier privé des sons de notes (vide = son d'origine). */
+    var notePageSound: String
+        get() = getString(KEY_NOTE_PAGE_SOUND, "") ?: ""
+        set(value) = putString(KEY_NOTE_PAGE_SOUND, value)
 
     /** Mise à jour automatique depuis GitHub (désactivée par défaut ; vaut consentement internet). */
     var autoUpdateEnabled: Boolean

@@ -5,7 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.TtsVoices
 import com.harputoglu.orhun.util.VoiceProfileStore
 import com.harputoglu.orhun.util.VoiceTuning
 import java.util.Locale
@@ -19,60 +21,117 @@ import kotlin.math.max
  *
  * Un [tuning] optionnel (issu d'un profil vocal local) ajuste la hauteur et la vitesse
  * de la voix système pour se rapprocher de la voix analysée.
+ * [voiceKey] permet de choisir une voix hors ligne précise (moteur | nom de voix).
  */
 class SpeechService(
     context: Context,
     private val language: String = "fr",
     private val rate: Float = 1f,
     private val pitch: Float = 1f,
-    private val tuning: VoiceTuning? = null
+    private val tuning: VoiceTuning? = null,
+    private val voiceKey: String = "",
+    private val onUnavailable: (() -> Unit)? = null
 ) : TextToSpeech.OnInitListener {
 
-    private val tts: TextToSpeech = TextToSpeech(context.applicationContext, this)
+    private val appContext: Context = context.applicationContext
+    private val enginePackage: String? = TtsVoices.parseKey(voiceKey)?.first?.takeIf { it.isNotBlank() }
+    private var tts: TextToSpeech? = createTts(enginePackage)
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
     private var released = false
+    private var retriedDefaultEngine = false
     private var pendingText: String? = null
     private var pendingRange: ((Int) -> Unit)? = null
     private var pendingDone: (() -> Unit)? = null
     private var onRange: ((Int) -> Unit)? = null
     private var onDone: (() -> Unit)? = null
 
+    private fun createTts(engine: String?): TextToSpeech =
+        if (engine.isNullOrBlank()) {
+            TextToSpeech(appContext, this)
+        } else {
+            runCatching { TextToSpeech(appContext, this, engine) }
+                .getOrElse { TextToSpeech(appContext, this) }
+        }
+
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS && !released) {
-            ready = true
-            runCatching {
-                tts.language = localeFor(language)
-                tts.setSpeechRate(effectiveRate())
-                tts.setPitch(effectivePitch())
+        if (released) return
+        if (status != TextToSpeech.SUCCESS) {
+            // Le moteur choisi a échoué : on retente une fois avec le moteur par défaut.
+            if (!retriedDefaultEngine && enginePackage != null) {
+                retriedDefaultEngine = true
+                runCatching { tts?.shutdown() }
+                tts = createTts(null)
+                return
             }
-            runCatching {
-                tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
+            ready = false
+            pendingText = null
+            pendingRange = null
+            pendingDone = null
+            notifyUnavailable()
+            return
+        }
+        ready = true
+        val engine = tts ?: return
+        runCatching {
+            applyLanguageAndVoice(engine)
+            engine.setSpeechRate(effectiveRate())
+            engine.setPitch(effectivePitch())
+        }
+        runCatching {
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
 
-                    override fun onDone(utteranceId: String?) {
-                        main.post { onDone?.invoke() }
-                    }
+                override fun onDone(utteranceId: String?) {
+                    main.post { onDone?.invoke() }
+                }
 
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        main.post { onDone?.invoke() }
-                    }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    main.post { onDone?.invoke() }
+                }
 
-                    override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
-                        main.post { onRange?.invoke(end) }
-                    }
-                })
-            }
-            pendingText?.let { text ->
-                val range = pendingRange
-                val done = pendingDone
-                pendingText = null
-                pendingRange = null
-                pendingDone = null
-                speak(text, range, done)
+                override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                    main.post { onRange?.invoke(end) }
+                }
+            })
+        }
+        pendingText?.let { text ->
+            val range = pendingRange
+            val done = pendingDone
+            pendingText = null
+            pendingRange = null
+            pendingDone = null
+            speak(text, range, done)
+        }
+    }
+
+    private fun applyLanguageAndVoice(engine: TextToSpeech) {
+        val wanted = localeFor(language)
+        var result = runCatching { engine.setLanguage(wanted) }
+            .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+        if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            result = runCatching { engine.setLanguage(Locale.getDefault()) }
+                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                runCatching { engine.setLanguage(Locale.US) }
             }
         }
+        val selected = selectedVoice(engine)
+        if (selected != null) {
+            runCatching { engine.voice = selected }
+        }
+    }
+
+    private fun selectedVoice(engine: TextToSpeech): Voice? {
+        val parsed = TtsVoices.parseKey(voiceKey) ?: return null
+        val voices = runCatching { engine.voices }.getOrNull().orEmpty()
+        return voices.firstOrNull { it.name == parsed.second && !it.isNetworkConnectionRequired }
+    }
+
+    private fun notifyUnavailable() {
+        val callback = onUnavailable ?: return
+        main.post { runCatching { callback() } }
     }
 
     private fun effectiveRate(): Float =
@@ -93,9 +152,10 @@ class SpeechService(
         if (text.isBlank() || released || tuning?.pitch?.isFinite() == false) return
         this.onRange = onRange
         this.onDone = onDone
-        if (ready) {
-            runCatching { tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID) }
-        } else {
+        val engine = tts
+        if (ready && engine != null) {
+            runCatching { engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID) }
+        } else if (!released) {
             pendingText = text
             pendingRange = onRange
             pendingDone = onDone
@@ -103,11 +163,11 @@ class SpeechService(
     }
 
     fun setLanguage(locale: Locale) {
-        if (ready && !released) runCatching { tts.language = locale }
+        if (ready && !released) runCatching { tts?.language = locale }
     }
 
     fun stop() {
-        runCatching { tts.stop() }
+        runCatching { tts?.stop() }
     }
 
     @Synchronized
@@ -115,11 +175,14 @@ class SpeechService(
         if (released) return
         released = true
         pendingText = null
+        pendingRange = null
+        pendingDone = null
         ready = false
         runCatching {
-            tts.stop()
-            tts.shutdown()
+            tts?.stop()
+            tts?.shutdown()
         }
+        tts = null
     }
 
     companion object {
@@ -134,11 +197,12 @@ class SpeechService(
             text: String,
             prefs: UserPreferences,
             onRange: ((Int) -> Unit)? = null,
-            onDone: (() -> Unit)? = null
+            onDone: (() -> Unit)? = null,
+            onUnavailable: (() -> Unit)? = null
         ): Boolean {
             val profile = runCatching { VoiceProfileStore.activeProfile(context) }.getOrNull()
             val tuning = profile?.let { VoiceProfileStore.tuningFor(it.signature) }
-            return speakWithTuning(context, text, prefs, tuning, onRange, onDone)
+            return speakWithTuning(context, text, prefs, tuning, onRange, onDone, onUnavailable)
         }
 
         /** Lit [text] avec un réglage vocal explicite (par exemple pour tester un profil). */
@@ -148,7 +212,8 @@ class SpeechService(
             prefs: UserPreferences,
             tuning: VoiceTuning?,
             onRange: ((Int) -> Unit)? = null,
-            onDone: (() -> Unit)? = null
+            onDone: (() -> Unit)? = null,
+            onUnavailable: (() -> Unit)? = null
         ): Boolean {
             if (text.isBlank()) return false
             val service = SpeechService(
@@ -156,7 +221,9 @@ class SpeechService(
                 prefs.uiLanguage,
                 prefs.voiceRate,
                 prefs.voicePitch,
-                tuning
+                tuning,
+                prefs.ttsVoiceKey,
+                onUnavailable
             )
             service.speak(text, onRange) {
                 service.shutdown()

@@ -1,0 +1,6 @@
+Orhun 0.2.3 (kod 5)
+- Android TV: 10 fit ekran, D-pad, sesli kumanda, öneriler, uyku zamanlayıcısı.
+- Notlar: parşömen/rune, sınırsız sayfa, 10 renk, resim, ses, çizim, PDF ve paylaşım.
+- Stil ve renkli 13 dışa aktarma formatı; XLSX/PPTX/ODS/ODP ayrıca .txt oluşturur.
+- Dosya adı değiştirilebilir; her dışa aktarma eski dosyanın üzerine yazar, (1) veya (2) yoktur.
+- Profil başına AES-256 şifreli veritabanı ve çevrimiçi YZ hizmet kontrolü.

@@ -30,9 +30,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,6 +60,8 @@ import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.ui.tv.LocalTvMode
+import com.harputoglu.orhun.ui.tv.tvDpadKeys
 import com.harputoglu.orhun.util.HandwritingRecognizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,6 +92,54 @@ fun eraseStrokesNear(
     }
 }
 
+/** Variante Android TV : saisie de texte avec la télécommande à la place du tracé tactile. */
+@Composable
+private fun TvHandwritingDialog(
+    onCharacter: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.hand_title)) },
+        text = {
+            Column(modifier = Modifier.tvDpadKeys()) {
+                Text(
+                    text = stringResource(R.string.hand_tv_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(200) },
+                    label = { Text(stringResource(R.string.hand_tv_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (text.isNotBlank()) {
+                        onCharacter(text)
+                        onDismiss()
+                    }
+                },
+                enabled = text.isNotBlank()
+            ) {
+                Text(stringResource(R.string.hand_tv_insert))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        }
+    )
+}
+
 private val PEN_COLORS = listOf(
     0xFF000000.toInt(),
     0xFF1565C0.toInt(),
@@ -109,6 +161,11 @@ fun HandwritingDialog(
     onCharacter: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    if (LocalTvMode.current) {
+        // Android TV : pas de tracé au doigt ; saisie au clavier TV à la télécommande.
+        TvHandwritingDialog(onCharacter = onCharacter, onDismiss = onDismiss)
+        return
+    }
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val scope = rememberCoroutineScope()

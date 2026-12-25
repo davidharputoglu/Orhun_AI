@@ -45,9 +45,19 @@ object VoskEngine {
 
     fun modelDir(context: Context, model: SttModel): File = File(rootDir(context), model.folderName)
 
-    fun isInstalled(context: Context, model: SttModel): Boolean {
-        val d = modelDir(context, model)
-        return File(d, "conf").isDirectory && (File(d, "am").exists() || File(d, "graph").exists())
+    fun isInstalled(context: Context, model: SttModel): Boolean = isValidModelDir(modelDir(context, model))
+
+    /**
+     * Deux structures existent dans les archives Vosk :
+     * - récente : am/final.mdl, conf/, graph/ ;
+     * - ancienne (ex. turc 0.3) : final.mdl, mfcc.conf, Gr.fst à la racine.
+     */
+    internal fun isValidModelDir(d: File): Boolean {
+        if (!d.isDirectory) return false
+        val hasAcoustic = File(d, "am").isDirectory || File(d, "final.mdl").isFile
+        val hasConfig = File(d, "conf").isDirectory || File(d, "mfcc.conf").isFile
+        val hasGraph = File(d, "graph").isDirectory || File(d, "Gr.fst").isFile || File(d, "HCLr.fst").isFile
+        return hasAcoustic && hasConfig && hasGraph
     }
 
     /** Modèle dans la langue demandée, sinon le premier modèle installé. */
@@ -56,11 +66,20 @@ object VoskEngine {
         return VoskCatalog.models.firstOrNull { isInstalled(context, it) }
     }
 
-    fun download(context: Context, model: SttModel) {
+    fun isDownloading(): Boolean = job?.isActive == true
+
+    /** Lance le téléchargement. Retourne faux si l'incognito le bloque. */
+    fun download(context: Context, model: SttModel): Boolean {
         // Incognito : aucun téléchargement (pas d'internet).
-        if (UserPreferences(context.applicationContext).incognito) return
-        if (job?.isActive == true) return
+        if (UserPreferences(context.applicationContext).incognito) return false
+        if (job?.isActive == true) return true
         val app = context.applicationContext
+        if (isInstalled(app, model)) {
+            _state.value = SttState.Idle
+            return true
+        }
+        // Efface une ancienne erreur pour que l'appelant distingue un nouvel échec.
+        _state.value = SttState.Idle
         job = scope.launch {
             val dir = rootDir(app)
             val zipFile = File(dir, model.folderName + ".zip.part")
@@ -134,6 +153,11 @@ object VoskEngine {
                 zipFile.delete()
                 if (!isInstalled(app, model)) error("Modèle invalide")
                 _state.value = SttState.Idle
+                // Si l'écoute du mot d'activation attend ce modèle, on la démarre maintenant.
+                val prefs = UserPreferences(app)
+                if (prefs.wakeWordEnabled && prefs.wakeWord.isNotBlank()) {
+                    runCatching { com.harputoglu.orhun.service.WakeWordService.start(app) }
+                }
             } catch (e: CancellationException) {
                 _state.value = SttState.Idle
                 throw e
@@ -144,6 +168,7 @@ object VoskEngine {
                 runCatching { conn?.disconnect() }
             }
         }
+        return true
     }
 
     fun cancelDownload() {

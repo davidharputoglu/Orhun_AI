@@ -18,7 +18,7 @@
     <string name="sec2_onboard_app_control_title">App control</string>
     <string name="sec2_onboard_app_control_text">To open or control a third-party app, Orhun needs the Android accessibility service and your permission for each app. Banking apps are blocked by default. Nothing is done without permission.</string>
     <string name="sec2_onboard_preferred_apps_title">Preferred apps</string>
-    <string name="sec2_onboard_preferred_apps_text">Choose the default app for sending messages. You can change this choice in the settings.</string>
+    <string name="sec2_onboard_preferred_apps_text">When you ask “send a message to …” without naming an app, Orhun uses the app you choose here. This is not Android’s default app setting. SMS is already selected: you can continue without changing it. You can change this choice in the settings.</string>
     <string name="sec2_onboard_preferred_sms">SMS</string>
     <string name="sec2_onboard_preferred_whatsapp">WhatsApp</string>
     <string name="sec2_onboard_contact_learning_title">Contact learning</string>
@@ -32,7 +32,7 @@
     <string name="sec2_onboard_tut_internet_title">Tutorial: Internet</string>
     <string name="sec2_onboard_tut_internet_text">Orhun stays offline by default. Weather, news, web search and models ask for your consent. In incognito mode, Internet is fully blocked and a log records each use.</string>
     <string name="sec2_onboard_tut_writing_title">Tutorial: document writing</string>
-    <string name="sec2_onboard_tut_writing_text">In the Writing tab, choose a template (letter, email, report…) or ask the AI to write. You can export to TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT or PDF and check the document before official use.</string>
+    <string name="sec2_onboard_tut_writing_text">In the Writing tab, choose a template (letter, email, report…) or ask the AI to write. You can export to TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP or PDF and check the document before official use.</string>
     <string name="sec2_onboard_tut_forms_title">Tutorial: form filling</string>
     <string name="sec2_onboard_tut_forms_text">In Tools, fill a text template with fields like {{name}} or [name]: Orhun asks questions or finds answers in your documents. DOCX and ODT files with fields are also accepted.</string>
     <string name="sec2_onboard_tut_style_title">Tutorial: writing style</string>
@@ -40,7 +40,7 @@
     <string name="sec2_onboard_tut_contacts_title">Tutorial: contacts</string>
     <string name="sec2_onboard_tut_contacts_text">Call or message a contact by name, even with approximate pronunciation: Orhun uses phonetic and fuzzy search. Always check the selected contact before sending or calling.</string>
     <string name="sec2_onboard_tut_preferred_title">Tutorial: preferred apps</string>
-    <string name="sec2_onboard_tut_preferred_text">Choose the preferred messaging app (SMS or WhatsApp) and the file sharing app in the settings. Banking apps remain blocked by default.</string>
+    <string name="sec2_onboard_tut_preferred_text">Choose the preferred messaging app (SMS, WhatsApp, Telegram, Messenger, Signal or Instagram) and the file sharing app in the settings. Banking apps remain blocked by default.</string>
     <string name="sec2_onboard_tut_notes_title">Tutorial: notes</string>
     <string name="sec2_onboard_tut_notes_text">Create notes with formatting, images and links pasted from the clipboard. Pin, archive or move to trash (30 days), and browse version history.</string>
     <string name="sec2_onboard_tut_storage_title">Tutorial: storage and SD card</string>

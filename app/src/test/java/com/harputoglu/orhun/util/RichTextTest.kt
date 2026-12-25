@@ -49,6 +49,36 @@ class RichTextTest {
     }
 
     @Test
+    fun turquoiseAndAquamarineColorsAreDetected() {
+        val doc = RichText.parse("{{t:turquoise}} {{a:aigue-marine}}")
+        assertEquals("turquoise aigue-marine", doc.text)
+        assertEquals(
+            listOf(
+                RichSpan(0, 9, RichStyle.TURQUOISE),
+                RichSpan(10, 22, RichStyle.AQUAMARINE)
+            ),
+            doc.spans
+        )
+        assertEquals("x y", RichText.plainText("{{t:x}} {{a:y}}"))
+    }
+
+    @Test
+    fun addedColorsAreDetectedAndClosed() {
+        val doc = RichText.parse("{{or:orange}} {{vi:violet}} {{ro:rose}} {{ma:marron}} {{gr:gris}}")
+        assertEquals("orange violet rose marron gris", doc.text)
+        assertEquals(
+            listOf(
+                RichSpan(0, 6, RichStyle.ORANGE),
+                RichSpan(7, 13, RichStyle.VIOLET),
+                RichSpan(14, 18, RichStyle.ROSE),
+                RichSpan(19, 25, RichStyle.BROWN),
+                RichSpan(26, 30, RichStyle.GRAY)
+            ),
+            doc.spans
+        )
+    }
+
+    @Test
     fun nestedStylesAreBothKept() {
         val doc = RichText.parse("**gras {{r:et *rouge*}}**")
         assertEquals("gras et rouge", doc.text)

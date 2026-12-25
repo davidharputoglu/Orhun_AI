@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,6 +70,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,6 +82,8 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OverlayService
+import com.harputoglu.orhun.service.SyncManager
+import com.harputoglu.orhun.service.TvMessageCenter
 import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.ui.HomeActivity
 import com.harputoglu.orhun.ui.LocalizedApp
@@ -109,6 +113,11 @@ class TvHomeActivity : ComponentActivity() {
     companion object {
         const val EXTRA_FOCUS_ASSISTANT = "TV_FOCUS_ASSISTANT"
         const val EXTRA_OPEN_TAB = "TV_OPEN_TAB"
+
+        /** Vrai quand l'accueil TV est visible : le message est alors affiché dans l'application. */
+        @Volatile
+        var isForeground: Boolean = false
+            private set
     }
 
     private val prefs by lazy { UserPreferences(this) }
@@ -172,6 +181,7 @@ class TvHomeActivity : ComponentActivity() {
             val tick = resumeTick.value
             val incognito = incognitoState.value
             val sleeping = sleepingState.value
+            val tvMessage by TvMessageCenter.message.collectAsState()
             val uiLanguage = if (tick >= 0) prefs.uiLanguage else prefs.uiLanguage
             LocalizedApp(uiLanguage = uiLanguage) {
                 val darkTheme = when (prefs.appTheme) {
@@ -179,22 +189,31 @@ class TvHomeActivity : ComponentActivity() {
                     UserPreferences.THEME_DARK -> true
                     else -> isSystemInDarkTheme()
                 }
-                OrhunTheme(darkTheme = darkTheme, dynamicColor = false) {
-                    if (sleeping) {
-                        TvSleepScreen(
-                            onWake = { sleepManager.wake() }
-                        )
-                    } else {
-                        TvHomeScreen(
-                            prefs = prefs,
-                            incognito = incognito,
-                            refreshTick = tick,
-                            pendingQuery = pendingQuery,
-                            voiceRequest = voiceRequest,
-                            onOpenTab = { tab -> openTab(tab) },
-                            onToggleIncognito = { toggleIncognito() },
-                            onSleepNow = { sleepManager.sleepNow() }
-                        )
+                OrhunTheme(darkTheme = darkTheme, dynamicColor = false, scaleForTv = false) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (sleeping) {
+                            TvSleepScreen(
+                                onWake = { sleepManager.wake() }
+                            )
+                        } else {
+                            TvHomeScreen(
+                                prefs = prefs,
+                                incognito = incognito,
+                                refreshTick = tick,
+                                pendingQuery = pendingQuery,
+                                voiceRequest = voiceRequest,
+                                onOpenTab = { tab -> openTab(tab) },
+                                onOpenNewNote = { openTab(HomeActivity.TAB_NOTES, newNote = true) },
+                                onToggleIncognito = { toggleIncognito() },
+                                onSleepNow = { sleepManager.sleepNow() }
+                            )
+                        }
+                        tvMessage?.let { current ->
+                            TvMessageOverlay(
+                                text = current.text,
+                                onDismiss = { TvMessageCenter.dismiss() }
+                            )
+                        }
                     }
                 }
             }
@@ -209,17 +228,24 @@ class TvHomeActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isForeground = true
         if (::sleepManager.isInitialized && !sleepingState.value) sleepManager.start()
         incognitoState.value = prefs.incognito
+        // Reçoit les commandes/messages Orhun TV dès que la synchronisation est activée.
+        if (prefs.syncEnabled && !prefs.incognito && !SyncManager.isRunning()) {
+            runCatching { SyncManager.start(this) }
+        }
         resumeTick.value = resumeTick.value + 1
     }
 
     override fun onPause() {
+        isForeground = false
         if (::sleepManager.isInitialized) sleepManager.stop()
         super.onPause()
     }
 
     override fun onDestroy() {
+        isForeground = false
         if (::sleepManager.isInitialized) sleepManager.release()
         super.onDestroy()
     }
@@ -230,6 +256,14 @@ class TvHomeActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && TvMessageCenter.message.value != null &&
+            (event.keyCode == KeyEvent.KEYCODE_BACK ||
+                event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                event.keyCode == KeyEvent.KEYCODE_ENTER)
+        ) {
+            TvMessageCenter.dismiss()
+            return true
+        }
         if (::sleepManager.isInitialized) {
             if (sleepingState.value) {
                 if (event.action == KeyEvent.ACTION_DOWN) sleepManager.wake()
@@ -269,11 +303,12 @@ class TvHomeActivity : ComponentActivity() {
         }
     }
 
-    private fun openTab(tab: String) {
+    private fun openTab(tab: String, newNote: Boolean = false) {
         runCatching {
             startActivity(
                 Intent(this, HomeActivity::class.java)
                     .putExtra(HomeActivity.EXTRA_TAB, tab)
+                    .apply { if (newNote) putExtra(HomeActivity.EXTRA_NEW_NOTE, true) }
             )
         }
     }
@@ -289,6 +324,51 @@ class TvHomeActivity : ComponentActivity() {
 }
 
 @Composable
+private fun TvMessageOverlay(text: String, onDismiss: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.88f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 64.dp, vertical = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = stringResource(R.string.tv_message_received),
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = text,
+                color = Color.White,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(28.dp))
+            Text(
+                text = stringResource(R.string.tv_message_dismiss),
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 22.sp
+            )
+        }
+    }
+}
+
+@Composable
 private fun TvSleepScreen(onWake: () -> Unit) {
     val time by produceState(initialValue = clockNow()) {
         while (true) {
@@ -300,7 +380,11 @@ private fun TvSleepScreen(onWake: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .clickable(onClick = onWake),
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onWake
+            ),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -334,6 +418,7 @@ private fun TvHomeScreen(
     pendingQuery: androidx.compose.runtime.MutableState<String?>,
     voiceRequest: androidx.compose.runtime.MutableState<Int>,
     onOpenTab: (String) -> Unit,
+    onOpenNewNote: () -> Unit,
     onToggleIncognito: () -> Unit,
     onSleepNow: () -> Unit
 ) {
@@ -482,11 +567,21 @@ private fun TvHomeScreen(
                     )
                 }
             }
+            // Note rapide : ouvre directement une nouvelle note dans l'éditeur.
+            Button(
+                onClick = onOpenNewNote,
+                modifier = Modifier.height(60.dp)
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.tvx_action_quick_note), fontSize = 20.sp)
+            }
             Text(
                 text = time,
                 style = MaterialTheme.typography.displayMedium,
                 fontSize = 54.sp,
-                fontWeight = FontWeight.Light
+                fontWeight = FontWeight.Light,
+                color = MaterialTheme.colorScheme.onBackground
             )
         }
 
@@ -632,28 +727,30 @@ private fun TvHomeScreen(
         Spacer(modifier = Modifier.height(18.dp))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             TvActionCard(
                 title = stringResource(R.string.tvx_card_automation),
                 description = stringResource(R.string.tvx_card_automation_desc),
                 icon = Icons.Default.Schedule,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.width(300.dp),
                 onClick = { onOpenTab(HomeActivity.TAB_AUTOMATION) }
             )
             TvActionCard(
                 title = stringResource(R.string.tvx_card_profiles),
                 description = stringResource(R.string.tvx_card_profiles_desc),
                 icon = Icons.Default.Person,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.width(300.dp),
                 onClick = { onOpenTab(HomeActivity.TAB_PROFILES) }
             )
             TvActionCard(
                 title = stringResource(R.string.tvx_card_settings),
                 description = stringResource(R.string.tvx_card_settings_desc),
                 icon = Icons.Default.Settings,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.width(300.dp),
                 onClick = { onOpenTab(HomeActivity.TAB_SETTINGS) }
             )
             TvActionCard(
@@ -662,7 +759,7 @@ private fun TvHomeScreen(
                 ),
                 description = stringResource(R.string.tvx_card_profiles_desc),
                 icon = Icons.Default.Person,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.width(300.dp),
                 onClick = onToggleIncognito
             )
         }

@@ -1,8 +1,8 @@
 # Orhun AI — Guide utilisateur / User Guide
 
-Ce guide décrit les fonctions présentes dans le code (version 0.1). Certaines fonctions n'ont pas encore été essayées sur un appareil réel : voir « Limites connues ».
+Ce guide décrit les fonctions présentes dans le code (version 0.2.3). L'interface Android TV, les notes enrichies, les exports et le remplacement des fichiers ont été vérifiés sur émulateur Android TV ; certaines fonctions n'ont pas encore été essayées sur un appareil réel : voir « Limites connues ».
 
-This guide describes features present in the code (version 0.1). Some features have not yet been tried on a real device: see "Known limits".
+This guide describes features present in the code (version 0.2.3). The Android TV interface, enriched notes, exports and file replacement were checked on an Android TV emulator; some features have not yet been tried on a real device: see "Known limits".
 
 ## Guides détaillés / Detailed guides
 
@@ -41,13 +41,13 @@ First launch: 29-step onboarding (language, font, AI name and personality, theme
 Barre du bas : Notes, Contacts, Rédaction, Assistant, Paramètres. Le menu latéral (icône ☰) donne accès aux Profils, Automatisations, Outils, Journal des actions, Notifications, Polices, Orkhon, Export, etc.
 
 ### Notes
-Créer, modifier, rechercher, épingler, archiver, corbeille (30 jours), tags, catégories, coller, partager, exporter (9 formats). Images jointes, historique de versions avec restauration, bouton « Coller le lien ». Bouton « Runes Orkhon ».
+Créer, modifier, rechercher, épingler, archiver, corbeille (30 jours), tags, catégories, coller, partager, exporter en 13 formats (TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP, PDF). Bloc-notes parchemin et runes Orkhon, pages illimitées, gras/italique/souligné, 10 couleurs de texte, images jointes, vocaux/musiques, dessin au doigt, historique de versions avec restauration, bouton « Coller le lien ». Le PDF et le partage PDF gardent le texte stylé, les dessins, les images, les miniatures YouTube et la liste des audios.
 
 ### Contacts
 Recherche phonétique et floue (ex. « Emre Cep » ≈ « aimerais », Double Metaphone), appel / SMS / WhatsApp avec confirmation, applications préférées par action (messages, appels, fichiers), corrections apprises, journal des contacts contactés (effaçable), incognito = pas d'apprentissage. Autorisation par application (Autoriser / Refuser / Une fois / Demander), applications bancaires bloquées par défaut.
 
 ### Rédaction / Writing
-Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, rédaction assistée par l'IA locale, styles (utilisateur, soutenu, familier, professionnel, juridique, créatif, académique, personnalisé), export en 9 formats (TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT, PDF). Option « écris comme moi ». Historique des versions avec restauration et **comparaison ligne par ligne**.
+Modèles (lettre, email, rapport, motivation, réseaux sociaux) + texte libre, rédaction assistée par l'IA locale, styles (utilisateur, soutenu, familier, professionnel, juridique, créatif, académique, personnalisé), export en 13 formats (TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP, PDF). Dans la fenêtre d'export, le champ « Nom du fichier » est prérempli avec le titre et modifiable ; l'extension est ajoutée automatiquement et le titre interne ne change pas. Chaque export remplace le fichier existant du même nom, sans copie « (1) » ou « (2) ». Option « écris comme moi ». Historique des versions avec restauration et **comparaison ligne par ligne**.
 
 ### Messages « chiffrés » en runes
 Ce n’est pas un vrai chiffrement : le texte est transcrit en runes Orkhon (une rune par lettre). Outils → Runes Orkhon ou partage vers Orhun. En chat : « chiffre <texte> » et « déchiffre <runes> ».
@@ -93,20 +93,20 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 
 ## 8. Export, sauvegarde, journal / Export, backup, log
 
-- Export des notes et documents : 9 formats.
+- Export des notes et documents : 13 formats.
 - Sauvegarde complète : ZIP clair ou chiffré AES-256-GCM + PBKDF2. Contient notes, documents, commandes, scénarios, chat, permissions, échantillons de style, **réglages, applications préférées, corrections de contacts, profils vocaux (métadonnées)**, statistiques et CSV. Restauration validée et bornée, interdite en incognito.
 - **Exporter vers un autre emplacement / cloud** via le sélecteur système Android (SAF/Drive/Nextcloud…) et **Partager la sauvegarde** (chooser). Planification automatique tous les X jours.
 - Journal des actions consultable et effaçable ; rapport de bug et export des journaux ; crash log local.
 
 ## 9. Polices et runes Orkhon
 
-- 20 polices libres : Roboto, Lato, Open Sans, Montserrat, Noto Sans, Noto Sans Turkish/Azerbaijani/Kazakh/Uzbek/Turkmen/Kyrgyz/Tatar/Arabe, EB Garamond (Latin Classical), Noto Serif, Orkhon/Yenisei (runes), Serif, Monospace, police personnalisée .ttf/.otf.
+- 21 polices libres : Roboto, Lato, Open Sans, Montserrat, Caveat (manuscrite), Noto Sans, Noto Sans Turkish/Azerbaijani/Kazakh/Uzbek/Turkmen/Kyrgyz/Tatar/Arabe, EB Garamond (Latin Classical), Noto Serif, Orkhon/Yenisei (runes), Serif, Monospace, police personnalisée .ttf/.otf.
 - Convertisseur latin turc → runes Orkhon (Unicode U+10C00, police Noto Sans Old Turkic, licence SIL OFL).
 
 ## 10. Android TV, tablettes, écrans
 
 - Interface adaptative Compose (rail latéral tablette/TV, mise à l'échelle 10-foot, mode une main, paysage, clavier physique, stylet).
-- **Android TV dédiée** : écran d'accueil 10 pieds, navigation D-pad, télécommande vocale (assistante/recherche), recommandations, minuterie de sommeil, overlay de notifications TV. Non testé sur TV réelle.
+- **Android TV dédiée** : écran d'accueil 10 pieds, navigation D-pad, télécommande vocale (assistante/recherche), recommandations, minuterie de sommeil, overlay de notifications TV. Notes, exports et remplacement des fichiers accessibles à la télécommande. Vérifié sur émulateur Android TV (Android 13, 1920×1080) ; pas encore testé sur TV physique.
 
 ## 11. Carte SD et stockage / SD card and storage
 
@@ -121,11 +121,11 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 - Métadonnées F-Droid : `metadata/com.harputoglu.orhun.yml`. Fastlane : `fastlane/metadata/android/` (fr-FR, en-US, tr-TR).
 - Build : `./gradlew assembleDebug testDebugUnitTest` ; release : `./gradlew assembleRelease bundleRelease` (signature via `keystore.properties` ou `ORHUN_*`).
 - Versions épinglées : JDK 17, NDK 26.1.10909125, CMake 3.22.1, Gradle wrapper, SDK 35.
-- **Limite F-Droid** : les bibliothèques natives `llama.cpp` sont précompilées dans `app/src/main/jniLibs/` (le CMake les importe). F-Droid exige de les reconstruire depuis les sources : il faut ajouter les sources complètes de `llama.cpp` et un CMake de build avant soumission. Le tag `v0.1` reste à créer sur le commit final.
+- **Limite F-Droid** : les bibliothèques natives `llama.cpp` sont précompilées dans `app/src/main/jniLibs/` (le CMake les importe). F-Droid exige de les reconstruire depuis les sources : il faut ajouter les sources complètes de `llama.cpp` et un CMake de build avant soumission. Le tag `v0.2.3` (versionCode 5) reste à créer sur le commit final.
 
 ## Limites connues / Known limits
 
-- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). Seuls la compilation, les tests unitaires JVM (413, OK), le rapport JaCoCo (couverture lignes mesurée : 18,3 %, UI comprise) et les builds APK debug / release non signé / AAB sont vérifiés ; les tests instrumentés ne sont pas exécutés.
+- **Pas encore testé sur un appareil Android réel** (téléphone, tablette, TV). L'émulateur Android TV a vérifié l'interface TV, les notes, les 13 formats d'export, le remplacement des fichiers et le nettoyage ; la compilation, les tests unitaires JVM ciblés et les builds APK debug / release non signé / AAB sont vérifiés ; les tests instrumentés ne sont pas exécutés.
 - **Clonage vocal** : profil léger hors ligne (analyse F0/spectre, import audio, réglage hauteur/débit du TTS Android), **pas un clonage neuronal** ; pas de modèle TTS entraîné localement de 100–300 Mo.
 - **Langues** : interface et 39 packs (42 langues, dont 29 langues/dialectes turciques et le latin). Les packs turciques rares sont minimaux (textes manquants en français). Traduction hors ligne via le modèle local, secours MyMemory en ligne avec consentement ; qualité non garantie pour les langues rares. Voix Vosk : 29 langues disponibles (aucun modèle officiel pour les autres langues turciques).
 - **Écriture manuscrite** : lignes de plusieurs caractères (minuscules, chiffres, lettres turques ç ğ ı ö ş ü), calculs de base et formes simples ; pas de majuscules accentuées, de ponctuation complète, de formules complexes ni de schémas/diagrammes avancés.
@@ -135,6 +135,6 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 - **Wake word** : écran éteint et batterie < 1 %/jour non garantis ni mesurés ; reconnaissance du locuteur expérimentale.
 - **IA en ligne** : nécessite une URL/modèle/clé fournis par l'utilisateur ; non testée avec un vrai fournisseur ; refusée en incognito/profil Enfant/hors consentement.
 - **Synchronisation** : découverte réseau + jeton partagé ; pas testée sur deux appareils.
-- **Android TV / tablette** : écran TV, télécommande vocale, recommandations, veille et overlay de notifications dans le code, non testés à la télécommande.
-- **Distribution** : APK debug vérifié, APK release non signé (86 Mo) et AAB (48 Mo) produits par Gradle ; signature absente tant que la clé n'est pas fournie ; pas de GitHub Releases ni de captures d'écran fastlane (aucun appareil) ; build reproductible non vérifié ; objectif de 70 % de couverture non atteint (18,3 % des lignes mesurées, UI comprise).
-- **F-Droid** : bibliothèques natives `llama.cpp` précompilées à reconstruire depuis les sources ; tag `v0.1` à créer.
+- **Android TV / tablette** : écran TV, notes, exports, commandes D-pad/vocales, recommandations, veille et overlay de notifications vérifiés sur émulateur Android TV ; pas encore testés sur TV ou tablette physiques.
+- **Distribution** : APK debug 0.2.3 (versionCode 5) vérifié et installé sur émulateur TV ; APK release non signé et AAB produits par Gradle ; signature absente tant que la clé n'est pas fournie ; APK ignoré par git (à joindre aux GitHub Releases) ; pas de captures d'écran fastlane ; build reproductible non vérifié.
+- **F-Droid** : bibliothèques natives `llama.cpp` précompilées à reconstruire depuis les sources ; tag `v0.2.3` à créer.

@@ -39,7 +39,7 @@
     <string name="storage2_big_location">Modèles d’IA et polices enregistrés sur : %1$s</string>
     <string name="storage2_move_big_to_sd">Déplacer modèles et polices vers la carte SD</string>
     <string name="storage2_move_big_to_internal">Ramener modèles et polices en interne</string>
-    <string name="storage2_big_note">Les modèles d’IA (texte et voix) et les polices importées sont lus depuis cet emplacement. Si la carte SD est retirée, ces fichiers ne sont plus disponibles.</string>
+    <string name="storage2_big_note">Par défaut, les modèles d’IA (texte et voix) et les polices importées vont sur la carte SD si elle est présente. Vous pouvez les déplacer vers le stockage interne. Si la carte SD est retirée, ces fichiers ne sont plus disponibles.</string>
     <string name="storage2_speed_button">Tester la vitesse de la carte SD</string>
     <string name="storage2_speed_result">Vitesse d’écriture : %1$s Mo/s</string>
     <string name="storage2_speed_ok">Débit correct pour l’usage de l’application.</string>

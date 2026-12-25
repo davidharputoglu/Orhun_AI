@@ -1,1 +1,1 @@
-Gizli çevrimdışı yapay zeka asistanı
+Telefon ve TV için gizli çevrimdışı YZ asistanı

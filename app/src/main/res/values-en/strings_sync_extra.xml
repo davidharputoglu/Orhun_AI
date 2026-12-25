@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync2_title">Multi-device sync</string>
+    <string name="sync2_help">Local exchange of history (notes, documents, chat, commands, scenarios, style) and exportable settings between Orhun devices on the same Wi-Fi. No external server.</string>
+    <string name="sync2_incognito_blocked">Sync blocked in incognito mode.</string>
+    <string name="sync2_token_label">Shared token</string>
+    <string name="sync2_token_field">Token (same on both devices)</string>
+    <string name="sync2_token_note">Enter the same token on both devices. It is never sent during discovery.</string>
+    <string name="sync2_copy_token">Copy token</string>
+    <string name="sync2_new_token">New token</string>
+    <string name="sync2_copied">Token copied.</string>
+    <string name="sync2_enable">Enable sync</string>
+    <string name="sync2_server_on">Local server active.</string>
+    <string name="sync2_server_off">Local server stopped.</string>
+    <string name="sync2_discovery_start">Search for devices</string>
+    <string name="sync2_discovery_stop">Stop search</string>
+    <string name="sync2_discovery_note">Orhun devices on the same Wi-Fi appear below.</string>
+    <string name="sync2_no_device">No device found yet.</string>
+    <string name="sync2_no_device_searching">Searching…</string>
+    <string name="sync2_sync_one">Sync</string>
+    <string name="sync2_sync_all">Sync all</string>
+    <string name="sync2_accept_settings">Accept the other device’s settings</string>
+    <string name="sync2_busy">Sync in progress…</string>
+    <string name="sync2_ready">Ready to sync.</string>
+    <string name="sync2_done_detail">%1$s: %2$d item(s) merged, %3$d setting(s) applied.</string>
+    <string name="sync2_all_done">Sync complete: %1$d item(s) merged.</string>
+    <string name="sync2_failed_detail">%1$s: failed — %2$s</string>
+    <string name="sync2_unknown_error">unknown error</string>
+</resources>

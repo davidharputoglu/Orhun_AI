@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -30,6 +31,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.harputoglu.orhun.ui.tv.tvSliderKeys
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,8 @@ import com.harputoglu.orhun.service.SpeechService
 import com.harputoglu.orhun.util.AudioPcmDecoder
 import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.LivePcmRecorder
+import com.harputoglu.orhun.util.OfflineTtsVoice
+import com.harputoglu.orhun.util.TtsVoices
 import com.harputoglu.orhun.util.VoiceAnalyzer
 import com.harputoglu.orhun.util.VoiceProfile
 import com.harputoglu.orhun.util.VoiceProfileStore
@@ -119,6 +124,50 @@ fun VoiceSettingsSection() {
     var speakerEnabled by remember { mutableStateOf(VoiceProfileStore.isSpeakerVerificationEnabled(context)) }
     var speakerThreshold by remember { mutableStateOf(VoiceProfileStore.speakerThreshold(context)) }
     var wakeWord by remember { mutableStateOf(prefs.wakeWord) }
+    var ttsVoices by remember { mutableStateOf<List<OfflineTtsVoice>>(emptyList()) }
+    var ttsVoicesLoading by remember { mutableStateOf(true) }
+    var ttsVoiceKey by remember { mutableStateOf(prefs.ttsVoiceKey) }
+
+    fun loadTtsVoices() {
+        ttsVoicesLoading = true
+        scope.launch {
+            ttsVoices = runCatching { TtsVoices.listOffline(context) }.getOrDefault(emptyList())
+            ttsVoicesLoading = false
+        }
+    }
+
+    LaunchedEffect(Unit) { loadTtsVoices() }
+
+    fun testActiveVoice() {
+        SpeechService.speakWithActiveVoice(
+            context,
+            context.getString(R.string.se_voice_test_text),
+            prefs,
+            onUnavailable = { message = context.getString(R.string.se_voice_tts_unavailable) }
+        )
+    }
+
+    fun chooseVoice(key: String) {
+        if (blocked()) return
+        prefs.ttsVoiceKey = key
+        ttsVoiceKey = key
+        testActiveVoice()
+    }
+
+    fun openTtsSettings() {
+        val opened = runCatching {
+            context.startActivity(
+                Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }.isSuccess
+        if (!opened) {
+            runCatching {
+                context.startActivity(
+                    Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
 
     fun refresh() {
         profiles = VoiceProfileStore.list(context)
@@ -227,7 +276,8 @@ fun VoiceSettingsSection() {
             context,
             context.getString(R.string.se_voice_test_text),
             prefs,
-            VoiceProfileStore.tuningFor(profile.signature)
+            VoiceProfileStore.tuningFor(profile.signature),
+            onUnavailable = { message = context.getString(R.string.se_voice_tts_unavailable) }
         )
     }
 
@@ -285,6 +335,58 @@ fun VoiceSettingsSection() {
     }
 
     VoiceCard(title = stringResource(R.string.se_voice_title)) {
+        Text(stringResource(R.string.se_voice_tts_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = stringResource(R.string.se_voice_tts_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (ttsVoicesLoading) {
+            Text(
+                text = stringResource(R.string.se_voice_tts_loading),
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FilterChip(
+                    selected = ttsVoiceKey.isBlank(),
+                    onClick = { chooseVoice("") },
+                    label = { Text(stringResource(R.string.se_voice_tts_auto)) }
+                )
+                ttsVoices.forEach { voice ->
+                    FilterChip(
+                        selected = ttsVoiceKey == voice.key,
+                        onClick = { chooseVoice(voice.key) },
+                        label = { Text(voice.label) }
+                    )
+                }
+            }
+            if (ttsVoices.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.se_voice_tts_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            OutlinedButton(onClick = { testActiveVoice() }, enabled = !busy) {
+                Text(stringResource(R.string.se_voice_test_system))
+            }
+            OutlinedButton(onClick = { openTtsSettings() }, enabled = !busy) {
+                Text(stringResource(R.string.se_voice_open_tts_settings))
+            }
+            TextButton(onClick = { loadTtsVoices() }, enabled = !ttsVoicesLoading) {
+                Text(stringResource(R.string.se_voice_tts_refresh))
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = stringResource(R.string.se_voice_limit_note),
             style = MaterialTheme.typography.bodySmall,
@@ -446,13 +548,7 @@ fun VoiceSettingsSection() {
                     Text(stringResource(R.string.se_voice_import))
                 }
                 OutlinedButton(
-                    onClick = {
-                        SpeechService.speakWithActiveVoice(
-                            context,
-                            context.getString(R.string.se_voice_test_text),
-                            prefs
-                        )
-                    },
+                    onClick = { testActiveVoice() },
                     enabled = !busy
                 ) {
                     Text(stringResource(R.string.se_voice_test_system))
@@ -629,7 +725,15 @@ fun VoiceSettingsSection() {
                 VoiceProfileStore.setSpeakerThreshold(context, rounded)
             },
             valueRange = 0.35f..0.90f,
-            steps = 10
+            steps = 10,
+            modifier = Modifier
+                .tvSliderKeys(speakerThreshold, 0.35f..0.90f, 10) { raw ->
+                    if (!blocked()) {
+                        val rounded = (raw * 20).toInt() / 20f
+                        speakerThreshold = rounded
+                        VoiceProfileStore.setSpeakerThreshold(context, rounded)
+                    }
+                }
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(

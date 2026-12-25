@@ -18,7 +18,7 @@
     <string name="sec2_onboard_app_control_title">Contrôle des applications</string>
     <string name="sec2_onboard_app_control_text">Pour ouvrir ou contrôler une application tierce, Orhun a besoin du service d’accessibilité Android et de ton autorisation pour chaque application. Les applications bancaires sont bloquées par défaut. Rien n’est fait sans permission.</string>
     <string name="sec2_onboard_preferred_apps_title">Applications préférées</string>
-    <string name="sec2_onboard_preferred_apps_text">Choisis l’application utilisée par défaut pour envoyer des messages. Tu pourras changer ce choix dans les paramètres.</string>
+    <string name="sec2_onboard_preferred_apps_text">Quand tu demandes « envoie un message à … » sans nommer l’application, Orhun utilise celle choisie ici. Ce n’est pas le réglage par défaut d’Android. SMS est déjà sélectionné : tu peux continuer sans rien changer. Tu pourras modifier ce choix dans les réglages.</string>
     <string name="sec2_onboard_preferred_sms">SMS</string>
     <string name="sec2_onboard_preferred_whatsapp">WhatsApp</string>
     <string name="sec2_onboard_contact_learning_title">Apprentissage des contacts</string>
@@ -32,7 +32,7 @@
     <string name="sec2_onboard_tut_internet_title">Tutoriel : Internet</string>
     <string name="sec2_onboard_tut_internet_text">Orhun reste hors ligne par défaut. La météo, les actualités, la recherche web et les modèles demandent ton accord. En mode incognito, Internet est totalement bloqué et un journal indique chaque utilisation.</string>
     <string name="sec2_onboard_tut_writing_title">Tutoriel : rédaction de documents</string>
-    <string name="sec2_onboard_tut_writing_text">Dans l’onglet Rédaction, choisis un modèle (lettre, e-mail, rapport…) ou demande à l’IA de rédiger. Tu peux exporter en TXT, MD, HTML, CSV, JSON, RTF, DOCX, ODT ou PDF et vérifier le document avant usage officiel.</string>
+    <string name="sec2_onboard_tut_writing_text">Dans l’onglet Rédaction, choisis un modèle (lettre, e-mail, rapport…) ou demande à l’IA de rédiger. Tu peux exporter en TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP ou PDF et vérifier le document avant usage officiel.</string>
     <string name="sec2_onboard_tut_forms_title">Tutoriel : remplissage de formulaires</string>
     <string name="sec2_onboard_tut_forms_text">Dans Outils, remplis un modèle texte avec des champs comme {{nom}} ou [nom] : Orhun pose les questions ou cherche les réponses dans tes documents. Les fichiers DOCX et ODT à champs sont aussi acceptés.</string>
     <string name="sec2_onboard_tut_style_title">Tutoriel : style d’écriture</string>
@@ -40,7 +40,7 @@
     <string name="sec2_onboard_tut_contacts_title">Tutoriel : contacts</string>
     <string name="sec2_onboard_tut_contacts_text">Appelle ou écris à un contact par son nom, même avec une prononciation approximative : Orhun utilise une recherche phonétique et floue. Vérifie toujours le contact choisi avant un envoi ou un appel.</string>
     <string name="sec2_onboard_tut_preferred_title">Tutoriel : applications préférées</string>
-    <string name="sec2_onboard_tut_preferred_text">Choisis l’application de messages préférée (SMS ou WhatsApp) et l’application de partage de fichiers dans les paramètres. Les applications bancaires restent bloquées par défaut.</string>
+    <string name="sec2_onboard_tut_preferred_text">Choisis l’application de messages préférée (SMS, WhatsApp, Telegram, Messenger, Signal ou Instagram) et l’application de partage de fichiers dans les paramètres. Les applications bancaires restent bloquées par défaut.</string>
     <string name="sec2_onboard_tut_notes_title">Tutoriel : bloc-notes</string>
     <string name="sec2_onboard_tut_notes_text">Crée des notes avec mise en forme, images et liens collés depuis le presse-papiers. Épingle, archive ou mets en corbeille (30 jours), et retrouve l’historique des versions.</string>
     <string name="sec2_onboard_tut_storage_title">Tutoriel : stockage et carte SD</string>

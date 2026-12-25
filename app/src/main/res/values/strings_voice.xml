@@ -55,4 +55,12 @@
     <string name="se_voice_speaker_enable_fail">Enregistrez d’abord la voix de ce profil utilisateur.</string>
     <string name="se_voice_speaker_cleared">Enrôlement du locuteur effacé.</string>
     <string name="se_voice_speaker_max">Maximum de 10 échantillons atteint. Enregistrez la voix.</string>
+    <string name="se_voice_tts_title">Voix de synthèse hors ligne</string>
+    <string name="se_voice_tts_note">Voix installées sur l’appareil, utilisables sans internet. Choisissez une voix pour l’écouter. Pour ajouter d’autres voix, ouvrez les réglages vocaux Android.</string>
+    <string name="se_voice_tts_loading">Recherche des voix disponibles…</string>
+    <string name="se_voice_tts_auto">Voix automatique</string>
+    <string name="se_voice_tts_empty">Aucune voix hors ligne trouvée. Ouvrez les réglages vocaux Android pour en installer.</string>
+    <string name="se_voice_tts_unavailable">Synthèse vocale indisponible. Installez une voix dans les réglages vocaux Android.</string>
+    <string name="se_voice_tts_refresh">Actualiser la liste</string>
+    <string name="se_voice_open_tts_settings">Réglages vocaux Android</string>
 </resources>

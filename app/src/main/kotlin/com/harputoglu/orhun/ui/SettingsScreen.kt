@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.harputoglu.orhun.ui.tv.tvSliderKeys
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -267,7 +268,12 @@ fun SettingsScreen(
                     prefs.robotOpacity = it
                 },
                 valueRange = 0.5f..1f,
-                steps = 9
+                steps = 9,
+                modifier = Modifier
+                    .tvSliderKeys(robotOpacity, 0.5f..1f, 9) {
+                        robotOpacity = it
+                        prefs.robotOpacity = it
+                    }
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -390,7 +396,15 @@ fun SettingsScreen(
                     prefs.aiTemperature = value
                 },
                 valueRange = 0f..2f,
-                steps = 19
+                steps = 19,
+                modifier = Modifier
+                    .tvSliderKeys(aiTemperature, 0f..2f, 19) { raw ->
+                        if (!blocked()) {
+                            val value = (raw * 20).toInt() / 20f
+                            aiTemperature = value
+                            prefs.aiTemperature = value
+                        }
+                    }
             )
             OutlinedTextField(
                 value = aiMaxTokensText,
@@ -578,7 +592,12 @@ fun SettingsScreen(
                     prefs.voiceRate = it
                 },
                 valueRange = 0.5f..2f,
-                steps = 14
+                steps = 14,
+                modifier = Modifier
+                    .tvSliderKeys(voiceRate, 0.5f..2f, 14) {
+                        voiceRate = it
+                        prefs.voiceRate = it
+                    }
             )
             Text(
                 stringResource(R.string.voice_pitch, (voicePitch * 100).toInt()),
@@ -591,7 +610,12 @@ fun SettingsScreen(
                     prefs.voicePitch = it
                 },
                 valueRange = 0.5f..2f,
-                steps = 14
+                steps = 14,
+                modifier = Modifier
+                    .tvSliderKeys(voicePitch, 0.5f..2f, 14) {
+                        voicePitch = it
+                        prefs.voicePitch = it
+                    }
             )
             Text(
                 stringResource(R.string.voice_note),
@@ -623,7 +647,15 @@ fun SettingsScreen(
                     prefs.screenBrightness = brightness
                 },
                 valueRange = 0.3f..1f,
-                steps = 6
+                steps = 6,
+                modifier = Modifier
+                    .tvSliderKeys(brightness, 0.3f..1f, 6) { raw ->
+                        if (!blocked()) {
+                            val value = (raw * 10).toInt() / 10f
+                            brightness = value.coerceIn(0.3f, 1f)
+                            prefs.screenBrightness = brightness
+                        }
+                    }
             )
         }
 

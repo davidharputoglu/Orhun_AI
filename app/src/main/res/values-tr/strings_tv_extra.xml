@@ -31,6 +31,7 @@
     <string name="tvx_card_profiles_desc">Profiller, kilitleme ve gizli mod</string>
     <string name="tvx_card_settings">Ayarlar</string>
     <string name="tvx_card_settings_desc">Dil, ses, depolama ve izinler</string>
+    <string name="tvx_action_quick_note">Hızlı not</string>
     <string name="tvx_action_voice">Orhun ile konuş</string>
     <string name="tvx_action_sleep">Uyku modu</string>
     <string name="tvx_action_incognito_on">Gizli modu aç</string>

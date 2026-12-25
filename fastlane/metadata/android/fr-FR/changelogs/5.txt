@@ -1,0 +1,6 @@
+Orhun 0.2.3 (code 5)
+- TV Android : accueil 10 pieds, D-pad, télécommande vocale, recommandations, veille.
+- Notes : parchemin/runes, pages illimitées, 10 couleurs, images, audios, dessin, PDF et partage.
+- 13 formats d'export avec styles et couleurs ; XLSX/PPTX/ODS/ODP créent aussi un .txt.
+- Nom du fichier modifiable ; chaque export remplace l'ancien fichier, sans copie (1) ou (2).
+- Base chiffrée AES-256 par profil et vérification des services IA en ligne.

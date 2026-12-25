@@ -19,6 +19,12 @@ data class NoteEntity(
     val hasInk: Boolean = false,
     /** Chemins des images jointes, séparés par des retours à la ligne (dossier privé de l'app). */
     @ColumnInfo(defaultValue = "''") val imagePaths: String = "",
+    /** Noms des enregistrements vocaux joints, séparés par des retours à la ligne. */
+    @ColumnInfo(defaultValue = "''") val audioPaths: String = "",
+    /** Dessins au doigt par page : lignes « numéro de page|nom du fichier ». */
+    @ColumnInfo(defaultValue = "''") val inkPaths: String = "",
+    /** Liens des vidéos YouTube jointes, séparés par des retours à la ligne. */
+    @ColumnInfo(defaultValue = "''") val youtubeUrls: String = "",
     /** Profil propriétaire de la note (0 = ancien profil principal avant la v4). */
     @ColumnInfo(defaultValue = "0") val profileId: Long = 0
 )

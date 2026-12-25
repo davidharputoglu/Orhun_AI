@@ -15,5 +15,9 @@
     <string name="apps_extra_label_phone">Telefon</string>
     <string name="apps_extra_label_system">Sistem paylaşımı</string>
     <string name="apps_extra_label_email">E-posta</string>
+    <string name="apps_extra_label_not_installed">%1$s (yüklü değil)</string>
+    <string name="apps_extra_not_installed_note">Soluk görünen uygulamalar bu telefonda yüklü değildir. Seçebilmek için önce onları yükleyin.</string>
+    <string name="apps_extra_message_uninstalled_warning">Seçilen mesajlaşma uygulaması (%1$s) artık yüklü değil. Orhun onu açamaz.</string>
+    <string name="apps_extra_message_reset_sms">SMS’e geri dön</string>
     <string name="apps_extra_contact_email">E-posta</string>
 </resources>

@@ -8,6 +8,7 @@ keystore.properties
 
 # Kotlin / Java
 .gradle/
+.kotlin/
 app/build/
 app/.cxx/
 .cxx/

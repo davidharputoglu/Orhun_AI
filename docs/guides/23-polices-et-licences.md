@@ -11,16 +11,18 @@
 | Lato | `res/font/lato_regular.ttf` | SIL OFL 1.1 |
 | Open Sans | `res/font/open_sans.ttf` | SIL OFL 1.1 |
 | Montserrat | `res/font/montserrat.ttf` | SIL OFL 1.1 |
+| Caveat (manuscrite) | `res/font/caveat.ttf` | SIL OFL 1.1 |
 | Noto Sans (et options Turkish, Azerbaijani, Kazakh, Uzbek, Turkmen, Kyrgyz, Tatar) | `res/font/noto_sans.ttf` | SIL OFL 1.1 |
 | Noto Serif | `res/font/noto_serif.ttf` | SIL OFL 1.1 |
 | Noto Sans Arabe | `res/font/noto_sans_arabic.ttf` | SIL OFL 1.1 |
 | Latin Classical (EB Garamond) | `res/font/eb_garamond.ttf` | SIL OFL 1.1 |
 | Yenisei (runes) | `res/font/noto_sans_old_turkic.ttf` (même police vieux-turc) | SIL OFL 1.1 |
 
-Textes de licence : `docs/licenses/` (`OFL-NotoSansOldTurkic.txt`, `OFL-Lato.txt`, `OFL-OpenSans.txt`, `OFL-Montserrat.txt`, `OFL-NotoSans.txt`, `OFL-NotoSerif.txt`, `OFL-NotoSansArabic.txt`, `OFL-EBGaramond.txt`).
+Textes de licence : `docs/licenses/` (`OFL-NotoSansOldTurkic.txt`, `OFL-Lato.txt`, `OFL-OpenSans.txt`, `OFL-Montserrat.txt`, `OFL-Caveat.txt`, `OFL-NotoSans.txt`, `OFL-NotoSerif.txt`, `OFL-NotoSansArabic.txt`, `OFL-EBGaramond.txt`).
 
 ## Utilisation des polices
 
+- La police **Caveat** (manuscrite) s'applique au bloc-notes et reste disponible dans les réglages de police.
 - La police **Orkhon** s'applique aux runes (notes, documents, messages, Outils → Runes Orkhon, export PDF).
 - **Serif** et **Monospace** s'appliquent aux documents (Rédaction).
 - Les autres polices (Lato, Open Sans, Montserrat, Noto Sans) sont disponibles dans les réglages de police.

@@ -31,6 +31,7 @@
     <string name="finsearch_tv_notif_note">Petite carte discrète pendant 4 secondes sur TV uniquement. Jamais en incognito.</string>
     <string name="finsearch_save">Enregistrer</string>
     <string name="finsearch_saved">Réglages enregistrés.</string>
+    <string name="finsearch_save_failed">Échec de l’enregistrement sécurisé.</string>
     <string name="finsearch_blocked">Action bloquée en mode incognito.</string>
     <string name="finsearch_child_blocked">Demande bloquée par le profil Enfant.</string>
     <string name="finsearch_child_answer">Cette demande n’est pas autorisée dans le profil Enfant.</string>

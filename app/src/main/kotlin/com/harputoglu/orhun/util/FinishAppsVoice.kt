@@ -171,4 +171,32 @@ object FinishAppsVoice {
         val flat = normalize(text)
         return Regex("\\b(contribuer|contribution|contribue|contribute|contributing|katkida|katki)\\b").containsMatchIn(flat)
     }
+
+    /**
+     * Vrai si la phrase demande à Orhun de se fermer lui-même (et non de fermer une autre application).
+     * Exemples : « ferme-toi », « cache-toi », « arrête-toi », « close yourself », « kendini kapat ».
+     */
+    fun isSelfCloseCommand(text: String): Boolean {
+        val flat = normalize(text)
+            .replace('-', ' ')
+            .replace('\'', ' ')
+            .replace(Regex("[^a-z0-9 ]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (flat.isEmpty()) return false
+        val exact = setOf(
+            "ferme toi", "ferme orhun", "ferme l assistant", "ferme assistant",
+            "ferme le robot", "ferme robot", "cache toi", "masque toi",
+            "masque le robot", "cache le robot", "arrete toi", "arrete orhun",
+            "desactive toi", "eteins toi", "coupe toi", "quitte", "quitte orhun",
+            "au revoir orhun", "bonne nuit orhun", "close yourself", "close orhun",
+            "close assistant", "hide yourself", "hide robot", "hide the robot",
+            "stop yourself", "quit", "exit", "shutdown", "turn off orhun",
+            "kendini kapat", "kapan", "gizlen", "orhunu kapat", "uyu"
+        )
+        if (flat in exact) return true
+        return Regex("\\b(ferme toi|cache toi|masque toi|arrete toi|desactive toi|eteins toi|close yourself|hide yourself|kendini kapat|gizlen)\\b").containsMatchIn(flat) ||
+            Regex("\\b(ferme|close|arrete|eteins|desactive|hide|kapat)\\s+(orhun|l assistant|assistant|le robot|robot)\\b").containsMatchIn(flat) ||
+            Regex("^(peux tu|est ce que tu peux|tu peux)\\s+(te fermer|t arreter|te cacher|te desactiver|te masquer|te couper)\\b").containsMatchIn(flat)
+    }
 }

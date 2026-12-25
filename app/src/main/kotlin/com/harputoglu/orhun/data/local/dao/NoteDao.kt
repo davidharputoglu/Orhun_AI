@@ -50,6 +50,12 @@ interface NoteDao {
     @Delete
     suspend fun deleteNote(note: NoteEntity)
 
+    @Query("SELECT * FROM notes WHERE deletedAt IS NOT NULL AND deletedAt < :cutoff")
+    suspend fun getTrashNotesBefore(cutoff: Long): List<NoteEntity>
+
+    @Query("SELECT * FROM notes WHERE deletedAt IS NOT NULL")
+    suspend fun getAllTrashNotes(): List<NoteEntity>
+
     @Query("DELETE FROM notes WHERE deletedAt IS NOT NULL AND deletedAt < :cutoff")
     suspend fun purgeTrashBefore(cutoff: Long)
 

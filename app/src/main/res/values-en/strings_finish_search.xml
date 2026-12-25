@@ -31,6 +31,7 @@
     <string name="finsearch_tv_notif_note">Small discreet card for 4 seconds on TV only. Never in incognito.</string>
     <string name="finsearch_save">Save</string>
     <string name="finsearch_saved">Settings saved.</string>
+    <string name="finsearch_save_failed">Secure save failed.</string>
     <string name="finsearch_blocked">Action blocked in incognito mode.</string>
     <string name="finsearch_child_blocked">Request blocked by the Child profile.</string>
     <string name="finsearch_child_answer">This request is not allowed in the Child profile.</string>

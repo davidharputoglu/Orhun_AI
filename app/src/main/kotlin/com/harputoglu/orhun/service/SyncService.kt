@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.util.Log
+import com.harputoglu.orhun.util.OrhunTvAck
 import com.harputoglu.orhun.util.SyncProtocol
 import com.harputoglu.orhun.util.SyncSnapshots
 import kotlinx.coroutines.runBlocking
@@ -71,24 +72,52 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
             try {
                 val reader = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
                 val writer = BufferedWriter(OutputStreamWriter(socket.outputStream, Charsets.UTF_8))
-                val line = reader.readLine()
+                val line = SyncProtocol.readLine(reader)
                 if (!line.isNullOrBlank()) {
-                    val message = SyncProtocol.decode(line)
-                    val token = SyncProtocol.tokenOf(line)
-                    if (prefs.incognito) {
-                        Log.w("SyncService", "Message refusé : mode incognito")
-                    } else if (message != null && token != null &&
-                        SyncProtocol.tokenMatches(prefs.syncToken, token)
-                    ) {
+                    val token = prefs.syncToken
+                    val verified = SyncProtocol.verifyFrame(line, token)
+                    if (verified != null) {
+                        val message = verified.message
                         if (SyncProtocol.isSyncCommand(message.command)) {
-                            handleSync(message, token, writer)
+                            if (prefs.incognito) {
+                                Log.w("SyncService", "Sync refusée : mode incognito")
+                            } else {
+                                handleSync(message, token, writer, verified)
+                            }
+                        } else if (prefs.incognito) {
+                            Log.w("SyncService", "Message refusé : mode incognito")
+                            respondAck(
+                                writer,
+                                token,
+                                verified,
+                                OrhunTvAck.STATUS_DENIED_INCOGNITO
+                            )
                         } else {
                             val payload = if (message.data.isEmpty()) message.command else "${message.command}|${message.data}"
                             commandProcessor.processPayload(payload)
                             onCommandReceived(message.command)
+                            respondAck(writer, token, verified, OrhunTvAck.STATUS_OK)
                         }
                     } else {
                         Log.w("SyncService", "Message refusé : jeton ou commande invalide")
+                        // Répond un refus signé avec le jeton de la TV pour que le téléphone
+                        // distingue un mauvais jeton d'une absence de réponse.
+                        val nonce = SyncProtocol.authNonceOf(line)
+                        val denial = if (nonce != null) {
+                            SyncProtocol.encodeResponse(
+                                token,
+                                SyncProtocol.CMD_ACK,
+                                OrhunTvAck.STATUS_DENIED_TOKEN,
+                                nonce
+                            )
+                        } else {
+                            SyncProtocol.encode(token, SyncProtocol.CMD_ACK, OrhunTvAck.STATUS_DENIED_TOKEN)
+                        }
+                        runCatching {
+                            writer.write(denial)
+                            writer.newLine()
+                            writer.flush()
+                        }
                     }
                 }
                 socket.close()
@@ -98,11 +127,39 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
         }
     }
 
-    private fun handleSync(message: SyncProtocol.Message, token: String, writer: BufferedWriter) {
+    private fun respondAck(
+        writer: BufferedWriter,
+        token: String,
+        verified: SyncProtocol.VerifiedFrame,
+        status: String
+    ) {
+        runCatching {
+            val response = if (verified.v2) {
+                SyncProtocol.encodeResponse(
+                    token,
+                    SyncProtocol.CMD_ACK,
+                    status,
+                    verified.nonce.orEmpty()
+                )
+            } else {
+                SyncProtocol.encode(token, SyncProtocol.CMD_ACK, status)
+            }
+            writer.write(response)
+            writer.newLine()
+            writer.flush()
+        }
+    }
+
+    private fun handleSync(
+        message: SyncProtocol.Message,
+        token: String,
+        writer: BufferedWriter,
+        verified: SyncProtocol.VerifiedFrame
+    ) {
         try {
             val incoming = when (message.command) {
                 SyncProtocol.CMD_SYNC_EXCHANGE, SyncProtocol.CMD_SYNC_PUSH -> {
-                    val snap = SyncSnapshots.decodePayload(message.data)
+                    val snap = SyncSnapshots.decodePayload(message.data, token)
                     if (snap == null) {
                         Log.w("SyncService", "Instantané reçu invalide")
                         return
@@ -124,11 +181,23 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
             }
             if (message.command == SyncProtocol.CMD_SYNC_EXCHANGE || message.command == SyncProtocol.CMD_SYNC_PULL) {
                 val local = runBlocking { SyncSnapshots.collect(appContext) }
-                val response = SyncProtocol.encode(
-                    token,
-                    SyncProtocol.CMD_SYNC_SNAPSHOT,
-                    SyncSnapshots.encodePayload(local)
-                )
+                // Un pair récent reçoit un instantané chiffré et une preuve HMAC.
+                // Un ancien pair qui envoie une trame en clair reçoit une réponse en clair.
+                val response = if (verified.v2) {
+                    val payload = SyncSnapshots.encodeEncryptedPayload(local, token)
+                    SyncProtocol.encodeResponse(
+                        token,
+                        SyncProtocol.CMD_SYNC_SNAPSHOT,
+                        payload,
+                        verified.nonce.orEmpty()
+                    )
+                } else {
+                    SyncProtocol.encode(
+                        token,
+                        SyncProtocol.CMD_SYNC_SNAPSHOT,
+                        SyncSnapshots.encodePayload(local)
+                    )
+                }
                 writer.write(response)
                 writer.newLine()
                 writer.flush()
@@ -154,11 +223,16 @@ class SyncService(context: Context, private val onCommandReceived: (String) -> U
     fun sendCommand(targetIp: String, targetPort: Int, command: String, data: String = "") {
         // Incognito : aucune synchronisation.
         if (prefs.incognito) return
+        val token = prefs.syncToken
+        if (!SyncProtocol.isValidToken(token)) return
         thread {
             try {
+                val frame = SyncProtocol.encodeAuthenticated(token, command, data)
                 val socket = Socket(targetIp, targetPort)
-                val writer = PrintWriter(socket.outputStream, true)
-                writer.println(SyncProtocol.encode(prefs.syncToken, command, data))
+                val writer = PrintWriter(
+                    OutputStreamWriter(socket.outputStream, Charsets.UTF_8), true
+                )
+                writer.println(frame.raw)
                 socket.close()
             } catch (e: Exception) {
                 Log.e("SyncService", "Send error", e)

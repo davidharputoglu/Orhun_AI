@@ -52,6 +52,10 @@
     <string name="se_wake_no_word">Önce bir uyandırma kelimesi girin.</string>
     <string name="se_wake_no_model">Asistan sekmesinden bir Vosk ses modeli yükleyin.</string>
     <string name="se_wake_no_mic">Uyandırma kelimesi için mikrofona izin verin.</string>
+    <string name="se_wake_downloading_model">Uyandırma kelimesi için ses modeli indiriliyor…</string>
+    <string name="se_wake_downloading_progress">Ses modeli indiriliyor: %1$d %%</string>
+    <string name="se_wake_download_failed">Ses modeli indirilemedi. İnternet bağlantısını kontrol edin, ardından dinlemeyi yeniden açın.</string>
+    <string name="se_wake_model_missing">Ses modeli yok: indirmek için dinlemeyi açın.</string>
 
     <!-- Ayarlar: yazı tipleri -->
     <string name="se_font_title">Yazı tipi</string>

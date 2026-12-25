@@ -55,4 +55,12 @@
     <string name="se_voice_speaker_enable_fail">Record the voice of this user profile first.</string>
     <string name="se_voice_speaker_cleared">Speaker enrolment cleared.</string>
     <string name="se_voice_speaker_max">Maximum of 10 samples reached. Save the voice.</string>
+    <string name="se_voice_tts_title">Offline speech voices</string>
+    <string name="se_voice_tts_note">Voices installed on the device, usable without internet. Choose a voice to hear it. To add more voices, open the Android voice settings.</string>
+    <string name="se_voice_tts_loading">Looking for available voices…</string>
+    <string name="se_voice_tts_auto">Automatic voice</string>
+    <string name="se_voice_tts_empty">No offline voice found. Open the Android voice settings to install one.</string>
+    <string name="se_voice_tts_unavailable">Speech synthesis is not available. Install a voice in the Android voice settings.</string>
+    <string name="se_voice_tts_refresh">Refresh list</string>
+    <string name="se_voice_open_tts_settings">Android voice settings</string>
 </resources>

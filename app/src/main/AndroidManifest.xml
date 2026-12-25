@@ -22,6 +22,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -42,6 +43,14 @@
         <intent>
             <action android:name="android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH" />
         </intent>
+        <!-- Android 11+ : lier le service de reconnaissance vocale du système -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- Android 11+ : lier le moteur de synthèse vocale (TextToSpeech) -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
@@ -51,10 +60,13 @@
     <application
         android:name=".OrhunApp"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:installLocation="auto"
         android:banner="@drawable/tv_banner"
         android:theme="@style/Theme.Orhun">
@@ -145,6 +157,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Diffusion Cast V2 directe vers Chromecast / Android TV (sans Google Play Services) -->
+        <activity
+            android:name=".ui.CastActivity"
+            android:exported="true"
+            android:label="@string/cast_activity_title"
+            android:theme="@style/Theme.Orhun">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
@@ -191,6 +218,17 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- Cast V2 : garde le mini-serveur HTTP local actif pendant la diffusion -->
+        <service
+            android:name=".cast.CastService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Diffusion locale d’un média vers Chromecast ou Android TV" />
+        </service>
 
         <!-- Accessibility Service -->
         <service

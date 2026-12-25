@@ -39,9 +39,12 @@ object StorageManager {
     const val LOCATION_SD = "sd"
 
     const val NOTE_IMAGES_KIND = "note_images"
+    const val NOTE_AUDIO_KIND = "note_audio"
+    const val NOTE_INK_KIND = "note_ink"
+    const val NOTE_SOUND_KIND = "note_sounds"
 
-    /** Dossiers déplaçables vers la carte SD : modèles d'IA, voix hors ligne, polices importées, images des notes. */
-    val BIG_KINDS = listOf("models", "vosk", "fonts", NOTE_IMAGES_KIND)
+    /** Dossiers déplaçables vers la carte SD : modèles d'IA, voix hors ligne, polices importées, images, vocaux, dessins et sons de page des notes. */
+    val BIG_KINDS = listOf("models", "vosk", "fonts", NOTE_IMAGES_KIND, NOTE_AUDIO_KIND, NOTE_INK_KIND, NOTE_SOUND_KIND)
 
     /** Seuil d'alerte : 3 Go libres (base décimale, comme les réglages Android). */
     const val LOW_STORAGE_BYTES = 3_000_000_000L
@@ -274,6 +277,15 @@ object StorageManager {
     /** Dossier des images des notes selon l'emplacement choisi (interne ou carte SD). */
     fun noteImagesDir(context: Context): File = bigDir(context, NOTE_IMAGES_KIND)
 
+    /** Dossier des enregistrements vocaux des notes. */
+    fun noteAudioDir(context: Context): File = bigDir(context, NOTE_AUDIO_KIND)
+
+    /** Dossier des dessins et de l'écriture au doigt des notes. */
+    fun noteInkDir(context: Context): File = bigDir(context, NOTE_INK_KIND)
+
+    /** Dossier des sons personnalisés des notes (son de tourne-page). */
+    fun noteSoundDir(context: Context): File = bigDir(context, NOTE_SOUND_KIND)
+
     /** Espace libre (octets) du stockage interne ou de la carte SD selon [location]. */
     fun freeSpaceBytes(context: Context, location: String = LOCATION_INTERNAL): Long {
         if (location == LOCATION_SD) {
@@ -283,10 +295,13 @@ object StorageManager {
         return internalInfo(context).internalFree
     }
 
-    /** Choix enregistré pour les modèles, la voix et les polices : « internal » ou « sd ». */
+    /**
+     * Choix enregistré pour les modèles, la voix et les polices : « internal » ou « sd ».
+     * Avant le choix par défaut (ensureDefaultBigStorage), on reste en interne pour éviter
+     * de lire ou d'écrire sur la carte SD avant la migration.
+     */
     fun bigStorageChosen(context: Context): String {
-        val chosen = UserPreferences(context).prefs
-            .getString(KEY_STORAGE_BIG_DIR, LOCATION_INTERNAL) ?: LOCATION_INTERNAL
+        val chosen = UserPreferences(context).prefs.getString(KEY_STORAGE_BIG_DIR, null)
         return if (chosen == LOCATION_SD) LOCATION_SD else LOCATION_INTERNAL
     }
 
@@ -443,6 +458,30 @@ object StorageManager {
             }
             prefs.prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_SD).apply()
             runCatching { LlmEngine.refresh(context) }
+        }
+        result
+    }
+
+    /**
+     * Premier démarrage avec une carte SD : choisit la carte SD par défaut et y déplace
+     * les modèles déjà présents en interne. Sans effet si un choix est déjà enregistré
+     * ou si aucune carte SD n'est disponible.
+     */
+    suspend fun ensureDefaultBigStorage(context: Context): MoveResult? = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        if (IncognitoWriteGate.blocks(app, UserPreferences(app))) return@withContext null
+        val prefs = UserPreferences(app).prefs
+        if (prefs.contains(KEY_STORAGE_BIG_DIR)) return@withContext null
+        sdDir(app) ?: return@withContext null
+        val hasInternal = BIG_KINDS.any { dirSizeBytes(File(app.filesDir, it)) > 0L }
+        if (!hasInternal) {
+            prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_SD).apply()
+            return@withContext MoveResult(0, true)
+        }
+        val result = migrateBigToSd(app)
+        if (!result.ok) {
+            // Échec (espace insuffisant par exemple) : on garde les fichiers internes visibles.
+            prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_INTERNAL).apply()
         }
         result
     }

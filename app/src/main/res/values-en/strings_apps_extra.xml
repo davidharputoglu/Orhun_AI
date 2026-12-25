@@ -15,5 +15,9 @@
     <string name="apps_extra_label_phone">Phone</string>
     <string name="apps_extra_label_system">System share</string>
     <string name="apps_extra_label_email">E-mail</string>
+    <string name="apps_extra_label_not_installed">%1$s (not installed)</string>
+    <string name="apps_extra_not_installed_note">Greyed-out apps are not installed on this phone. Install them first to choose them.</string>
+    <string name="apps_extra_message_uninstalled_warning">The selected messaging app (%1$s) is no longer installed. Orhun cannot open it.</string>
+    <string name="apps_extra_message_reset_sms">Switch back to SMS</string>
     <string name="apps_extra_contact_email">E-mail</string>
 </resources>

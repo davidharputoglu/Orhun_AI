@@ -15,6 +15,8 @@ import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OrhunAccessibilityService
+import com.harputoglu.orhun.service.OverlayService
+import com.harputoglu.orhun.service.WakeWordService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
@@ -65,6 +67,11 @@ object CommandRouter {
             return childRestrictedMessage(lang)
         }
 
+        // ----- Orhun AI écrit dans le bloc-notes -----
+        AiNoteWriter.parse(text)?.let { request ->
+            return AiNoteWriter.write(context, prefs, request)
+        }
+
         // ----- Incognito / Panic -----
         if (Regex("^(active|activer|demarre|entre en|start|enable|turn on|aç)\\s+(le\\s+|mode\\s+)*incognito.*").containsMatchIn(flat) ||
             flat == "incognito on" || flat == "mode incognito"
@@ -84,6 +91,13 @@ object CommandRouter {
         if (flat == "panic" || flat == "mode panique" || flat == "panique" || flat == "panik") {
             IncognitoManager.panic(app, prefs)
             return pick(lang, "Mode Panic : historique et journal effacés, incognito arrêté.", "Panic mode: history and log erased, incognito stopped.", "Panik modu: geçmiş ve günlük silindi, gizli mod kapandı.")
+        }
+
+        // ----- Fermer Orhun (robot flottant et écoute du mot d'activation) -----
+        if (FinishAppsVoice.isSelfCloseCommand(text)) {
+            runCatching { WakeWordService.stop(app) }
+            runCatching { app.stopService(Intent(app, OverlayService::class.java)) }
+            return pick(lang, "Orhun se ferme. À bientôt.", "Orhun is closing. See you soon.", "Orhun kapanıyor. Görüşürüz.")
         }
 
         // ----- Thème -----
