@@ -83,13 +83,20 @@ jobs:
           app/build/outputs/apk/release/*.apk
           app/build/outputs/bundle/release/*.aab
 
-    - name: Attach APKs to GitHub Release
+    - name: Create or update GitHub Release and attach APKs
       if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
       run: |
         shopt -s nullglob
+        if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            gh release create "$RELEASE_TAG" --verify-tag --generate-notes --title "Orhun ${RELEASE_TAG#v}"
+          else
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --generate-notes --title "Orhun ${RELEASE_TAG#v}"
+          fi
+        fi
         # APK release signé (utilisé en priorité par la mise à jour automatique).
         for apk in app/build/outputs/apk/release/*.apk; do
           if [[ "$apk" != *unsigned* ]]; then
