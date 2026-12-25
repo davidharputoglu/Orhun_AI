@@ -346,7 +346,8 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                     if (step < STEP_COUNT - 1) {
                         Button(
                             onClick = { step++ },
-                            enabled = step != 3 || language.isNotBlank()
+                            // L'etape legale (index 27) exige la case cochee pour continuer.
+                            enabled = (step != 3 || language.isNotBlank()) && (step != 27 || accepted)
                         ) {
                             Text(stringResource(R.string.action_next))
                         }
@@ -399,7 +400,7 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                                 Intent(context, TvHomeActivity::class.java)
                                             )
                                         }
-                                    } else {
+                                    } else if (PermissionUtil.hasOverlay(context)) {
                                         runCatching {
                                             context.startForegroundService(
                                                 Intent(context, OverlayService::class.java)
@@ -410,11 +411,21 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                         ) {
                                             runCatching { WakeWordService.start(context) }
                                         }
+                                    } else {
+                                        // Sans la permission d'affichage par-dessus les autres applis,
+                                        // le service flottant planterait : on ouvre l'accueil sur les permissions.
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(context, HomeActivity::class.java)
+                                                    .putExtra(HomeActivity.EXTRA_TAB, HomeActivity.TAB_SETTINGS)
+                                                    .putExtra(HomeActivity.EXTRA_FOCUS_PERMISSIONS, true)
+                                            )
+                                        }
                                     }
                                     onFinished()
                                 }
                             },
-                            enabled = accepted && !finishing
+                            enabled = !finishing
                         ) {
                             Text(stringResource(R.string.action_finish))
                         }

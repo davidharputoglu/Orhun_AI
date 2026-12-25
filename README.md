@@ -29,9 +29,10 @@
 - **Vie privée** : profils séparés (dont Enfant et Invité), mode Incognito strict, base Room chiffrée en AES-256 avec SQLCipher et clé Android Keystore, PIN/empreinte, sauvegardes ZIP chiffrées.
 - **Multi-appareils** : synchronisation locale par TCP/NSD avec jeton partagé et instantanés chiffrés AES-256-GCM.
 - **Langues** : interface en 42 langues (FR/EN/TR intégrés + 39 packs hors ligne, dont 29 langues/dialectes turciques et le latin), 21 polices libres, recherche phonétique des contacts.
-- **Outils** : automatisations, calculs et conversions, météo, actualités, recherche web, remplissage de formulaires (PDF/AcroForm, DOCX, ODT, TXT, HTML, Markdown), écriture manuscrite, clavier IA optionnel, widgets et raccourcis.
+- **Outils** : automatisations, calculs et conversions, météo, actualités, recherche web, remplissage de formulaires (PDF/AcroForm, DOCX, ODT, TXT, HTML, Markdown), écriture manuscrite, clavier IA optionnel (thèmes clair/sombre/turquoise/vert/violet/haut contraste), widgets et raccourcis.
+- **Mises à jour** : vérification des versions sur GitHub Releases et mise à jour automatique optionnelle (silencieuse avec root, confirmation Android sinon).
 
-### 🆕 Version 0.2.3 (versionCode 3)
+### 🆕 Version 0.2.3 (versionCode 5)
 
 - **Interface TV** : accueil 10 pieds, navigation D-pad, commande vocale, recommandations et veille.
 - **Notes** : parchemin et runes, pages illimitées, 10 couleurs, dessin proportionnel, vocaux/musiques, PDF complet (texte stylé, dessins, images, miniatures YouTube, liste audio) et partage PDF identique.
@@ -97,7 +98,8 @@
 - **Writing & export**: 13 formats — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP and PDF. Styles and colours are kept. The export dialog lets you change the file name; every export replaces the existing file with the same name.
 - **Dedicated Android TV UI**: 10-foot home screen, D-pad/remote navigation, voice remote, recommendations, sleep timer.
 - **Privacy & profiles**: main, custom, child and guest profiles, strict Incognito, per-profile AES-256 SQLCipher database, PIN/biometric lock, encrypted ZIP backups, optional local-network sync.
-- **Languages & tools**: 42 interface languages (including 29 Turkic languages and Latin), automations, translation, weather, news, web search, form filling, handwriting pad, optional AI keyboard, widgets and shortcuts.
+- **Languages & tools**: 42 interface languages (including 29 Turkic languages and Latin), automations, translation, weather, news, web search, form filling, handwriting pad, optional AI keyboard (light/dark/turquoise/green/purple/high-contrast themes), widgets and shortcuts.
+- **Updates**: GitHub Releases version checks and optional automatic update (silent with root, Android confirmation otherwise).
 
 ### Version 0.2.3
 
@@ -127,7 +129,8 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - **Yazım ve dışa aktarma**: 13 format — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP ve PDF. Stiller ve renkler korunur. Dışa aktarma penceresinde dosya adı değiştirilebilir; her dışa aktarma aynı adlı mevcut dosyanın üzerine yazar.
 - **Android TV arayüzü**: 10 fit ana ekran, D-pad/kumanda ile gezinme, sesli kumanda, öneriler ve uyku zamanlayıcısı.
 - **Gizlilik ve profiller**: ana, özel, çocuk ve misafir profilleri, katı Gizli Mod, profil başına AES-256 SQLCipher veritabanı, PIN/parmak izi, şifreli ZIP yedekleri ve isteğe bağlı yerel ağ eşitlemesi.
-- **Diller ve araçlar**: 42 arayüz dili (29 Türk dili ve Latince dahil), otomasyonlar, çeviri, hava durumu, haberler, web araması, form doldurma, el yazısı tahtası, isteğe bağlı YZ klavyesi, widget'lar ve kısayollar.
+- **Diller ve araçlar**: 42 arayüz dili (29 Türk dili ve Latince dahil), otomasyonlar, çeviri, hava durumu, haberler, web araması, form doldurma, el yazısı tahtası, isteğe bağlı YZ klavyesi (açık/koyu/turkuaz/yeşil/mor/yüksek kontrast temalar), widget'lar ve kısayollar.
+- **Güncellemeler**: GitHub Releases sürüm kontrolü ve isteğe bağlı otomatik güncelleme (root ile sessiz, aksi halde Android onayı).
 
 ### Sürüm 0.2.3
 

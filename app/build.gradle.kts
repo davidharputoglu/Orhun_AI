@@ -31,7 +31,7 @@ android {
         applicationId = "com.harputoglu.orhun"
         minSdk = 30
         targetSdk = 35
-        versionCode = 3
+        versionCode = 5
         versionName = "0.2.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -1,6 +1,7 @@
 package com.harputoglu.orhun.net
 
 import java.io.BufferedReader
+import java.io.File
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -68,6 +69,61 @@ object Http {
             }
         } catch (e: Exception) {
             null
+        } finally {
+            runCatching { conn?.disconnect() }
+        }
+    }
+
+    /**
+     * Télécharge une URL vers [dest] (fichier temporaire à renommer par l'appelant).
+     * Même règles que [get] : bloqué en incognito et si le quota de données est atteint.
+     */
+    fun download(
+        url: String,
+        dest: File,
+        timeoutMs: Int = 30_000,
+        headers: Map<String, String> = emptyMap()
+    ): Boolean {
+        if (incognito() || quotaExceeded()) return false
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            conn = c
+            c.requestMethod = "GET"
+            c.connectTimeout = timeoutMs
+            c.readTimeout = timeoutMs
+            c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent", USER_AGENT)
+            for ((key, value) in headers) c.setRequestProperty(key, value)
+            val code = c.responseCode
+            if (code !in 200..299) {
+                false
+            } else {
+                dest.parentFile?.mkdirs()
+                var written = 0L
+                c.inputStream.use { input ->
+                    dest.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            output.write(buffer, 0, n)
+                            written += n
+                        }
+                        output.flush()
+                    }
+                }
+                if (written <= 0L) {
+                    runCatching { dest.delete() }
+                    false
+                } else {
+                    recordUsage(written)
+                    true
+                }
+            }
+        } catch (e: Exception) {
+            runCatching { dest.delete() }
+            false
         } finally {
             runCatching { conn?.disconnect() }
         }

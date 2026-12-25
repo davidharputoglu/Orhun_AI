@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- GitHub üzerinden otomatik güncelleme -->
+    <string name="update_title">Otomatik güncelleme</string>
+    <string name="update_auto_switch">Güncellemeleri GitHub üzerinden indir ve kur</string>
+    <string name="update_auto_note">Orhun her 6 saatte bir GitHub sürümlerini denetler ve resmi APK’yı kurar (imza doğrulanır). Root’lu cihazlarda kurulum sessizdir; aksi halde Android onay ister. Gizli modda güncelleme yapılmaz.</string>
+    <string name="update_check_now">Şimdi denetle</string>
+    <string name="update_allow_install">Kuruluma izin ver</string>
+    <string name="update_permission_note">Android, Orhun’un uygulama kurmasına izin vermenizi ister.</string>
+    <string name="update_status_checking">GitHub üzerindeki son sürüm denetleniyor…</string>
+    <string name="update_status_downloading">Güncelleme indiriliyor…</string>
+    <string name="update_status_up_to_date">Orhun güncel (sürüm %1$s).</string>
+    <string name="update_status_installed">%1$s güncellemesi kuruldu.</string>
+    <string name="update_status_confirm_install">%1$s güncellemesi indirildi. Kurulumu Android penceresinde onaylayın.</string>
+    <string name="update_status_needs_permission">%1$s güncellemesi mevcut. Devam etmek için kuruluma izin verin.</string>
+    <string name="update_status_no_network">İnternet bağlantısı yok. Daha sonra yeniden denenecek.</string>
+    <string name="update_status_error">Güncelleme başarısız. Bağlantıyı veya APK imzasını denetleyin.</string>
+    <string name="update_status_blocked">Gizli modda güncelleme yapılamaz.</string>
+    <string name="update_status_disabled">Otomatik güncelleme kapalı.</string>
+    <string name="update_status_never">Henüz denetim yapılmadı.</string>
+</resources>

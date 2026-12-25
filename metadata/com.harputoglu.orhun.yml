@@ -41,7 +41,7 @@ Repo: https://github.com/davidharputoglu/Orhun_AI.git
 
 Builds:
   - versionName: 0.2.3
-    versionCode: 3
+    versionCode: 5
     commit: v0.2.3
     subdir: .
     gradle:
@@ -53,4 +53,4 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
 CurrentVersion: 0.2.3
-CurrentVersionCode: 3
+CurrentVersionCode: 5

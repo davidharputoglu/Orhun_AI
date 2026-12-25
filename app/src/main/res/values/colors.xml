@@ -4,9 +4,9 @@
     <color name="white">#FFFFFFFF</color>
 
     <!-- Orhun Specific Colors -->
-    <color name="orhun_primary">#1A237E</color>
-    <color name="orhun_secondary">#0D47A1</color>
-    <color name="orhun_accent">#2979FF</color>
-    <color name="orhun_background">#FFF5F7FF</color>
+    <color name="orhun_primary">#00695C</color>
+    <color name="orhun_secondary">#00897B</color>
+    <color name="orhun_accent">#00BFA5</color>
+    <color name="orhun_background">#FFF0FAF7</color>
     <color name="ic_launcher_background">#5BB1B2</color>
 </resources>

@@ -88,7 +88,7 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 
 ## 7. Clavier, widgets, raccourcis / Keyboard, widgets, shortcuts
 
-- Clavier AI : activer dans Paramètres → Clavier, puis choisir « Orhun AI ». Barre d'outils : IA, micro, presse-papiers, traduction, capture d'écran, correction orthographique en direct, continuation IA, thèmes (clair/sombre/bleu/vert/violet/haut contraste), contacts fréquents.
+- Clavier AI : activer dans Paramètres → Clavier, puis choisir « Orhun AI ». Barre d'outils : IA, micro, presse-papiers, traduction, capture d'écran, correction orthographique en direct, continuation IA, thèmes (clair/sombre/turquoise/vert/violet/haut contraste), contacts fréquents.
 - Widgets : 1x1, 2x2, 4x2. Raccourcis : Notes, IA, Voix, Incognito.
 
 ## 8. Export, sauvegarde, journal / Export, backup, log
@@ -121,7 +121,7 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 - Métadonnées F-Droid : `metadata/com.harputoglu.orhun.yml`. Fastlane : `fastlane/metadata/android/` (fr-FR, en-US, tr-TR).
 - Build : `./gradlew assembleDebug testDebugUnitTest` ; release : `./gradlew assembleRelease bundleRelease` (signature via `keystore.properties` ou `ORHUN_*`).
 - Versions épinglées : JDK 17, NDK 26.1.10909125, CMake 3.22.1, Gradle wrapper, SDK 35.
-- **Limite F-Droid** : les bibliothèques natives `llama.cpp` sont précompilées dans `app/src/main/jniLibs/` (le CMake les importe). F-Droid exige de les reconstruire depuis les sources : il faut ajouter les sources complètes de `llama.cpp` et un CMake de build avant soumission. Le tag `v0.2.3` (versionCode 3) reste à créer sur le commit final.
+- **Limite F-Droid** : les bibliothèques natives `llama.cpp` sont précompilées dans `app/src/main/jniLibs/` (le CMake les importe). F-Droid exige de les reconstruire depuis les sources : il faut ajouter les sources complètes de `llama.cpp` et un CMake de build avant soumission. Le tag `v0.2.3` (versionCode 5) reste à créer sur le commit final.
 
 ## Limites connues / Known limits
 
@@ -136,5 +136,5 @@ Calculatrice et conversions, météo (Open-Meteo), actualités (RSS), recherche 
 - **IA en ligne** : nécessite une URL/modèle/clé fournis par l'utilisateur ; non testée avec un vrai fournisseur ; refusée en incognito/profil Enfant/hors consentement.
 - **Synchronisation** : découverte réseau + jeton partagé ; pas testée sur deux appareils.
 - **Android TV / tablette** : écran TV, notes, exports, commandes D-pad/vocales, recommandations, veille et overlay de notifications vérifiés sur émulateur Android TV ; pas encore testés sur TV ou tablette physiques.
-- **Distribution** : APK debug 0.2.3 (versionCode 3) vérifié et installé sur émulateur TV ; APK release non signé et AAB produits par Gradle ; signature absente tant que la clé n'est pas fournie ; APK ignoré par git (à joindre aux GitHub Releases) ; pas de captures d'écran fastlane ; build reproductible non vérifié.
+- **Distribution** : APK debug 0.2.3 (versionCode 5) vérifié et installé sur émulateur TV ; APK release non signé et AAB produits par Gradle ; signature absente tant que la clé n'est pas fournie ; APK ignoré par git (à joindre aux GitHub Releases) ; pas de captures d'écran fastlane ; build reproductible non vérifié.
 - **F-Droid** : bibliothèques natives `llama.cpp` précompilées à reconstruire depuis les sources ; tag `v0.2.3` à créer.

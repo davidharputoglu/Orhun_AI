@@ -69,6 +69,7 @@ import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.StyleAnalyzer
 import com.harputoglu.orhun.util.StyleStore
+import com.harputoglu.orhun.util.UpdateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -771,6 +772,10 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     StorageSettingsSection(prefs)
     Spacer(modifier = Modifier.height(12.dp))
 
+    // ---------- Mise à jour automatique depuis GitHub ----------
+    UpdateSettingsSection()
+    Spacer(modifier = Modifier.height(12.dp))
+
     // ---------- Clavier AI ----------
     ExtraCard(stringResource(R.string.se_keyboard_title)) {
         Text(stringResource(R.string.se_keyboard_note), style = MaterialTheme.typography.bodySmall)
@@ -861,4 +866,91 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
         )
     }
     Spacer(modifier = Modifier.height(12.dp))
+}
+
+/** Section Paramètres : mise à jour automatique et silencieuse depuis GitHub Releases. */
+@Composable
+private fun UpdateSettingsSection() {
+    val context = LocalContext.current
+    val prefs = remember { UserPreferences(context) }
+    val scope = rememberCoroutineScope()
+    var enabled by remember { mutableStateOf(prefs.autoUpdateEnabled) }
+    var status by remember { mutableStateOf(prefs.updateLastStatus) }
+    var version by remember { mutableStateOf(prefs.updateLastVersion) }
+    var stage by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var permissionAllowed by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
+    val currentVersion = remember { UpdateManager.appVersionName(context) }
+    val settingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        permissionAllowed = context.packageManager.canRequestPackageInstalls()
+    }
+    fun launchUpdate(manual: Boolean) {
+        if (busy) return
+        busy = true
+        stage = UpdateManager.STATUS_CHECKING
+        scope.launch {
+            val result = UpdateManager.performUpdate(context, manual = manual) { code -> stage = code }
+            stage = ""
+            status = UpdateManager.statusCode(result)
+            version = result.version.ifBlank { prefs.updateLastVersion }
+            permissionAllowed = context.packageManager.canRequestPackageInstalls()
+            busy = false
+        }
+    }
+    ExtraCard(stringResource(R.string.update_title)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.update_auto_switch), modifier = Modifier.weight(1f))
+            Switch(checked = enabled, onCheckedChange = { checked ->
+                if (IncognitoWriteGate.blocks(context, prefs)) return@Switch
+                enabled = checked
+                prefs.autoUpdateEnabled = checked
+                UpdateManager.ensureScheduled(context)
+                if (checked) launchUpdate(manual = false)
+            })
+        }
+        Text(
+            stringResource(R.string.update_auto_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (!permissionAllowed) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.update_permission_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            OutlinedButton(onClick = {
+                runCatching {
+                    settingsLauncher.launch(
+                        Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                    )
+                }
+            }) { Text(stringResource(R.string.update_allow_install)) }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        val displayVersion = version.ifBlank { prefs.updateLastVersion.ifBlank { currentVersion } }
+        val statusText = when {
+            busy && stage == UpdateManager.STATUS_DOWNLOADING -> stringResource(R.string.update_status_downloading)
+            busy -> stringResource(R.string.update_status_checking)
+            status == UpdateManager.STATUS_UP_TO_DATE -> stringResource(R.string.update_status_up_to_date, displayVersion)
+            status == UpdateManager.STATUS_INSTALLED -> stringResource(R.string.update_status_installed, displayVersion)
+            status == UpdateManager.STATUS_CONFIRM_INSTALL -> stringResource(R.string.update_status_confirm_install, displayVersion)
+            status == UpdateManager.STATUS_NEEDS_PERMISSION -> stringResource(R.string.update_status_needs_permission, displayVersion)
+            status == UpdateManager.STATUS_NO_NETWORK -> stringResource(R.string.update_status_no_network)
+            status == UpdateManager.STATUS_ERROR -> stringResource(R.string.update_status_error)
+            status == UpdateManager.STATUS_BLOCKED -> stringResource(R.string.update_status_blocked)
+            status == UpdateManager.STATUS_DISABLED -> stringResource(R.string.update_status_disabled)
+            else -> stringResource(R.string.update_status_never)
+        }
+        Text(statusText, style = MaterialTheme.typography.bodySmall)
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(onClick = { launchUpdate(manual = true) }, enabled = !busy) {
+            Text(stringResource(R.string.update_check_now))
+        }
+    }
 }

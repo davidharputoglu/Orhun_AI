@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -109,8 +110,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
     override fun onCreate() {
         super.onCreate()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        // L'état doit être restauré avant ON_CREATE : sinon la bibliothèque refuse
+        // ("Restarter must be created only during owner's initialization stage").
         savedStateRegistryController.performRestore(null)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
 
         prefs = UserPreferences(this)
         RobotState.loadFrom(prefs)
@@ -118,6 +121,12 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         startForeground(NOTIFICATION_ID, createNotification())
+        // Sans la permission d'affichage par-dessus les autres applis, addView lèverait une
+        // exception et ferait planter l'application : on s'arrête proprement.
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return
+        }
         showOverlay()
 
         prefs.prefs.registerOnSharedPreferenceChangeListener(prefsListener)

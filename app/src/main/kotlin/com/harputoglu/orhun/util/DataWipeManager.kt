@@ -39,6 +39,7 @@ object DataWipeManager {
             runCatching { ReminderScheduler.cancelAll(app) }
             runCatching { StorageMigration.cancelAutoBackup(app) }
             runCatching { BackupManager.schedule(app, prefs) }
+            runCatching { UpdateManager.cancel(app) }
             deleteChildren(app.filesDir)
             deleteChildren(app.cacheDir)
             // Stockage externe de l'application, y compris une éventuelle carte SD.

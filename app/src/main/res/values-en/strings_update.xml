@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Automatic update from GitHub -->
+    <string name="update_title">Automatic update</string>
+    <string name="update_auto_switch">Download and install updates from GitHub</string>
+    <string name="update_auto_note">Orhun checks GitHub releases every 6 hours and installs the official APK (signature verified). Installation is silent on a rooted device; otherwise Android asks for confirmation. No update in Incognito mode.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_allow_install">Allow installation</string>
+    <string name="update_permission_note">Android asks to allow Orhun to install apps.</string>
+    <string name="update_status_checking">Checking the latest version on GitHub…</string>
+    <string name="update_status_downloading">Downloading the update…</string>
+    <string name="update_status_up_to_date">Orhun is up to date (version %1$s).</string>
+    <string name="update_status_installed">Update %1$s installed.</string>
+    <string name="update_status_confirm_install">Update %1$s downloaded. Confirm installation in the Android window.</string>
+    <string name="update_status_needs_permission">Update %1$s available. Allow installation to continue.</string>
+    <string name="update_status_no_network">No internet connection. It will try again later.</string>
+    <string name="update_status_error">Update failed. Check the connection or the APK signature.</string>
+    <string name="update_status_blocked">Update is not possible in Incognito mode.</string>
+    <string name="update_status_disabled">Automatic update is disabled.</string>
+    <string name="update_status_never">No check done yet.</string>
+</resources>

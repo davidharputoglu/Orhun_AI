@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -32,13 +33,17 @@ import com.harputoglu.orhun.util.DeviceUtil
 
 private val DarkColorScheme = darkColorScheme(
     primary = OrhunAccent,
+    onPrimary = Color(0xFF00201C),
     secondary = OrhunSecondary,
+    onSecondary = Color.White,
     tertiary = OrhunPrimary
 )
 
 private val LightColorScheme = lightColorScheme(
     primary = OrhunPrimary,
+    onPrimary = Color.White,
     secondary = OrhunSecondary,
+    onSecondary = Color.White,
     tertiary = OrhunAccent
 )
 

@@ -184,6 +184,11 @@ class UserPreferences(context: Context) {
         private const val KEY_WAKE_HAPTIC = "wake_haptic"
         private const val KEY_WAKE_HISTORY = "wake_history"
         private const val KEY_NOTE_PAGE_SOUND = "note_page_sound"
+        private const val KEY_AUTO_UPDATE = "auto_update_enabled"
+        private const val KEY_UPDATE_LAST_CHECK = "update_last_check"
+        private const val KEY_UPDATE_LAST_VERSION = "update_last_version"
+        private const val KEY_UPDATE_LAST_STATUS = "update_last_status"
+        private const val KEY_UPDATE_DOWNLOADED_VERSION = "update_downloaded_version"
 
         /** Clés dont la valeur est propre à chaque profil utilisateur. */
         private val PROFILE_SCOPED_KEYS = setOf(
@@ -494,6 +499,31 @@ class UserPreferences(context: Context) {
     var notePageSound: String
         get() = getString(KEY_NOTE_PAGE_SOUND, "") ?: ""
         set(value) = putString(KEY_NOTE_PAGE_SOUND, value)
+
+    /** Mise à jour automatique depuis GitHub (désactivée par défaut ; vaut consentement internet). */
+    var autoUpdateEnabled: Boolean
+        get() = getBoolean(KEY_AUTO_UPDATE, false)
+        set(value) = putBoolean(KEY_AUTO_UPDATE, value)
+
+    /** Date de la dernière vérification de mise à jour (millisecondes). */
+    var updateLastCheckAt: Long
+        get() = getLong(KEY_UPDATE_LAST_CHECK, 0L)
+        set(value) = putLong(KEY_UPDATE_LAST_CHECK, value)
+
+    /** Dernière version vue sur GitHub (ou version installée si à jour). */
+    var updateLastVersion: String
+        get() = getString(KEY_UPDATE_LAST_VERSION, "") ?: ""
+        set(value) = putString(KEY_UPDATE_LAST_VERSION, value)
+
+    /** Dernier résultat de mise à jour (code affiché dans les paramètres). */
+    var updateLastStatus: String
+        get() = getString(KEY_UPDATE_LAST_STATUS, "") ?: ""
+        set(value) = putString(KEY_UPDATE_LAST_STATUS, value)
+
+    /** Version de l'APK de mise à jour déjà présent dans le cache. */
+    var updateDownloadedVersion: String
+        get() = getString(KEY_UPDATE_DOWNLOADED_VERSION, "") ?: ""
+        set(value) = putString(KEY_UPDATE_DOWNLOADED_VERSION, value)
 }
 
 /** Noms des profils stylistiques : utilitaires purs partagés entre préférences et stockage. */
