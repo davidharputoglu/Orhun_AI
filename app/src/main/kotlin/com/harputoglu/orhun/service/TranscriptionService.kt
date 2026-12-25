@@ -6,9 +6,12 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import java.util.Locale
 
 class TranscriptionService(
     context: Context,
+    language: String = "",
+    private val onPartial: (String) -> Unit = {},
     private val onResult: (String) -> Unit,
     private val onError: (Int) -> Unit = {}
 ) : RecognitionListener {
@@ -17,6 +20,12 @@ class TranscriptionService(
     private val recognizerIntent: Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        if (language.isNotBlank()) {
+            val tag = bcp47(language)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, tag)
+        }
     }
 
     init {
@@ -39,6 +48,15 @@ class TranscriptionService(
         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
         if (!matches.isNullOrEmpty()) {
             onResult(matches[0])
+        } else {
+            onError(SpeechRecognizer.ERROR_NO_MATCH)
+        }
+    }
+
+    override fun onPartialResults(partialResults: Bundle?) {
+        val matches = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+        if (!matches.isNullOrEmpty()) {
+            onPartial(matches[0])
         }
     }
 
@@ -47,10 +65,16 @@ class TranscriptionService(
     override fun onRmsChanged(rmsdB: Float) {}
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() {}
-    override fun onPartialResults(partialResults: Bundle?) {}
     override fun onEvent(eventType: Int, params: Bundle?) {}
 
     override fun onError(error: Int) {
         onError(error)
+    }
+
+    private fun bcp47(language: String): String = when (language.lowercase(Locale.ROOT)) {
+        "fr" -> "fr-FR"
+        "en" -> "en-US"
+        "tr" -> "tr-TR"
+        else -> Locale.forLanguageTag(language).toLanguageTag().ifBlank { "fr-FR" }
     }
 }

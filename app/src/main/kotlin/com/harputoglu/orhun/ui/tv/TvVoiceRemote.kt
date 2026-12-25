@@ -123,7 +123,8 @@ object TvVoiceRemote {
                         context.applicationContext,
                         prefs.uiLanguage,
                         prefs.voiceRate,
-                        prefs.voicePitch
+                        prefs.voicePitch,
+                        voiceKey = prefs.ttsVoiceKey
                     )
                     tts.speak(text)
                     main.postDelayed({ runCatching { tts.shutdown() } }, 15_000)

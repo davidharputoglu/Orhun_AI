@@ -2,7 +2,7 @@
 
 [![Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml/badge.svg)](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
+[![Version](https://img.shields.io/badge/version-0.2.3-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
 [![F-Droid ready](https://img.shields.io/badge/F--Droid-ready-brightgreen.svg)](metadata/com.harputoglu.orhun.yml)
 
 ![Orhun](logo_runes.png)
@@ -70,7 +70,7 @@ Orhun AI is an Android assistant designed to operate primarily offline, ensuring
   - Export: statistics.json, notes.csv, documents.csv, action_log.csv, translations.csv added to the ZIP.
   - Legal and docs: About screen with credits (developer, GPL-3.0, created via Emergent.sh), privacy policy and terms as PDF, 23 guides in docs/guides/.
   - Tests: 235 unit tests passing, JaCoCo coverage report, instrumented test skeleton (not run).
-  - Note: the old missing list for phase 6 is obsolete; see the latest series below for the current state (v0.1).
+  - Note: the old missing list for phase 6 is obsolete; see the latest series below for the current state (v0.2.3).
 - v0.7.1: built-in avatar gallery (9 avatars: Orkhun robot, 4 robot heads, 4 mini characters) chosen in Settings, with one avatar per AI profile (profile cards, profile creation and edition). An imported image still overrides the avatar.
 - v0.8.0: spec completion work (in code, not tried on a device):
   - Per-profile isolation extended to app permissions, style samples/profiles, preferred message app, internet mode/consent, contact learning, style learning and translation settings (profile-scoped keys).
@@ -145,7 +145,7 @@ Orhun AI est un assistant Android conçu pour fonctionner prioritairement hors l
   - Export : statistics.json, notes.csv, documents.csv, action_log.csv, translations.csv ajoutés au ZIP.
   - Légal et docs : écran À propos avec crédits (développeur, GPL-3.0, créée via Emergent.sh), politique de confidentialité et conditions en PDF, 23 guides dans docs/guides/.
   - Tests : 235 tests unitaires OK à cette étape, rapport de couverture JaCoCo, squelette de tests instrumentés (non exécutés).
-  - Note : l'ancienne liste des manques de la phase 6 est obsolète ; voir la dernière série ci-dessous pour l'état actuel (v0.1).
+  - Note : l'ancienne liste des manques de la phase 6 est obsolète ; voir la dernière série ci-dessous pour l'état actuel (v0.2.3).
 - v0.7.1 : galerie de 9 avatars intégrés (robot Orhun, 4 têtes de robot, 4 mini-personnages) à choisir dans les paramètres, avec un avatar par profil d’IA (liste des profils, création et édition). Une image importée reste prioritaire sur l’avatar.
 - v0.8.0 : travail de fin du cahier des charges (dans le code, pas essayé sur un appareil) :
   - Isolation par profil étendue aux permissions par application, aux échantillons/profils de style, à l'application de messages préférée, au mode/consentement internet, à l'apprentissage des contacts, à l'apprentissage du style et aux réglages de traduction (clés suffixées par profil).
@@ -223,7 +223,7 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
   - Dışa aktarma: ZIP'e statistics.json, notes.csv, documents.csv, action_log.csv, translations.csv eklendi.
   - Yasal ve belgeler: kredilerle Hakkında ekranı (geliştirici, GPL-3.0, Emergent.sh ile oluşturuldu), PDF olarak gizlilik politikası ve koşullar, docs/guides/ içinde 23 kılavuz.
   - Testler: 202 birim testi geçiyor, JaCoCo kapsam raporu, enstrümanlı test iskeleti (çalıştırılmadı).
-  - Not: 6. aşamanın eski eksik listesi geçersizdir; güncel durum (v0.1) için aşağıdaki son seriye bakın.
+  - Not: 6. aşamanın eski eksik listesi geçersizdir; güncel durum (v0.2.3) için aşağıdaki son seriye bakın.
 - v0.7.1: ayarlarda seçilen 9 yerleşik avatarlık galeri (Orhun robotu, 4 robot kafası, 4 mini karakter); her YZ profilinin kendi avatarı var (profil listesi, oluşturma ve düzenleme). İçe aktarılan resim avatarın önüne geçer.
 - v0.8.0: şartname tamamlama çalışması (kodda, cihazda denenmedi):
   - Profil başına izolasyon uygulama izinleri, stil örnekleri/profilleri, tercih edilen mesaj uygulaması, internet modu/onayı, kişi öğrenimi, stil öğrenimi ve çeviri ayarlarına genişletildi.
@@ -238,7 +238,7 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
 
 ---
 
-## 📦 Dernière série (v0.1, code 1) — dans le code, pas encore testée sur un appareil
+## 📦 Dernière série (v0.2.3, code 3) — dans le code, pas encore testée sur un appareil
 
 - **Voix** : profil vocal léger (F0 et spectre), import audio MP3/WAV/M4A/FLAC/OGG, export/import chiffré, réglage du TTS Android (hauteur et débit), test de voix ; vérification du locuteur sur le mot d'activation. Ce n'est pas un clonage neuronal.
 - **Base de données** : chiffrement AES-256 de toute la base Room avec SQLCipher et clé protégée par Android Keystore, migration sans perte depuis l'ancienne base en clair (sauvegarde `.bak`). Repli sur base en clair si la bibliothèque native manque.
@@ -252,7 +252,8 @@ Orhun AI, gelişmiş yapay zeka özellikleri sunarken maksimum gizliliği garant
 - **Sécurité et scénarios** : verrou par motif 3x3 (profils et sortie incognito), nouvelles actions de scénario (fichier, contrôle d'application, IA, document, formulaire, capture, musique, podcast, e-mail, export, langue).
 - **TV** : écran d'accueil 10 pieds, télécommande vocale, recommandations et minuterie de sommeil.
 - **Compléments v0.1** : base SQLCipher AES-256 séparée par profil (un fichier et une clé Keystore par profil, migration sans perte de l'ancienne base) ; déplacement réel de la base active sur carte SD avec vérification SHA-256, temps estimé, écran bloquant et retour arrière ; réglage de qualité de traduction (rapide/équilibrée/précise) ; écriture manuscrite des lettres turques ç, ğ, ı, ö, ş, ü ; 14 modèles Vosk small officiels ajoutés (29 langues vocales au total) ; envoi automatique accessibilité étendu à Telegram, Messenger, Signal et Instagram ; liens profonds YouTube/Spotify ; appels avec clic accessibilité sur le bouton d'appel ; filtre de contenu et commandes limitées du profil Enfant ; commandes vocales alarme, police, clavier, permissions, stockage, licence, GitHub et contribution ; recherche locale globale (notes, documents, historique, commandes, scénarios, traductions, contacts, fichiers) ; comparaison ligne par ligne des versions de documents ; repli IA en ligne optionnel (API compatible OpenAI, clé locale, consentement internet) ; apprentissage local des habitudes ; overlay discret de notifications TV ; sauvegarde ZIP avec réglages, applications préférées, corrections de contacts et profils vocaux, export/partage via le sélecteur système (cloud) ; badges README, métadonnées et descriptions fastlane mises à jour.
-- **Vérification** : 413 tests unitaires passent (`./gradlew testDebugUnitTest`) ; APK debug, APK release non signé et AAB construits ; couverture JaCoCo mesurée à 18,3 % des lignes (UI comprise, objectif 70 % non atteint) ; aucun test sur appareil ou émulateur réel.
+- **Compléments v0.2.3** : vérification des services IA en ligne (Pollinations testé sans clé, Anthropic et défauts des fournisseurs corrigés, GitHub Models retiré car fermé) ; option dans les réglages pour autoriser HTTP sur le réseau local et Tailscale avec avertissement et confirmation ; affichage du service en ligne qui a répondu en mode Automatique ; clés API et jeton Hugging Face déplacés dans des préférences dédiées exclues de la sauvegarde Android ; choix élargi d’applications de messages dans l’onboarding (SMS, WhatsApp, Telegram, Messenger, Signal, Instagram) avec applications non installées grisées et désactivées ; avertissement et bouton « Repasser à SMS » dans les réglages si l’application choisie n’est plus installée.
+- **Vérification** : tests unitaires ciblés OK (`OnlineLlmTest`, `ExportSettingsTest`, `PreferredAppsTest`, `MessageCommandParserTest`) et compilation debug OK pour la version 0.2.3 ; aucun test sur appareil ou émulateur réel.
 
 ## 📚 Documentation & project files
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde Android 11 et moins : les secrets ne partent pas dans le cloud. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="orhun_online_llm_secrets.xml" />
+    <exclude domain="sharedpref" path="orhun_hf_auth_secrets.xml" />
+</full-backup-content>

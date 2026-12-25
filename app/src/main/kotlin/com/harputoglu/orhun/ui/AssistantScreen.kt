@@ -3,7 +3,6 @@ package com.harputoglu.orhun.ui
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,8 +30,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
@@ -45,14 +44,15 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
@@ -89,7 +90,6 @@ import com.harputoglu.orhun.ai.ModelAdvisor
 import com.harputoglu.orhun.ai.ModelCatalog
 import com.harputoglu.orhun.ai.ModelInfo
 import com.harputoglu.orhun.ai.OnlineLlm
-import com.harputoglu.orhun.ai.OnlineLlmConfig
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.ai.SttModel
 import com.harputoglu.orhun.ai.SttState
@@ -98,7 +98,6 @@ import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.entity.ChatEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
-import com.harputoglu.orhun.service.TvNotificationOverlay
 import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.ChildFilter
 import com.harputoglu.orhun.util.CommandRouter
@@ -131,21 +130,47 @@ fun AssistantScreen() {
     val sttState by VoskEngine.state.collectAsState()
     var sttKey by remember { mutableIntStateOf(0) }
     var installed by remember { mutableStateOf<ModelInfo?>(null) }
+    var modelKey by remember { mutableIntStateOf(0) }
     var input by remember { mutableStateOf("") }
     var streaming by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val profile = remember { DeviceProfiles.collect(context) }
-    val speech = remember { SpeechService(context, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch) }
+    val speech = remember {
+        SpeechService(context, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch, voiceKey = prefs.ttsVoiceKey)
+    }
     var showHand by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { speech.shutdown() } }
+
+    var onlineServices by remember { mutableStateOf(emptyList<com.harputoglu.orhun.ai.OnlineService>()) }
+    var onlineChoice by remember { mutableStateOf("") }
+    var onlineMenu by remember { mutableStateOf(false) }
+    var lastOnlineAutoService by remember { mutableStateOf<String?>(null) }
+    fun refreshOnline() {
+        val list = runCatching { OnlineLlm.configuredServices(context) }.getOrDefault(emptyList())
+        onlineServices = list
+        val wanted = OnlineLlm.selectedServiceId(context)
+        onlineChoice = when {
+            list.isEmpty() -> ""
+            wanted == OnlineLlm.AUTO_ID -> OnlineLlm.AUTO_ID
+            list.any { it.id == wanted } -> wanted
+            else -> OnlineLlm.AUTO_ID
+        }
+    }
 
     LaunchedEffect(Unit) {
         IncognitoManager.sync(prefs)
         LlmEngine.refresh(context)
+        refreshOnline()
     }
-    LaunchedEffect(chats, engineState) { installed = LlmEngine.installedModel(context) }
+    fun refreshInstalled() {
+        modelKey++
+        installed = runCatching { LlmEngine.installedModel(context) }.getOrNull()
+    }
+    LaunchedEffect(chats, engineState, modelKey) {
+        installed = runCatching { LlmEngine.installedModel(context) }.getOrNull()
+    }
 
     // En incognito, la conversation vit uniquement en mémoire (jamais en base).
     val messages = remember(chats, incognito, memoryTurns) {
@@ -170,6 +195,7 @@ fun AssistantScreen() {
         input = ""
         busy = true
         streaming = ""
+        lastOnlineAutoService = null
         scope.launch {
             IncognitoManager.touch(prefs)
             val incognitoNow = prefs.incognito
@@ -244,11 +270,20 @@ fun AssistantScreen() {
             }
             if (!result.isSuccess && !result.cancelled && onlineAllowed) {
                 streaming = ""
+                val autoOnline = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
                 val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
+                val onlineService = withContext(Dispatchers.IO) {
+                    OnlineLlm.chooseServiceId(context, onlineChoice, text)
+                }
                 val online = withContext(Dispatchers.IO) {
-                    OnlineLlm.generate(context, prefs, system, history) { piece ->
+                    OnlineLlm.generate(context, prefs, system, history, serviceId = onlineService) { piece ->
                         mainHandler.post { streaming = piece }
                     }
+                }
+                if (online.text.isNotBlank() && autoOnline && onlineService != null) {
+                    lastOnlineAutoService = onlineServices.firstOrNull { it.id == onlineService }?.label
+                        ?: OnlineLlm.preset(onlineService)?.label
+                        ?: onlineService
                 }
                 result = if (online.text.isNotBlank() || !result.isSuccess) online else result
             }
@@ -317,14 +352,15 @@ fun AssistantScreen() {
             profile = profile,
             state = engineState,
             installed = installed,
-            onChanged = { installed = LlmEngine.installedModel(context) }
+            refreshKey = modelKey,
+            onChanged = { refreshInstalled() }
         )
         Spacer(modifier = Modifier.height(6.dp))
-        HfSearchPanel(context = context, profile = profile)
+        HfSearchPanel(context = context, profile = profile, onChanged = { refreshInstalled() })
         Spacer(modifier = Modifier.height(6.dp))
         VoicePanel(context = context, state = sttState, refreshKey = sttKey) { sttKey++ }
         Spacer(modifier = Modifier.height(6.dp))
-        AiExtrasPanel(context, prefs)
+        SimpleAiExtrasPanel(context, prefs, onChanged = { refreshOnline() })
         Spacer(modifier = Modifier.height(8.dp))
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -356,6 +392,57 @@ fun AssistantScreen() {
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
+
+        if (OnlineLlm.isEnabled(context) && onlineServices.isNotEmpty()) {
+            val isAuto = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
+            val currentLabel = if (isAuto) {
+                stringResource(R.string.online_auto)
+            } else {
+                onlineServices.firstOrNull { it.id == onlineChoice }?.label ?: stringResource(R.string.online_auto)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.online_choice_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Box {
+                    TextButton(onClick = { onlineMenu = true }) {
+                        Text(currentLabel)
+                    }
+                    DropdownMenu(expanded = onlineMenu, onDismissRequest = { onlineMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.online_auto)) },
+                            onClick = {
+                                onlineMenu = false
+                                onlineChoice = OnlineLlm.AUTO_ID
+                                OnlineLlm.setSelectedServiceId(context, OnlineLlm.AUTO_ID)
+                            }
+                        )
+                        onlineServices.forEach { service ->
+                            DropdownMenuItem(
+                                text = { Text(service.label) },
+                                onClick = {
+                                    onlineMenu = false
+                                    onlineChoice = service.id
+                                    OnlineLlm.setSelectedServiceId(context, service.id)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            lastOnlineAutoService?.let { serviceLabel ->
+                Text(
+                    text = stringResource(R.string.online_auto_service_used, serviceLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
@@ -415,6 +502,7 @@ private fun ModelPanel(
     profile: DeviceProfile,
     state: EngineState,
     installed: ModelInfo?,
+    refreshKey: Int,
     onChanged: () -> Unit
 ) {
     when (state) {
@@ -455,8 +543,10 @@ private fun ModelPanel(
 
         else -> {
             val ranked = remember(profile) { ModelAdvisor.rank(profile, ModelCatalog.models) }
-            val current = installed
-            if (current != null) {
+            val installedList = remember(state, installed, refreshKey) {
+                runCatching { LlmEngine.installedModels(context) }.getOrDefault(emptyList())
+            }
+            if (installed != null) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -464,12 +554,12 @@ private fun ModelPanel(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.ai_installed, current.displayName),
+                                text = stringResource(R.string.ai_active, installed.displayName),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = stringResource(R.string.ai_license, current.license),
+                                text = stringResource(R.string.ai_license, installed.license),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             if (state is EngineState.Error) {
@@ -482,7 +572,7 @@ private fun ModelPanel(
                         }
                         IconButton(onClick = {
                             if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, UserPreferences(context))) {
-                                LlmEngine.deleteModel(context, current)
+                                LlmEngine.deleteModel(context, installed)
                                 onChanged()
                             }
                         }) {
@@ -490,12 +580,7 @@ private fun ModelPanel(
                         }
                     }
                 }
-                // Proposer un second modèle plus petit/grand si l'autre n'est pas installé.
-                val other = ranked.firstOrNull { it.first.id != current.id && !LlmEngine.isInstalled(context, it.first) }
-                if (other != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    ModelRow(model = other.first, fit = other.second, installed = false, onChanged = onChanged, context = context)
-                }
+                Spacer(modifier = Modifier.height(6.dp))
             } else {
                 Text(
                     text = stringResource(R.string.ai_intro),
@@ -503,10 +588,56 @@ private fun ModelPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                ranked.forEach { (model, fit) ->
-                    ModelRow(model = model, fit = fit, installed = false, onChanged = onChanged, context = context)
+            }
+            if (installedList.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.ai_installed_list_title, installedList.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.ai_model_list_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                installedList.forEach { model ->
+                    val isActive = installed != null &&
+                        (installed.id == model.id || installed.fileName == model.fileName)
+                    InstalledModelRow(
+                        model = model,
+                        active = isActive,
+                        context = context,
+                        onChanged = onChanged
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                 }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+            Text(
+                text = stringResource(R.string.ai_model_list_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(R.string.ai_model_list_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            ranked.forEach { (model, fit) ->
+                val isInstalled = installedList.any { it.id == model.id || it.fileName == model.fileName }
+                val isActive = installed != null &&
+                    (installed.id == model.id || installed.fileName == model.fileName)
+                ModelRow(
+                    model = model,
+                    fit = fit,
+                    installed = isInstalled,
+                    active = isActive,
+                    onChanged = onChanged,
+                    context = context
+                )
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }
@@ -609,15 +740,22 @@ private fun VoiceModelRow(context: Context, model: SttModel, state: SttState, on
 }
 
 @Composable
-private fun HfSearchPanel(context: Context, profile: DeviceProfile) {
+private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<HfModelResult>>(emptyList()) }
+    var refresh by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val engineState by LlmEngine.state.collectAsState()
+    val incognito = remember { UserPreferences(context).incognito }
+    var tokenInput by remember { mutableStateOf(HfSearch.token(context)) }
+    var hfUser by remember { mutableStateOf(HfSearch.username(context)) }
+    var authBusy by remember { mutableStateOf(false) }
+    var authMessage by remember { mutableStateOf("") }
+    var authFailed by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -644,7 +782,89 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.hf_device_limit, profile.ramGbLabel, profile.freeStorageGbLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.hf_login_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (hfUser.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.hf_connected, hfUser),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                HfSearch.clearAuth(context)
+                                hfUser = ""
+                                tokenInput = ""
+                                authMessage = ""
+                                authFailed = false
+                            },
+                            enabled = !incognito
+                        ) {
+                            Text(stringResource(R.string.hf_logout))
+                        }
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = tokenInput,
+                            onValueChange = { tokenInput = it.trim().take(120) },
+                            modifier = Modifier.weight(1f),
+                            label = { Text(stringResource(R.string.hf_token_label)) },
+                            singleLine = true,
+                            enabled = !authBusy && !searching && !incognito,
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    authBusy = true
+                                    authMessage = ""
+                                    authFailed = false
+                                    val res = HfSearch.whoAmI(tokenInput)
+                                    authBusy = false
+                                    res.onSuccess { user ->
+                                        HfSearch.saveAuth(context, tokenInput, user)
+                                        hfUser = user
+                                        tokenInput = ""
+                                        authMessage = context.getString(R.string.hf_connected, user)
+                                    }
+                                    res.onFailure {
+                                        authFailed = true
+                                        authMessage = context.getString(R.string.hf_login_failed)
+                                    }
+                                }
+                            },
+                            enabled = !authBusy && tokenInput.isNotBlank() && !incognito
+                        ) {
+                            Text(stringResource(R.string.hf_login))
+                        }
+                    }
+                }
+                when {
+                    authBusy -> Text(
+                        text = stringResource(R.string.hf_login_wait),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    authMessage.isNotBlank() -> Text(
+                        text = authMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (authFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = query,
@@ -660,7 +880,7 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile) {
                                 searching = true
                                 failed = false
                                 searched = false
-                                val res = HfSearch.search(query, profile)
+                                val res = HfSearch.search(query, profile, token = HfSearch.token(context))
                                 searching = false
                                 searched = true
                                 failed = res.isFailure
@@ -692,7 +912,14 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     else -> results.forEach { r ->
-                        val isInstalled = remember(r.model.id, engineState) { LlmEngine.isInstalled(context, r.model) }
+                        val isInstalled = remember(r.model.id, engineState, refresh) {
+                            LlmEngine.isInstalled(context, r.model)
+                        }
+                        val activeModel = remember(r.model.id, engineState, refresh) {
+                            runCatching { LlmEngine.installedModel(context) }.getOrNull()
+                        }
+                        val isActive = activeModel != null &&
+                            (activeModel.id == r.model.id || activeModel.fileName == r.model.fileName)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -707,14 +934,20 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (isInstalled) {
-                                Text(
-                                    text = stringResource(R.string.voice_installed),
+                            when {
+                                isActive -> Text(
+                                    text = stringResource(R.string.ai_model_active),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                            } else {
-                                IconButton(onClick = { LlmEngine.download(context, r.model) }) {
+                                isInstalled -> OutlinedButton(onClick = {
+                                    LlmEngine.selectModel(context, r.model)
+                                    refresh++
+                                    onChanged()
+                                }) {
+                                    Text(stringResource(R.string.ai_use_model))
+                                }
+                                else -> IconButton(onClick = { LlmEngine.download(context, r.model) }) {
                                     Icon(Icons.Default.Download, contentDescription = stringResource(R.string.ai_download))
                                 }
                             }
@@ -727,7 +960,14 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile) {
 }
 
 @Composable
-private fun ModelRow(model: ModelInfo, fit: Fit, installed: Boolean, onChanged: () -> Unit, context: Context) {
+private fun ModelRow(
+    model: ModelInfo,
+    fit: Fit,
+    installed: Boolean,
+    active: Boolean,
+    onChanged: () -> Unit,
+    context: Context
+) {
     val badge = when (fit) {
         Fit.RECOMMENDED -> stringResource(R.string.ai_model_recommended_device)
         Fit.COMPATIBLE -> stringResource(R.string.ai_model_compatible)
@@ -757,16 +997,88 @@ private fun ModelRow(model: ModelInfo, fit: Fit, installed: Boolean, onChanged: 
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    text = badge,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = badgeColor
-                )
+                if (active) {
+                    Text(
+                        text = stringResource(R.string.ai_model_active),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = badgeColor
+                    )
+                }
             }
-            FilledTonalButton(onClick = { LlmEngine.download(context, model) }, enabled = usable) {
-                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.ai_download))
+            when {
+                active -> Icon(
+                    Icons.Default.Check,
+                    contentDescription = stringResource(R.string.ai_model_active),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                installed -> OutlinedButton(onClick = {
+                    LlmEngine.selectModel(context, model)
+                    onChanged()
+                }) {
+                    Text(stringResource(R.string.ai_use_model))
+                }
+                else -> FilledTonalButton(onClick = { LlmEngine.download(context, model) }, enabled = usable) {
+                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.ai_download))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InstalledModelRow(
+    model: ModelInfo,
+    active: Boolean,
+    context: Context,
+    onChanged: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = model.displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "${model.sizeLabel} · ${stringResource(R.string.ai_license, model.license)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (active) {
+                    Text(
+                        text = stringResource(R.string.ai_model_active),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            if (!active) {
+                OutlinedButton(onClick = {
+                    LlmEngine.selectModel(context, model)
+                    onChanged()
+                }) {
+                    Text(stringResource(R.string.ai_use_model))
+                }
+            }
+            IconButton(onClick = {
+                if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, UserPreferences(context))) {
+                    LlmEngine.deleteModel(context, model)
+                    onChanged()
+                }
+            }) {
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.ai_delete_model))
             }
         }
     }
@@ -783,135 +1095,6 @@ private suspend fun buildOnlineSystemPrompt(context: Context, prefs: UserPrefere
         if (habitHint.isNotBlank()) system += "\n" + habitHint
     }
     return system
-}
-
-@Composable
-private fun AiExtrasPanel(context: Context, prefs: UserPreferences) {
-    var expanded by remember { mutableStateOf(false) }
-    val initial = remember { OnlineLlm.load(context) }
-    var endpoint by remember { mutableStateOf(initial.endpoint) }
-    var onlineModel by remember { mutableStateOf(initial.model) }
-    var apiKey by remember { mutableStateOf(initial.apiKey) }
-    var fallback by remember { mutableStateOf(initial.fallbackEnabled) }
-    var habits by remember { mutableStateOf(HabitStore.isEnabled(context)) }
-    var tvNotif by remember { mutableStateOf(TvNotificationOverlay.isEnabled(context)) }
-    var message by remember { mutableStateOf("") }
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded = !expanded },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.finsearch_extras_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null
-                )
-            }
-            if (expanded) {
-                Text(
-                    text = stringResource(R.string.finsearch_online_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.finsearch_online_enable),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(checked = fallback, onCheckedChange = { fallback = it }, enabled = !prefs.incognito)
-                }
-                OutlinedTextField(
-                    value = endpoint,
-                    onValueChange = { endpoint = it.take(200) },
-                    label = { Text(stringResource(R.string.finsearch_online_url)) },
-                    singleLine = true,
-                    enabled = !prefs.incognito,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedTextField(
-                    value = onlineModel,
-                    onValueChange = { onlineModel = it.take(80) },
-                    label = { Text(stringResource(R.string.finsearch_online_model)) },
-                    singleLine = true,
-                    enabled = !prefs.incognito,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedTextField(
-                    value = apiKey,
-                    onValueChange = { apiKey = it.take(300) },
-                    label = { Text(stringResource(R.string.finsearch_online_key)) },
-                    singleLine = true,
-                    enabled = !prefs.incognito,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.finsearch_habits_enable),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(checked = habits, onCheckedChange = { habits = it }, enabled = !prefs.incognito)
-                }
-                Text(
-                    text = stringResource(R.string.finsearch_habits_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.finsearch_tv_notif_enable),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(checked = tvNotif, onCheckedChange = { tvNotif = it }, enabled = !prefs.incognito)
-                }
-                Text(
-                    text = stringResource(R.string.finsearch_tv_notif_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Button(onClick = {
-                    if (prefs.incognito) {
-                        message = context.getString(R.string.finsearch_blocked)
-                        return@Button
-                    }
-                    if (fallback && (OnlineLlm.endpointUrl(endpoint).isEmpty() || onlineModel.isBlank())) {
-                        message = context.getString(R.string.finsearch_online_unconfigured)
-                        return@Button
-                    }
-                    OnlineLlm.save(context, OnlineLlmConfig(endpoint, onlineModel, apiKey, fallback))
-                    HabitStore.setEnabled(context, habits)
-                    TvNotificationOverlay.setEnabled(context, tvNotif)
-                    message = context.getString(R.string.finsearch_saved)
-                }) {
-                    Text(stringResource(R.string.finsearch_save))
-                }
-                if (message.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable

@@ -4,6 +4,7 @@ import android.content.Context
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.data.local.DatabaseLocation
 import com.harputoglu.orhun.data.local.ProfileDatabaseManager
+import com.harputoglu.orhun.data.local.prefs.SecretPrefs
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,6 +33,7 @@ object DataWipeManager {
             runCatching { ProfileDatabaseManager.wipeAllProfileStorage(app) }
             // Préférences : effacement direct, sans passer par les setters.
             prefs.prefs.edit().clear().commit()
+            runCatching { SecretPrefs.clearAll(app) }
             // Messages programmés, rappels et alarme d'export planifié (hors base et hors orhun_prefs).
             runCatching { ScheduledMessageStore.clearAll(app) }
             runCatching { ReminderScheduler.cancelAll(app) }

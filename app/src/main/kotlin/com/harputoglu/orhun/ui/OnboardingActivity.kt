@@ -56,13 +56,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.VoskCatalog
+import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OverlayService
+import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.DeviceUtil
 import com.harputoglu.orhun.util.Fonts
+import com.harputoglu.orhun.util.MessageSender
 import com.harputoglu.orhun.util.PermissionUtil
+import com.harputoglu.orhun.util.PreferredApps
 import com.harputoglu.orhun.util.ProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,10 +101,13 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
     var internetMode by rememberSaveable { mutableStateOf(prefs.internetMode) }
     var accepted by rememberSaveable { mutableStateOf(false) }
     var styleConsent by rememberSaveable { mutableStateOf(prefs.styleLearningEnabled) }
-    var wakeWord by rememberSaveable { mutableStateOf(prefs.wakeWord) }
+    var wakeWord by rememberSaveable { mutableStateOf(prefs.wakeWord.ifBlank { prefs.aiName }) }
     var fontChoice by rememberSaveable { mutableStateOf(Fonts.normalize(prefs.fontChoice)) }
     var appellations by rememberSaveable { mutableStateOf(prefs.aiAppellations) }
-    var preferredApp by rememberSaveable { mutableStateOf(prefs.preferredMessageApp) }
+    var preferredApp by rememberSaveable {
+        val saved = PreferredApps.messageApp(prefs)
+        mutableStateOf(if (MessageSender.isInstalled(context, saved)) saved else PreferredApps.SMS)
+    }
     var contactLearning by rememberSaveable { mutableStateOf(prefs.contactLearningEnabled) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var finishing by remember { mutableStateOf(false) }
@@ -184,7 +192,12 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
 
                         5 -> AiIdentityStep(
                             aiName = aiName,
-                            onNameChange = { aiName = it.take(24) },
+                            onNameChange = { newName ->
+                                val clean = newName.take(24)
+                                // Le nom de l'IA sert aussi de mot d'activation par défaut.
+                                if (wakeWord.isBlank() || wakeWord == aiName) wakeWord = clean
+                                aiName = clean
+                            },
                             appellations = appellations,
                             onAppellationsChange = { appellations = it.take(200) },
                             personality = personality,
@@ -347,14 +360,12 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                 prefs.appTheme = theme
                                 prefs.internetMode = internetMode
                                 prefs.styleLearningEnabled = styleConsent
-                                prefs.wakeWord = wakeWord.trim()
+                                val wakeText = wakeWord.trim()
+                                prefs.wakeWord = wakeText
                                 prefs.fontChoice = Fonts.normalize(fontChoice)
                                 prefs.aiAppellations = appellations.trim()
-                                prefs.preferredMessageApp = if (preferredApp == UserPreferences.APP_WHATSAPP) {
-                                    UserPreferences.APP_WHATSAPP
-                                } else {
-                                    UserPreferences.APP_SMS
-                                }
+                                val chosenApp = PreferredApps.normalizeMessageApp(preferredApp)
+                                prefs.preferredMessageApp = if (MessageSender.isInstalled(context, chosenApp)) chosenApp else PreferredApps.SMS
                                 prefs.contactLearningEnabled = contactLearning
                                 prefs.onboardingDone = true
                                 // Le profil principal est créé au démarrage avec les anciennes valeurs :
@@ -367,10 +378,29 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                             if (main != null) ProfileStore.saveCurrentSettings(prefs, main)
                                         }
                                     }
+                                    // Mot d'activation : on l'active si le micro est autorisé et que le modèle
+                                    // vocal peut être utilisé ou téléchargé (sinon le service ne peut pas écouter).
+                                    if (wakeText.isNotBlank() &&
+                                        PermissionUtil.hasPermission(context, Manifest.permission.RECORD_AUDIO)
+                                    ) {
+                                        prefs.wakeWordEnabled = true
+                                        if (VoskEngine.installedForLanguage(context, language) == null) {
+                                            val model = VoskCatalog.forLanguage(language)
+                                                ?: VoskCatalog.forLanguage("en")
+                                            if (model != null) VoskEngine.download(context, model)
+                                        }
+                                    } else {
+                                        prefs.wakeWordEnabled = false
+                                    }
                                     runCatching {
                                         context.startForegroundService(
                                             Intent(context, OverlayService::class.java)
                                         )
+                                    }
+                                    if (prefs.wakeWordEnabled &&
+                                        VoskEngine.installedForLanguage(context, language) != null
+                                    ) {
+                                        runCatching { WakeWordService.start(context) }
                                     }
                                     onFinished()
                                 }
@@ -476,23 +506,35 @@ private fun TutorialPage(title: String, text: String) {
 
 @Composable
 private fun PreferredAppsStep(selected: String, onSelect: (String) -> Unit) {
+    val context = LocalContext.current
     Column {
         StepTitle(
             title = stringResource(R.string.sec2_onboard_preferred_apps_title),
             text = stringResource(R.string.sec2_onboard_preferred_apps_text)
         )
         ChipRow {
-            FilterChip(
-                selected = selected != UserPreferences.APP_WHATSAPP,
-                onClick = { onSelect(UserPreferences.APP_SMS) },
-                label = { Text(stringResource(R.string.sec2_onboard_preferred_sms)) }
-            )
-            FilterChip(
-                selected = selected == UserPreferences.APP_WHATSAPP,
-                onClick = { onSelect(UserPreferences.APP_WHATSAPP) },
-                label = { Text(stringResource(R.string.sec2_onboard_preferred_whatsapp)) }
-            )
+            PreferredApps.MESSAGE_APPS.forEach { app ->
+                val installed = remember(app) { MessageSender.isInstalled(context, app) }
+                val label = stringResource(appLabelRes(app))
+                FilterChip(
+                    selected = selected == app,
+                    enabled = installed,
+                    onClick = { if (installed) onSelect(app) },
+                    label = {
+                        Text(
+                            if (installed) label
+                            else stringResource(R.string.apps_extra_label_not_installed, label)
+                        )
+                    }
+                )
+            }
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.apps_extra_not_installed_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

@@ -158,7 +158,13 @@ fun AdvancedTranslateSection() {
     fun speakOut(value: String, lang: String) {
         if (value.isBlank()) return
         runCatching { tts?.shutdown() }
-        val service = SpeechService(context.applicationContext, lang, prefs.voiceRate, prefs.voicePitch)
+        val service = SpeechService(
+            context.applicationContext,
+            lang,
+            prefs.voiceRate,
+            prefs.voicePitch,
+            voiceKey = prefs.ttsVoiceKey
+        )
         tts = service
         service.speak(value, onDone = { runCatching { service.shutdown() } })
     }

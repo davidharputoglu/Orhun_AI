@@ -283,10 +283,13 @@ object StorageManager {
         return internalInfo(context).internalFree
     }
 
-    /** Choix enregistré pour les modèles, la voix et les polices : « internal » ou « sd ». */
+    /**
+     * Choix enregistré pour les modèles, la voix et les polices : « internal » ou « sd ».
+     * Avant le choix par défaut (ensureDefaultBigStorage), on reste en interne pour éviter
+     * de lire ou d'écrire sur la carte SD avant la migration.
+     */
     fun bigStorageChosen(context: Context): String {
-        val chosen = UserPreferences(context).prefs
-            .getString(KEY_STORAGE_BIG_DIR, LOCATION_INTERNAL) ?: LOCATION_INTERNAL
+        val chosen = UserPreferences(context).prefs.getString(KEY_STORAGE_BIG_DIR, null)
         return if (chosen == LOCATION_SD) LOCATION_SD else LOCATION_INTERNAL
     }
 
@@ -443,6 +446,30 @@ object StorageManager {
             }
             prefs.prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_SD).apply()
             runCatching { LlmEngine.refresh(context) }
+        }
+        result
+    }
+
+    /**
+     * Premier démarrage avec une carte SD : choisit la carte SD par défaut et y déplace
+     * les modèles déjà présents en interne. Sans effet si un choix est déjà enregistré
+     * ou si aucune carte SD n'est disponible.
+     */
+    suspend fun ensureDefaultBigStorage(context: Context): MoveResult? = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        if (IncognitoWriteGate.blocks(app, UserPreferences(app))) return@withContext null
+        val prefs = UserPreferences(app).prefs
+        if (prefs.contains(KEY_STORAGE_BIG_DIR)) return@withContext null
+        sdDir(app) ?: return@withContext null
+        val hasInternal = BIG_KINDS.any { dirSizeBytes(File(app.filesDir, it)) > 0L }
+        if (!hasInternal) {
+            prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_SD).apply()
+            return@withContext MoveResult(0, true)
+        }
+        val result = migrateBigToSd(app)
+        if (!result.ok) {
+            // Échec (espace insuffisant par exemple) : on garde les fichiers internes visibles.
+            prefs.edit().putString(KEY_STORAGE_BIG_DIR, LOCATION_INTERNAL).apply()
         }
         result
     }

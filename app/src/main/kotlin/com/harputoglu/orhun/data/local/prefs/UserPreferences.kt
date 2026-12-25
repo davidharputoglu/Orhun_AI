@@ -143,6 +143,8 @@ class UserPreferences(context: Context) {
         private const val KEY_SPEAK_REPLIES = "speak_replies"
         private const val KEY_VOICE_RATE = "voice_rate"
         private const val KEY_VOICE_PITCH = "voice_pitch"
+        private const val KEY_TTS_VOICE = "tts_voice_key"
+        private const val KEY_ACTIVE_MODEL_ID = "active_model_id"
         private const val KEY_ACTIVE_PROFILE_ID = "active_profile_id"
         private const val KEY_INCOGNITO = "incognito"
         private const val KEY_INCOGNITO_LAST_ACTIVITY = "incognito_last_activity"
@@ -329,6 +331,16 @@ class UserPreferences(context: Context) {
     var voicePitch: Float
         get() = getFloat(KEY_VOICE_PITCH, 1f).coerceIn(0.5f, 2f)
         set(value) = putFloat(KEY_VOICE_PITCH, value.coerceIn(0.5f, 2f))
+
+    /** Voix de synthèse hors ligne choisie (paquet du moteur | nom de la voix). Vide = automatique. */
+    var ttsVoiceKey: String
+        get() = getString(KEY_TTS_VOICE, "") ?: ""
+        set(value) = putString(KEY_TTS_VOICE, value.trim().take(300))
+
+    /** Identifiant du modèle d’IA actif parmi les modèles installés. */
+    var activeModelId: String
+        get() = getString(KEY_ACTIVE_MODEL_ID, "") ?: ""
+        set(value) = putString(KEY_ACTIVE_MODEL_ID, value.trim().take(200))
 
     /** Profil utilisateur actif (voir ProfileStore). */
     var activeProfileId: Long

@@ -455,7 +455,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             return
         }
         val speech = runCatching {
-            SpeechService(this, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch)
+            SpeechService(this, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch, voiceKey = prefs.ttsVoiceKey)
         }.getOrNull()
         if (speech == null) {
             revealAnswer(full, speak = false)
@@ -499,7 +499,12 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         val intent = Intent(this, VoiceInputActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        startActivity(intent)
+        runCatching { startActivity(intent) }.onFailure {
+            RobotState.closePanels()
+            RobotState.statusMessage = getString(R.string.voice_input_unavailable)
+            RobotState.writtenChars = RobotState.statusMessage?.length ?: 0
+            setFocusable(false)
+        }
     }
 
     private fun openSettings(openImagePicker: Boolean = false) {

@@ -45,6 +45,105 @@ class OnlineLlmTest {
     }
 
     @Test
+    fun presetsCoverRequestedServices() {
+        listOf("qwen", "qwen_coder", "deepseek", "gemini", "anthropic", "pollinations").forEach { id ->
+            val p = OnlineLlm.preset(id)
+            assertTrue(id, p != null)
+            assertTrue(id, OnlineLlm.endpointUrl(p!!.endpoint).endsWith("/chat/completions"))
+            assertTrue(id, p.model.isNotBlank())
+        }
+        assertNull(OnlineLlm.preset("github"))
+        val gemini = OnlineLlm.preset("gemini")!!
+        assertEquals("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", OnlineLlm.endpointUrl(gemini.endpoint))
+        assertEquals("gemini-3.5-flash-lite", gemini.model)
+        val anthropic = OnlineLlm.preset("anthropic")!!
+        assertEquals("https://api.anthropic.com/v1/chat/completions", OnlineLlm.endpointUrl(anthropic.endpoint))
+        assertEquals("claude-sonnet-5-6", anthropic.model)
+        val pollinations = OnlineLlm.preset("pollinations")!!
+        assertEquals("https://text.pollinations.ai/openai/chat/completions", OnlineLlm.endpointUrl(pollinations.endpoint))
+        assertEquals("openai-fast", pollinations.model)
+        assertFalse(pollinations.requiresKey)
+        assertEquals("https://api.deepseek.com/chat/completions", OnlineLlm.endpointUrl(OnlineLlm.preset("deepseek")!!.endpoint))
+        assertEquals("https://api.perplexity.ai/orchestrator/v1/chat/completions", OnlineLlm.endpointUrl(OnlineLlm.preset("perplexity")!!.endpoint))
+        assertEquals("https://api.together.ai/v1/chat/completions", OnlineLlm.endpointUrl(OnlineLlm.preset("together")!!.endpoint))
+    }
+
+    @Test
+    fun allPresetsHaveUniqueIdsAndValidEndpoints() {
+        val presets = OnlineLlm.PRESETS
+        assertEquals(presets.size, presets.map { it.id }.toSet().size)
+        assertTrue(presets.size >= 20)
+        presets.filter { it.id != "custom" }.forEach { p ->
+            assertTrue(p.id, p.label.isNotBlank())
+            assertTrue(p.id, p.model.isNotBlank())
+            assertTrue(p.id, OnlineLlm.endpointUrl(p.endpoint).endsWith("/chat/completions"))
+        }
+    }
+
+    @Test
+    fun classifiesRequestsForAutomaticChoice() {
+        assertEquals(OnlineTask.CODE, OnlineLlm.classifyTask("Corrige ce bug en Kotlin"))
+        assertEquals(OnlineTask.CODE, OnlineLlm.classifyTask("problème sur une pull request GitHub"))
+        assertEquals(OnlineTask.CODE, OnlineLlm.classifyTask("kod hatası var"))
+        assertEquals(OnlineTask.DOCUMENT, OnlineLlm.classifyTask("Écris une lettre de motivation"))
+        assertEquals(OnlineTask.DOCUMENT, OnlineLlm.classifyTask("fais un résumé de ce rapport"))
+        assertEquals(OnlineTask.DOCUMENT, OnlineLlm.classifyTask("rapor yaz"))
+        assertEquals(OnlineTask.GENERAL, OnlineLlm.classifyTask("Quelle est la capitale de la France ?"))
+        assertEquals(OnlineTask.GENERAL, OnlineLlm.classifyTask("bonjour"))
+    }
+
+    @Test
+    fun automaticChoiceUsesRequestedServiceThenFallback() {
+        fun svc(id: String) = OnlineService(id, OnlineLlm.preset(id)?.label ?: id, "https://example.invalid/v1", "m", "k")
+        val all = listOf(svc("qwen"), svc("qwen_coder"), svc("deepseek"), svc("gemini"))
+        assertEquals("qwen_coder", OnlineLlm.autoServiceId(all, "Écris une fonction Python"))
+        assertEquals("qwen_coder", OnlineLlm.autoServiceId(all, "Corrige une issue GitHub"))
+        assertEquals("gemini", OnlineLlm.autoServiceId(all, "Rédige un document Word"))
+        assertEquals("qwen", OnlineLlm.autoServiceId(all, "Raconte une blague"))
+        val noGemini = all.filter { it.id != "gemini" }
+        assertEquals("qwen", OnlineLlm.autoServiceId(noGemini, "Rédige une lettre"))
+        assertEquals("deepseek", OnlineLlm.autoServiceId(listOf(svc("deepseek")), "Écris du code"))
+        assertTrue(OnlineLlm.autoServiceId(emptyList(), "bonjour") == null)
+    }
+
+    @Test
+    fun allowsOnlyLocalHttpWhenOptionIsEnabled() {
+        listOf(
+            "http://localhost:11434/v1",
+            "http://192.168.1.20:11434/v1",
+            "http://10.0.0.5:1234/v1",
+            "http://172.20.10.2:11434/v1",
+            "http://100.64.1.23:11434/v1",
+            "http://box.tail1234.ts.net:11434/v1",
+            "http://lmstudio.local:1234/v1"
+        ).forEach { assertTrue(it, OnlineLlm.isLocalHttpUrl(it)) }
+        listOf(
+            "http://8.8.8.8/v1",
+            "http://example.com/v1",
+            "http://172.32.0.1/v1",
+            "http://192.168.1.20.evil.com/v1",
+            "https://example.com/v1"
+        ).forEach { assertFalse(it, OnlineLlm.isLocalHttpUrl(it)) }
+        assertFalse(OnlineLlm.isUrlAllowed("http://192.168.1.20:11434/v1", false))
+        assertTrue(OnlineLlm.isUrlAllowed("http://192.168.1.20:11434/v1", true))
+        assertFalse(OnlineLlm.isUrlAllowed("http://example.com/v1", true))
+        assertTrue(OnlineLlm.isUrlAllowed("https://example.com/v1", false))
+        assertFalse(OnlineLlm.isUrlAllowed("ftp://192.168.1.20/v1", true))
+    }
+
+    @Test
+    fun servicesEncodeDecodeRoundTrip() {
+        val services = listOf(
+            OnlineService("qwen", "Qwen", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "qwen-plus", "k1"),
+            OnlineService("deepseek", "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "k2")
+        )
+        assertEquals(services, OnlineLlm.decodeServices(OnlineLlm.encodeServices(services)))
+        assertTrue(OnlineLlm.decodeServices("pas du json").isEmpty())
+        val retired = OnlineService("github", "GitHub Models", "https://models.github.ai/inference", "openai/gpt-4o-mini", "k")
+        assertTrue(OnlineLlm.decodeServices(OnlineLlm.encodeServices(listOf(retired))).isEmpty())
+    }
+
+    @Test
     fun parseResponseExtractsContentAndHandlesErrors() {
         val ok = """{"choices":[{"message":{"role":"assistant","content":"  Bonjour !  "}}]}"""
         assertEquals("Bonjour !", OnlineLlm.parseResponse(ok))

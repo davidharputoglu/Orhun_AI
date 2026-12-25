@@ -18,7 +18,7 @@
     <string name="sec2_onboard_app_control_title">Uygulama kontrolü</string>
     <string name="sec2_onboard_app_control_text">Üçüncü taraf bir uygulamayı açmak veya kontrol etmek için Orhun’un Android erişilebilirlik hizmetine ve her uygulama için izninize ihtiyacı vardır. Banka uygulamaları varsayılan olarak engellidir. İzin olmadan hiçbir şey yapılmaz.</string>
     <string name="sec2_onboard_preferred_apps_title">Tercih edilen uygulamalar</string>
-    <string name="sec2_onboard_preferred_apps_text">Mesaj göndermek için varsayılan uygulamayı seçin. Bu seçimi ayarlardan değiştirebilirsiniz.</string>
+    <string name="sec2_onboard_preferred_apps_text">“Birine mesaj gönder” dediğinizde uygulama adını söylemezseniz Orhun burada seçtiğiniz uygulamayı kullanır. Bu, Android’in varsayılan uygulama ayarı değildir. SMS zaten seçilidir: hiçbir şeyi değiştirmeden devam edebilirsiniz. Bu seçimi ayarlardan değiştirebilirsiniz.</string>
     <string name="sec2_onboard_preferred_sms">SMS</string>
     <string name="sec2_onboard_preferred_whatsapp">WhatsApp</string>
     <string name="sec2_onboard_contact_learning_title">Kişi öğrenimi</string>
@@ -40,7 +40,7 @@
     <string name="sec2_onboard_tut_contacts_title">Eğitim: kişiler</string>
     <string name="sec2_onboard_tut_contacts_text">Yaklaşık telaffuzla bile bir kişiyi adıyla arayın veya ona mesaj yazın: Orhun fonetik ve bulanık arama kullanır. Gönderme veya aramadan önce seçilen kişiyi her zaman kontrol edin.</string>
     <string name="sec2_onboard_tut_preferred_title">Eğitim: tercih edilen uygulamalar</string>
-    <string name="sec2_onboard_tut_preferred_text">Ayarlardan tercih edilen mesajlaşma uygulamasını (SMS veya WhatsApp) ve dosya paylaşma uygulamasını seçin. Banka uygulamaları varsayılan olarak engelli kalır.</string>
+    <string name="sec2_onboard_tut_preferred_text">Ayarlardan tercih edilen mesajlaşma uygulamasını (SMS, WhatsApp, Telegram, Messenger, Signal veya Instagram) ve dosya paylaşma uygulamasını seçin. Banka uygulamaları varsayılan olarak engelli kalır.</string>
     <string name="sec2_onboard_tut_notes_title">Eğitim: notlar</string>
     <string name="sec2_onboard_tut_notes_text">Biçimlendirme, resim ve panodan yapıştırılan bağlantılarla not oluşturun. Sabitleyin, arşivleyin veya çöpe taşıyın (30 gün) ve sürüm geçmişine göz atın.</string>
     <string name="sec2_onboard_tut_storage_title">Eğitim: depolama ve SD kart</string>

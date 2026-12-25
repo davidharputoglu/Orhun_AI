@@ -15,5 +15,9 @@
     <string name="apps_extra_label_phone">Téléphone</string>
     <string name="apps_extra_label_system">Partage système</string>
     <string name="apps_extra_label_email">E-mail</string>
+    <string name="apps_extra_label_not_installed">%1$s (non installée)</string>
+    <string name="apps_extra_not_installed_note">Les applications grisées ne sont pas installées sur ce téléphone. Installez-les d’abord pour pouvoir les choisir.</string>
+    <string name="apps_extra_message_uninstalled_warning">L’application de messages choisie (%1$s) n’est plus installée. Orhun ne peut pas l’ouvrir.</string>
+    <string name="apps_extra_message_reset_sms">Repasser à SMS</string>
     <string name="apps_extra_contact_email">E-mail</string>
 </resources>

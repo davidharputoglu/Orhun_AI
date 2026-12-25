@@ -39,7 +39,7 @@
     <string name="storage2_big_location">Yapay zeka modelleri ve yazı tipleri şurada kaydedilir: %1$s</string>
     <string name="storage2_move_big_to_sd">Modelleri ve yazı tiplerini SD karta taşı</string>
     <string name="storage2_move_big_to_internal">Modelleri ve yazı tiplerini dahili depolamaya geri taşı</string>
-    <string name="storage2_big_note">Yapay zeka modelleri (metin ve ses) ve içe aktarılan yazı tipleri bu konumdan okunur. SD kart çıkarılırsa bu dosyalar artık kullanılamaz.</string>
+    <string name="storage2_big_note">Varsayılan olarak yapay zeka modelleri (metin ve ses) ve içe aktarılan yazı tipleri SD kart varsa ona kaydedilir. Bunları dahili depolamaya taşıyabilirsiniz. SD kart çıkarılırsa bu dosyalar artık kullanılamaz.</string>
     <string name="storage2_speed_button">SD kart hızını test et</string>
     <string name="storage2_speed_result">Yazma hızı: %1$s MB/sn</string>
     <string name="storage2_speed_ok">Uygulama için hız yeterli.</string>

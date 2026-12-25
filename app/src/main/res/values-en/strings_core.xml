@@ -48,10 +48,14 @@
     <string name="se_wake_title">Wake word</string>
     <string name="se_wake_hint">Words separated by commas, e.g. Orhun, hey Orhun</string>
     <string name="se_wake_enable">Listen for the wake word</string>
-    <string name="se_wake_note">Offline listening with Vosk. The microphone stays on: battery may drain faster. Stops if microphone, wake word or a Vosk model is missing.</string>
+    <string name="se_wake_note">Offline listening with Vosk. The microphone stays on: battery may drain faster. The voice model for your language downloads automatically (about 40 MB) if missing.</string>
     <string name="se_wake_no_word">Enter a wake word first.</string>
     <string name="se_wake_no_model">Install a Vosk voice model in the Assistant tab.</string>
     <string name="se_wake_no_mic">Allow the microphone to use the wake word.</string>
+    <string name="se_wake_downloading_model">Downloading the voice model for the wake word…</string>
+    <string name="se_wake_downloading_progress">Downloading voice model: %1$d %%</string>
+    <string name="se_wake_download_failed">Could not download the voice model. Check the internet connection, then enable listening again.</string>
+    <string name="se_wake_model_missing">Voice model missing: enable listening to download it.</string>
 
     <!-- Settings: fonts -->
     <string name="se_font_title">Writing font</string>
@@ -159,7 +163,7 @@
     <string name="onboarding_style_text">Orhun can learn your writing style (vocabulary, sentence length, tone) to write “like you”. Analysis stays on the device. You can change this in Settings.</string>
     <string name="onboarding_style_accept">I accept local learning of my writing style</string>
     <string name="onboarding_wake_title">Wake word</string>
-    <string name="onboarding_wake_text">Choose a word to wake Orhun by voice (optional). Listening is offline with Vosk and is set in Settings. You can leave it empty.</string>
+    <string name="onboarding_wake_text">Choose a word to wake Orhun by voice (optional). Listening is offline with Vosk: Orhun downloads the voice model for your language (about 40 MB) and enables listening if the microphone is allowed. You can change or stop listening in Settings. You can leave it empty.</string>
     <string name="onboarding_wake_hint">E.g. Orhun, hey Orhun</string>
 
     <!-- Runes in notes and documents -->

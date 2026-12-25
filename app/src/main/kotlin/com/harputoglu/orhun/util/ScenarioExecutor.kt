@@ -512,7 +512,13 @@ object ScenarioExecutor {
             val main = Handler(Looper.getMainLooper())
             main.post {
                 runCatching {
-                    val tts = SpeechService(app, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch)
+                    val tts = SpeechService(
+                        app,
+                        prefs.uiLanguage,
+                        prefs.voiceRate,
+                        prefs.voicePitch,
+                        voiceKey = prefs.ttsVoiceKey
+                    )
                     tts.speak(text)
                     main.postDelayed({ runCatching { tts.shutdown() } }, 8000)
                 }

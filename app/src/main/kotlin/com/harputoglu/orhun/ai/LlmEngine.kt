@@ -77,9 +77,32 @@ object LlmEngine {
     }
 
     fun installedModel(context: Context): ModelInfo? {
-        val catalogModel = ModelCatalog.models.firstOrNull { isInstalled(context, it) }
-        if (catalogModel != null) return catalogModel
-        return loadRegistry(context).firstOrNull { isInstalled(context, it) }
+        val installed = installedModels(context)
+        if (installed.isEmpty()) return null
+        val wanted = runCatching {
+            UserPreferences(context.applicationContext).activeModelId
+        }.getOrDefault("")
+        return installed.firstOrNull { it.id == wanted || it.fileName == wanted } ?: installed.first()
+    }
+
+    /** Tous les modèles installés : catalogue vérifié puis modèles Hugging Face téléchargés. */
+    fun installedModels(context: Context): List<ModelInfo> {
+        val all = ModelCatalog.models + loadRegistry(context)
+        val seen = HashSet<String>()
+        return all.filter { model -> isInstalled(context, model) && seen.add(model.fileName) }
+    }
+
+    /** Choisit le modèle actif parmi les modèles installés (sans rien télécharger). */
+    fun selectModel(context: Context, model: ModelInfo) {
+        val app = context.applicationContext
+        if (!isInstalled(app, model)) return
+        UserPreferences(app).activeModelId = model.id
+        scope.launch {
+            loadMutex.withLock {
+                if (loadedModelId != model.id) unloadLocked()
+            }
+            refresh(app)
+        }
     }
 
     // Registre des modèles téléchargés depuis Hugging Face (hors liste vérifiée).
@@ -177,6 +200,15 @@ object LlmEngine {
                     readTimeout = 30_000
                     instanceFollowRedirects = true
                     setRequestProperty("User-Agent", "Orhun/1.0 (Android)")
+                    // Jeton Hugging Face seulement pour les fichiers hébergés par Hugging Face.
+                    runCatching {
+                        if (URL(model.url).host.equals("huggingface.co", ignoreCase = true)) {
+                            val hfToken = HfSearch.token(app)
+                            if (hfToken.isNotBlank()) {
+                                setRequestProperty("Authorization", "Bearer $hfToken")
+                            }
+                        }
+                    }
                     if (existing > 0) setRequestProperty("Range", "bytes=$existing-")
                 }
                 val code = conn.responseCode
@@ -211,6 +243,8 @@ object LlmEngine {
                 if (finalFile.exists()) finalFile.delete()
                 if (!target.renameTo(finalFile)) error("Renommage impossible")
                 saveToRegistry(app, model.copy(fileName = finalFile.name, sizeBytes = finalFile.length()))
+                // Le modèle qui vient d'être téléchargé devient le modèle actif.
+                UserPreferences(app).activeModelId = model.id
                 _state.value = EngineState.NoModel
                 refresh(app)
             } catch (e: CancellationException) {
@@ -236,14 +270,20 @@ object LlmEngine {
             com.harputoglu.orhun.util.IncognitoWriteGate.notifyBlocked(context)
             return
         }
+        val app = context.applicationContext
+        val prefs = UserPreferences(app)
         scope.launch {
             loadMutex.withLock {
                 unloadLocked()
-                File(modelsDir(context), model.fileName).delete()
-                File(modelsDir(context), model.fileName + ".part").delete()
-                removeFromRegistry(context, model.fileName)
+                File(modelsDir(app), model.fileName).delete()
+                File(modelsDir(app), model.fileName + ".part").delete()
+                removeFromRegistry(app, model.fileName)
+                if (prefs.activeModelId == model.id || prefs.activeModelId == model.fileName) {
+                    prefs.activeModelId = ""
+                }
                 _state.value = EngineState.NoModel
             }
+            refresh(app)
         }
     }
 

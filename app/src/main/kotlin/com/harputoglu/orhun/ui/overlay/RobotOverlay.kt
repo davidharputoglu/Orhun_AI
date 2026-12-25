@@ -101,6 +101,8 @@ fun RobotOverlay(
             delay(150)
             runCatching { focusRequester.requestFocus() }
             keyboard?.show()
+        } else {
+            keyboard?.hide()
         }
     }
 
@@ -178,6 +180,24 @@ fun RobotOverlay(
                 }
             }
         }
+        // Les bulles restent visibles après l'envoi, même quand le panneau de saisie est fermé.
+        if (RobotState.statusMessage != null || RobotState.userMessage != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 4.dp,
+                shadowElevation = 8.dp,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(288.dp)
+                        .padding(12.dp)
+                ) {
+                    DialogueBubbles()
+                }
+            }
+        }
     }
 }
 
@@ -245,15 +265,18 @@ private fun QuickInputPanel(
             Text(stringResource(R.string.overlay_send))
         }
     }
-    if (RobotState.statusMessage != null || RobotState.userMessage != null) {
-        Spacer(modifier = Modifier.height(10.dp))
-        // Discussion en bulles : la réponse d'Orhun s'écrit près du robot, puis la question de l'utilisateur.
-        Column(
-            modifier = Modifier.widthIn(max = 280.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            key("orhun-reply") {
+}
+
+/** Bulles de discussion : la réponse d'Orhun puis la question de l'utilisateur. */
+@Composable
+private fun DialogueBubbles() {
+    if (RobotState.statusMessage == null && RobotState.userMessage == null) return
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        key("orhun-reply") {
             RobotState.statusMessage?.let { message ->
                 val written = RobotState.writtenChars.coerceIn(0, message.length)
                 val isWriting = written < message.length
@@ -299,8 +322,8 @@ private fun QuickInputPanel(
                     }
                 }
             }
-            }
-            key("user-said") {
+        }
+        key("user-said") {
             RobotState.userMessage?.let { said ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     // Bulle de l'utilisateur : à droite, comme dans l'écran Assistant.
@@ -317,7 +340,6 @@ private fun QuickInputPanel(
                         )
                     }
                 }
-            }
             }
         }
     }

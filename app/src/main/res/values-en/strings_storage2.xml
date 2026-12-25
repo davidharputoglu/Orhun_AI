@@ -39,7 +39,7 @@
     <string name="storage2_big_location">AI models and fonts are saved on: %1$s</string>
     <string name="storage2_move_big_to_sd">Move models and fonts to the SD card</string>
     <string name="storage2_move_big_to_internal">Move models and fonts back to internal storage</string>
-    <string name="storage2_big_note">AI models (text and voice) and imported fonts are read from this location. If the SD card is removed, these files are no longer available.</string>
+    <string name="storage2_big_note">By default, AI models (text and voice) and imported fonts go to the SD card when present. You can move them to internal storage. If the SD card is removed, these files are no longer available.</string>
     <string name="storage2_speed_button">Test SD card speed</string>
     <string name="storage2_speed_result">Write speed: %1$s MB/s</string>
     <string name="storage2_speed_ok">Speed is fine for the app.</string>

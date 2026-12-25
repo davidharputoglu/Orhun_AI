@@ -76,4 +76,17 @@ class FinishAppsVoiceTest {
         assertTrue(FinishAppsVoice.isContributeCommand("comment contribuer au projet ?"))
         assertTrue(FinishAppsVoice.isContributeCommand("how to contribute"))
     }
+
+    @Test
+    fun detectsSelfCloseCommandsOnly() {
+        assertTrue(FinishAppsVoice.isSelfCloseCommand("Ferme-toi"))
+        assertTrue(FinishAppsVoice.isSelfCloseCommand("ferme Orhun"))
+        assertTrue(FinishAppsVoice.isSelfCloseCommand("Tu peux te fermer maintenant ?"))
+        assertTrue(FinishAppsVoice.isSelfCloseCommand("cache-toi"))
+        assertTrue(FinishAppsVoice.isSelfCloseCommand("close yourself"))
+        assertTrue(FinishAppsVoice.isSelfCloseCommand("kendini kapat"))
+        assertFalse(FinishAppsVoice.isSelfCloseCommand("ferme WhatsApp"))
+        assertFalse(FinishAppsVoice.isSelfCloseCommand("ferme la porte"))
+        assertFalse(FinishAppsVoice.isSelfCloseCommand("bonjour"))
+    }
 }

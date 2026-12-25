@@ -55,4 +55,12 @@
     <string name="se_voice_speaker_enable_fail">Önce bu kullanıcı profilinin sesini kaydedin.</string>
     <string name="se_voice_speaker_cleared">Konuşmacı kaydı silindi.</string>
     <string name="se_voice_speaker_max">En fazla 10 örneğe ulaşıldı. Sesi kaydedin.</string>
+    <string name="se_voice_tts_title">Çevrimdışı konuşma sesleri</string>
+    <string name="se_voice_tts_note">Cihazda kurulu, internetsiz kullanılabilen sesler. Dinlemek için bir ses seçin. Daha fazla ses eklemek için Android ses ayarlarını açın.</string>
+    <string name="se_voice_tts_loading">Kullanılabilir sesler aranıyor…</string>
+    <string name="se_voice_tts_auto">Otomatik ses</string>
+    <string name="se_voice_tts_empty">Çevrimdışı ses bulunamadı. Eklemek için Android ses ayarlarını açın.</string>
+    <string name="se_voice_tts_unavailable">Konuşma sentezi kullanılamıyor. Android ses ayarlarından bir ses yükleyin.</string>
+    <string name="se_voice_tts_refresh">Listeyi yenile</string>
+    <string name="se_voice_open_tts_settings">Android ses ayarları</string>
 </resources>

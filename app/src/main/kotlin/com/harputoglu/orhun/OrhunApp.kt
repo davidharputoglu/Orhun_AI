@@ -6,6 +6,8 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.util.Log
 import androidx.room.Room
+import com.harputoglu.orhun.ai.HfSearch
+import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.data.local.AppDatabase
 import com.harputoglu.orhun.data.local.DatabaseCipher
 import com.harputoglu.orhun.data.local.DatabaseLocation
@@ -16,8 +18,10 @@ import com.harputoglu.orhun.util.DatabaseMover
 import com.harputoglu.orhun.util.Diagnostics
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
+import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.util.ScenarioEngine
 import com.harputoglu.orhun.util.ScenarioExecutor
+import com.harputoglu.orhun.util.StorageManager
 import com.harputoglu.orhun.util.StorageMigration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -188,6 +192,9 @@ class OrhunApp : Application() {
     override fun onCreate() {
         super.onCreate()
         appContext = applicationContext
+        // Retire les anciens secrets des fichiers de préférences sauvegardés.
+        runCatching { OnlineLlm.migrateSecrets(this) }
+        runCatching { HfSearch.migrateSecrets(this) }
         Diagnostics.installCrashHandler(this)
         runCatching { StorageMigration.applyPendingRestoreOnStartup(this) }
         initDatabase(this)
@@ -206,6 +213,22 @@ class OrhunApp : Application() {
             }
             runCatching { BackupManager.ensureScheduled(this@OrhunApp) }
             runCatching { StorageMigration.ensureAutoBackupScheduled(this@OrhunApp) }
+            // Modèles d'IA et voix sur la carte micro SD par défaut.
+            runCatching {
+                val prefs = UserPreferences(this@OrhunApp)
+                val pending = !prefs.incognito &&
+                    !prefs.prefs.contains(StorageManager.KEY_STORAGE_BIG_DIR) &&
+                    StorageManager.sdDir(this@OrhunApp) != null
+                if (pending) {
+                    val wakeEnabled = prefs.wakeWordEnabled
+                    if (wakeEnabled) runCatching { WakeWordService.stop(this@OrhunApp) }
+                    try {
+                        StorageManager.ensureDefaultBigStorage(this@OrhunApp)
+                    } finally {
+                        if (wakeEnabled) runCatching { WakeWordService.start(this@OrhunApp) }
+                    }
+                }
+            }
         }
 
         // Scénarios « internet / wifi » : surveille les changements de réseau.

@@ -37,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.OnlineLlm
+import com.harputoglu.orhun.ai.SttState
+import com.harputoglu.orhun.ai.VoskCatalog
 import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.WakeWordService
@@ -149,14 +153,31 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
     // ---------- Mot d'activation ----------
     var wake by remember { mutableStateOf(prefs.wakeWord) }
     var wakeEnabled by remember { mutableStateOf(prefs.wakeWordEnabled) }
+    val wakeState by VoskEngine.state.collectAsState()
+    fun startWakeWithModelDownload() {
+        prefs.wakeWord = wake.trim()
+        prefs.wakeWordEnabled = true
+        wakeEnabled = true
+        if (VoskEngine.installedForLanguage(context, prefs.uiLanguage) != null) {
+            WakeWordService.start(context)
+            return
+        }
+        // Pas encore de modèle vocal : on télécharge celui de la langue choisie.
+        val model = VoskCatalog.forLanguage(prefs.uiLanguage)
+            ?: VoskCatalog.forLanguage("en")
+            ?: VoskCatalog.models.firstOrNull()
+        if (model != null) {
+            VoskEngine.download(context, model)
+            toast(context, context.getString(R.string.se_wake_downloading_model))
+        } else {
+            toast(context, context.getString(R.string.se_wake_no_model))
+        }
+    }
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (blocked()) {
             // Message affiché par le garde d'écriture incognito.
         } else if (granted) {
-            prefs.wakeWord = wake.trim()
-            WakeWordService.start(context)
-            prefs.wakeWordEnabled = true
-            wakeEnabled = true
+            startWakeWithModelDownload()
         } else {
             toast(context, context.getString(R.string.se_wake_no_mic))
         }
@@ -167,19 +188,11 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             toast(context, context.getString(R.string.se_wake_no_word))
             return
         }
-        val hasModel = UserPreferences.LANGUAGES.any { VoskEngine.installedForLanguage(context, it) != null }
-        if (!hasModel) {
-            toast(context, context.getString(R.string.se_wake_no_model))
-            return
-        }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             micLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        prefs.wakeWord = wake.trim()
-        WakeWordService.start(context)
-        prefs.wakeWordEnabled = true
-        wakeEnabled = true
+        startWakeWithModelDownload()
     }
     var wakeSensitivity by remember { mutableStateOf(prefs.wakeSensitivity) }
     var wakeWhisper by remember { mutableStateOf(prefs.wakeWhisperMode) }
@@ -216,6 +229,32 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        when (val state = wakeState) {
+            is SttState.Downloading -> {
+                val percent = if (state.total > 0) {
+                    ((state.downloaded * 100) / state.total).toInt().coerceIn(0, 100)
+                } else 0
+                Text(
+                    stringResource(R.string.se_wake_downloading_progress, percent),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            is SttState.Error -> Text(
+                stringResource(R.string.se_wake_download_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            else -> if (wake.isNotBlank() &&
+                VoskEngine.installedForLanguage(context, prefs.uiLanguage) == null
+            ) {
+                Text(
+                    stringResource(R.string.se_wake_model_missing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             stringResource(R.string.sec2_core_wake_sensitivity, (wakeSensitivity * 100).toInt()),
@@ -271,6 +310,61 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
 
     // ---------- Voix, clonage vocal et locuteur du wake word ----------
     VoiceSettingsSection()
+    Spacer(modifier = Modifier.height(12.dp))
+
+    // ---------- IA locale en HTTP (Raspberry Pi, Tailscale) ----------
+    var allowLocalHttp by remember { mutableStateOf(OnlineLlm.isLocalHttpAllowed(context)) }
+    var showHttpConfirm by remember { mutableStateOf(false) }
+    ExtraCard(stringResource(R.string.se_local_http_title)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.online_allow_http),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Switch(
+                checked = allowLocalHttp,
+                onCheckedChange = { checked ->
+                    if (blocked()) return@Switch
+                    if (checked) {
+                        showHttpConfirm = true
+                    } else {
+                        allowLocalHttp = false
+                        OnlineLlm.setAllowLocalHttp(context, false)
+                        toast(context, context.getString(R.string.se_local_http_disabled))
+                    }
+                },
+                enabled = !prefs.incognito
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.online_allow_http_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    if (showHttpConfirm) {
+        AlertDialog(
+            onDismissRequest = { showHttpConfirm = false },
+            title = { Text(stringResource(R.string.se_local_http_confirm_title)) },
+            text = { Text(stringResource(R.string.se_local_http_confirm_text)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showHttpConfirm = false
+                    if (blocked()) return@TextButton
+                    allowLocalHttp = true
+                    OnlineLlm.setAllowLocalHttp(context, true)
+                    toast(context, context.getString(R.string.se_local_http_enabled))
+                }) { Text(stringResource(R.string.se_local_http_confirm_button)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHttpConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
     Spacer(modifier = Modifier.height(12.dp))
 
     // ---------- Polices ----------
