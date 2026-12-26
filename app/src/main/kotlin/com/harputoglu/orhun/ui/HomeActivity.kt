@@ -379,31 +379,31 @@ class HomeActivity : ComponentActivity() {
                                                 selected = tab == TAB_NOTES,
                                                 onClick = { selectTab(TAB_NOTES) },
                                                 icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                                                label = { Text(stringResource(R.string.tab_notes)) }
+                                                label = { Text(stringResource(R.string.tab_notes), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) }
                                             )
                                             NavigationBarItem(
                                                 selected = tab == TAB_CONTACTS,
                                                 onClick = { selectTab(TAB_CONTACTS) },
                                                 icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                                                label = { Text(stringResource(R.string.tab_contacts)) }
+                                                label = { Text(stringResource(R.string.tab_contacts), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) }
                                             )
                                             NavigationBarItem(
                                                 selected = tab == TAB_WRITER,
                                                 onClick = { selectTab(TAB_WRITER) },
                                                 icon = { Icon(Icons.Default.Description, contentDescription = null) },
-                                                label = { Text(stringResource(R.string.tab_writer)) }
+                                                label = { Text(stringResource(R.string.tab_writer), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) }
                                             )
                                             NavigationBarItem(
                                                 selected = tab == TAB_AI,
                                                 onClick = { selectTab(TAB_AI) },
                                                 icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-                                                label = { Text(stringResource(R.string.tab_ai)) }
+                                                label = { Text(stringResource(R.string.tab_ai), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) }
                                             )
                                             NavigationBarItem(
                                                 selected = tab == TAB_SETTINGS,
                                                 onClick = { selectTab(TAB_SETTINGS) },
                                                 icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                                                label = { Text(stringResource(R.string.tab_settings)) }
+                                                label = { Text(stringResource(R.string.tab_settings), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) }
                                             )
                                         }
                                     }

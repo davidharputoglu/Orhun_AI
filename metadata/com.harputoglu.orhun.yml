@@ -1,6 +1,6 @@
 # Métadonnées F-Droid pour Orhun AI (à placer dans fdroidserver/metadata/ ou à coller dans la demande d'inclusion).
 # Avant l'inclusion :
-#   1. créer le tag de version (ex. v0.2.3) sur le commit à publier, puis remplacer « commit: v0.2.3 » par son SHA complet.
+#   1. créer le tag de version (ex. v0.2.4) sur le commit à publier, puis remplacer « commit: v0.2.4 » par son SHA complet.
 #   2. Les bibliothèques natives llama.cpp sont encore précompilées dans app/src/main/jniLibs/<abi>/ et importées
 #      par app/src/main/cpp/CMakeLists.txt. F-Droid exige de les reconstruire depuis les sources : ajouter les sources
 #      complètes de llama.cpp et leur CMake (NDK r26b, CMake 3.22.1) avant soumission.
@@ -40,9 +40,9 @@ RepoType: git
 Repo: https://github.com/davidharputoglu/Orhun_AI.git
 
 Builds:
-  - versionName: 0.2.3
-    versionCode: 5
-    commit: v0.2.3
+  - versionName: 0.2.4
+    versionCode: 6
+    commit: v0.2.4
     subdir: .
     gradle:
       - yes
@@ -52,5 +52,5 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 0.2.3
-CurrentVersionCode: 5
+CurrentVersion: 0.2.4
+CurrentVersionCode: 6

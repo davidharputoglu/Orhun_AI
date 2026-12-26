@@ -5,7 +5,7 @@
 
   [![Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml/badge.svg)](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml)
   [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-  [![Version](https://img.shields.io/badge/version-0.2.3-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
+  [![Version](https://img.shields.io/badge/version-0.2.4-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
   [![Android](https://img.shields.io/badge/Android-11%2B-brightgreen.svg)](https://developer.android.com/about/versions/11)
   [![F-Droid ready](https://img.shields.io/badge/F--Droid-ready-brightgreen.svg)](metadata/com.harputoglu.orhun.yml)
 
@@ -32,7 +32,12 @@
 - **Outils** : automatisations, calculs et conversions, météo, actualités, recherche web, remplissage de formulaires (PDF/AcroForm, DOCX, ODT, TXT, HTML, Markdown), écriture manuscrite, clavier IA optionnel (thèmes clair/sombre/turquoise/vert/violet/haut contraste), widgets et raccourcis.
 - **Mises à jour** : vérification des versions sur GitHub Releases et mise à jour automatique optionnelle (silencieuse avec root, confirmation Android sinon).
 
-### 🆕 Version 0.2.3 (versionCode 5)
+### 🆕 Version 0.2.4 (versionCode 6)
+
+- **Assistant téléphone** : la liste des modèles et la conversation défilent dans une seule zone ; le champ de saisie reste fixé en bas.
+- **Navigation** : le libellé « Paramètres » ne se coupe plus sur deux lignes.
+
+#### Version 0.2.3 (versionCode 5)
 
 - **Interface TV** : accueil 10 pieds, navigation D-pad, commande vocale, recommandations et veille.
 - **Notes** : parchemin et runes, pages illimitées, 10 couleurs, dessin proportionnel, vocaux/musiques, PDF complet (texte stylé, dessins, images, miniatures YouTube, liste audio) et partage PDF identique.
@@ -42,7 +47,7 @@
 ### 📥 Installation
 
 - **Android 11 ou plus** (minSdk 30).
-- APK d'essai : téléchargez-le depuis les [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), ou construisez-le localement. Le fichier `Orhun-v0.2.3-debug.apk` à la racine est ignoré par git. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
+- APK d'essai : téléchargez-le depuis les [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), ou construisez-le localement. Le fichier `Orhun-v0.2.4-debug.apk` à la racine est ignoré par git. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
 - Pour une version release signée, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
 - **F-Droid** : les métadonnées sont prêtes dans [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml). Les bibliothèques natives `llama.cpp` sont précompilées ; F-Droid demande de les reconstruire depuis leurs sources.
 
@@ -101,13 +106,17 @@
 - **Languages & tools**: 42 interface languages (including 29 Turkic languages and Latin), automations, translation, weather, news, web search, form filling, handwriting pad, optional AI keyboard (light/dark/turquoise/green/purple/high-contrast themes), widgets and shortcuts.
 - **Updates**: GitHub Releases version checks and optional automatic update (silent with root, Android confirmation otherwise).
 
-### Version 0.2.3
+### Version 0.2.4
+
+Phone Assistant screen: model list and conversation scroll in one area while the input field stays fixed at the bottom; the "Settings" label in the bottom navigation no longer wraps to two lines.
+
+#### Version 0.2.3
 
 TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, audio and complete PDF export; XLSX/PPTX/ODS/ODP exports with styles and `.txt` copy; custom export file name; all exports replace the existing file; per-profile encrypted database and online AI service checks.
 
 ### Install & build
 
-- Android 11+ (API 30). Test APK: download it from [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), or build it locally. The `Orhun-v0.2.3-debug.apk` file at the repo root is ignored by git. It is debug-signed: allow installation from unknown sources.
+- Android 11+ (API 30). Test APK: download it from [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), or build it locally. The `Orhun-v0.2.4-debug.apk` file at the repo root is ignored by git. It is debug-signed: allow installation from unknown sources.
 - Build: `./gradlew assembleDebug testDebugUnitTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Toolchain: JDK 17, Android SDK 35, NDK 26.1.10909125, CMake 3.22.1.
 - Docs: [docs/GUIDES.md](docs/GUIDES.md) · [docs/guides/](docs/guides/) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -132,13 +141,17 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - **Diller ve araçlar**: 42 arayüz dili (29 Türk dili ve Latince dahil), otomasyonlar, çeviri, hava durumu, haberler, web araması, form doldurma, el yazısı tahtası, isteğe bağlı YZ klavyesi (açık/koyu/turkuaz/yeşil/mor/yüksek kontrast temalar), widget'lar ve kısayollar.
 - **Güncellemeler**: GitHub Releases sürüm kontrolü ve isteğe bağlı otomatik güncelleme (root ile sessiz, aksi halde Android onayı).
 
-### Sürüm 0.2.3
+### Sürüm 0.2.4
+
+Telefon Asistan ekranı: model listesi ve sohbet tek kaydırılabilir alanda; giriş alanı altta sabit kalır. Alt gezinme çubuğunda "Ayarlar" etiketi artık iki satıra bölünmez.
+
+#### Sürüm 0.2.3
 
 TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, ses ve tam PDF dışa aktarma; stilleri koruyan XLSX/PPTX/ODS/ODP dışa aktarma ve `.txt` kopyası; özel dışa aktarma dosya adı; tüm dışa aktarmalarda mevcut dosyanın değiştirilmesi; profil başına şifreli veritabanı ve çevrimiçi YZ hizmet kontrolü.
 
 ### Kurulum ve derleme
 
-- Android 11+ (API 30). Deneme APK'sı: [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases) sayfasından indirin veya yerelde derleyin. Proje kökündeki `Orhun-v0.2.3-debug.apk` git tarafından yok sayılır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
+- Android 11+ (API 30). Deneme APK'sı: [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases) sayfasından indirin veya yerelde derleyin. Proje kökündeki `Orhun-v0.2.4-debug.apk` git tarafından yok sayılır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
 - Derleme: `./gradlew assembleDebug testDebugUnitTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Araçlar: JDK 17, Android SDK 35, NDK 26.1.10909125, CMake 3.22.1.
 - Belgeler: [docs/GUIDES.md](docs/GUIDES.md) · [docs/guides/](docs/guides/) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)

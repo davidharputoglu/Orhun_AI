@@ -140,6 +140,7 @@ fun AssistantScreen() {
     val listState = rememberLazyListState()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val profile = remember { DeviceProfiles.collect(context) }
+    val isTv = LocalTvMode.current
     val speech = remember {
         SpeechService(context, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch, voiceKey = prefs.ttsVoiceKey)
     }
@@ -187,7 +188,11 @@ fun AssistantScreen() {
 
     LaunchedEffect(messages.size, streaming) {
         val count = messages.size + if (streaming != null) 1 else 0
-        if (count > 0) runCatching { listState.scrollToItem(count - 1) }
+        if (count > 0) {
+            // Sur téléphone, la liste unique commence par un élément « panneaux ».
+            val target = if (isTv) count - 1 else count
+            runCatching { listState.scrollToItem(target) }
+        }
     }
 
     fun send() {
@@ -350,7 +355,6 @@ fun AssistantScreen() {
         }
         Spacer(modifier = Modifier.height(8.dp))
 
-        val isTv = LocalTvMode.current
         val panels: @Composable () -> Unit = {
             ModelPanel(
                 context = context,
@@ -411,9 +415,43 @@ fun AssistantScreen() {
             Spacer(modifier = Modifier.height(8.dp))
             chatArea(Modifier.weight(0.55f))
         } else {
-            panels()
-            Spacer(modifier = Modifier.height(8.dp))
-            chatArea(Modifier.weight(1f))
+            // Téléphone : une seule liste défilante (panneaux puis conversation),
+            // avec la barre de saisie fixe en bas.
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "panels") {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        panels()
+                    }
+                }
+                if (messages.isEmpty() && streaming == null) {
+                    item(key = "empty") {
+                        Text(
+                            text = stringResource(if (installed != null) R.string.ai_empty else R.string.ai_intro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(24.dp)
+                        )
+                    }
+                } else {
+                    items(messages, key = { it.key }) { msg ->
+                        ChatBubble(text = msg.message, fromUser = msg.sender == "user")
+                    }
+                    streaming?.let { partial ->
+                        item(key = "streaming") {
+                            ChatBubble(
+                                text = partial.ifEmpty { stringResource(R.string.ai_thinking) },
+                                fromUser = false
+                            )
+                        }
+                    }
+                }
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
 
