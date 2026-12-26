@@ -1,136 +1,117 @@
-[Documentation Home](README.md)
+# 📚 Orhun_AI Documentation
+
+Welcome to the complete documentation for this repository. This documentation is automatically generated and maintained by Woden Docbot.
+
+![Files Documented: 4](https://img.shields.io/badge/Files_Documented-4-blue) ![Coverage: 1%](https://img.shields.io/badge/Coverage-1%-orange) ![Last Updated: 2026-12-26](https://img.shields.io/badge/Last_Updated-2026--12--26-gray)
+
+## 🔗 Quick Links
+
+[📂 app](./app/README.md)
+
 
 ---
 
-# 📁 _docs
-
-> **Purpose:** Top-level repository root that organizes project-wide configuration, metadata, and the Android application module; it centralizes build settings, legal and contribution documents, and assets used across the project.
-> 
-
-![Organization: Hierarchical](https://img.shields.io/badge/Organization-Hierarchical-blue)
-
-## 📑 Table of Contents
+> Private, offline AI assistant for Android phones and TV (GPL-3.0).
 
 
-- [Overview](#overview)
-- [Subdirectories](#subdirectories)
-- [Dependencies](#dependencies)
-- [Architecture Notes](#architecture-notes)
+
+## 📖 Overview
+
+Orhun_AI is a private, offline AI assistant project targeted at Android phones and TV, distributed under GPL-3.0. The repository contains an Android application module that assembles the app binary and its runtime resources.
+
+The app module holds build configuration fragments and signing setup: a build.gradle.kts at the module root is used to locate and load the Android signing keystore, and a proguard-rules.pro file is present alongside other build artifacts. The src/ tree organizes application resources and test source sets (main, test, androidTest), while additional source and tooling in the tree use languages detected for the project.
+
+
+### 🧩 Key Components
+
+| Component | Purpose | Technologies |
+| --- | --- | --- |
+| **app** | Android application module root containing build-time configuration fragments, signing support, and the source/resource roots that produce the application binary. | `Android`, `Gradle`, `Kotlin` |
+| **build.gradle.kts** | Module-level Gradle Kotlin DSL script focused on locating and loading the Android signing keystore configuration used during builds. | `Gradle`, `Kotlin` |
+| **proguard-rules.pro** | ProGuard/R8 configuration file present with the build artifacts (specific rules not documented in the evidence). | `Android`, `Gradle` |
+| **src** | Source root that organizes the application's runtime resources and test source sets into conventional Android source tree subdirectories (main, test, androidTest). | `Android`, `Kotlin` |
+
+
+
+
+**Component Architecture:**
+
+```mermaid
+graph TD
+    C0[app]
+    C1[build.gradle.kts]
+    C2[proguard-rules.pro]
+    C3[src]
+    C0 --> C1
+    C1 --> C2
+    C2 --> C3
+```
+
+### 🏗️ Architecture
+
+A single Android application module: build scripts (including build.gradle.kts and proguard-rules.pro) at the module root configure signing and build-time behavior, while src/ contains code, resources, and tests that produce the app binary.
+
+### 💡 Use Cases
+
+- ✦ Private offline AI assistant for Android phones and TV
+
+
+
+### 🔧 Technologies
+
+
+**Languages:** ![Python: ](https://img.shields.io/badge/Python--blue)
+![Android: ](https://img.shields.io/badge/Android--blue) ![Batch: ](https://img.shields.io/badge/Batch--blue) ![C: ](https://img.shields.io/badge/C--blue) ![C++: ](https://img.shields.io/badge/C++--blue) ![Gradle: ](https://img.shields.io/badge/Gradle--blue) ![Kotlin: ](https://img.shields.io/badge/Kotlin--blue)
 
 ---
 
-## Overview
+## 📑 Documentation Sections
 
-This repository root holds the central build and configuration files, legal and community guidance documents, and branded assets used by the project. At the top level you will find build.gradle.kts and settings.gradle.kts (Gradle build configuration fragments), Gradle wrapper scripts (gradlew, gradlew.bat), and several documentation and policy files such as README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, LICENSE, SECURITY.md, PRIVACY.md, and TERMS.md. The top-level build.gradle.kts focuses specifically on locating and loading Android signing keystore fragments used during the Gradle build, while other listed files provide repository-level metadata and governance.
+### [app](./app/README.md)
+Holds the Android application module configuration and source root structure, including build-time signing configuration and runtime resources for the app.
 
-The root also contains the app/ subdirectory, which is the Android application module root and includes its own build-time signing configuration and runtime resources. In addition to app/, there are several supporting subdirectories (.github, .vscode, docs, fastlane, gradle, language-packs, metadata, tools) that house CI configuration, editor settings, documentation sites, release automation, Gradle tooling, localization assets, repository metadata, and developer tooling respectively. Together, these elements form the top-level entry point for building, signing, and releasing the Android application and for onboarding contributors through clear documentation and governance files.
 
-
-### File Organization
-
-Top-level files include repository metadata, build orchestration, and assets. The Android application module is contained in the app/ subdirectory, keeping module-specific code and resources isolated. Build and release orchestration files (Gradle scripts and wrapper) are placed at the root so they can coordinate across modules.
-
-## 📂 Subdirectories
-
-This directory contains the following subdirectories:
-
-### [📁 app/](./app//README.md)
-
-**Purpose:** Holds the Android application module configuration and source root structure, including build-time signing configuration and runtime resources for the app.
+The app directory is the Android application module root for this project.
 
 ![Files: 1](https://img.shields.io/badge/Files-1-blue)
 
 ---
 
-### [📁 .github](./.github/README.md)
+## 📊 Documentation Statistics
 
-**Purpose:** 
-
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
-
----
-
-### [📁 .vscode](./.vscode/README.md)
-
-**Purpose:** 
-
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
+- **Files Documented**: 4
+- **Directories**: 10
+- **Coverage**: 1%
+- **Eligible Source Files**: 278
+- **Last Updated**: 2026-12-26
 
 ---
 
-### [📁 docs](./docs/README.md)
+## 🧭 How to Navigate
 
-**Purpose:** 
+> ℹ️ **INFO**
+> Each directory has its own README.md with detailed information about that section. Use the breadcrumb navigation at the top of each page to navigate back to parent directories.
 
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
+### Navigation Features
 
----
-
-### [📁 fastlane](./fastlane/README.md)
-
-**Purpose:** 
-
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
+- **Breadcrumbs** - At the top of each page, showing your current location
+- **Directory READMEs** - Each folder has a comprehensive overview
+- **File Documentation** - Click through to individual file documentation
+- **Search** - Use GitHub's search or your IDE's search functionality
 
 ---
 
-### [📁 gradle](./gradle/README.md)
+## 🤖 About Woden DocBot
 
-**Purpose:** 
+This documentation is automatically generated and kept up-to-date by Woden DocBot, an AI-powered documentation assistant. DocBot analyzes code on every pull request and updates documentation to reflect changes.
 
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
+### Features
 
----
-
-### [📁 language-packs](./language-packs/README.md)
-
-**Purpose:** 
-
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
+- **Automatic Updates** - Documentation updates on every PR
+- **Comprehensive Coverage** - Files, functions, classes, and directories
+- **Smart Navigation** - Breadcrumbs, related files, and parent links
+- **AI-Powered** - Uses Azure GPT models for intelligent documentation generation
 
 ---
 
-### [📁 metadata](./metadata/README.md)
-
-**Purpose:** 
-
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
-
----
-
-### [📁 tools](./tools/README.md)
-
-**Purpose:** 
-
-![Files: 0](https://img.shields.io/badge/Files-0-blue)
-
----
-## Dependencies
-
-### External Dependencies
-
-| Dependency | Usage |
-| --- | --- |
-| `Gradle (via gradlew)` | Used to build the project and apply top-level and module-specific Gradle configuration and signing logic. |
-
-### Internal Dependencies
-
-| Dependency | Usage |
-| --- | --- |
-| [app/](../app/.md) | Primary Android application module contained within the repository; build and release workflows reference this module. |
-
-## Architecture Notes
-
-- Repository is structured with a clear separation between top-level build/configuration and the Android application module (app/), enabling module-scoped development while keeping build orchestration centralized at the root.
-- Top-level build.gradle.kts is responsible for locating and loading signing keystore fragments, centralizing signing configuration for release builds while keeping sensitive pieces out of source control.
-
----
-
-## Navigation
-
-**↑ Parent Directory:** [Go up](../README.md)
-**🔗 Related:** [app/](./app//README.md) • [.github](./.github/README.md) • [.vscode](./.vscode/README.md) • [docs](./docs/README.md) • [fastlane](./fastlane/README.md)
-
----
-
-*Generated by Woden Docbot*
+*Generated by Woden DocBot for Orhun_AI*
