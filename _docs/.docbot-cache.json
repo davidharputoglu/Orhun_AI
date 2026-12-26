@@ -1,0 +1,133 @@
+{
+  "entries": {
+    "app/build.gradle.kts": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "regex_fallback",
+        "file_path": "app/build.gradle.kts",
+        "functions": [],
+        "language": "Kotlin",
+        "overview": {
+          "key_responsibilities": [
+            "Provide a File reference to a keystore properties file at the project root (keystorePropertiesFile).",
+            "Construct and populate a Properties instance with keystore-related entries (keystoreProperties).",
+            "Resolve the release keystore file path from a signing configuration or environment variable and wrap it as a project File (releaseStoreFile).",
+            "Expose a boolean indicator (hasReleaseKey) reporting whether the resolved release keystore file exists."
+          ],
+          "notable_patterns": [
+            "Uses a Properties().apply { \u2026 } pattern to initialize and populate a Properties object.",
+            "Resolves configuration values via a signingValue lookup with a fallback to an environment variable name.",
+            "Converts potential path strings into project-scoped File objects via rootProject.file(...) before existence checks."
+          ],
+          "summary": "This Gradle Kotlin DSL build script fragment focuses on locating and loading Android signing keystore configuration for the project. It defines a keystore properties file reference (keystorePropertiesFile) and populates a Properties object (keystoreProperties) by applying a loading routine. It then resolves a release keystore file path (releaseStoreFile) from a signing value named \"storeFile\" or an environment variable \"ORHUN_KEYSTORE\", converting the result into a File via rootProject.file when present. Finally, it computes a boolean flag (hasReleaseKey) that indicates whether the resolved release keystore file actually exists on disk.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 387,
+        "tokens_output": 378
+      },
+      "extraction_quality": "regex_fallback",
+      "generated_at": "2026-12-26T11:14:48Z",
+      "model": "gpt-5-mini",
+      "source_sha": "3ad5b02989cf4e6959fafbda171fabf313a8cb42"
+    },
+    "app/src/main/kotlin/com/harputoglu/orhun/ai/OnlineLlm.kt": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "app/src/main/kotlin/com/harputoglu/orhun/ai/OnlineLlm.kt",
+        "functions": [],
+        "language": "Kotlin",
+        "overview": {
+          "key_responsibilities": [
+            "Define typed data carriers for online LLM configuration, presets, services and runtime settings.",
+            "Provide a maintained list of selectable service presets including endpoints, models and whether an API key is required.",
+            "Expose utility methods to look up a preset by id and to create a default OnlineService from a preset.",
+            "Centralize preference keys and access to the SharedPreferences file used to persist online LLM configuration and related secrets.",
+            "Contain migration-related logic (hinted by comments and an internal mig... method) to move or secure stored secrets between preference stores."
+          ],
+          "notable_patterns": [
+            "Uses Kotlin data classes for simple immutable value objects.",
+            "Encapsulates functionality in a Kotlin object (singleton) for global access to presets and preference helpers.",
+            "Stores configuration via Android SharedPreferences (preferences file name and individual keys are defined).",
+            "Maintains a static list of presets and provides fast lookup by id using associateBy to build a map."
+          ],
+          "summary": "This Kotlin source centralizes configuration and runtime choices for optional online large language model (LLM) services that are compatible with OpenAI-style chat/completions APIs. It declares small data holder types for configuration (OnlineLlmConfig), service presets (OnlinePreset), a runtime service representation (OnlineService), and runtime settings (OnlineSettings), together with an OnlineTask enum for classifying requests. The OnlineLlm singleton contains constants and preferences keys, a curated list of service presets (PRESETS) with common endpoints and models, helper lookup structures (presetMap) and utility functions for obtaining a preset, producing a default OnlineService from a preset, and accessing the app's SharedPreferences for storing the online-LLM state and secrets.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2373,
+        "tokens_output": 503
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-26T11:14:49Z",
+      "model": "gpt-5-mini",
+      "source_sha": "69c94132d32e09962152b9776c01f99923899c58"
+    },
+    "app/src/main/kotlin/com/harputoglu/orhun/ui/AssistantScreen.kt": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "app/src/main/kotlin/com/harputoglu/orhun/ui/AssistantScreen.kt",
+        "functions": [],
+        "language": "Kotlin",
+        "overview": {
+          "key_responsibilities": [
+            "Provide the AssistantScreen composable that composes the conversation UI and manages its lifecycle.",
+            "Observe and collect flows for chat history, engine state, STT state, incognito mode, and incognito memory turns, exposing them to the UI.",
+            "Coordinate model and online service discovery and selection (installed model refresh, OnlineLlm configured services and choice).",
+            "Manage speech synthesis lifecycle via SpeechService and handle UI state for input, streaming generation, busy state, and list scrolling.",
+            "Interact with application singletons and utilities such as OrhunApp database DAO, UserPreferences, DeviceProfiles, LlmEngine, VoskEngine, and IncognitoManager."
+          ],
+          "notable_patterns": [
+            "Uses Jetpack Compose state management extensively (remember, mutableStateOf, collectAsState).",
+            "Uses Compose lifecycle effects (LaunchedEffect, DisposableEffect) to perform initialization and cleanup.",
+            "Collects Kotlin Flows from engine and data components and converts them to Compose state.",
+            "Integrates coroutines via rememberCoroutineScope and launches background operations for refresh and initialization.",
+            "Bridges Android platform APIs (LocalContext, Handler/Looper) and service objects (SpeechService) into the composable."
+          ],
+          "summary": "AssistantScreen.kt defines a Jetpack Compose UI surface that hosts the app's conversational assistant interface. The file provides a single composable, AssistantScreen, which wires together local preferences, database access to chat history, engine and speech state, installed model information, and online LLM service configuration. The composable uses Compose state holders (remember, mutableStateOf, collectAsState) and lifecycle effects (LaunchedEffect, DisposableEffect) to initialize and react to changes in engine state, speech synthesis, STT state, incognito memory, and the list of chats for the active profile.\n\nWithin the composable the code coordinates UI state for input text, streaming generation, busy indicators, installed model refresh, online service selection, and a LazyColumn-backed chat list. It integrates with platform facilities (LocalContext, Handler/Looper), starts and shuts down a SpeechService, and calls into domain components such as LlmEngine, VoskEngine, OnlineLlm, IncognitoManager, and the app's chat DAO to keep the assistant UI synchronized with underlying data and services.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 2157,
+        "tokens_output": 560
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-26T11:14:49Z",
+      "model": "gpt-5-mini",
+      "source_sha": "a273d3f2c74ee76cdd70a9f20688b80345eff30a"
+    },
+    "app/src/main/kotlin/com/harputoglu/orhun/ui/HomeActivity.kt": {
+      "description": {
+        "classes": [],
+        "extraction_quality": "raw_source",
+        "file_path": "app/src/main/kotlin/com/harputoglu/orhun/ui/HomeActivity.kt",
+        "functions": [],
+        "language": "Kotlin",
+        "overview": {
+          "key_responsibilities": [
+            "Wrap the base context to apply the application's localized AppLocale.",
+            "Read intent extras to determine initial navigation state (selected tab, new note, focus/permissions, image picker).",
+            "Initialize and expose UI state to a Compose hierarchy including current tab, theme, incognito mode, drawer state and pending actions.",
+            "Run background synchronization and lifecycle-aware coroutines to keep ProfileStore and IncognitoManager in sync with UserPreferences.",
+            "Compose an adaptive Material3 UI structure (drawer, navigation rail, navigation bar, top app bar and centered container behavior) that adapts to screen size."
+          ],
+          "notable_patterns": [
+            "Jetpack Compose UI (Material3) with setContent and numerous composable state holders",
+            "Use of Kotlin coroutines and LaunchedEffect for background tasks and timed behaviors",
+            "State persistence via rememberSaveable and reactive flows via collectAsState",
+            "Separation of preferences and runtime state: UserPreferences, ProfileStore and IncognitoManager are used to persist and synchronize settings",
+            "Adaptive UI decisions based on configuration and screen width (drawer, navigation rail, bottom navigation)"
+          ],
+          "summary": "HomeActivity is the main Activity that hosts the app's adaptive Compose-based home UI. It sets up application locale wrapping, reads intent extras to determine an initial tab and several startup actions (new note, focus permissions, image picker), initializes user preferences and theme state, and composes a responsive Material3 UI using Jetpack Compose primitives. The activity coordinates state for the current tab, incognito mode, drawer state and other UI flags, and launches coroutine-based side effects to synchronize profile and incognito data with persistent stores and background managers.\n"
+        },
+        "schema_version": "2.0.0",
+        "tokens_input": 1990,
+        "tokens_output": 366
+      },
+      "extraction_quality": "raw_source",
+      "generated_at": "2026-12-26T11:14:48Z",
+      "model": "gpt-5-mini",
+      "source_sha": "927acc8992ebc569707a9c049a072445d04d3763"
+    }
+  },
+  "schema_version": "1.0.0"
+}
