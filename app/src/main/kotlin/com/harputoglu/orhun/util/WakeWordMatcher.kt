@@ -54,6 +54,25 @@ object WakeWordMatcher {
                         }
                     }
                 }
+                // Un nom absent du lexique Vosk est souvent coupé en plusieurs mots
+                // (« or un » ou « or hun » pour « orhun »). On compare aussi les
+                // suites de 2 à 4 mots reconnus recollés, avec la même tolérance.
+                val compactVariant = v.replace(" ", "")
+                for (start in words.indices) {
+                    val joined = StringBuilder()
+                    val maxEnd = minOf(words.size - 1, start + 3)
+                    for (end in start..maxEnd) {
+                        joined.append(words[end])
+                        if (end == start) continue
+                        val candidate = joined.toString()
+                        if (candidate.length < 4) continue
+                        if (candidate == compactVariant) return true
+                        if (maxDistance > 0 &&
+                            kotlin.math.abs(candidate.length - compactVariant.length) <= maxDistance + 1 &&
+                            levenshtein(candidate, compactVariant) <= maxDistance
+                        ) return true
+                    }
+                }
                 // texte partiel : la variante sans son dernier caractère forme un mot reconnu
                 val shortened = v.dropLast(1)
                 if (shortened.length >= 3 && padded.contains(" $shortened ")) return true

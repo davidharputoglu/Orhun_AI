@@ -95,9 +95,15 @@ object CommandRouter {
 
         // ----- Fermer Orhun (robot flottant et écoute du mot d'activation) -----
         if (FinishAppsVoice.isSelfCloseCommand(text)) {
+            if (!prefs.incognito) prefs.wakeWordEnabled = false
             runCatching { WakeWordService.stop(app) }
             runCatching { app.stopService(Intent(app, OverlayService::class.java)) }
-            return pick(lang, "Orhun se ferme. À bientôt.", "Orhun is closing. See you soon.", "Orhun kapanıyor. Görüşürüz.")
+            return pick(
+                lang,
+                "Orhun se ferme : robot et mot d’activation arrêtés. L’application reste ouverte.",
+                "Orhun is closing: robot and wake word stopped. The app stays open.",
+                "Orhun kapanıyor: robot ve etkinleştirme sözcüğü durduruldu. Uygulama açık kalır."
+            )
         }
 
         // ----- Thème -----

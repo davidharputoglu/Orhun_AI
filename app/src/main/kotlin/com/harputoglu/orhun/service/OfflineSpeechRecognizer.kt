@@ -21,7 +21,13 @@ class OfflineSpeechRecognizer(
     /** Gain appliqué aux échantillons captés (mode chuchotement : > 1f). */
     private val gain: Float = 1f,
     /** Reçoit une copie logique des échantillons PCM (16 kHz mono) pour l'analyse du locuteur. */
-    private val onPcm: ((ShortArray, Int) -> Unit)? = null
+    private val onPcm: ((ShortArray, Int) -> Unit)? = null,
+    /** Silence après une parole reconnue avant de rendre le texte final (0 = jamais). */
+    private val silenceTimeoutMs: Long = 0L,
+    /** Durée maximale d'écoute avant de rendre le texte final (0 = illimitée). */
+    private val maxDurationMs: Long = 0L,
+    /** Appelé quand l'écoute se termine sans aucun texte reconnu. */
+    private val onEmpty: () -> Unit = {}
 ) {
     private companion object {
         const val SAMPLE_RATE = 16000
@@ -78,16 +84,33 @@ class OfflineSpeechRecognizer(
             rec.startRecording()
             val buffer = ShortArray(2048)
             var lastPartial = 0L
+            val startedAt = SystemClock.elapsedRealtime()
+            var lastVoiceAt = startedAt
+            var partialText = ""
             var done = false
             while (running && !done) {
                 val n = rec.read(buffer, 0, buffer.size)
-                if (n <= 0) continue
+                val now = SystemClock.elapsedRealtime()
+                if (n <= 0) {
+                    if (maxDurationMs > 0 && now - startedAt >= maxDurationMs) break
+                    continue
+                }
                 if (gain != 1f) {
                     val g = gain.coerceIn(1f, 4f)
                     for (i in 0 until n) {
                         val scaled = (buffer[i].toFloat() * g).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                         buffer[i] = scaled.toShort()
                     }
+                }
+                // Niveau sonore : remet à zéro le compteur de silence quand la voix est présente.
+                if (silenceTimeoutMs > 0) {
+                    var sum = 0.0
+                    for (i in 0 until n) {
+                        val s = buffer[i].toDouble()
+                        sum += s * s
+                    }
+                    val rms = kotlin.math.sqrt(sum / n)
+                    if (rms >= 450.0) lastVoiceAt = now
                 }
                 runCatching { onPcm?.invoke(buffer, n) }
                 if (recognizer.acceptWaveForm(buffer, n)) {
@@ -97,17 +120,23 @@ class OfflineSpeechRecognizer(
                         done = true
                     }
                 } else {
-                    val now = SystemClock.elapsedRealtime()
                     if (now - lastPartial >= 250) {
                         lastPartial = now
-                        val partial = JSONObject(recognizer.partialResult).optString("partial").trim()
-                        onPartial(partial)
+                        partialText = JSONObject(recognizer.partialResult).optString("partial").trim()
+                        onPartial(partialText)
                     }
+                    if (silenceTimeoutMs > 0 && partialText.isNotEmpty() && now - lastVoiceAt >= silenceTimeoutMs) break
+                    if (maxDurationMs > 0 && now - startedAt >= maxDurationMs) break
                 }
             }
             if (running && !done) {
                 val text = JSONObject(recognizer.finalResult).optString("text").trim()
-                if (text.isNotEmpty()) onResult(text) else onPartial("")
+                if (text.isNotEmpty()) {
+                    onResult(text)
+                } else {
+                    onPartial("")
+                    onEmpty()
+                }
             }
         } catch (e: Throwable) {
             if (running) onError(e.message ?: "stt")

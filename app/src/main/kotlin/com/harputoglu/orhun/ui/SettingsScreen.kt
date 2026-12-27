@@ -224,17 +224,29 @@ fun SettingsScreen(
         SettingsCard(title = stringResource(R.string.settings_section_robot)) {
             val overlayGranted = PermissionUtil.hasOverlay(context)
             refreshKey
-            Button(
-                onClick = {
-                    if (PermissionUtil.hasOverlay(context)) {
-                        context.startForegroundService(
-                            Intent(context, OverlayService::class.java)
-                        )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (PermissionUtil.hasOverlay(context)) {
+                            context.startForegroundService(
+                                Intent(context, OverlayService::class.java)
+                            )
+                        }
+                    },
+                    enabled = overlayGranted
+                ) {
+                    Text(stringResource(R.string.settings_robot_show))
+                }
+                if (OverlayService.isRunning) {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching { context.stopService(Intent(context, OverlayService::class.java)) }
+                            refreshKey++
+                        }
+                    ) {
+                        Text(stringResource(R.string.overlay_menu_hide))
                     }
-                },
-                enabled = overlayGranted
-            ) {
-                Text(stringResource(R.string.settings_robot_show))
+                }
             }
             if (!overlayGranted) {
                 Spacer(modifier = Modifier.height(6.dp))

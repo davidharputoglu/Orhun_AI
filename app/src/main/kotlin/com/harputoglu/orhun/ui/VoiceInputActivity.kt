@@ -51,6 +51,7 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OfflineSpeechRecognizer
 import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.service.TranscriptionService
+import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.PermissionUtil
 import kotlinx.coroutines.delay
@@ -82,6 +83,8 @@ class VoiceInputActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Le micro reste libre pour la saisie vocale : l'écoute du mot d'activation est en pause.
+        WakeWordService.pauseListening()
         setContent {
             OrhunTheme(dynamicColor = false) {
                 val partial by partialText
@@ -143,18 +146,27 @@ class VoiceInputActivity : ComponentActivity() {
                 modelPath = VoskEngine.modelDir(this, model).absolutePath,
                 onPartial = { text -> runOnUiThread { if (!finished) partialText.value = text } },
                 onResult = { text -> runOnUiThread { deliver(text) } },
-                onError = {
-                    runOnUiThread {
-                        if (finished) return@runOnUiThread
-                        offlineRecognizer = null
-                        if (SpeechRecognizer.isRecognitionAvailable(this)) {
-                            startSystemRecognizer()
-                        } else {
-                            showError(getString(R.string.voice_input_unavailable), modelHelp = true)
+                                    onError = {
+                        runOnUiThread {
+                            if (finished) return@runOnUiThread
+                            offlineRecognizer = null
+                            if (SpeechRecognizer.isRecognitionAvailable(this)) {
+                                startSystemRecognizer()
+                            } else {
+                                showError(getString(R.string.voice_input_unavailable), modelHelp = true)
+                            }
+                        }
+                    },
+                    silenceTimeoutMs = 2_500L,
+                    maxDurationMs = 20_000L,
+                    onEmpty = {
+                        runOnUiThread {
+                            if (!finished && listening.value) {
+                                showError(getString(R.string.voice_input_error_no_match))
+                            }
                         }
                     }
-                }
-            ).also { it.start() }
+                ).also { it.start() }
         } else {
             startSystemRecognizer()
         }
@@ -291,6 +303,7 @@ class VoiceInputActivity : ComponentActivity() {
 
     override fun onDestroy() {
         stopCurrent()
+        WakeWordService.resumeListening()
         super.onDestroy()
     }
 }

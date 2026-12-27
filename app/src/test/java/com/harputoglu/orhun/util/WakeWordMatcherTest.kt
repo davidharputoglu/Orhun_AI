@@ -40,6 +40,17 @@ class WakeWordMatcherTest {
     }
 
     @Test
+    fun splitWordMatchesUnknownName() {
+        // Le modèle Vosk français ne connaît pas « orhun » : il le coupe en « or un » ou « or hun ».
+        assertTrue(WakeWordMatcher.matches("or un", "orhun"))
+        assertTrue(WakeWordMatcher.matches("or hun", "orhun"))
+        assertTrue(WakeWordMatcher.matches("hey or un", "hey orhun"))
+        assertTrue(WakeWordMatcher.matches("or un ouvre les notes", "orhun"))
+        assertFalse(WakeWordMatcher.matches("or et un", "orhun"))
+        assertFalse(WakeWordMatcher.matches("un or", "orhun"))
+    }
+
+    @Test
     fun unrelatedTextDoesNotMatch() {
         assertFalse(WakeWordMatcher.matches("il fait beau aujourd'hui", "orhun"))
         assertFalse(WakeWordMatcher.matches("", "orhun"))
