@@ -20,12 +20,19 @@ object ModelAdvisor {
     /** Modèle conseillé sur les téléphones à RAM faible (4 Go ou moins). */
     const val LOW_RAM_MODEL_ID = "qwen2.5-0.5b"
 
+    /** Modèle trop lent sur un téléphone à RAM faible. */
+    const val HEAVY_LOW_RAM_MODEL_ID = "qwen2.5-1.5b"
+
     private val quantPreference = listOf(
         "q4_k_m", "q4_0", "q5_k_m", "q5_0", "q8_0", "q6_k", "q3_k_m", "q4_k_s", "q2_k"
     )
 
     /** Vrai si l'appareil a une RAM faible (palier LOW : moins de 5,5 Go). */
     fun isLowRam(profile: DeviceProfile): Boolean = profile.tier == DeviceTier.LOW
+
+    /** Vrai s'il faut avertir l'utilisateur : RAM faible et modèle actif Qwen2.5 1.5B. */
+    fun shouldSuggestLightModel(profile: DeviceProfile, active: ModelInfo?): Boolean =
+        active != null && isLowRam(profile) && active.id == HEAVY_LOW_RAM_MODEL_ID
 
     private fun runsOn(profile: DeviceProfile, model: ModelInfo): Boolean =
         profile.supportsNativeLlm && model.sizeBytes <= profile.ramModelLimitBytes
