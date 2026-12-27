@@ -58,6 +58,7 @@
 
 ### 📥 Installation
 
+- **Guide détaillé pour téléphone** : voir la page [Installation du wiki](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-français) (méthodes, permissions, Play Protect, erreur « Application non installée »).
 - **Android 11 ou plus** (minSdk 30).
 - APK d'essai : suivez la section [Télécharger l'APK depuis GitHub Actions](#apk-fr). L'artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
 - Pour une version release signée, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
@@ -156,6 +157,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 
 ### Install & build
 
+- **Detailed phone guide**: see the [wiki Installation page](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-english) (methods, permissions, Play Protect, “App not installed” error).
 - Android 11+ (API 30). Test APK: follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
 - Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
@@ -214,6 +216,7 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 
 ### Kurulum ve derleme
 
+- **Ayrıntılı telefon kılavuzu**: [wiki Kurulum sayfasına](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-türkçe) bakın (yöntemler, izinler, Play Protect, « Uygulama yüklenemedi » hatası).
 - Android 11+ (API 30). Deneme APK'sı: [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
 - Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
