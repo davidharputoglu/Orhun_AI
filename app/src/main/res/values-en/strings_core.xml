@@ -168,6 +168,7 @@
 
     <!-- Runes in notes and documents -->
     <string name="runes_dialog_insert">Insert</string>
+    <string name="runes_dialog_replace">Replace</string>
     <string name="runes_dialog_close">Close</string>
     <string name="runes_clear">Clear</string>
     <string name="cmd_runes_decoded">Transcribed text: %1$s</string>

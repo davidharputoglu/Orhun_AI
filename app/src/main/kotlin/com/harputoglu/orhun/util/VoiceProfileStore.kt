@@ -1,6 +1,7 @@
 package com.harputoglu.orhun.util
 
 import android.content.Context
+import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import org.json.JSONObject
 import java.io.File
@@ -153,7 +154,7 @@ object VoiceProfileStore {
         if (IncognitoWriteGate.blocks(app, UserPreferences(app))) return null
         if (!signature.isUsable) return null
         val profileId = userProfileId(app)
-        val display = name.trim().take(MAX_NAME_LENGTH).ifBlank { "voix" }
+        val display = name.trim().take(MAX_NAME_LENGTH).ifBlank { app.getString(R.string.se_voice_default_name) }
         val all = list(app, profileId)
         val existing = all.firstOrNull { it.name.equals(display, ignoreCase = true) }
         if (existing != null && !overwrite) return null

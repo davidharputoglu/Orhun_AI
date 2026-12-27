@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.util
 
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -174,5 +175,25 @@ class ExportSettingsTest {
         assertEquals("Ma police", clean["custom_font_name"])
         assertEquals("pro_2", clean["active_style_profile"])
         assertEquals("robot_default", clean["ai_avatar"])
+        assertEquals("tiny", ExportSettings.sanitize(mapOf("robot_size" to "tiny"))["robot_size"])
+        assertEquals("runes", ExportSettings.sanitize(mapOf("ai_avatar" to "runes"))["ai_avatar"])
+    }
+
+    @Test
+    fun robotCustomSizeIsValidatedAndFallsBackToPreset() {
+        assertEquals("36", ExportSettings.sanitize(mapOf("robot_size_dp" to "36"))["robot_size_dp"])
+        assertEquals("77", ExportSettings.sanitize(mapOf("robot_size_dp" to "77"))["robot_size_dp"])
+        assertEquals("160", ExportSettings.sanitize(mapOf("robot_size_dp" to "160"))["robot_size_dp"])
+        assertEquals("0", ExportSettings.sanitize(mapOf("robot_size_dp" to "0"))["robot_size_dp"])
+        assertNull(ExportSettings.sanitize(mapOf("robot_size_dp" to "35"))["robot_size_dp"])
+        assertNull(ExportSettings.sanitize(mapOf("robot_size_dp" to "161"))["robot_size_dp"])
+        assertEquals(48, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_TINY, 0))
+        assertEquals(80, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_SMALL, 0))
+        assertEquals(120, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_MEDIUM, 0))
+        assertEquals(160, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_LARGE, 0))
+        assertEquals(77, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_MEDIUM, 77))
+        assertEquals(36, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_SMALL, 36))
+        assertEquals(160, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_SMALL, 160))
+        assertEquals(120, UserPreferences.effectiveRobotSizeDp(UserPreferences.ROBOT_MEDIUM, 10))
     }
 }

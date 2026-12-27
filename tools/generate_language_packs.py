@@ -6,7 +6,10 @@ La traduction est faite hors ligne du dépôt, au moment du développement, avec
 service public de traduction de Google ; l'application, elle, ne contacte que
 raw.githubusercontent.com pour télécharger un pack choisi par l'utilisateur.
 
-Usage : python3 tools/generate_language_packs.py [codes...]
+Usage : python3 tools/generate_language_packs.py [--reindex] [codes...]
+
+`--reindex` réécrit seulement index.json à partir des fichiers déjà présents
+(ou après la génération des codes demandés).
 """
 import concurrent.futures
 import http.cookiejar
@@ -356,9 +359,46 @@ def build(code: str, fr: dict, en: dict) -> dict:
     return pack
 
 
+def write_index(out_dir: str, codes) -> None:
+    languages = []
+    for code in sorted(set(codes)):
+        path = os.path.join(out_dir, code + ".json")
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as fh:
+                pack = json.load(fh)
+            name = pack.get("name") or code
+            version = int(pack.get("version", 1))
+        except Exception:
+            name = code
+            version = 1
+        languages.append({
+            "code": code,
+            "name": name,
+            "version": version,
+            "file": code + ".json",
+            "sizeBytes": os.path.getsize(path),
+        })
+    index = {"version": 2, "languages": languages}
+    with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as fh:
+        json.dump(index, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+
+
 def main():
-    wanted = sys.argv[1:] or list(LANGUAGES.keys())
+    args = sys.argv[1:]
+    reindex_only = False
+    if "--reindex" in args:
+        args = [a for a in args if a != "--reindex"]
+        reindex_only = not args
+    wanted = args or ([] if reindex_only else list(LANGUAGES.keys()))
     os.makedirs(OUT, exist_ok=True)
+    if reindex_only:
+        existing = [f[:-5] for f in os.listdir(OUT) if f.endswith(".json") and f != "index.json"]
+        write_index(OUT, existing)
+        print("INDEX", len(existing), flush=True)
+        return
     fr = load_strings("values")
     en = load_strings("values-en")
     print("strings fr=%d en=%d" % (len(fr), len(en)), flush=True)
@@ -380,9 +420,7 @@ def main():
             except Exception as exc:
                 print("FAIL %s %r" % (code, exc), flush=True)
     existing = [f[:-5] for f in os.listdir(OUT) if f.endswith(".json") and f != "index.json"]
-    index = {"version": 1, "languages": sorted(set(done) | set(existing))}
-    with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as fh:
-        json.dump(index, fh, ensure_ascii=False)
+    write_index(OUT, set(done) | set(existing))
     print("DONE", len(done), sorted(done), flush=True)
 
 

@@ -7,8 +7,8 @@ import org.junit.Test
 class AvatarCatalogTest {
 
     @Test
-    fun catalogHasNineUniqueAvatars() {
-        assertEquals(9, AvatarCatalog.ids.size)
+    fun catalogHasTenUniqueAvatars() {
+        assertEquals(10, AvatarCatalog.ids.size)
         assertEquals(AvatarCatalog.ids.size, AvatarCatalog.ids.toSet().size)
         assertEquals(AvatarCatalog.DEFAULT_ID, AvatarCatalog.ids.first())
     }
@@ -20,6 +20,7 @@ class AvatarCatalogTest {
         assertEquals("robot_default", AvatarCatalog.normalize("inconnu"))
         assertEquals("robot_3", AvatarCatalog.normalize("robot_3"))
         assertEquals("mini_4", AvatarCatalog.normalize("mini_4"))
+        assertEquals(AvatarCatalog.RUNES_ID, AvatarCatalog.normalize("runes"))
     }
 
     @Test

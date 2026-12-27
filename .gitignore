@@ -24,3 +24,8 @@ captures/
 
 # Local configuration
 local.properties
+
+# Local working files (scripts, captures)
+out/
+__pycache__/
+*.pyc

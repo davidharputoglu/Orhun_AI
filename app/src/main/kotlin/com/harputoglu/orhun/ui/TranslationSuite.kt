@@ -517,9 +517,9 @@ fun AdvancedTranslateSection() {
                 FilledTonalButton(onClick = { launchConvVoice("a") }, enabled = !convLoading) {
                     Text(stringResource(R.string.tools_tr_voice))
                 }
-                TextButton(onClick = { speakOut(convA, convSourceLang) }) {
-                    Text(stringResource(R.string.trsu_listen))
-                }
+            }
+            TextButton(onClick = { speakOut(convA, convSourceLang) }) {
+                Text(stringResource(R.string.trsu_listen))
             }
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedTextField(
@@ -535,9 +535,9 @@ fun AdvancedTranslateSection() {
                 FilledTonalButton(onClick = { launchConvVoice("b") }, enabled = !convLoading) {
                     Text(stringResource(R.string.tools_tr_voice))
                 }
-                TextButton(onClick = { speakOut(convB, target) }) {
-                    Text(stringResource(R.string.trsu_listen))
-                }
+            }
+            TextButton(onClick = { speakOut(convB, target) }) {
+                Text(stringResource(R.string.trsu_listen))
             }
             Spacer(modifier = Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

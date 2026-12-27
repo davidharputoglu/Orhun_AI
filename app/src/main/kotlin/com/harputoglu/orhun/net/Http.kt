@@ -82,7 +82,8 @@ object Http {
         url: String,
         dest: File,
         timeoutMs: Int = 30_000,
-        headers: Map<String, String> = emptyMap()
+        headers: Map<String, String> = emptyMap(),
+        onProgress: (writtenBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
     ): Boolean {
         if (incognito() || quotaExceeded()) return false
         var conn: HttpURLConnection? = null
@@ -100,7 +101,9 @@ object Http {
                 false
             } else {
                 dest.parentFile?.mkdirs()
+                val responseTotal = c.contentLengthLong
                 var written = 0L
+                runCatching { onProgress(0L, responseTotal) }
                 c.inputStream.use { input ->
                     dest.outputStream().use { output ->
                         val buffer = ByteArray(64 * 1024)
@@ -109,6 +112,7 @@ object Http {
                             if (n < 0) break
                             output.write(buffer, 0, n)
                             written += n
+                            runCatching { onProgress(written, responseTotal) }
                         }
                         output.flush()
                     }

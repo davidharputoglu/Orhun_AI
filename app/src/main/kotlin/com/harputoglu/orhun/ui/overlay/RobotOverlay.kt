@@ -72,6 +72,8 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.BubbleTail
 import com.harputoglu.orhun.ui.ComicBubble
+import com.harputoglu.orhun.ui.RuneRing
+import com.harputoglu.orhun.util.AvatarCatalog
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -134,16 +136,43 @@ fun RobotOverlay(
                 },
             contentAlignment = Alignment.Center
         ) {
-            val model: Any = RobotState.imagePath?.let { File(it) }
-                ?: com.harputoglu.orhun.util.AvatarCatalog.drawableFor(RobotState.avatarId)
-            AsyncImage(
-                model = model,
-                contentDescription = stringResource(R.string.robot_desc),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-            )
+            val showRuneAvatar = RobotState.imagePath == null &&
+                RobotState.avatarId == AvatarCatalog.RUNES_ID
+            if (showRuneAvatar) {
+                RuneRing(
+                    modifier = Modifier.fillMaxSize(),
+                    thinking = RobotState.thinking,
+                    contentDescription = stringResource(R.string.avatar_runes)
+                )
+            } else {
+                val model: Any = RobotState.imagePath?.let { File(it) }
+                    ?: AvatarCatalog.drawableFor(RobotState.avatarId)
+                AsyncImage(
+                    model = model,
+                    contentDescription = stringResource(R.string.robot_desc),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                )
+                if (RobotState.thinking) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0x66000000)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        RuneRing(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(if (RobotState.sizeDp <= 56) 3.dp else 8.dp),
+                            thinking = true,
+                            contentDescription = stringResource(R.string.ai_thinking),
+                            showBackground = false
+                        )
+                    }
+                }
+            }
         }
 
         if (RobotState.menuOpen || RobotState.inputOpen) {
@@ -203,9 +232,11 @@ fun RobotOverlay(
 
 @Composable
 private fun sizeLabel(sizeDp: Int): String = when (sizeDp) {
+    48 -> stringResource(R.string.robot_size_tiny)
     80 -> stringResource(R.string.robot_size_small)
+    120 -> stringResource(R.string.robot_size_medium)
     160 -> stringResource(R.string.robot_size_large)
-    else -> stringResource(R.string.robot_size_medium)
+    else -> stringResource(R.string.robot_size_dp_value, sizeDp)
 }
 
 @Composable

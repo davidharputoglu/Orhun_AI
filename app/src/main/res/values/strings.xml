@@ -21,9 +21,11 @@
     <string name="overlay_input_hint">Écrivez ou dictez votre demande…</string>
     <string name="overlay_voice">Voix</string>
     <string name="overlay_send">Envoyer</string>
+    <string name="robot_size_tiny">Très petit</string>
     <string name="robot_size_small">Petit</string>
     <string name="robot_size_medium">Moyen</string>
     <string name="robot_size_large">Grand</string>
+    <string name="robot_size_dp_value">%1$d dp</string>
     <string name="overlay_menu_size">Taille : %1$s</string>
     <string name="overlay_menu_image">Changer l’image</string>
     <string name="overlay_menu_settings">Paramètres</string>
@@ -91,6 +93,8 @@
     <string name="settings_robot_show">Afficher le robot</string>
     <string name="toast_overlay_permission_needed">Autorisez d’abord l’affichage par-dessus les autres applications.</string>
     <string name="settings_robot_size">Taille</string>
+    <string name="settings_robot_size_value">Taille libre : %1$d dp</string>
+    <string name="settings_robot_size_range">Curseur de 36 à 160 dp. Les tailles prédéfinies restent disponibles.</string>
     <string name="settings_robot_opacity_value">Opacité : %1$d %%</string>
     <string name="settings_robot_snap">Accrocher aux bords</string>
     <string name="settings_section_assistant">Assistant</string>
@@ -104,7 +108,7 @@
     <string name="settings_developer">Développeur : HARPUTOGLU David</string>
     <string name="settings_contact">Contact : kasparof57@gmail.com</string>
     <string name="settings_license">Licence : GNU GPL-3.0 (logiciel libre)</string>
-    <string name="settings_free_note">100 % gratuit. Aucune publicité. Aucun achat intégré.</string>
+    <string name="settings_free_note" formatted="false">100 % gratuit. Aucune publicité. Aucun achat intégré.</string>
     <string name="settings_github">Dépôt GitHub</string>
     <string name="settings_copyright">© 2026 HARPUTOGLU David - Tous droits réservés</string>
     <string name="settings_disclaimer">Clause de non-responsabilité : l’application est fournie « EN L’ÉTAT », sans garantie. Vérifiez toujours les documents rédigés par l’IA et le contact sélectionné avant tout envoi ou appel. Vous restez seul responsable de vos actions.</string>

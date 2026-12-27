@@ -1,1 +1,166 @@
-{"version": 1, "languages": ["ar", "az", "ba", "crh", "cv", "de", "es", "hi", "it", "ja", "kk", "ko", "ky", "la", "pt", "ru", "sah", "tk", "tt", "tyv", "ug", "uz", "zh"]}
+{
+  "version": 2,
+  "languages": [
+    {
+      "code": "ar",
+      "name": "العربية",
+      "version": 1,
+      "file": "ar.json",
+      "sizeBytes": 94223
+    },
+    {
+      "code": "az",
+      "name": "Azərbaycanca",
+      "version": 1,
+      "file": "az.json",
+      "sizeBytes": 78202
+    },
+    {
+      "code": "ba",
+      "name": "Башҡортса",
+      "version": 1,
+      "file": "ba.json",
+      "sizeBytes": 105709
+    },
+    {
+      "code": "crh",
+      "name": "Qırımtatarca",
+      "version": 1,
+      "file": "crh.json",
+      "sizeBytes": 116713
+    },
+    {
+      "code": "cv",
+      "name": "Чӑвашла",
+      "version": 1,
+      "file": "cv.json",
+      "sizeBytes": 113523
+    },
+    {
+      "code": "de",
+      "name": "Deutsch",
+      "version": 1,
+      "file": "de.json",
+      "sizeBytes": 78141
+    },
+    {
+      "code": "es",
+      "name": "Español",
+      "version": 1,
+      "file": "es.json",
+      "sizeBytes": 108334
+    },
+    {
+      "code": "hi",
+      "name": "हिन्दी",
+      "version": 1,
+      "file": "hi.json",
+      "sizeBytes": 128906
+    },
+    {
+      "code": "it",
+      "name": "Italiano",
+      "version": 1,
+      "file": "it.json",
+      "sizeBytes": 75899
+    },
+    {
+      "code": "ja",
+      "name": "日本語",
+      "version": 1,
+      "file": "ja.json",
+      "sizeBytes": 89642
+    },
+    {
+      "code": "kk",
+      "name": "Қазақша",
+      "version": 1,
+      "file": "kk.json",
+      "sizeBytes": 151572
+    },
+    {
+      "code": "ko",
+      "name": "한국어",
+      "version": 1,
+      "file": "ko.json",
+      "sizeBytes": 78864
+    },
+    {
+      "code": "ky",
+      "name": "Кыргызча",
+      "version": 1,
+      "file": "ky.json",
+      "sizeBytes": 106821
+    },
+    {
+      "code": "la",
+      "name": "Latina",
+      "version": 1,
+      "file": "la.json",
+      "sizeBytes": 70780
+    },
+    {
+      "code": "pt",
+      "name": "Português",
+      "version": 1,
+      "file": "pt.json",
+      "sizeBytes": 75177
+    },
+    {
+      "code": "ru",
+      "name": "Русский",
+      "version": 1,
+      "file": "ru.json",
+      "sizeBytes": 106990
+    },
+    {
+      "code": "sah",
+      "name": "Саха тыла",
+      "version": 1,
+      "file": "sah.json",
+      "sizeBytes": 119116
+    },
+    {
+      "code": "tk",
+      "name": "Türkmençe",
+      "version": 1,
+      "file": "tk.json",
+      "sizeBytes": 76256
+    },
+    {
+      "code": "tt",
+      "name": "Татарча",
+      "version": 1,
+      "file": "tt.json",
+      "sizeBytes": 103050
+    },
+    {
+      "code": "tyv",
+      "name": "Тыва дыл",
+      "version": 1,
+      "file": "tyv.json",
+      "sizeBytes": 121760
+    },
+    {
+      "code": "ug",
+      "name": "ئۇيغۇرچە",
+      "version": 1,
+      "file": "ug.json",
+      "sizeBytes": 108288
+    },
+    {
+      "code": "uz",
+      "name": "Oʻzbekcha",
+      "version": 1,
+      "file": "uz.json",
+      "sizeBytes": 76389
+    },
+    {
+      "code": "zh",
+      "name": "中文",
+      "version": 1,
+      "file": "zh.json",
+      "sizeBytes": 68483
+    }
+  ]
+}

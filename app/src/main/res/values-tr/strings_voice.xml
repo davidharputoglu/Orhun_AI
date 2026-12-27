@@ -1,5 +1,7 @@
 <resources>
     <string name="se_voice_title">Ses ve ses klonlama</string>
+    <string name="se_voice_default_name">Sesim</string>
+    <string name="se_voice_imported_name">İçe aktarılan ses</string>
     <string name="se_voice_limit_note">Sinir ağı tabanlı ses klonlama eklenmedi. Ses profili, sesinizin perdesini ve rengini analiz eder (kayıt veya ses dosyası), ardından Android sesini (perde ve hız) buna yaklaştırır. Ses kaydı tutulmaz. Her şey çevrimdışı kalır.</string>
     <string name="se_voice_profiles_title">Etkin kullanıcı profili için ses profilleri</string>
     <string name="se_voice_system">Sistem sesi (varsayılan)</string>
@@ -59,6 +61,7 @@
     <string name="se_voice_tts_note">Cihazda kurulu, internetsiz kullanılabilen sesler. Dinlemek için bir ses seçin. Daha fazla ses eklemek için Android ses ayarlarını açın.</string>
     <string name="se_voice_tts_loading">Kullanılabilir sesler aranıyor…</string>
     <string name="se_voice_tts_auto">Otomatik ses</string>
+    <string name="se_voice_pitch_hz">%1$.0f Hz</string>
     <string name="se_voice_tts_empty">Çevrimdışı ses bulunamadı. Eklemek için Android ses ayarlarını açın.</string>
     <string name="se_voice_tts_unavailable">Konuşma sentezi kullanılamıyor. Android ses ayarlarından bir ses yükleyin.</string>
     <string name="se_voice_tts_refresh">Listeyi yenile</string>

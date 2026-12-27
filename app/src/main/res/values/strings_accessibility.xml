@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_language">Langue</string>
+
+    <string name="tools_braille_title">Braille</string>
+    <string name="tools_braille_hint">Texte à convertir en braille (ou braille à retranscrire)</string>
+    <string name="tools_braille_mode_encode">Texte à convertir en braille</string>
+    <string name="tools_braille_mode_decode">Braille à retranscrire</string>
+    <string name="tools_braille_note">Transcription simplifiée lettre par lettre selon l’écriture de la langue choisie. Les kanji restent inchangés.</string>
+    <string name="tools_braille_note_decode">Retour au texte : les cellules braille redeviennent des lettres.</string>
+
+    <string name="tools_morse_title">Code Morse</string>
+    <string name="tools_morse_hint">Texte à convertir en morse (ou morse à décoder)</string>
+    <string name="tools_morse_mode_encode">Texte à convertir en morse</string>
+    <string name="tools_morse_mode_decode">Morse à décoder</string>
+    <string name="tools_morse_note">Code Morse adapté à la langue choisie : international, russe, arabe, wabun japonais, SKATS coréen. Le hindi, le chinois et les kanji japonais passent par une transcription latine simplifiée.</string>
+    <string name="tools_morse_note_decode">Retour au texte : les points et tirets redeviennent des lettres.</string>
+
+    <string name="tools_sign_title">Épellation (dactylologie)</string>
+    <string name="tools_sign_hint">Mot ou phrase à épeler en langue des signes</string>
+    <string name="tools_sign_note">Épellation lettre par lettre (dactylologie) simplifiée pour les 42 langues. Les signes officiels varient selon le pays : cet outil montre une main schématique, pas une traduction en langue des signes.</string>
+</resources>

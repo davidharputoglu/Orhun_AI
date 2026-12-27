@@ -145,10 +145,16 @@ object CommandRouter {
                 if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
                 val option = Fonts.OPTIONS.firstOrNull { it.id == fontId }
                 prefs.fontChoice = option?.id ?: fontId
-                val label = option?.label ?: fontId
+                val label = when {
+                    option == null -> fontId
+                    option.labelRes != 0 -> context.getString(option.labelRes)
+                    else -> option.label
+                }
                 return pick(lang, "Police changée : $label.", "Font changed: $label.", "Yazı tipi değiştirildi: $label.")
             }
-            val available = Fonts.OPTIONS.joinToString(", ") { it.label }
+            val available = Fonts.OPTIONS.joinToString(", ") {
+                if (it.labelRes != 0) context.getString(it.labelRes) else it.label
+            }
             return pick(lang, "Police inconnue. Polices disponibles : $available.", "Unknown font. Available fonts: $available.", "Bilinmeyen yazı tipi. Kullanılabilir yazı tipleri: $available.")
         }
         if (FinishAppsVoice.isKeyboardCommand(text)) {
@@ -1075,10 +1081,10 @@ object CommandRouter {
     private fun formatTemp(value: Double): String = String.format(Locale.US, "%.1f", value)
 
     private fun formatSize(bytes: Long): String = when {
-        bytes >= 1_000_000_000L -> String.format(Locale.US, "%.1f Go", bytes / 1_000_000_000.0)
-        bytes >= 1_000_000L -> String.format(Locale.US, "%.1f Mo", bytes / 1_000_000.0)
-        bytes >= 1_000L -> String.format(Locale.US, "%.0f Ko", bytes / 1_000.0)
-        else -> "$bytes o"
+        bytes >= 1_000_000_000L -> String.format(Locale.US, "%.1f GB", bytes / 1_000_000_000.0)
+        bytes >= 1_000_000L -> String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)
+        bytes >= 1_000L -> String.format(Locale.US, "%.0f KB", bytes / 1_000.0)
+        else -> "$bytes B"
     }
 
     // ---------- Aides applications tierces ----------

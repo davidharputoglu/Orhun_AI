@@ -6,4 +6,8 @@
     <string name="langpack_downloading">%1$s indiriliyor…</string>
     <string name="langpack_failed">%1$s indirilemedi. Bağlantıyı kontrol edip yeniden deneyin.</string>
     <string name="langpack_voice_note">Ses modeli (%1$s) arka planda indiriliyor.</string>
+    <string name="langpack_check_remote">Diğer dilleri denetle</string>
+    <string name="langpack_catalog_loading">Kullanılabilir diller aranıyor…</string>
+    <string name="langpack_catalog_failed">Çevrimiçi katalog kullanılamıyor. Bağlantıyı denetleyip yeniden deneyin.</string>
+    <string name="langpack_none_remote">Şu anda başka kullanılabilir dil yok.</string>
 </resources>

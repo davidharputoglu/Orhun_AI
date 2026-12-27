@@ -2,7 +2,7 @@
 <resources>
     <!-- Araçlar ekranı: hesap makinesi, runlar, hava durumu, haberler, arama, çeviri, dosyalar, formlar -->
     <string name="tools_title">Araçlar</string>
-    <string name="tools_intro">Hesaplar, Orhun runları, hava durumu, haberler, arama, çeviri, dosyalar ve formlar.</string>
+    <string name="tools_intro">Hesaplar, Orhun runları, braille, mors, işaret dili, hava durumu, haberler, arama, çeviri, dosyalar ve formlar.</string>
     <string name="tools_internet_ok">Aşağıdaki hizmetler için internet izinli.</string>
     <string name="tools_allow_internet">İnternete izin ver</string>
     <string name="tools_blocked_offline">İnternet kapalı (çevrimdışı mod). Ayarlar, İnternet bölümünden modu değiştir.</string>
@@ -10,6 +10,9 @@
     <string name="tools_need_consent">İnternet erişimi onayını gerektirir.</string>
     <string name="tools_copy">Kopyala</string>
     <string name="tools_copied">Kopyalandı</string>
+    <string name="tools_send_contact">Kişiye gönder</string>
+    <string name="tools_send_hint">Ad veya numara</string>
+    <string name="tools_send_empty">Bir kişi seçin veya numara girin.</string>
 
     <string name="tools_calc_title">Hesap makinesi ve dönüşümler</string>
     <string name="tools_calc_hint">Örn.: 12 * (3 + 4), 2^10, 5 km’yi mile çevir</string>

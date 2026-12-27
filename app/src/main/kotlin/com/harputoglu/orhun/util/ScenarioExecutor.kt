@@ -28,6 +28,8 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
+import com.harputoglu.orhun.data.repository.ContactRepository
+import com.harputoglu.orhun.receiver.ScheduledMessageReceiver
 import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OrhunAccessibilityService
@@ -104,6 +106,7 @@ object ScenarioExecutor {
                 false
             } else addNote(app, prefs, actionValue)
             ScenarioEngine.ACT_SMS -> openSms(app, actionValue)
+            ScenarioEngine.ACT_MESSAGE -> sendPlannedMessage(app, prefs, actionValue)
             ScenarioEngine.ACT_CALL -> openDial(app, actionValue)
             ScenarioEngine.ACT_CLIPBOARD -> copyToClipboard(app, actionValue)
             ScenarioEngine.ACT_TRANSLATE -> translateAndNotify(app, actionValue, prefs)
@@ -535,6 +538,50 @@ object ScenarioExecutor {
         return runCatching { app.startActivity(intent) }.isSuccess
     }
 
+    /**
+     * Prépare ou envoie un message (WhatsApp, SMS, Telegram…). WhatsApp est envoyé
+     * automatiquement si le service d'accessibilité et la permission sont actifs ;
+     * sinon une notification propose le message prêt à envoyer.
+     */
+    private suspend fun sendPlannedMessage(app: Context, prefs: UserPreferences, value: String): Boolean {
+        if (prefs.incognito) return false
+        val spec = ScenarioEngine.parseMessageAction(value) ?: return false
+        val trimmed = spec.target.trim()
+        val digits = trimmed.filter { it.isDigit() }
+        val phoneLike = digits.length >= 6 &&
+            trimmed.all { it.isDigit() || it == '+' || it == ' ' || it == '.' || it == '-' || it == '(' || it == ')' }
+        val recipient = resolveMessageRecipient(app, trimmed)
+        if (recipient == null) {
+            ScheduledMessageReceiver.notifyProblem(
+                app,
+                app.getString(R.string.sched_msg_contact_missing, trimmed)
+            )
+            return false
+        }
+        if (IncognitoManager.isChildRestricted(prefs) && phoneLike) return false
+        val (name, number) = recipient
+        val notifId = (spec.target.hashCode() xor System.currentTimeMillis().toInt()) and 0x7FF
+        withContext(Dispatchers.Main) {
+            ScheduledMessageReceiver.deliver(app, notifId, spec.app, number, name, spec.message)
+        }
+        return true
+    }
+
+    /** Retrouve le nom et le numéro d'un contact (ou accepte directement un numéro). */
+    suspend fun resolveMessageRecipient(app: Context, target: String): Pair<String, String>? {
+        val trimmed = target.trim()
+        if (trimmed.isEmpty()) return null
+        val digits = trimmed.filter { it.isDigit() }
+        val looksLikeNumber = digits.length >= 6 &&
+            trimmed.all { it.isDigit() || it == '+' || it == ' ' || it == '.' || it == '-' || it == '(' || it == ')' }
+        if (looksLikeNumber) return trimmed to trimmed
+        val contacts = runCatching {
+            ContactRepository(app).searchContacts(trimmed)
+        }.getOrDefault(emptyList())
+        val found = contacts.firstOrNull { !it.phoneNumber.isNullOrBlank() } ?: return null
+        return found.name to found.phoneNumber.orEmpty()
+    }
+
     /** Ouvre l'application SMS avec le numéro et le message pré-remplis (aucune permission SMS requise). */
     private fun openSms(app: Context, value: String): Boolean {
         val parsed = ScenarioEngine.parseSmsAction(value) ?: return false
@@ -605,6 +652,7 @@ object ScenarioExecutor {
 
     private suspend fun log(prefs: UserPreferences, actionType: String, actionValue: String) {
         val type = when (actionType) {
+            ScenarioEngine.ACT_MESSAGE,
             ScenarioEngine.ACT_OPEN_APP,
             ScenarioEngine.ACT_SMS,
             ScenarioEngine.ACT_CALL,

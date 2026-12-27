@@ -21,6 +21,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -41,13 +42,16 @@ import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.data.local.entity.ChatEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.HomeActivity
+import com.harputoglu.orhun.ui.LocalizedApp
 import com.harputoglu.orhun.ui.VoiceInputActivity
 import com.harputoglu.orhun.ui.overlay.RobotOverlay
 import com.harputoglu.orhun.ui.overlay.RobotState
 import com.harputoglu.orhun.ui.theme.OrhunTheme
+import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.IncognitoMemory
+import com.harputoglu.orhun.util.LanguagePacks
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +80,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     private lateinit var windowManager: WindowManager
     private lateinit var prefs: UserPreferences
     private var composeView: ComposeView? = null
+    private val overlayLanguage = mutableStateOf("fr")
     private lateinit var params: WindowManager.LayoutParams
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var revealJob: Job? = null
@@ -92,6 +97,9 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         get() = savedStateRegistryController.savedStateRegistry
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        val languageChanged = prefs.uiLanguage != overlayLanguage.value
+        overlayLanguage.value = prefs.uiLanguage
+        if (languageChanged) updateNotification()
         RobotState.loadFrom(prefs)
         composeView?.postDelayed({ clampPanel() }, 120)
     }
@@ -108,6 +116,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         }
     }
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         // L'état doit être restauré avant ON_CREATE : sinon la bibliothèque refuse
@@ -116,6 +128,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
 
         prefs = UserPreferences(this)
+        overlayLanguage.value = prefs.uiLanguage
         RobotState.loadFrom(prefs)
         RobotState.reset()
 
@@ -166,33 +179,35 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
         val view = ComposeView(this).apply {
             setContent {
-                OrhunTheme(dynamicColor = false) {
-                    RobotOverlay(
-                        onDrag = { dx, dy -> moveBy(dx, dy) },
-                        onDragEnd = { onDragEnd() },
-                        onTapRobot = { openInput() },
-                        onDoubleTapRobot = {
-                            closePanels()
-                            openSettings()
-                        },
-                        onLongPressRobot = { openMenu() },
-                        onSend = { text -> submitText(text) },
-                        onMic = { launchVoiceInput() },
-                        onClosePanels = { closePanels() },
-                        onCycleSize = { cycleSize() },
-                        onOpenSettings = {
-                            closePanels()
-                            openSettings()
-                        },
-                        onChooseImage = {
-                            closePanels()
-                            openSettings(openImagePicker = true)
-                        },
-                        onHideRobot = {
-                            closePanels()
-                            stopSelf()
-                        }
-                    )
+                LocalizedApp(uiLanguage = overlayLanguage.value) {
+                    OrhunTheme(dynamicColor = false) {
+                        RobotOverlay(
+                            onDrag = { dx, dy -> moveBy(dx, dy) },
+                            onDragEnd = { onDragEnd() },
+                            onTapRobot = { openInput() },
+                            onDoubleTapRobot = {
+                                closePanels()
+                                openSettings()
+                            },
+                            onLongPressRobot = { openMenu() },
+                            onSend = { text -> submitText(text) },
+                            onMic = { launchVoiceInput() },
+                            onClosePanels = { closePanels() },
+                            onCycleSize = { cycleSize() },
+                            onOpenSettings = {
+                                closePanels()
+                                openSettings()
+                            },
+                            onChooseImage = {
+                                closePanels()
+                                openSettings(openImagePicker = true)
+                            },
+                            onHideRobot = {
+                                closePanels()
+                                stopSelf()
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -347,6 +362,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         setFocusable(false)
         val handler = Handler(Looper.getMainLooper())
         scope.launch {
+            RobotState.updateThinking(true)
+            try {
             IncognitoManager.touch(prefs)
             val chatDao = OrhunApp.database.chatDao()
             val incognito = prefs.incognito
@@ -381,7 +398,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 runCatching { LlmEngine.installedModel(this@OverlayService) }.getOrNull()
             }
             if (model == null) {
-                val answer = getString(R.string.ai_not_installed)
+                val answer = localizedString(R.string.ai_not_installed)
                 withContext(Dispatchers.IO) {
                     keep("user", text)
                     keep("orhun", answer)
@@ -391,7 +408,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 return@launch
             }
             withContext(Dispatchers.IO) { runCatching { StyleStore.record(this@OverlayService, prefs, text, "chat") } }
-            RobotState.statusMessage = getString(R.string.ai_thinking)
+            RobotState.statusMessage = localizedString(R.string.ai_thinking)
             RobotState.writtenChars = Int.MAX_VALUE
             composeView?.postDelayed({ clampPanel() }, 120)
             var generatedText = false
@@ -418,18 +435,21 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 generatedText = result.text.isNotBlank()
                 when {
                     result.text.isNotBlank() -> result.text
-                    result.cancelled -> getString(R.string.ai_cancelled)
-                    result.errorCode == -2 -> getString(R.string.ai_error_context)
-                    else -> getString(R.string.ai_error_generic)
+                    result.cancelled -> localizedString(R.string.ai_cancelled)
+                    result.errorCode == -2 -> localizedString(R.string.ai_error_context)
+                    else -> localizedString(R.string.ai_error_generic)
                 }
             } catch (e: Exception) {
-                getString(R.string.ai_error_generic)
+                localizedString(R.string.ai_error_generic)
             }
             withContext(Dispatchers.IO) {
                 keep("orhun", answer)
             }
             revealAnswer(answer, speak = generatedText && prefs.speakReplies)
             composeView?.postDelayed({ clampPanel() }, 120)
+            } finally {
+                RobotState.updateThinking(false)
+            }
         }
     }
 
@@ -449,7 +469,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
      */
     private fun revealAnswer(text: String, speak: Boolean) {
         revealJob?.cancel()
-        val full = text.ifBlank { getString(R.string.ai_error_generic) }
+        RobotState.updateThinking(false)
+        val full = text.ifBlank { localizedString(R.string.ai_error_generic) }
         RobotState.statusMessage = full
         RobotState.writtenChars = 0
         if (!speak) {
@@ -510,7 +531,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         }
         runCatching { startActivity(intent) }.onFailure {
             RobotState.closePanels()
-            RobotState.statusMessage = getString(R.string.voice_input_unavailable)
+            RobotState.statusMessage = localizedString(R.string.voice_input_unavailable)
             RobotState.writtenChars = RobotState.statusMessage?.length ?: 0
             setFocusable(false)
         }
@@ -529,11 +550,13 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
     private fun cycleSize() {
         val next = when (prefs.robotSize) {
+            UserPreferences.ROBOT_TINY -> UserPreferences.ROBOT_SMALL
             UserPreferences.ROBOT_SMALL -> UserPreferences.ROBOT_MEDIUM
             UserPreferences.ROBOT_MEDIUM -> UserPreferences.ROBOT_LARGE
-            else -> UserPreferences.ROBOT_SMALL
+            else -> UserPreferences.ROBOT_TINY
         }
         prefs.robotSize = next
+        prefs.robotSizeDp = 0
         RobotState.loadFrom(prefs)
         RobotState.closePanels()
         setFocusable(false)
@@ -541,10 +564,24 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         composeView?.postDelayed({ clampPanel() }, 120)
     }
 
+    private fun localizedString(id: Int): String {
+        val key = runCatching { resources.getResourceEntryName(id) }.getOrNull()
+        return key?.let { LanguagePacks.strings(this, prefs.uiLanguage)?.get(it) }
+            ?: AppLocale.wrap(this).getString(id)
+    }
+
+    /** Met à jour titre et texte de la notification sans relancer le service. */
+    private fun updateNotification() {
+        runCatching {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            manager?.notify(NOTIFICATION_ID, createNotification())
+        }
+    }
+
     private fun createNotification(): Notification {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            getString(R.string.overlay_channel_name),
+            localizedString(R.string.overlay_channel_name),
             NotificationManager.IMPORTANCE_LOW
         )
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -562,8 +599,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         )
 
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.overlay_notification_title))
-            .setContentText(getString(R.string.overlay_notification_text))
+            .setContentTitle(localizedString(R.string.overlay_notification_title))
+            .setContentText(localizedString(R.string.overlay_notification_text))
             .setSmallIcon(R.drawable.ic_stat_orhun)
             .setContentIntent(contentIntent)
             .setOngoing(true)

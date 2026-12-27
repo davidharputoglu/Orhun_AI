@@ -75,15 +75,15 @@ fun FontSettingsSection(prefs: UserPreferences) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val dir = StorageManager.bigDir(context, "fonts")
-                    val original = displayName(context, uri)?.takeIf { it.isNotBlank() } ?: "police.ttf"
+                    val original = displayName(context, uri)?.takeIf { it.isNotBlank() } ?: "font.ttf"
                     val ext = if (original.lowercase().endsWith(".otf")) "otf" else "ttf"
                     // Un seul fichier importé à la fois : on supprime l'ancien.
                     dir.listFiles()?.forEach { it.delete() }
                     val dest = File(dir, "custom_font.$ext")
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         dest.outputStream().use { out -> input.copyTo(out) }
-                    } ?: error("Flux illisible")
-                    if (!dest.isFile || dest.length() == 0L) error("Fichier vide")
+                    } ?: error("Unreadable stream")
+                    if (!dest.isFile || dest.length() == 0L) error("Empty file")
                     original to dest.absolutePath
                 }
             }
@@ -141,7 +141,7 @@ fun FontSettingsSection(prefs: UserPreferences) {
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = option.label,
+                            text = if (option.labelRes != 0) stringResource(option.labelRes) else option.label,
                             style = MaterialTheme.typography.bodyMedium,
                             fontFamily = if (option.id == Fonts.CUSTOM) {
                                 FontFamily.Default

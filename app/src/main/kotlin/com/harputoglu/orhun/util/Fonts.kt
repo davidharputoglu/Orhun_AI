@@ -12,7 +12,7 @@ import java.io.File
 /**
  * Polices d'écriture proposées par Orhun.
  * Libres (OFL) : Lato, Open Sans, Montserrat, Noto Sans, Noto Sans Old Turkic (runes).
- * Roboto (système), Serif et Monospace sont fournies par Android.
+ * Roboto, Serif et Monospace sont fournies par Android.
  * L'utilisateur peut aussi importer sa propre police .ttf/.otf (dossier privé de l'app).
  */
 object Fonts {
@@ -39,31 +39,31 @@ object Fonts {
     const val MONOSPACE = UserPreferences.FONT_MONOSPACE
     const val CUSTOM = "custom"
 
-    data class Option(val id: String, val label: String)
+    data class Option(val id: String, val label: String, val labelRes: Int = 0)
 
-    /** Liste ordonnée des polices disponibles (libellés affichés tels quels). */
+    /** Liste ordonnée des polices disponibles (libellés localisables via labelRes). */
     val OPTIONS: List<Option> = listOf(
-        Option(SYSTEM, "Roboto (système)"),
+        Option(SYSTEM, "Roboto", R.string.font_opt_system),
         Option(LATO, "Lato"),
         Option(OPEN_SANS, "Open Sans"),
         Option(MONTSERRAT, "Montserrat"),
-        Option(CAVEAT, "Caveat (manuscrite)"),
+        Option(CAVEAT, "Caveat", R.string.font_opt_caveat),
         Option(NOTO_SANS, "Noto Sans"),
-        Option(NOTO_TR, "Noto Sans Turkish"),
-        Option(NOTO_AZ, "Noto Sans Azerbaijani"),
-        Option(NOTO_KK, "Noto Sans Kazakh"),
-        Option(NOTO_UZ, "Noto Sans Uzbek"),
-        Option(NOTO_TK, "Noto Sans Turkmen"),
-        Option(NOTO_KY, "Noto Sans Kyrgyz"),
-        Option(NOTO_TT, "Noto Sans Tatar"),
-        Option(NOTO_ARABIC, "Noto Sans Arabe"),
-        Option(EB_GARAMOND, "Latin Classical (EB Garamond)"),
+        Option(NOTO_TR, "Noto Sans", R.string.font_opt_noto_tr),
+        Option(NOTO_AZ, "Noto Sans", R.string.font_opt_noto_az),
+        Option(NOTO_KK, "Noto Sans", R.string.font_opt_noto_kk),
+        Option(NOTO_UZ, "Noto Sans", R.string.font_opt_noto_uz),
+        Option(NOTO_TK, "Noto Sans", R.string.font_opt_noto_tk),
+        Option(NOTO_KY, "Noto Sans", R.string.font_opt_noto_ky),
+        Option(NOTO_TT, "Noto Sans", R.string.font_opt_noto_tt),
+        Option(NOTO_ARABIC, "Noto Sans", R.string.font_opt_arabic),
+        Option(EB_GARAMOND, "EB Garamond", R.string.font_opt_eb_garamond),
         Option(NOTO_SERIF, "Noto Serif"),
-        Option(ORKHON, "Orkhon (runes)"),
-        Option(YENISEI, "Yenisei (runes)"),
+        Option(ORKHON, "Orkhon", R.string.font_opt_orkhon),
+        Option(YENISEI, "Yenisei", R.string.font_opt_yenisei),
         Option(SERIF, "Serif"),
         Option(MONOSPACE, "Monospace"),
-        Option(CUSTOM, "Personnalisée (.ttf/.otf)")
+        Option(CUSTOM, "Custom", R.string.font_opt_custom)
     )
 
     private val IDS: Set<String> = OPTIONS.map { it.id }.toSet()

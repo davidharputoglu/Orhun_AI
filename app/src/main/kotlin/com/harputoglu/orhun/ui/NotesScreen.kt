@@ -1080,6 +1080,9 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
     var pageSoundName by remember { mutableStateOf(prefs.notePageSound) }
     var showExport by remember { mutableStateOf(false) }
     var showRunes by remember { mutableStateOf(false) }
+    var showBraille by remember { mutableStateOf(false) }
+    var showMorse by remember { mutableStateOf(false) }
+    var showSign by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showYouTubeDialog by remember { mutableStateOf(false) }
     var youTubeInput by remember { mutableStateOf("") }
@@ -2078,6 +2081,24 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
                 Text(stringResource(R.string.tools_runes_title))
             }
             OutlinedButton(
+                onClick = { showBraille = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_braille_title))
+            }
+            OutlinedButton(
+                onClick = { showMorse = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_morse_title))
+            }
+            OutlinedButton(
+                onClick = { showSign = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_sign_title))
+            }
+            OutlinedButton(
                 onClick = { showHistory = true },
                 enabled = !isNew && note != null
             ) {
@@ -2110,6 +2131,52 @@ private fun NoteEditor(note: NoteEntity?, profileId: Long, onClose: () -> Unit) 
                 val newText =
                     if (contentField.text.isBlank()) runes
                     else contentField.text.trimEnd() + "\n" + runes
+                replaceContent(newText)
+            },
+            onReplace = { runes ->
+                pushUndo()
+                applyDocument(runes)
+            }
+        )
+    }
+
+    if (showBraille) {
+        AccessibilityDialog(
+            mode = AccessibilityMode.BRAILLE,
+            text = pages.joinToString("\n") { RichText.plainText(it) },
+            onDismiss = { showBraille = false },
+            onInsert = { converted ->
+                val newText =
+                    if (contentField.text.isBlank()) converted
+                    else contentField.text.trimEnd() + "\n" + converted
+                replaceContent(newText)
+            }
+        )
+    }
+
+    if (showMorse) {
+        AccessibilityDialog(
+            mode = AccessibilityMode.MORSE,
+            text = pages.joinToString("\n") { RichText.plainText(it) },
+            onDismiss = { showMorse = false },
+            onInsert = { converted ->
+                val newText =
+                    if (contentField.text.isBlank()) converted
+                    else contentField.text.trimEnd() + "\n" + converted
+                replaceContent(newText)
+            }
+        )
+    }
+
+    if (showSign) {
+        AccessibilityDialog(
+            mode = AccessibilityMode.SIGN,
+            text = pages.joinToString("\n") { RichText.plainText(it) },
+            onDismiss = { showSign = false },
+            onInsert = { converted ->
+                val newText =
+                    if (contentField.text.isBlank()) converted
+                    else contentField.text.trimEnd() + "\n" + converted
                 replaceContent(newText)
             }
         )

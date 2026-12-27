@@ -16,12 +16,15 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,6 +39,7 @@ import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.LanguagePacks
 import com.harputoglu.orhun.util.PackLanguage
+import com.harputoglu.orhun.util.StorageManager
 import kotlinx.coroutines.launch
 
 /**
@@ -55,12 +59,35 @@ fun LanguagePicker(
     var tick by remember { mutableIntStateOf(0) }
     var expanded by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf<PackLanguage?>(null) }
+    var downloadedBytes by remember { mutableLongStateOf(0L) }
     var failedName by remember { mutableStateOf<String?>(null) }
     var voiceName by remember { mutableStateOf<String?>(null) }
+    var catalogLoading by remember { mutableStateOf(false) }
+    var catalogFailed by remember { mutableStateOf(false) }
     tick
 
-    val installed = LanguagePacks.DOWNLOADABLE.filter { LanguagePacks.isInstalled(context, it.code) }
-    val available = LanguagePacks.DOWNLOADABLE.filter { !LanguagePacks.isInstalled(context, it.code) }
+    val catalog = LanguagePacks.catalog(context)
+    val installed = catalog.filter { LanguagePacks.isInstalled(context, it.code) }
+    val available = catalog.filter { !LanguagePacks.isInstalled(context, it.code) }
+
+    fun loadRemoteCatalog() {
+        if (catalogLoading) return
+        if (prefs.incognito) return
+        // Geste explicite : l'utilisateur accepte l'accès internet pour le catalogue.
+        prefs.internetConsent = true
+        catalogLoading = true
+        catalogFailed = false
+        scope.launch {
+            val ok = LanguagePacks.refreshCatalog(context)
+            catalogLoading = false
+            catalogFailed = !ok
+            if (ok) tick++
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (prefs.internetConsent && !prefs.incognito) loadRemoteCatalog()
+    }
 
     fun startDownload(lang: PackLanguage) {
         if (downloading != null) return
@@ -71,13 +98,17 @@ fun LanguagePicker(
             return
         }
         downloading = lang
+        downloadedBytes = 0L
         failedName = null
         voiceName = null
         // Geste explicite : l'utilisateur accepte l'accès internet pour ce téléchargement.
         prefs.internetConsent = true
         scope.launch {
-            val ok = LanguagePacks.download(context, lang.code)
+            val ok = LanguagePacks.download(context, lang) { written, _ ->
+                scope.launch { downloadedBytes = written }
+            }
             downloading = null
+            downloadedBytes = 0L
             if (ok) {
                 tick++
                 onSelect(lang.code)
@@ -113,22 +144,50 @@ fun LanguagePicker(
             }
         }
 
-        if (available.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(
-                    stringResource(
-                        if (expanded) R.string.langpack_hide_more else R.string.langpack_show_more,
-                        available.size
+        Spacer(modifier = Modifier.height(4.dp))
+        TextButton(onClick = {
+            expanded = !expanded
+            if (expanded) loadRemoteCatalog()
+        }) {
+            Text(
+                when {
+                    expanded -> stringResource(R.string.langpack_hide_more)
+                    available.isNotEmpty() -> stringResource(R.string.langpack_show_more, available.size)
+                    else -> stringResource(R.string.langpack_check_remote)
+                }
+            )
+        }
+        if (expanded) {
+            Text(
+                text = stringResource(R.string.langpack_more_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (catalogLoading) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.langpack_catalog_loading),
+                        style = MaterialTheme.typography.bodySmall
                     )
-                )
-            }
-            if (expanded) {
+                }
+            } else if (catalogFailed) {
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = stringResource(R.string.langpack_more_note),
+                    text = stringResource(R.string.langpack_catalog_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else if (available.isEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.langpack_none_remote),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            } else {
                 Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -154,13 +213,40 @@ fun LanguagePicker(
 
         downloading?.let { lang ->
             Spacer(modifier = Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.langpack_downloading, lang.nativeName),
-                    style = MaterialTheme.typography.bodySmall
-                )
+            androidx.compose.foundation.layout.Column(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.langpack_downloading, lang.nativeName),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                val total = lang.sizeBytes.coerceAtLeast(0L)
+                if (total > 0L) {
+                    val shownBytes = downloadedBytes.coerceIn(0L, total)
+                    val fraction = (shownBytes.toDouble() / total.toDouble()).toFloat()
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "${(fraction * 100).toInt()} % — " +
+                            "${StorageManager.formatBytes(shownBytes)} / ${StorageManager.formatBytes(total)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = StorageManager.formatBytes(downloadedBytes.coerceAtLeast(0L)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
         failedName?.let { name ->

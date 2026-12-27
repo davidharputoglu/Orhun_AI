@@ -66,19 +66,29 @@ class ScenarioReceiver : BroadcastReceiver() {
                         val cal = Calendar.getInstance()
                         val hour = cal.get(Calendar.HOUR_OF_DAY)
                         val minute = cal.get(Calendar.MINUTE)
-                        val scenario = runCatching { OrhunApp.database.scenarioDao().getAllEnabled() }
-                            .getOrDefault(emptyList())
-                            .firstOrNull { it.id == id }
-                        if (scenario != null &&
-                            scenario.conditionType == ScenarioEngine.COND_TIME &&
-                            ScenarioEngine.matchesTime(scenario.conditionValue, hour, minute)
-                        ) {
-                            ScenarioExecutor.execute(app, scenario.actionType, scenario.actionValue, prefs)
+                        val pid = prefs.activeProfileId
+                        val scenario = runCatching {
+                            val dao = OrhunApp.database.scenarioDao()
+                            if (pid > 0) dao.getAllEnabledForProfile(pid) else dao.getAllEnabled()
+                        }.getOrDefault(emptyList()).firstOrNull { it.id == id }
+                        if (scenario != null) {
+                            val dow = cal.get(Calendar.DAY_OF_WEEK)
+                            val isoDay = if (dow == Calendar.SUNDAY) 7 else dow - 1
+                            val due = when (scenario.conditionType) {
+                                ScenarioEngine.COND_TIME -> ScenarioEngine.matchesTimeNear(
+                                    scenario.conditionValue, hour, minute
+                                )
+                                ScenarioEngine.COND_WEEKLY -> ScenarioEngine.matchesWeeklyNear(
+                                    scenario.conditionValue, isoDay, hour, minute
+                                )
+                                else -> false
+                            }
+                            if (due) ScenarioExecutor.execute(app, scenario.actionType, scenario.actionValue, prefs)
                         }
-                        ScenarioScheduler.reschedule(app)
+                        runCatching { ScenarioScheduler.rescheduleNow(app) }
                     }
 
-                    Intent.ACTION_BOOT_COMPLETED -> ScenarioScheduler.reschedule(app)
+                    Intent.ACTION_BOOT_COMPLETED -> runCatching { ScenarioScheduler.rescheduleNow(app) }
 
                     else -> {
                         val wifi = isWifiConnected(app)

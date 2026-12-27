@@ -3,6 +3,7 @@ package com.harputoglu.orhun.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.media3.ui.PlayerView
 
 class MediaActivity : ComponentActivity() {
     private var player: ExoPlayer? = null
+    private var mediaReceiver: android.content.BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,7 +55,13 @@ class MediaActivity : ComponentActivity() {
                 }
             }
         }
-        registerReceiver(receiver, android.content.IntentFilter("com.harputoglu.orhun.MEDIA_CONTROL"))
+        mediaReceiver = receiver
+        ContextCompat.registerReceiver(
+            this,
+            receiver,
+            android.content.IntentFilter("com.harputoglu.orhun.MEDIA_CONTROL"),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         setContent {
             OrhunTheme {
@@ -112,8 +120,10 @@ class MediaActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        mediaReceiver?.let { runCatching { unregisterReceiver(it) } }
+        mediaReceiver = null
         player?.release()
         player = null
+        super.onDestroy()
     }
 }

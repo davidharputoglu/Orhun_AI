@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.ui
 
+import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Resources
@@ -9,6 +10,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.harputoglu.orhun.util.LanguagePacks
 import java.util.Locale
+
+/** Retrouve l'activité derrière les enveloppes de contexte (dont [PackContext]). */
+fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        val next = current.baseContext
+        if (next === current) break
+        current = next
+    }
+    return null
+}
 
 /**
  * Rend les textes des écrans Compose dans la langue téléchargée choisie.

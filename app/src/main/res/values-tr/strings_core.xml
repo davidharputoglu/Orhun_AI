@@ -168,6 +168,7 @@
 
     <!-- Notlarda ve belgelerde runler -->
     <string name="runes_dialog_insert">Ekle</string>
+    <string name="runes_dialog_replace">Değiştir</string>
     <string name="runes_dialog_close">Kapat</string>
     <string name="runes_clear">Temizle</string>
     <string name="cmd_runes_decoded">Çevrilmiş metin: %1$s</string>

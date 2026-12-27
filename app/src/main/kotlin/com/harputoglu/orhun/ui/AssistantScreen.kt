@@ -113,7 +113,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private fun formatMo(bytes: Long): String = "${bytes / 1_000_000} Mo"
+private fun formatMo(bytes: Long): String = "${bytes / 1_000_000} MB"
 
 private data class ChatLine(val key: String, val sender: String, val message: String)
 
@@ -1194,10 +1194,9 @@ private fun ChatBubble(text: String, fromUser: Boolean) {
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.Top
         ) {
-            Image(
-                painter = painterResource(AvatarCatalog.drawableFor(prefs.aiAvatar)),
+            AvatarImage(
+                avatarId = prefs.aiAvatar,
                 contentDescription = stringResource(AvatarCatalog.labelFor(prefs.aiAvatar)),
-                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .padding(top = 4.dp)
                     .size(32.dp)

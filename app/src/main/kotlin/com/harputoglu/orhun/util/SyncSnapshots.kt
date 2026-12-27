@@ -415,6 +415,7 @@ object SyncSnapshots {
             "notify_internet" to prefs.notifyInternet.toString(),
             "notify_app_control" to prefs.notifyAppControl.toString(),
             "robot_size" to prefs.robotSize,
+            "robot_size_dp" to prefs.robotSizeDp.toString(),
             "robot_opacity" to prefs.robotOpacity.toString(),
             "robot_snap_edge" to prefs.robotSnapToEdge.toString()
         )
@@ -480,6 +481,7 @@ object SyncSnapshots {
         boolean("notify_internet") { prefs.notifyInternet = it }
         boolean("notify_app_control") { prefs.notifyAppControl = it }
         text("robot_size", 12) { prefs.robotSize = it }
+        int("robot_size_dp", 0, 160) { prefs.robotSizeDp = it }
         float("robot_opacity", 0.5f, 1f) { prefs.robotOpacity = it }
         boolean("robot_snap_edge") { prefs.robotSnapToEdge = it }
         return count

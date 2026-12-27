@@ -1,6 +1,11 @@
 package com.harputoglu.orhun.data.repository
 
 import android.content.Context
+import android.database.ContentObserver
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.ContactsContract
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.data.local.entity.ContactCorrectionEntity
@@ -8,10 +13,28 @@ import com.harputoglu.orhun.data.local.entity.ContactLogEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.IncognitoWriteGate
 import com.harputoglu.orhun.util.PhoneticMatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
 data class Contact(val id: String, val name: String, val phoneNumber: String?, val email: String? = null)
+
+private data class SearchEntry(
+    val contact: Contact,
+    val sortName: String,
+    val preparedName: PhoneticMatcher.Prepared,
+    val phoneDigits: String?,
+    val normalizedEmail: String?
+)
+
+private data class CachedContacts(
+    val timestamp: Long,
+    val contacts: List<Contact>,
+    val entries: Deferred<List<SearchEntry>>
+)
 
 /**
  * Accès local aux contacts et recherche intelligente.
@@ -19,97 +42,200 @@ data class Contact(val id: String, val name: String, val phoneNumber: String?, v
  */
 class ContactRepository(private val context: Context) {
 
-    suspend fun searchContacts(query: String): List<Contact> {
-        val contacts = getAllContacts()
+    private companion object {
+        const val CACHE_TTL_MS = 30_000L
+        val cacheLock = Any()
+        val indexScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        @Volatile private var cache: CachedContacts? = null
+        private var cacheGeneration = 0L
+        private var observerRegistered = false
+
+        fun invalidateCache() {
+            synchronized(cacheLock) {
+                cache = null
+                cacheGeneration++
+            }
+        }
+
+        fun ensureContactObserver(context: Context) {
+            synchronized(cacheLock) {
+                if (observerRegistered) return
+                val appContext = context.applicationContext ?: context
+                val resolver = appContext.contentResolver
+                val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                    override fun onChange(selfChange: Boolean) = invalidateCache()
+                    override fun onChange(selfChange: Boolean, uri: Uri?) = invalidateCache()
+                    override fun onChange(selfChange: Boolean, uri: Uri?, flags: Int) = invalidateCache()
+                }
+                var registered = false
+                listOf(
+                    ContactsContract.Contacts.CONTENT_URI,
+                    ContactsContract.RawContacts.CONTENT_URI,
+                    ContactsContract.Data.CONTENT_URI
+                ).forEach { uri ->
+                    if (runCatching { resolver.registerContentObserver(uri, true, observer) }.isSuccess) {
+                        registered = true
+                    }
+                }
+                if (registered) observerRegistered = true
+            }
+        }
+    }
+
+    init {
+        ensureContactObserver(context)
+    }
+
+    suspend fun searchContacts(query: String, forceRefresh: Boolean = false): List<Contact> {
+        val cached = getCachedContacts(forceRefresh)
+        val contacts = cached.contacts
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
-            return contacts.sortedBy { it.name.lowercase() }
+            return withContext(Dispatchers.Default) { contacts.sortedBy { it.name.lowercase() } }
         }
 
         // Correction apprise : la recherche correspond à un contact déjà choisi
         val correctionKey = PhoneticMatcher.correctionKey(trimmed)
         val correction = withContext(Dispatchers.IO) {
-            OrhunApp.database.contactCorrectionDao().findByQuery(correctionKey)
+            runCatching { OrhunApp.database.contactCorrectionDao().findByQuery(correctionKey) }.getOrNull()
         }
         val correctedContact = correction?.let { c ->
             contacts.firstOrNull { it.id == c.contactId }
         }
 
-        val queryDigits = trimmed.filter { it.isDigit() }
-        val queryFlat = PhoneticMatcher.normalize(trimmed)
-        val matches = contacts.mapNotNull { contact ->
-            val nameScore = PhoneticMatcher.matchScore(trimmed, contact.name)
-            val phoneMatch = queryDigits.length >= 4 && contact.phoneNumber
-                ?.filter { it.isDigit() }
-                ?.contains(queryDigits) == true
-            val emailMatch = queryFlat.length >= 3 && contact.email
-                ?.let { PhoneticMatcher.normalize(it).contains(queryFlat) } == true
-            val score = when {
-                phoneMatch || emailMatch -> 0
-                else -> nameScore
+        return withContext(Dispatchers.Default) {
+            val queryDigits = trimmed.filter { it.isDigit() }
+            val queryFlat = PhoneticMatcher.normalize(trimmed)
+            val preparedQuery = PhoneticMatcher.prepare(trimmed)
+            val entries = cached.entries.await()
+            val matches = entries.mapNotNull { entry ->
+                val nameScore = PhoneticMatcher.matchScorePrepared(preparedQuery, entry.preparedName)
+                val phoneMatch = queryDigits.length >= 4 && entry.phoneDigits?.contains(queryDigits) == true
+                val emailMatch = queryFlat.length >= 3 && entry.normalizedEmail?.contains(queryFlat) == true
+                val score = when {
+                    phoneMatch || emailMatch -> 0
+                    else -> nameScore
+                }
+                score?.let { entry to it }
             }
-            score?.let { contact to it }
-        }
-            .sortedWith(compareBy({ it.second }, { it.first.name.lowercase() }))
-            .map { it.first }
+                .sortedWith(compareBy({ it.second }, { it.first.sortName }))
+                .map { it.first.contact }
 
-        return if (correctedContact != null) {
-            listOf(correctedContact) + matches.filter { it.id != correctedContact.id }
-        } else {
-            matches
+            if (correctedContact != null) {
+                listOf(correctedContact) + matches.filter { it.id != correctedContact.id }
+            } else {
+                matches
+            }
         }
     }
 
-    suspend fun getAllContacts(): List<Contact> = withContext(Dispatchers.IO) {
-        val contactList = mutableListOf<Contact>()
-        val contentResolver = context.contentResolver
-        val cursor = contentResolver.query(
-            ContactsContract.Contacts.CONTENT_URI,
-            null, null, null,
-            "${ContactsContract.Contacts.DISPLAY_NAME} COLLATE NOCASE ASC"
-        )
+    private suspend fun getCachedContacts(forceRefresh: Boolean): CachedContacts = withContext(Dispatchers.IO) {
+        val now = SystemClock.elapsedRealtime()
+        if (!forceRefresh) {
+            cache?.let { cached ->
+                if (now - cached.timestamp < CACHE_TTL_MS) return@withContext cached
+            }
+        }
+        while (true) {
+            val generation = synchronized(cacheLock) { cacheGeneration }
+            val loaded = loadContacts()
+            val entries = indexScope.async { buildSearchEntries(loaded) }
+            val fresh = CachedContacts(SystemClock.elapsedRealtime(), loaded, entries)
+            val stored = synchronized(cacheLock) {
+                if (generation == cacheGeneration) {
+                    cache = fresh
+                    true
+                } else {
+                    false
+                }
+            }
+            if (stored) return@withContext fresh
+        }
+        @Suppress("UNREACHABLE_CODE")
+        error("unreachable")
+    }
 
-        cursor?.use {
-            if (it.count > 0) {
-                while (it.moveToNext()) {
-                    val id = it.getString(it.getColumnIndex(ContactsContract.Contacts._ID)) ?: continue
-                    val name = it.getString(it.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)) ?: continue
+    suspend fun getAllContacts(forceRefresh: Boolean = false): List<Contact> =
+        getCachedContacts(forceRefresh).contacts
 
-                    var phoneNumber: String? = null
-                    if (it.getInt(it.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER)) > 0) {
-                        val phoneCursor = contentResolver.query(
-                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                            null,
-                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID + " = ?",
-                            arrayOf(id), null
-                        )
-                        phoneCursor?.use { pc ->
-                            if (pc.moveToFirst()) {
-                                phoneNumber = pc.getString(
-                                    pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                                )
-                            }
-                        }
-                    }
-                    var email: String? = null
-                    runCatching {
-                        val emailCursor = contentResolver.query(
-                            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
-                            arrayOf(ContactsContract.CommonDataKinds.Email.ADDRESS),
-                            ContactsContract.CommonDataKinds.Email.CONTACT_ID + " = ?",
-                            arrayOf(id), null
-                        )
-                        emailCursor?.use { ec ->
-                            if (ec.moveToFirst()) {
-                                email = ec.getString(0)
-                            }
-                        }
-                    }
-                    contactList.add(Contact(id, name, phoneNumber, email))
+    private fun buildSearchEntries(contacts: List<Contact>): List<SearchEntry> =
+        contacts.map { contact ->
+            SearchEntry(
+                contact = contact,
+                sortName = contact.name.lowercase(),
+                preparedName = PhoneticMatcher.prepare(contact.name),
+                phoneDigits = contact.phoneNumber?.filter { it.isDigit() },
+                normalizedEmail = contact.email?.let { PhoneticMatcher.normalize(it) }
+            )
+        }
+
+    private fun loadContacts(): List<Contact> {
+        val resolver = context.contentResolver
+        val contactsById = LinkedHashMap<String, Contact>()
+
+        runCatching {
+            resolver.query(
+                ContactsContract.Contacts.CONTENT_URI,
+                arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME),
+                null, null, null
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts._ID)
+                val nameIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(idIndex) ?: continue
+                    val name = cursor.getString(nameIndex) ?: continue
+                    if (name.isNotBlank()) contactsById[id] = Contact(id, name, null, null)
                 }
             }
         }
-        contactList
+
+        if (contactsById.isEmpty()) return emptyList()
+
+        val phones = HashMap<String, String>()
+        runCatching {
+            resolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                ),
+                null, null, null
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+                val numberIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(idIndex) ?: continue
+                    if (phones.containsKey(id)) continue
+                    val number = cursor.getString(numberIndex)?.trim()
+                    if (!number.isNullOrEmpty()) phones[id] = number
+                }
+            }
+        }
+
+        val emails = HashMap<String, String>()
+        runCatching {
+            resolver.query(
+                ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Email.CONTACT_ID,
+                    ContactsContract.CommonDataKinds.Email.ADDRESS
+                ),
+                null, null, null
+            )?.use { cursor ->
+                val idIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Email.CONTACT_ID)
+                val addressIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Email.ADDRESS)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(idIndex) ?: continue
+                    if (emails.containsKey(id)) continue
+                    val address = cursor.getString(addressIndex)?.trim()
+                    if (!address.isNullOrEmpty()) emails[id] = address
+                }
+            }
+        }
+
+        return contactsById.map { (id, contact) ->
+            contact.copy(phoneNumber = phones[id], email = emails[id])
+        }.sortedBy { it.name.lowercase() }
     }
 
     suspend fun learnCorrection(query: String, contact: Contact) {

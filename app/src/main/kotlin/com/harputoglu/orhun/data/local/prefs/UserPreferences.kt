@@ -82,9 +82,25 @@ class UserPreferences(context: Context) {
         const val INTERNET_ALWAYS = "always"
         const val INTERNET_ASK = "ask"
 
+        const val ROBOT_MIN_DP = 36
+        const val ROBOT_MAX_DP = 160
+
+        const val ROBOT_TINY = "tiny"
         const val ROBOT_SMALL = "small"
         const val ROBOT_MEDIUM = "medium"
         const val ROBOT_LARGE = "large"
+
+        /** Taille en dp d'une taille prédéfinie. */
+        fun presetRobotSizeDp(size: String): Int = when (size) {
+            ROBOT_TINY -> 48
+            ROBOT_SMALL -> 80
+            ROBOT_LARGE -> 160
+            else -> 120
+        }
+
+        /** Taille libre si elle est valide (36..160 dp), sinon la taille prédéfinie. */
+        fun effectiveRobotSizeDp(size: String, customDp: Int): Int =
+            if (customDp in ROBOT_MIN_DP..ROBOT_MAX_DP) customDp else presetRobotSizeDp(size)
 
         const val PERSONALITY_PRO = "pro"
         const val PERSONALITY_FRIEND = "friend"
@@ -130,6 +146,7 @@ class UserPreferences(context: Context) {
         private const val KEY_APP_THEME = "app_theme"
         private const val KEY_INTERNET_MODE = "internet_mode"
         private const val KEY_ROBOT_SIZE = "robot_size"
+        private const val KEY_ROBOT_SIZE_DP = "robot_size_dp"
         private const val KEY_ROBOT_OPACITY = "robot_opacity"
         private const val KEY_ROBOT_IMAGE = "robot_image_path"
         private const val KEY_ROBOT_SNAP = "robot_snap_edge"
@@ -277,6 +294,15 @@ class UserPreferences(context: Context) {
     var robotSize: String
         get() = getString(KEY_ROBOT_SIZE, ROBOT_MEDIUM) ?: ROBOT_MEDIUM
         set(value) = putString(KEY_ROBOT_SIZE, value)
+
+    /** Taille libre du robot en dp (0 = utiliser la taille prédéfinie). */
+    var robotSizeDp: Int
+        get() = getInt(KEY_ROBOT_SIZE_DP, 0)
+            .let { if (it in ROBOT_MIN_DP..ROBOT_MAX_DP) it else 0 }
+        set(value) = putInt(
+            KEY_ROBOT_SIZE_DP,
+            if (value == 0) 0 else value.coerceIn(ROBOT_MIN_DP, ROBOT_MAX_DP)
+        )
 
     var robotOpacity: Float
         get() = getFloat(KEY_ROBOT_OPACITY, 1f).coerceIn(0.5f, 1f)

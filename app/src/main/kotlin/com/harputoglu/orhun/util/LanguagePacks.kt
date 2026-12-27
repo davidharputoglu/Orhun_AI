@@ -7,10 +7,20 @@ import com.harputoglu.orhun.net.Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /** Langue proposée dans l'application (nom natif pour l'affichage). */
-data class PackLanguage(val code: String, val nativeName: String)
+data class PackLanguage(
+    val code: String,
+    val nativeName: String,
+    val file: String = "$code.json",
+    val version: Int = 0,
+    val sizeBytes: Long = 0L
+) {
+    fun url(baseUrl: String = LanguagePacks.BASE_URL): String =
+        baseUrl.trimEnd('/') + "/" + file
+}
 
 /**
  * Packs de langue : le français, l'anglais et le turc sont dans l'application.
@@ -72,14 +82,97 @@ object LanguagePacks {
 
     private val builtInCodes = BUILT_IN.map { it.code }.toSet()
     private val cache = ConcurrentHashMap<String, LanguagePack>()
+    private val catalogLock = Any()
+    @Volatile private var remoteCatalog: List<PackLanguage>? = null
 
-    fun isBuiltIn(code: String): Boolean = code in builtInCodes
+    fun isBuiltIn(code: String): Boolean = code.trim().lowercase(Locale.ROOT) in builtInCodes
 
-    fun nativeName(code: String): String =
-        (BUILT_IN + DOWNLOADABLE).firstOrNull { it.code == code }?.nativeName ?: code
+    fun nativeName(code: String): String {
+        val normalized = code.trim().lowercase(Locale.ROOT)
+        return (BUILT_IN + DOWNLOADABLE + remoteCatalog.orEmpty())
+            .firstOrNull { it.code == normalized }?.nativeName ?: code
+    }
+
+    /** Code intégré, pack livré ou entrée du dernier catalogue distant chargé. */
+    fun isKnownCode(code: String): Boolean {
+        val normalized = LanguagePackCatalog.normalizeCode(code) ?: return false
+        return normalized in builtInCodes ||
+            DOWNLOADABLE.any { it.code == normalized } ||
+            remoteCatalog.orEmpty().any { it.code == normalized }
+    }
 
     fun file(context: Context, code: String): File =
-        File(File(context.filesDir, "language-packs"), "$code.json")
+        File(File(context.filesDir, "language-packs"), "${code.trim().lowercase(Locale.ROOT)}.json")
+
+    private fun catalogCacheFile(context: Context): File =
+        File(File(context.filesDir, "language-packs"), "catalog.json")
+
+    private fun cachedRemoteCatalog(context: Context): List<PackLanguage> {
+        remoteCatalog?.let { return it }
+        synchronized(catalogLock) {
+            remoteCatalog?.let { return it }
+            val cacheFile = catalogCacheFile(context)
+            val loaded = if (cacheFile.isFile) {
+                runCatching { cacheFile.readText() }.getOrNull()
+                    ?.let { LanguagePackCatalog.parse(it) }
+                    .orEmpty()
+            } else emptyList()
+            remoteCatalog = loaded
+            return loaded
+        }
+    }
+
+    /**
+     * Catalogue affiché : langues connues dans l'APK, puis langues du dernier
+     * catalogue distant, puis packs téléchargés présents sur l'appareil.
+     */
+    fun catalog(context: Context): List<PackLanguage> {
+        val app = context.applicationContext
+        val merged = LanguagePackCatalog.merge(DOWNLOADABLE, cachedRemoteCatalog(app))
+        val result = LinkedHashMap<String, PackLanguage>()
+        for (entry in merged) {
+            if (isBuiltIn(entry.code)) continue
+            val named = if (entry.nativeName == entry.code) {
+                pack(app, entry.code)?.let { entry.copy(nativeName = it.name) } ?: entry
+            } else entry
+            result[entry.code] = named
+        }
+        // Un pack téléchargé reste reconnu même si le catalogue distant ne le liste plus.
+        val files = File(app.filesDir, "language-packs").listFiles()
+        files?.forEach { file ->
+            if (!file.isFile || !file.name.endsWith(".json") || file.name == "catalog.json") return@forEach
+            val code = LanguagePackCatalog.normalizeCode(file.name.removeSuffix(".json")) ?: return@forEach
+            if (isBuiltIn(code) || result.containsKey(code)) return@forEach
+            val parsed = pack(app, code) ?: return@forEach
+            result[code] = PackLanguage(code, parsed.name.ifBlank { code })
+        }
+        return result.values.toList()
+    }
+
+    /** Télécharge le catalogue distant (`index.json`) et le garde en cache pour le hors-ligne. */
+    suspend fun refreshCatalog(context: Context, baseUrl: String = BASE_URL): Boolean =
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            if (UserPreferences(app).incognito) return@withContext false
+            val json = Http.get(baseUrl.trimEnd('/') + "/" + LanguagePackCatalog.INDEX_FILE, timeoutMs = 20_000)
+                ?: return@withContext false
+            val parsed = LanguagePackCatalog.parse(json)
+            if (parsed.isEmpty()) return@withContext false
+            val saved = runCatching {
+                val dest = catalogCacheFile(app)
+                dest.parentFile?.mkdirs()
+                val tmp = File(dest.parentFile, "catalog.json.part")
+                tmp.writeText(json)
+                if (dest.exists()) dest.delete()
+                if (!tmp.renameTo(dest)) {
+                    tmp.copyTo(dest, overwrite = true)
+                    tmp.delete()
+                }
+            }
+            if (saved.isFailure) return@withContext false
+            synchronized(catalogLock) { remoteCatalog = parsed }
+            true
+        }
 
     /** Lit un pack livré dans l'APK (assets/language-packs/<code>.json). */
     private fun bundledJson(context: Context, code: String): String? = runCatching {
@@ -88,12 +181,26 @@ object LanguagePacks {
     }.getOrNull()
 
     fun pack(context: Context, code: String): LanguagePack? {
-        if (isBuiltIn(code)) return null
-        cache[code]?.let { return it }
-        val f = file(context, code)
-        val json = if (f.isFile) runCatching { f.readText() }.getOrNull() else bundledJson(context, code)
-        val parsed = json?.let { runCatching { LanguagePackFormat.parse(it, code) }.getOrNull() }
-        if (parsed != null) cache[code] = parsed
+        val normalized = LanguagePackCatalog.normalizeCode(code) ?: return null
+        if (isBuiltIn(normalized)) return null
+        cache[normalized]?.let { return it }
+        val bundled = bundledJson(context, normalized)?.let {
+            runCatching { LanguagePackFormat.parse(it, normalized) }.getOrNull()
+        }
+        val f = file(context, normalized)
+        val downloaded = if (f.isFile) {
+            runCatching { f.readText() }.getOrNull()?.let {
+                runCatching { LanguagePackFormat.parse(it, normalized) }.getOrNull()
+            }
+        } else null
+        // Un pack téléchargé avant une mise à jour garde ses textes, mais reçoit
+        // les nouveaux textes livrés dans l'APK qui lui manquent encore.
+        val parsed = when {
+            downloaded == null -> bundled
+            bundled == null -> downloaded
+            else -> downloaded.copy(strings = bundled.strings + downloaded.strings)
+        }
+        if (parsed != null) cache[normalized] = parsed
         return parsed
     }
 
@@ -111,36 +218,97 @@ object LanguagePacks {
         return SttModel(pack.code, pack.name, url, pack.voiceSizeBytes, folder)
     }
 
-    /** Télécharge et valide un pack. Renvoie false si le réseau ou le fichier échoue. */
-    suspend fun download(context: Context, code: String): Boolean = withContext(Dispatchers.IO) {
-        val app = context.applicationContext
-        // Incognito : aucun téléchargement (pas d'internet).
-        if (UserPreferences(app).incognito) return@withContext false
-        val json = Http.get(BASE_URL + code + ".json", timeoutMs = 20_000)
-            ?: return@withContext false
-        val parsed = LanguagePackFormat.parse(json, code) ?: return@withContext false
-        val result = runCatching {
+    /**
+     * Télécharge et valide un pack du catalogue. Renvoie false si le réseau ou le fichier échoue.
+     * [onProgress] reçoit les octets écrits et la taille annoncée par le catalogue (0 si inconnue).
+     */
+    suspend fun download(
+        context: Context,
+        code: String,
+        baseUrl: String = BASE_URL,
+        onProgress: (writtenBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            val normalized = LanguagePackCatalog.normalizeCode(code) ?: return@withContext false
+            val app = context.applicationContext
+            val entry = catalog(app).firstOrNull { it.code == normalized }
+                ?: PackLanguage(normalized, normalized, LanguagePackCatalog.fileName(normalized))
+            download(app, entry, baseUrl, onProgress)
+        }
+
+    suspend fun download(
+        context: Context,
+        language: PackLanguage,
+        baseUrl: String = BASE_URL,
+        onProgress: (writtenBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            // Incognito : aucun téléchargement (pas d'internet).
+            if (UserPreferences(app).incognito) return@withContext false
+            val code = LanguagePackCatalog.normalizeCode(language.code) ?: return@withContext false
+            val fileName = language.file.takeIf { LanguagePackCatalog.isSafeFile(it) }
+                ?: LanguagePackCatalog.fileName(code)
+            val url = language.copy(file = fileName).url(baseUrl)
+            val announcedTotal = language.sizeBytes.coerceAtLeast(0L)
             val dest = file(app, code)
             dest.parentFile?.mkdirs()
             val tmp = File(dest.parentFile, "$code.json.part")
-            tmp.writeText(json)
-            if (dest.exists()) dest.delete()
-            if (!tmp.renameTo(dest)) {
-                tmp.copyTo(dest, overwrite = true)
-                tmp.delete()
+            runCatching { if (tmp.exists()) tmp.delete() }
+            var lastReported = -1L
+            val downloaded = Http.download(
+                url = url,
+                dest = tmp,
+                timeoutMs = 30_000,
+                onProgress = { written, responseTotal ->
+                    val total = announcedTotal.takeIf { it > 0L }
+                        ?: responseTotal.coerceAtLeast(0L)
+                    if (written != lastReported) {
+                        lastReported = written
+                        onProgress(written, total)
+                    }
+                }
+            )
+            if (!downloaded || !tmp.isFile) {
+                runCatching { tmp.delete() }
+                return@withContext false
+            }
+            val json = runCatching { tmp.readText() }.getOrNull()
+            val parsed = json?.let { LanguagePackFormat.parse(it, code) }
+            if (parsed == null) {
+                runCatching { tmp.delete() }
+                return@withContext false
+            }
+            val result = runCatching {
+                if (dest.exists()) dest.delete()
+                if (!tmp.renameTo(dest)) {
+                    tmp.copyTo(dest, overwrite = true)
+                    tmp.delete()
+                }
+            }
+            if (result.isFailure) runCatching { tmp.delete() }
+            if (result.isSuccess) {
+                cache[code] = parsed
+                synchronized(catalogLock) {
+                    val current = remoteCatalog.orEmpty()
+                    if (current.any { it.code == code }) {
+                        remoteCatalog = current.map {
+                            if (it.code == code) {
+                                it.copy(nativeName = parsed.name, version = parsed.version)
+                            } else it
+                        }
+                    }
+                }
+                true
+            } else {
+                false
             }
         }
-        if (result.isSuccess) {
-            cache[code] = parsed
-            true
-        } else {
-            false
-        }
-    }
 
     /** Supprime un pack téléchargé (le choix de langue revient à la charge de l'appelant). */
     fun delete(context: Context, code: String) {
-        cache.remove(code)
-        runCatching { file(context, code).delete() }
+        val normalized = LanguagePackCatalog.normalizeCode(code) ?: return
+        cache.remove(normalized)
+        runCatching { file(context, normalized).delete() }
     }
 }

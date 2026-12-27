@@ -18,7 +18,7 @@ data class SttModel(
     val folderName: String
 ) {
     val sizeLabel: String
-        get() = "${sizeBytes / 1_000_000} Mo"
+        get() = "${sizeBytes / 1_000_000} MB"
 }
 
 object VoskCatalog {

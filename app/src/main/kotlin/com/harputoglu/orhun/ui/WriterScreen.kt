@@ -60,6 +60,7 @@ import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.DiffKind
 import com.harputoglu.orhun.util.DiffLine
+import com.harputoglu.orhun.util.OrkhonRunes
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VersionCompare
 import kotlinx.coroutines.Dispatchers
@@ -470,7 +471,17 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: 
     var content by remember(document?.id) { mutableStateOf(document?.content ?: "") }
     var showExport by remember { mutableStateOf(false) }
     var showRunes by remember { mutableStateOf(false) }
+    var showBraille by remember { mutableStateOf(false) }
+    var showMorse by remember { mutableStateOf(false) }
+    var showSign by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var runesContentBackup by remember(document?.id) { mutableStateOf<String?>(null) }
+    var runesTitleBackup by remember(document?.id) { mutableStateOf<String?>(null) }
+    val contentUsesRunes = OrkhonRunes.containsOrkhon(content)
+    val titleUsesRunes = OrkhonRunes.containsOrkhon(title)
+    val allRunes = (title.isNotBlank() || content.isNotBlank()) &&
+        (title.isBlank() || titleUsesRunes) &&
+        (content.isBlank() || contentUsesRunes)
 
     Column(
         modifier = Modifier
@@ -556,10 +567,68 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: 
                 Text(stringResource(R.string.notes_export))
             }
             OutlinedButton(
+                onClick = {
+                    if (allRunes) {
+                        title = runesTitleBackup ?: OrkhonRunes.fromOrkhon(title)
+                        content = runesContentBackup ?: OrkhonRunes.fromOrkhon(content)
+                        runesTitleBackup = null
+                        runesContentBackup = null
+                    } else {
+                        if (runesTitleBackup == null) runesTitleBackup = title
+                        if (runesContentBackup == null) runesContentBackup = content
+                        title = OrkhonRunes.toOrkhon(title)
+                        content = OrkhonRunes.toOrkhon(content)
+                    }
+                },
+                enabled = title.isNotBlank() || content.isNotBlank()
+            ) {
+                Text(
+                    stringResource(
+                        if (allRunes) R.string.notes_runes_all_back else R.string.notes_runes_all
+                    )
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    if (contentUsesRunes) {
+                        content = runesContentBackup ?: OrkhonRunes.fromOrkhon(content)
+                        runesContentBackup = null
+                    } else {
+                        if (runesContentBackup == null) runesContentBackup = content
+                        content = OrkhonRunes.toOrkhon(content)
+                    }
+                },
+                enabled = content.isNotBlank()
+            ) {
+                Text(
+                    stringResource(
+                        if (contentUsesRunes) R.string.notes_runes_content_back else R.string.notes_runes_content_to
+                    )
+                )
+            }
+            OutlinedButton(
                 onClick = { showRunes = true },
                 enabled = content.isNotBlank()
             ) {
                 Text(stringResource(R.string.tools_runes_title))
+            }
+            OutlinedButton(
+                onClick = { showBraille = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_braille_title))
+            }
+            OutlinedButton(
+                onClick = { showMorse = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_morse_title))
+            }
+            OutlinedButton(
+                onClick = { showSign = true },
+                enabled = content.isNotBlank()
+            ) {
+                Text(stringResource(R.string.tools_sign_title))
             }
             OutlinedButton(
                 onClick = { showHistory = true },
@@ -591,6 +660,43 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: 
             onDismiss = { showRunes = false },
             onInsert = { runes ->
                 content = if (content.isBlank()) runes else content.trimEnd() + "\n" + runes
+            },
+            onReplace = { runes ->
+                if (!contentUsesRunes) runesContentBackup = content
+                content = runes
+            }
+        )
+    }
+
+    if (showBraille) {
+        AccessibilityDialog(
+            mode = AccessibilityMode.BRAILLE,
+            text = content,
+            onDismiss = { showBraille = false },
+            onInsert = { converted ->
+                content = if (content.isBlank()) converted else content.trimEnd() + "\n" + converted
+            }
+        )
+    }
+
+    if (showMorse) {
+        AccessibilityDialog(
+            mode = AccessibilityMode.MORSE,
+            text = content,
+            onDismiss = { showMorse = false },
+            onInsert = { converted ->
+                content = if (content.isBlank()) converted else content.trimEnd() + "\n" + converted
+            }
+        )
+    }
+
+    if (showSign) {
+        AccessibilityDialog(
+            mode = AccessibilityMode.SIGN,
+            text = content,
+            onDismiss = { showSign = false },
+            onInsert = { converted ->
+                content = if (content.isBlank()) converted else content.trimEnd() + "\n" + converted
             }
         )
     }

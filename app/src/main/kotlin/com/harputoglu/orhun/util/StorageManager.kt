@@ -97,13 +97,13 @@ object StorageManager {
 
     /** Formate une taille en octets : « 512 o », « 1.5 Ko », « 12.3 Mo », « 1.25 Go ». */
     fun formatBytes(bytes: Long): String {
-        if (bytes <= 0L) return "0 o"
-        if (bytes < 1000L) return "$bytes o"
+        if (bytes <= 0L) return "0 B"
+        if (bytes < 1000L) return "$bytes B"
         val kb = bytes / 1000.0
-        if (kb < 1000.0) return String.format(Locale.ROOT, "%.1f Ko", kb)
+        if (kb < 1000.0) return String.format(Locale.ROOT, "%.1f KB", kb)
         val mb = kb / 1000.0
-        if (mb < 1000.0) return String.format(Locale.ROOT, "%.1f Mo", mb)
-        return String.format(Locale.ROOT, "%.2f Go", mb / 1000.0)
+        if (mb < 1000.0) return String.format(Locale.ROOT, "%.1f MB", mb)
+        return String.format(Locale.ROOT, "%.2f GB", mb / 1000.0)
     }
 
     /** Pourcentage utilisé (0 à 100), 0 si la capacité est inconnue. */

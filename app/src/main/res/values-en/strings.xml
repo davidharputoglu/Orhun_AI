@@ -21,9 +21,11 @@
     <string name="overlay_input_hint">Type or dictate your request…</string>
     <string name="overlay_voice">Voice</string>
     <string name="overlay_send">Send</string>
+    <string name="robot_size_tiny">Very small</string>
     <string name="robot_size_small">Small</string>
     <string name="robot_size_medium">Medium</string>
     <string name="robot_size_large">Large</string>
+    <string name="robot_size_dp_value">%1$d dp</string>
     <string name="overlay_menu_size">Size: %1$s</string>
     <string name="overlay_menu_image">Change image</string>
     <string name="overlay_menu_settings">Settings</string>
@@ -91,6 +93,8 @@
     <string name="settings_robot_show">Show the robot</string>
     <string name="toast_overlay_permission_needed">First allow display over other apps.</string>
     <string name="settings_robot_size">Size</string>
+    <string name="settings_robot_size_value">Custom size: %1$d dp</string>
+    <string name="settings_robot_size_range">Slider from 36 to 160 dp. Preset sizes stay available.</string>
     <string name="settings_robot_opacity_value">Opacity: %1$d %%</string>
     <string name="settings_robot_snap">Snap to edges</string>
     <string name="settings_section_assistant">Assistant</string>
@@ -104,7 +108,7 @@
     <string name="settings_developer">Developer: HARPUTOGLU David</string>
     <string name="settings_contact">Contact: kasparof57@gmail.com</string>
     <string name="settings_license">License: GNU GPL-3.0 (free software)</string>
-    <string name="settings_free_note">100% free. No ads. No in-app purchases.</string>
+    <string name="settings_free_note" formatted="false">100% free. No ads. No in-app purchases.</string>
     <string name="settings_github">GitHub repository</string>
     <string name="settings_copyright">© 2026 HARPUTOGLU David - All rights reserved</string>
     <string name="settings_disclaimer">Disclaimer: the application is provided “AS IS”, without warranty. Always check documents written by the AI and the selected contact before any send or call. You remain solely responsible for your actions.</string>

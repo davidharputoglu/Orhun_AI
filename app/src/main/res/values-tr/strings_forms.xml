@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="forms_mode_label">Doldurma modu</string>
+    <string name="forms_mode_interactive">Etkileşimli sorular</string>
+    <string name="forms_mode_auto">Otomatik arama</string>
+    <string name="forms_mode_hybrid">Karma</string>
+    <string name="forms_mode_interactive_hint">Uygulama soruları tek tek sorar; yanıtlar sizden gelir.</string>
+    <string name="forms_mode_auto_hint">Yanıtlar notlarınızda, belgelerinizde ve girdiğiniz kaynaklarda aranır.</string>
+    <string name="forms_mode_hybrid_hint">Önce otomatik arama, ardından kalan alanlar için sorular.</string>
+    <string name="forms_pdf_fields">PDF / Cerfa alanları (%1$d)</string>
+    <string name="forms_pdf_no_form">Bu PDF doldurulabilir bir AcroForm formu içermiyor.</string>
+    <string name="forms_pdf_no_fields">Bu PDF hiçbir doldurulabilir alan içermiyor.</string>
+    <string name="forms_pdf_protected">Bu PDF parola ile korunuyor. Doldurmadan önce korumayı kaldırın.</string>
+    <string name="forms_pdf_read_error">Bu PDF okunamıyor.</string>
+    <string name="forms_pdf_loaded">PDF yüklendi: %1$d alan bulundu.</string>
+    <string name="forms_pdf_fill_failed">PDF doldurulamadı. Alanları ve PDF’nin korumalı olmadığını kontrol edin.</string>
+    <string name="forms_sources_optional">Ek kaynaklar (isteğe bağlı): her alan için bir satır, « anahtar: değer »</string>
+    <string name="forms_template_optional">İsteğe bağlı şablon (PDF alanları otomatik okunur)</string>
+    <string name="forms_auto_filled">%1$d yanıt otomatik bulundu. Kalan alanları doldurun.</string>
+    <string name="forms_fields_found">Doldurulacak %1$d alan.</string>
+    <string name="forms_analyze_first">Önce bir dosya seçin veya bir şablon girin.</string>
+</resources>

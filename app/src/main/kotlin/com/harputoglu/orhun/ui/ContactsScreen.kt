@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,7 +39,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,11 +54,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
@@ -67,7 +77,9 @@ import com.harputoglu.orhun.util.MessageSender
 import com.harputoglu.orhun.util.PermissionUtil
 import com.harputoglu.orhun.util.PhoneticMatcher
 import com.harputoglu.orhun.util.PreferredApps
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -75,6 +87,7 @@ private enum class ContactActionKind { CALL, MESSAGE, FILE }
 
 private data class PendingContactAction(val contact: Contact, val kind: ContactActionKind)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactsScreen() {
     val context = LocalContext.current
@@ -86,6 +99,8 @@ fun ContactsScreen() {
         mutableStateOf(PermissionUtil.hasPermission(context, Manifest.permission.READ_CONTACTS))
     }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var forceRefresh by remember { mutableStateOf(false) }
+    val pullState = rememberPullToRefreshState()
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf(listOf<Contact>()) }
     var loading by remember { mutableStateOf(false) }
@@ -126,11 +141,47 @@ fun ContactsScreen() {
     }
 
     LaunchedEffect(hasPermission, query, refreshKey) {
-        if (hasPermission) {
-            loading = true
-            results = runCatching { repo.searchContacts(query) }.getOrDefault(emptyList())
+        if (!hasPermission) {
             loading = false
+            results = emptyList()
+            return@LaunchedEffect
         }
+        if (query.isNotBlank()) delay(220)
+        loading = true
+        try {
+            results = repo.searchContacts(query, forceRefresh)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            results = emptyList()
+        } finally {
+            loading = false
+            forceRefresh = false
+            if (pullState.isRefreshing) pullState.endRefresh()
+        }
+    }
+
+    LaunchedEffect(pullState.isRefreshing) {
+        if (pullState.isRefreshing) {
+            if (hasPermission) {
+                forceRefresh = true
+                refreshKey++
+            } else {
+                pullState.endRefresh()
+            }
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && hasPermission) {
+                forceRefresh = true
+                refreshKey++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     fun learnIfNeeded(contact: Contact) {
@@ -275,101 +326,113 @@ fun ContactsScreen() {
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            if (loading) {
+            if (loading && !pullState.isRefreshing) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clipToBounds()
+                    .nestedScroll(pullState.nestedScrollConnection)
             ) {
-                if (results.isEmpty() && !loading) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.contacts_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                items(results, key = { it.id }) { contact ->
-                    ContactCard(
-                        contact = contact,
-                        showLearn = query.isNotBlank() &&
-                            PhoneticMatcher.normalize(query) != PhoneticMatcher.normalize(contact.name),
-                        onCall = { requestAction(contact, ContactActionKind.CALL) },
-                        onMessage = { requestAction(contact, ContactActionKind.MESSAGE) },
-                        onFile = { requestAction(contact, ContactActionKind.FILE) },
-                        onLearn = {
-                            if (IncognitoManager.allowsContactLearning(prefs)) {
-                                scope.launch { repo.learnCorrection(query, contact) }
-                                Toast.makeText(context, R.string.contacts_learned_done, Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, R.string.contacts_incognito_blocked, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    )
-                }
-
-                if (corrections.isNotEmpty()) {
-                    item(key = "corrections_header") {
-                        SectionHeader(
-                            title = stringResource(R.string.contacts_learned),
-                            onClear = { scope.launch { repo.clearCorrections() } }
-                        )
-                    }
-                    items(corrections, key = { "correction_${it.id}" }) { correction ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (results.isEmpty() && !loading) {
+                        item {
                             Text(
-                                text = "${correction.queryKey} → ${correction.contactName}",
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                text = stringResource(R.string.contacts_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            IconButton(onClick = {
-                                if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
-                                    scope.launch { repo.deleteCorrection(correction) }
-                                }
-                            }) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = stringResource(R.string.action_delete)
-                                )
-                            }
                         }
                     }
-                }
 
-                if (logs.isNotEmpty()) {
-                    item(key = "logs_header") {
-                        SectionHeader(
-                            title = stringResource(R.string.contacts_log),
-                            onClear = {
-                                if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
-                                    scope.launch { repo.clearLogs() }
+                    items(results, key = { it.id }) { contact ->
+                        ContactCard(
+                            contact = contact,
+                            showLearn = query.isNotBlank() &&
+                                PhoneticMatcher.normalize(query) != PhoneticMatcher.normalize(contact.name),
+                            onCall = { requestAction(contact, ContactActionKind.CALL) },
+                            onMessage = { requestAction(contact, ContactActionKind.MESSAGE) },
+                            onFile = { requestAction(contact, ContactActionKind.FILE) },
+                            onLearn = {
+                                if (IncognitoManager.allowsContactLearning(prefs)) {
+                                    scope.launch { repo.learnCorrection(query, contact) }
+                                    Toast.makeText(context, R.string.contacts_learned_done, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, R.string.contacts_incognito_blocked, Toast.LENGTH_SHORT).show()
                                 }
                             }
                         )
                     }
-                    items(logs, key = { "log_${it.id}" }) { log ->
-                        val actionLabel = when (log.action) {
-                            "CALL" -> stringResource(R.string.contacts_action_call)
-                            "MESSAGE" -> stringResource(R.string.contacts_action_message)
-                            else -> stringResource(R.string.contacts_action_file)
+
+                    if (corrections.isNotEmpty()) {
+                        item(key = "corrections_header") {
+                            SectionHeader(
+                                title = stringResource(R.string.contacts_learned),
+                                onClear = { scope.launch { repo.clearCorrections() } }
+                            )
                         }
-                        Text(
-                            text = "${log.contactName} • $actionLabel • ${formatDateTime(log.timestamp)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        items(corrections, key = { "correction_${it.id}" }) { correction ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${correction.queryKey} → ${correction.contactName}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                IconButton(onClick = {
+                                    if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                                        scope.launch { repo.deleteCorrection(correction) }
+                                    }
+                                }) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.action_delete)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (logs.isNotEmpty()) {
+                        item(key = "logs_header") {
+                            SectionHeader(
+                                title = stringResource(R.string.contacts_log),
+                                onClear = {
+                                    if (!com.harputoglu.orhun.util.IncognitoWriteGate.blocks(context, prefs)) {
+                                        scope.launch { repo.clearLogs() }
+                                    }
+                                }
+                            )
+                        }
+                        items(logs, key = { "log_${it.id}" }) { log ->
+                            val actionLabel = when (log.action) {
+                                "CALL" -> stringResource(R.string.contacts_action_call)
+                                "MESSAGE" -> stringResource(R.string.contacts_action_message)
+                                else -> stringResource(R.string.contacts_action_file)
+                            }
+                            Text(
+                                text = "${log.contactName} • $actionLabel • ${formatDateTime(log.timestamp)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
+                PullToRefreshContainer(
+                    state = pullState,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
             }
         }
     }

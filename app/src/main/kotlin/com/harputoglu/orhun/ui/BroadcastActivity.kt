@@ -65,6 +65,7 @@ class BroadcastActivity : ComponentActivity() {
                                 onFinished = {
                                     // Signaler la fin pour restaurer le son
                                     val controlIntent = android.content.Intent("com.harputoglu.orhun.MEDIA_CONTROL").apply {
+                                        setPackage(packageName)
                                         putExtra("ACTION", "DUCK_END")
                                     }
                                     sendBroadcast(controlIntent)

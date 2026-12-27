@@ -54,7 +54,7 @@ object ExportSettings {
         UserPreferences.INTERNET_ALWAYS, UserPreferences.INTERNET_ASK
     )
     private val VALID_ROBOT_SIZES = setOf(
-        UserPreferences.ROBOT_SMALL, UserPreferences.ROBOT_MEDIUM, UserPreferences.ROBOT_LARGE
+        UserPreferences.ROBOT_TINY, UserPreferences.ROBOT_SMALL, UserPreferences.ROBOT_MEDIUM, UserPreferences.ROBOT_LARGE
     )
 
     private val LANG_REGEX = Regex("^[a-z]{2,8}$")
@@ -85,6 +85,9 @@ object ExportSettings {
             "internet_mode" -> v.takeIf { it in VALID_INTERNET }
             "internet_data_limit_mb" -> v.toIntOrNull()?.takeIf { it in 0..100000 }?.toString()
             "robot_size" -> v.takeIf { it in VALID_ROBOT_SIZES }
+            "robot_size_dp" -> v.toIntOrNull()?.takeIf {
+                it == 0 || it in UserPreferences.ROBOT_MIN_DP..UserPreferences.ROBOT_MAX_DP
+            }?.toString()
             "robot_opacity" -> v.toFloatOrNull()
                 ?.takeIf { it.isFinite() && it in 0.5f..1f }?.toString()
             "preferred_message_app" -> v.lowercase(Locale.ROOT)
@@ -134,6 +137,7 @@ object ExportSettings {
         "internet_mode" to prefs.internetMode,
         "internet_data_limit_mb" to prefs.internetDataLimitMb.toString(),
         "robot_size" to prefs.robotSize,
+        "robot_size_dp" to prefs.robotSizeDp.toString(),
         "robot_opacity" to prefs.robotOpacity.toString(),
         "robot_snap_edge" to prefs.robotSnapToEdge.toString(),
         "preferred_message_app" to PreferredApps.messageApp(prefs),
@@ -194,6 +198,7 @@ object ExportSettings {
         text("internet_mode") { prefs.internetMode = it }
         int("internet_data_limit_mb") { prefs.internetDataLimitMb = it }
         text("robot_size") { prefs.robotSize = it }
+        int("robot_size_dp") { prefs.robotSizeDp = it }
         float("robot_opacity") { prefs.robotOpacity = it }
         boolean("robot_snap_edge") { prefs.robotSnapToEdge = it }
         text("preferred_message_app") { PreferredApps.setMessageApp(prefs, it) }

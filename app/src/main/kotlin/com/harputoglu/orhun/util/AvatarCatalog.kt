@@ -10,12 +10,15 @@ import com.harputoglu.orhun.R
  */
 object AvatarCatalog {
     const val DEFAULT_ID = "robot_default"
+    /** Avatar spécial : anneau de runes Orkhon qui tourne. */
+    const val RUNES_ID = "runes"
 
     /** Identifiants dans l'ordre d'affichage de la galerie. */
     val ids: List<String> = listOf(
         DEFAULT_ID,
         "robot_1", "robot_2", "robot_3", "robot_4",
-        "mini_1", "mini_2", "mini_3", "mini_4"
+        "mini_1", "mini_2", "mini_3", "mini_4",
+        RUNES_ID
     )
 
     /** Identifiant valide, ou robot par défaut si l'identifiant est inconnu ou vide. */
@@ -37,6 +40,8 @@ object AvatarCatalog {
         "mini_2" -> R.drawable.avatar_mini_2
         "mini_3" -> R.drawable.avatar_mini_3
         "mini_4" -> R.drawable.avatar_mini_4
+        // L'avatar « runes » est dessiné par Compose (RuneRing).
+        "runes" -> R.drawable.robot_default
         else -> R.drawable.robot_default
     }
 
@@ -50,6 +55,7 @@ object AvatarCatalog {
         "mini_2" -> R.string.avatar_mini_2
         "mini_3" -> R.string.avatar_mini_3
         "mini_4" -> R.string.avatar_mini_4
+        "runes" -> R.string.avatar_runes
         else -> R.string.avatar_default
     }
 }

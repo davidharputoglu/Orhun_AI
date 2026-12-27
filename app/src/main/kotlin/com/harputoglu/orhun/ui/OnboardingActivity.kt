@@ -480,7 +480,7 @@ private fun FontStep(selected: String, onSelect: (String) -> Unit) {
                 FilterChip(
                     selected = selected == option.id,
                     onClick = { onSelect(option.id) },
-                    label = { Text(option.label) }
+                    label = { Text(if (option.labelRes != 0) stringResource(option.labelRes) else option.label) }
                 )
             }
         }

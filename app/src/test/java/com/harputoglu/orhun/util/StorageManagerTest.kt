@@ -17,12 +17,12 @@ class StorageManagerTest {
 
     @Test
     fun formatBytesUsesReadableUnits() {
-        assertEquals("0 o", StorageManager.formatBytes(0))
-        assertEquals("0 o", StorageManager.formatBytes(-5))
-        assertEquals("512 o", StorageManager.formatBytes(512))
-        assertEquals("1.5 Ko", StorageManager.formatBytes(1500))
-        assertEquals("12.3 Mo", StorageManager.formatBytes(12_300_000))
-        assertEquals("2.50 Go", StorageManager.formatBytes(2_500_000_000))
+        assertEquals("0 B", StorageManager.formatBytes(0))
+        assertEquals("0 B", StorageManager.formatBytes(-5))
+        assertEquals("512 B", StorageManager.formatBytes(512))
+        assertEquals("1.5 KB", StorageManager.formatBytes(1500))
+        assertEquals("12.3 MB", StorageManager.formatBytes(12_300_000))
+        assertEquals("2.50 GB", StorageManager.formatBytes(2_500_000_000))
     }
 
     @Test

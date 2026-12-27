@@ -63,7 +63,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 @Composable
 private fun VoiceCard(title: String, content: @Composable () -> Unit) {
@@ -85,7 +84,7 @@ private fun audioDisplayName(context: Context, uri: Uri): String {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor -> if (cursor.moveToFirst()) found = cursor.getString(0) }
     }
-    return found.orEmpty().substringBeforeLast('.').trim().ifBlank { "Voix importée" }
+    return found.orEmpty().substringBeforeLast('.').trim().ifBlank { context.getString(R.string.se_voice_imported_name) }
 }
 
 /**
@@ -105,14 +104,15 @@ fun VoiceSettingsSection() {
 
     var profiles by remember { mutableStateOf(VoiceProfileStore.list(context)) }
     var activeName by remember { mutableStateOf(VoiceProfileStore.activeName(context)) }
-    var name by remember { mutableStateOf("Ma voix") }
+    val defaultVoiceName = stringResource(R.string.se_voice_default_name)
+    var name by remember { mutableStateOf(defaultVoiceName) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var recording by remember { mutableStateOf(false) }
     var elapsed by remember { mutableIntStateOf(0) }
     var recorder by remember { mutableStateOf<LivePcmRecorder?>(null) }
     var timerJob by remember { mutableStateOf<Job?>(null) }
-    var recordingName by remember { mutableStateOf("Ma voix") }
+    var recordingName by remember { mutableStateOf(defaultVoiceName) }
     var renaming by remember { mutableStateOf<String?>(null) }
     var renameText by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -226,7 +226,7 @@ fun VoiceSettingsSection() {
 
     fun startProfileRecording() {
         if (blocked()) return
-        val wanted = name.trim().take(VoiceProfileStore.MAX_NAME_LENGTH).ifBlank { "Ma voix" }
+        val wanted = name.trim().take(VoiceProfileStore.MAX_NAME_LENGTH).ifBlank { context.getString(R.string.se_voice_default_name) }
         recordingName = wanted
         val rec = LivePcmRecorder(16000, maxDurationMs = 10 * 60 * 1000L)
         recorder = rec
@@ -442,7 +442,7 @@ fun VoiceSettingsSection() {
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = String.format(Locale.US, "%.0f Hz", profile.signature.pitchMeanHz),
+                            text = stringResource(R.string.se_voice_pitch_hz, profile.signature.pitchMeanHz),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
