@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -340,6 +341,14 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
     var partial by remember { mutableStateOf("") }
     var stopRequested by remember { mutableStateOf(false) }
     var localGenerationId by remember { mutableStateOf<Long?>(null) }
+
+    // Si la fenêtre se ferme (changement d'écran, retour, destruction) pendant une
+    // génération locale, annuler cette génération précise.
+    DisposableEffect(Unit) {
+        onDispose {
+            localGenerationId?.let { LlmEngine.cancelGeneration(it) }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
