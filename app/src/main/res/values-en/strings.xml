@@ -357,6 +357,7 @@
     <string name="online_auto">Automatic</string>
     <string name="online_auto_service_used">Automatic online reply: %1$s</string>
     <string name="online_accounts_title">My accounts</string>
+    <string name="online_accounts_manage">Manage accounts</string>
     <string name="online_accounts_note">Save several API keys, even for the same provider. Choose the account to use by default.</string>
     <string name="online_accounts_auto_note">Automatic picks a ready account for the question: code, document or general question.</string>
     <string name="online_accounts_add">Add an account</string>
