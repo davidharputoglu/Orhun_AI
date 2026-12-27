@@ -63,6 +63,13 @@
 - Pour une version release signée, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
 - **F-Droid** : les métadonnées sont prêtes dans [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml). Les bibliothèques natives `llama.cpp` sont précompilées ; F-Droid demande de les reconstruire depuis leurs sources.
 
+### 📲 Télécharger l'APK depuis GitHub Actions
+
+1. Ouvrez [Actions → Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml) et choisissez le dernier lancement réussi sur `main`.
+2. Dans la section **Artifacts** en bas de la page, téléchargez `orhun-debug-apk` (connexion GitHub requise).
+3. Décompressez le fichier ZIP : vous obtenez `app-debug.apk`.
+4. Sur le téléphone (Android 11+), autorisez l'installation depuis une source inconnue pour le navigateur ou le gestionnaire de fichiers, puis ouvrez l'APK. Vous pouvez aussi l'installer par USB avec `adb install app-debug.apk`.
+
 ### 🔐 Confidentialité
 
 - Zéro cloud par défaut : données, contacts, conversations et voix restent sur l'appareil.
@@ -156,6 +163,13 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - F-Droid metadata: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml) (prebuilt `llama.cpp` libraries must be rebuilt from source for F-Droid).
 - **Developer**: HARPUTOGLU David · kasparof57@gmail.com · GPL-3.0 · © 2026 HARPUTOGLU David.
 
+### 📲 Download the APK from GitHub Actions
+
+1. Open [Actions → Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml) and select the latest successful run on `main`.
+2. In the **Artifacts** section at the bottom of the page, download `orhun-debug-apk` (GitHub sign-in required).
+3. Unzip the file to get `app-debug.apk`.
+4. On the phone (Android 11+), allow installation from unknown sources for the browser or file manager, then open the APK. You can also install it over USB with `adb install app-debug.apk`.
+
 ---
 
 <a id="türkçe"></a>
@@ -204,3 +218,10 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 - Belgeler: [docs/GUIDES.md](docs/GUIDES.md) · [docs/guides/](docs/guides/) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 - F-Droid meta verileri: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml) (`llama.cpp` yerel kütüphaneleri F-Droid için kaynaktan yeniden derlenmelidir).
 - **Geliştirici**: HARPUTOGLU David · kasparof57@gmail.com · GPL-3.0 · © 2026 HARPUTOGLU David.
+
+### 📲 APK'yı GitHub Actions'tan indirme
+
+1. [Actions → Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml) sayfasını açın ve `main` dalındaki son başarılı çalışmayı seçin.
+2. Sayfanın altındaki **Artifacts** bölümünden `orhun-debug-apk` dosyasını indirin (GitHub oturumu gerekir).
+3. ZIP dosyasını açın: `app-debug.apk` dosyasını elde edersiniz.
+4. Telefonda (Android 11+) tarayıcı veya dosya yöneticisi için bilinmeyen kaynaklardan kuruluma izin verin, sonra APK'yı açın. USB ile `adb install app-debug.apk` komutunu da kullanabilirsiniz.
