@@ -6,273 +6,273 @@
       "name": "Afşar Türkçesi",
       "version": 1,
       "file": "afsh.json",
-      "sizeBytes": 58181
+      "sizeBytes": 58809
     },
     {
       "code": "alt",
       "name": "Алтай тил",
       "version": 1,
       "file": "alt.json",
-      "sizeBytes": 57307
+      "sizeBytes": 58006
     },
     {
       "code": "ar",
       "name": "العربية",
       "version": 1,
       "file": "ar.json",
-      "sizeBytes": 94315
+      "sizeBytes": 94909
     },
     {
       "code": "argh",
       "name": "Arghu Türkçesi",
       "version": 1,
       "file": "argh.json",
-      "sizeBytes": 42434
+      "sizeBytes": 42838
     },
     {
       "code": "az",
       "name": "Azərbaycanca",
       "version": 1,
       "file": "az.json",
-      "sizeBytes": 78275
+      "sizeBytes": 78679
     },
     {
       "code": "ba",
       "name": "Башҡортса",
       "version": 1,
       "file": "ba.json",
-      "sizeBytes": 105800
+      "sizeBytes": 106393
     },
     {
       "code": "cjs",
       "name": "Шор тили",
       "version": 1,
       "file": "cjs.json",
-      "sizeBytes": 57289
+      "sizeBytes": 57988
     },
     {
       "code": "crh",
       "name": "Qırımtatarca",
       "version": 1,
       "file": "crh.json",
-      "sizeBytes": 116831
+      "sizeBytes": 117436
     },
     {
       "code": "cv",
       "name": "Чӑвашла",
       "version": 1,
       "file": "cv.json",
-      "sizeBytes": 113640
+      "sizeBytes": 114252
     },
     {
       "code": "de",
       "name": "Deutsch",
       "version": 1,
       "file": "de.json",
-      "sizeBytes": 78215
+      "sizeBytes": 78592
     },
     {
       "code": "dlg",
       "name": "Дулган тыла",
       "version": 1,
       "file": "dlg.json",
-      "sizeBytes": 57750
+      "sizeBytes": 58377
     },
     {
       "code": "es",
       "name": "Español",
       "version": 1,
       "file": "es.json",
-      "sizeBytes": 108413
+      "sizeBytes": 108795
     },
     {
       "code": "gag",
       "name": "Gagauzça",
       "version": 1,
       "file": "gag.json",
-      "sizeBytes": 39315
+      "sizeBytes": 39660
     },
     {
       "code": "hi",
       "name": "हिन्दी",
       "version": 1,
       "file": "hi.json",
-      "sizeBytes": 129013
+      "sizeBytes": 129844
     },
     {
       "code": "it",
       "name": "Italiano",
       "version": 1,
       "file": "it.json",
-      "sizeBytes": 75979
+      "sizeBytes": 76370
     },
     {
       "code": "ja",
       "name": "日本語",
       "version": 1,
       "file": "ja.json",
-      "sizeBytes": 89722
+      "sizeBytes": 90220
     },
     {
       "code": "kaa",
       "name": "Qaraqalpaqsha",
       "version": 1,
       "file": "kaa.json",
-      "sizeBytes": 41170
+      "sizeBytes": 41540
     },
     {
       "code": "kjh",
       "name": "Хакас тілі",
       "version": 1,
       "file": "kjh.json",
-      "sizeBytes": 57333
+      "sizeBytes": 58032
     },
     {
       "code": "kk",
       "name": "Қазақша",
       "version": 1,
       "file": "kk.json",
-      "sizeBytes": 151679
+      "sizeBytes": 152378
     },
     {
       "code": "klj",
       "name": "Xələc dili",
       "version": 1,
       "file": "klj.json",
-      "sizeBytes": 42429
+      "sizeBytes": 42833
     },
     {
       "code": "kmz",
       "name": "Xorasan Türkçesi",
       "version": 1,
       "file": "kmz.json",
-      "sizeBytes": 58181
+      "sizeBytes": 58809
     },
     {
       "code": "ko",
       "name": "한국어",
       "version": 1,
       "file": "ko.json",
-      "sizeBytes": 78943
+      "sizeBytes": 79349
     },
     {
       "code": "krc",
       "name": "Къарачай-малкъар тил",
       "version": 1,
       "file": "krc.json",
-      "sizeBytes": 55655
+      "sizeBytes": 56245
     },
     {
       "code": "kum",
       "name": "Къумукъ тил",
       "version": 1,
       "file": "kum.json",
-      "sizeBytes": 55646
+      "sizeBytes": 56236
     },
     {
       "code": "ky",
       "name": "Кыргызча",
       "version": 1,
       "file": "ky.json",
-      "sizeBytes": 106924
+      "sizeBytes": 107585
     },
     {
       "code": "la",
       "name": "Latina",
       "version": 1,
       "file": "la.json",
-      "sizeBytes": 70854
+      "sizeBytes": 71153
     },
     {
       "code": "nog",
       "name": "Ногай тили",
       "version": 1,
       "file": "nog.json",
-      "sizeBytes": 57328
+      "sizeBytes": 58027
     },
     {
       "code": "pt",
       "name": "Português",
       "version": 1,
       "file": "pt.json",
-      "sizeBytes": 75256
+      "sizeBytes": 75617
     },
     {
       "code": "qxq",
       "name": "Qaşqay Türkçesi",
       "version": 1,
       "file": "qxq.json",
-      "sizeBytes": 58181
+      "sizeBytes": 58809
     },
     {
       "code": "ru",
       "name": "Русский",
       "version": 1,
       "file": "ru.json",
-      "sizeBytes": 107096
+      "sizeBytes": 107809
     },
     {
       "code": "sah",
       "name": "Саха тыла",
       "version": 1,
       "file": "sah.json",
-      "sizeBytes": 119213
+      "sizeBytes": 119840
     },
     {
       "code": "slr",
       "name": "Salarca",
       "version": 1,
       "file": "slr.json",
-      "sizeBytes": 39289
+      "sizeBytes": 39634
     },
     {
       "code": "tk",
       "name": "Türkmençe",
       "version": 1,
       "file": "tk.json",
-      "sizeBytes": 76334
+      "sizeBytes": 76704
     },
     {
       "code": "tt",
       "name": "Татарча",
       "version": 1,
       "file": "tt.json",
-      "sizeBytes": 103147
+      "sizeBytes": 103737
     },
     {
       "code": "tyv",
       "name": "Тыва дыл",
       "version": 1,
       "file": "tyv.json",
-      "sizeBytes": 121868
+      "sizeBytes": 122512
     },
     {
       "code": "ug",
       "name": "ئۇيغۇرچە",
       "version": 1,
       "file": "ug.json",
-      "sizeBytes": 108383
+      "sizeBytes": 109011
     },
     {
       "code": "uz",
       "name": "Oʻzbekcha",
       "version": 1,
       "file": "uz.json",
-      "sizeBytes": 76466
+      "sizeBytes": 76874
     },
     {
       "code": "ybe",
       "name": "Batı Yugurca",
       "version": 1,
       "file": "ybe.json",
-      "sizeBytes": 42415
+      "sizeBytes": 42819
     },
     {
       "code": "zh",
       "name": "中文",
       "version": 1,
       "file": "zh.json",
-      "sizeBytes": 68554
+      "sizeBytes": 68897
     }
   ]
 }

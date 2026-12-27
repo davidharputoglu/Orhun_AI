@@ -6,161 +6,161 @@
       "name": "العربية",
       "version": 1,
       "file": "ar.json",
-      "sizeBytes": 94315
+      "sizeBytes": 94909
     },
     {
       "code": "az",
       "name": "Azərbaycanca",
       "version": 1,
       "file": "az.json",
-      "sizeBytes": 78275
+      "sizeBytes": 78679
     },
     {
       "code": "ba",
       "name": "Башҡортса",
       "version": 1,
       "file": "ba.json",
-      "sizeBytes": 105800
+      "sizeBytes": 106393
     },
     {
       "code": "crh",
       "name": "Qırımtatarca",
       "version": 1,
       "file": "crh.json",
-      "sizeBytes": 116831
+      "sizeBytes": 117436
     },
     {
       "code": "cv",
       "name": "Чӑвашла",
       "version": 1,
       "file": "cv.json",
-      "sizeBytes": 113640
+      "sizeBytes": 114252
     },
     {
       "code": "de",
       "name": "Deutsch",
       "version": 1,
       "file": "de.json",
-      "sizeBytes": 78215
+      "sizeBytes": 78592
     },
     {
       "code": "es",
       "name": "Español",
       "version": 1,
       "file": "es.json",
-      "sizeBytes": 108413
+      "sizeBytes": 108795
     },
     {
       "code": "hi",
       "name": "हिन्दी",
       "version": 1,
       "file": "hi.json",
-      "sizeBytes": 129013
+      "sizeBytes": 129844
     },
     {
       "code": "it",
       "name": "Italiano",
       "version": 1,
       "file": "it.json",
-      "sizeBytes": 75979
+      "sizeBytes": 76370
     },
     {
       "code": "ja",
       "name": "日本語",
       "version": 1,
       "file": "ja.json",
-      "sizeBytes": 89722
+      "sizeBytes": 90220
     },
     {
       "code": "kk",
       "name": "Қазақша",
       "version": 1,
       "file": "kk.json",
-      "sizeBytes": 151679
+      "sizeBytes": 152378
     },
     {
       "code": "ko",
       "name": "한국어",
       "version": 1,
       "file": "ko.json",
-      "sizeBytes": 78943
+      "sizeBytes": 79349
     },
     {
       "code": "ky",
       "name": "Кыргызча",
       "version": 1,
       "file": "ky.json",
-      "sizeBytes": 106924
+      "sizeBytes": 107585
     },
     {
       "code": "la",
       "name": "Latina",
       "version": 1,
       "file": "la.json",
-      "sizeBytes": 70854
+      "sizeBytes": 71153
     },
     {
       "code": "pt",
       "name": "Português",
       "version": 1,
       "file": "pt.json",
-      "sizeBytes": 75256
+      "sizeBytes": 75617
     },
     {
       "code": "ru",
       "name": "Русский",
       "version": 1,
       "file": "ru.json",
-      "sizeBytes": 107096
+      "sizeBytes": 107809
     },
     {
       "code": "sah",
       "name": "Саха тыла",
       "version": 1,
       "file": "sah.json",
-      "sizeBytes": 119213
+      "sizeBytes": 119840
     },
     {
       "code": "tk",
       "name": "Türkmençe",
       "version": 1,
       "file": "tk.json",
-      "sizeBytes": 76334
+      "sizeBytes": 76704
     },
     {
       "code": "tt",
       "name": "Татарча",
       "version": 1,
       "file": "tt.json",
-      "sizeBytes": 103147
+      "sizeBytes": 103737
     },
     {
       "code": "tyv",
       "name": "Тыва дыл",
       "version": 1,
       "file": "tyv.json",
-      "sizeBytes": 121868
+      "sizeBytes": 122512
     },
     {
       "code": "ug",
       "name": "ئۇيغۇرچە",
       "version": 1,
       "file": "ug.json",
-      "sizeBytes": 108383
+      "sizeBytes": 109011
     },
     {
       "code": "uz",
       "name": "Oʻzbekcha",
       "version": 1,
       "file": "uz.json",
-      "sizeBytes": 76466
+      "sizeBytes": 76874
     },
     {
       "code": "zh",
       "name": "中文",
       "version": 1,
       "file": "zh.json",
-      "sizeBytes": 68554
+      "sizeBytes": 68897
     }
   ]
 }

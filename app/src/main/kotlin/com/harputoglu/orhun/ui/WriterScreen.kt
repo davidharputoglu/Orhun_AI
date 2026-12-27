@@ -463,10 +463,12 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         else -> "Écris dans un style clair et naturel."
                     }
                     val ask = "$styleInstruction\n\nRédige : $userPrompt\nRéponds uniquement par le document, sans commentaire."
+                    val preferOnline = onlineAllowed && runCatching {
+                        OnlineLlm.isOnlineFirst(context)
+                    }.getOrDefault(false)
                     var content = ""
-                    // Si le service en ligne est activé et autorisé, l'utiliser en premier
-                    // sans attendre le modèle local.
-                    if (onlineAllowed && !stopRequested) {
+                    suspend fun runOnlineWriter(): String {
+                        if (stopRequested) return ""
                         partial = ""
                         val system = PromptBuilder.systemPrompt(
                             prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
@@ -487,10 +489,13 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                                 )
                             }.getOrNull()
                         }
-                        if (!stopRequested) content = online?.text?.trim().orEmpty()
+                        return if (stopRequested) "" else online?.text?.trim().orEmpty()
                     }
-                    // Modèle local : premier choix si l'IA en ligne n'est pas activée,
-                    // sinon secours quand le service en ligne échoue ou ne répond rien.
+                    // IA en ligne d'abord si l'utilisateur l'a demandé ; sinon modèle local
+                    // d'abord, puis IA en ligne en secours si elle est activée.
+                    if (onlineAllowed && preferOnline && !stopRequested) {
+                        content = runOnlineWriter()
+                    }
                     if (content.isEmpty() && !stopRequested && model != null) {
                         // Le texte s'affiche au fur et à mesure. Un délai maximal et le bouton
                         // Arrêter évitent une attente sans fin sur un modèle local trop lent.
@@ -535,6 +540,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         if (!stopRequested && !timedOut) {
                             content = result?.text?.trim().orEmpty()
                         }
+                    }
+                    if (content.isEmpty() && !stopRequested && onlineAllowed && !preferOnline) {
+                        content = runOnlineWriter()
                     }
                     if (stopRequested || content.isEmpty()) {
                         busy = false

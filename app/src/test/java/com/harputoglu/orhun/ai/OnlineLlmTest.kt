@@ -182,6 +182,14 @@ class OnlineLlmTest {
     }
 
     @Test
+    fun onlineFirstPreferenceControlsOrder() {
+        assertFalse(OnlineLlm.shouldTryOnlineFirst(onlineAllowed = false, onlineFirst = true, slowLocal = true))
+        assertFalse(OnlineLlm.shouldTryOnlineFirst(onlineAllowed = true, onlineFirst = false, slowLocal = false))
+        assertTrue(OnlineLlm.shouldTryOnlineFirst(onlineAllowed = true, onlineFirst = true, slowLocal = false))
+        assertTrue(OnlineLlm.shouldTryOnlineFirst(onlineAllowed = true, onlineFirst = false, slowLocal = true))
+    }
+
+    @Test
     fun parseResponseExtractsContentAndHandlesErrors() {
         val ok = """{"choices":[{"message":{"role":"assistant","content":"  Bonjour !  "}}]}"""
         assertEquals("Bonjour !", OnlineLlm.parseResponse(ok))

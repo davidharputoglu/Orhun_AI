@@ -343,6 +343,8 @@
     <string name="online_simple_title">Online AI (optional)</string>
     <string name="online_simple_note">If the model on your phone cannot answer, Orhun can send your message to an online service. Your message then leaves the phone.</string>
     <string name="online_simple_enable">Use an online service if the local model fails</string>
+    <string name="online_simple_first">Use online AI first (before the local model)</string>
+    <string name="online_simple_first_note">By default, Orhun uses the local model first, then goes online if the model fails or is too slow on this device. If the option is on, online AI is tried first, then the local model is used as a fallback if it fails.</string>
     <string name="online_simple_provider">Service</string>
     <string name="online_simple_key">API key</string>
     <string name="online_simple_advanced">Edit model or address</string>

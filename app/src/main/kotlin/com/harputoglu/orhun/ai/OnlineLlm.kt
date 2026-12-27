@@ -77,6 +77,7 @@ object OnlineLlm {
     private const val KEY_SERVICES = "services_json"
     private const val KEY_SELECTED = "selected_service"
     private const val KEY_ALLOW_LOCAL_HTTP = "allow_local_http"
+    private const val KEY_ONLINE_FIRST = "online_first"
     private const val TAG = "OnlineLlm"
 
     /** Services proposés simplement. Tous utilisent le format chat/completions compatible OpenAI. */
@@ -663,6 +664,22 @@ object OnlineLlm {
     fun setFallbackEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_FALLBACK, enabled).apply()
     }
+
+    /** Vrai si l'utilisateur préfère essayer l'IA en ligne avant le modèle local. */
+    fun isOnlineFirst(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ONLINE_FIRST, false)
+
+    fun setOnlineFirst(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ONLINE_FIRST, enabled).apply()
+    }
+
+    /**
+     * Vrai si l'IA en ligne doit être essayée avant le modèle local.
+     * [onlineFirst] : préférence de l'utilisateur. [slowLocal] : modèle local trop lent
+     * sur cet appareil (passage direct en ligne, même sans la préférence).
+     */
+    fun shouldTryOnlineFirst(onlineAllowed: Boolean, onlineFirst: Boolean, slowLocal: Boolean): Boolean =
+        onlineAllowed && (onlineFirst || slowLocal)
 
     fun save(context: Context, config: OnlineLlmConfig) {
         val id = config.serviceId.ifBlank {

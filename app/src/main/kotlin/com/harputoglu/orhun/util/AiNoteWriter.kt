@@ -90,19 +90,9 @@ object AiNoteWriter {
             var aiReady = false
             if (content.isEmpty()) {
                 val model = runCatching { LlmEngine.installedModel(app) }.getOrNull()
-                if (model != null) {
-                    aiReady = true
-                    val result = runCatching {
-                        LlmEngine.generate(
-                            context = app,
-                            history = listOf(ChatTurn("user", notePrompt(prefs.uiLanguage, request.instruction))),
-                            maxTokens = prefs.aiMaxTokens,
-                            temperature = prefs.aiTemperature
-                        )
-                    }.getOrNull()
-                    content = result?.text?.trim().orEmpty()
-                }
-                if (content.isEmpty() && runCatching { OnlineLlm.isFallbackAllowed(app, prefs) }.getOrDefault(false)) {
+                val onlineAllowed = runCatching { OnlineLlm.isFallbackAllowed(app, prefs) }.getOrDefault(false)
+                val preferOnline = onlineAllowed && runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
+                suspend fun runOnline() {
                     val service = runCatching {
                         OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, request.instruction)
                     }.getOrNull()
@@ -123,6 +113,22 @@ object AiNoteWriter {
                         content = online?.text?.trim().orEmpty()
                     }
                 }
+                // IA en ligne d'abord si l'utilisateur l'a demandé ; sinon modèle local
+                // d'abord, puis IA en ligne en secours.
+                if (onlineAllowed && preferOnline) runOnline()
+                if (content.isEmpty() && model != null) {
+                    aiReady = true
+                    val result = runCatching {
+                        LlmEngine.generate(
+                            context = app,
+                            history = listOf(ChatTurn("user", notePrompt(prefs.uiLanguage, request.instruction))),
+                            maxTokens = prefs.aiMaxTokens,
+                            temperature = prefs.aiTemperature
+                        )
+                    }.getOrNull()
+                    content = result?.text?.trim().orEmpty()
+                }
+                if (content.isEmpty() && onlineAllowed && !preferOnline) runOnline()
             }
             if (content.isBlank()) {
                 return@withContext context.getString(

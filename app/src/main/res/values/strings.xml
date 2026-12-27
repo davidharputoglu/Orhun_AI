@@ -343,6 +343,8 @@
     <string name="online_simple_title">IA en ligne (optionnel)</string>
     <string name="online_simple_note">Si le modèle sur votre téléphone ne peut pas répondre, Orhun peut envoyer votre message à un service en ligne. Votre message quitte alors le téléphone.</string>
     <string name="online_simple_enable">Utiliser un service en ligne si le modèle local échoue</string>
+    <string name="online_simple_first">Utiliser l’IA en ligne d’abord (avant le modèle local)</string>
+    <string name="online_simple_first_note">Par défaut, Orhun utilise d’abord le modèle local, puis passe en ligne si le modèle échoue ou s’il est trop lent sur cet appareil. Si l’option est allumée, l’IA en ligne est essayée d’abord, puis le modèle local sert de secours si elle échoue.</string>
     <string name="online_simple_provider">Service</string>
     <string name="online_simple_key">Clé API</string>
     <string name="online_simple_advanced">Modifier le modèle ou l’adresse</string>
