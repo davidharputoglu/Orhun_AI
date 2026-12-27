@@ -1,3 +1,6 @@
-Orhun 0.7.1
-- Galerie d’avatars : 9 avatars intégrés (robot Orhun, 4 têtes de robot, 4 mini-personnages).
-- Un avatar par profil d’IA, choisi dans les Paramètres ou à la création/modification d’un profil.
+Orhun 0.2.6 (code 8)
+- Mot d'activation « Orhun » corrigé, pause pendant la saisie vocale et bouton « Masquer le robot ».
+- Saisie vocale : délais de silence et durée maximale aussi sur un résultat Vosk vide.
+- Rédaction et Assistant : IA en ligne d'abord si autorisée, modèle local en secours (3 min), bouton Arrêter.
+- Robot : bouton Arrêter, limite locale 45 s (20 s en ligne) et repli en ligne sur RAM faible.
+- RAM faible : Qwen2.5 0.5B conseillé et choisi automatiquement, code couleur vert/orange/rouge des modèles.

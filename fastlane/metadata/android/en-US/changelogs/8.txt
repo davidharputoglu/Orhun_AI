@@ -1,3 +1,6 @@
-Orhun 0.7.1
-- Avatar gallery: 9 built-in avatars (Orhun robot, 4 robot heads, 4 mini characters).
-- One avatar per AI profile, chosen in Settings or when creating or editing a profile.
+Orhun 0.2.6 (code 8)
+- Fixed “Orhun” wake word, pause during voice input and “Hide the robot” button.
+- Voice input: silence delay and maximum duration also apply to an empty Vosk result.
+- AI writing and Assistant: online AI first when allowed, local model as fallback (3 min), Stop button.
+- Robot: Stop button, 45 s local limit (20 s online) and online fallback on low RAM.
+- Low RAM: Qwen2.5 0.5B recommended and auto-selected, green/orange/red colour code for models.

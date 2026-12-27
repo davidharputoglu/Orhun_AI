@@ -701,7 +701,7 @@ object OnlineLlm {
             c.readTimeout = 60_000
             c.doOutput = true
             c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", "Orhun/0.2.5 (Android)")
+            c.setRequestProperty("User-Agent", "Orhun/0.2.6 (Android)")
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (service.apiKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${service.apiKey.trim()}")
             c.outputStream.use { it.write(bytes) }
