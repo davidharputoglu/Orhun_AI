@@ -1,8 +1,7 @@
-Orhun 0.7.0
-- Notlar ve belgeler: biçimlendirme, resimler, geçmiş ve geri yükleme.
-- Profiller: profil başına ayrı veriler, PIN veya parmak izi, çocuk süre sınırı.
-- Gizli mod: çıkmak için PIN veya parmak izi, ekran görüntüleri engelli.
-- Senaryolar ve komutlar: yeni koşullar ve eylemler, takvim düzenleme ve silme.
-- Bildirimler: kategoriler, özet, çeviri, sesli yanıt, geçmiş.
-- Klavye: temalar ve kişiler, yazı tipleri (Lato, Open Sans, Montserrat, Noto Sans, içe aktarma), 42 dilde çeviri, satır bazında el yazısı tanıma.
-- YouTube/Spotify arama, notlara ekran görüntüsü, SD kart araçları, tablet ve TV arayüzü, Hakkında kredileri.
+Orhun 0.2.5 (kod 7)
+- Erişilebilirlik: Braille, Mors kodu ve parmak alfabesi (42 dil), SMS, WhatsApp veya yazılan herhangi bir numaraya doğrudan gönderim.
+- Yazım: değiştir veya ekle seçenekleriyle rune dönüşümü, Latince metne tam dönüş.
+- Basit otomasyonlar (günler, saatler, mesaj, uygulama, bildirim) ve zamanlanmış mesajlar.
+- Robot: « Çok küçük » boyutu, 36–160 dp boyut kaydırıcısı ve « dönen runeler » avatarı.
+- Diller: uzak paket kataloğu, 39 tamamlanmış paket, yerelleştirilmiş yazı tipi ve hava durumu metinleri.
+- Daha hızlı kişiler, KB/MB/GB birimleri ve görüntü düzeltmeleri.

@@ -5,7 +5,7 @@
 
   [![Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml/badge.svg)](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml)
   [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-  [![Version](https://img.shields.io/badge/version-0.2.4-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
+  [![Version](https://img.shields.io/badge/version-0.2.5-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
   [![Android](https://img.shields.io/badge/Android-11%2B-brightgreen.svg)](https://developer.android.com/about/versions/11)
   [![F-Droid ready](https://img.shields.io/badge/F--Droid-ready-brightgreen.svg)](metadata/com.harputoglu.orhun.yml)
 
@@ -33,7 +33,7 @@
 - **Robot de bureau** : avatar « runes tournantes », tailles prédéfinies et curseur de taille libre (36 à 160 dp), accrochage aux bords et opacité réglable.
 - **Mises à jour** : vérification des versions sur GitHub Releases et mise à jour automatique optionnelle (silencieuse avec root, confirmation Android sinon).
 
-### 🆕 Nouveautés en préparation (après la 0.2.4)
+### 🆕 Version 0.2.5 (versionCode 7)
 
 - **Accessibilité** : outils Braille, code Morse et épellation (dactylologie) pour les 42 langues, dans les Outils, les Notes et Écriture. Envoi direct du résultat vers SMS, WhatsApp ou n'importe quel numéro saisi.
 - **Runes dans Écriture** : boutons « Tout en runes / Revenir en latin » et « Contenu en runes / Contenu en latin », avec retour exact au texte latin. Le dialogue des runes propose « Remplacer » et « Insérer ».
@@ -44,7 +44,7 @@
 - **Contacts et interface** : recherche plus rapide, mise à jour automatique si les contacts changent, tirer vers le bas pour actualiser. Unités de taille plus claires (KB/MB/GB). Corrections d'affichage (traduction, assistant, commandes vocales).
 - **Qualité** : nouveaux tests unitaires (Braille/Morse/signes, automatisations, planification, envoi automatique, format des packs, contacts phonétiques, traduction) et tests instrumentés UI sur émulateur dans la CI. Vérification automatique des 39 packs et des textes visibles.
 
-### 🆕 Version 0.2.4 (versionCode 6)
+#### Version 0.2.4 (versionCode 6)
 
 - **Assistant téléphone** : la liste des modèles et la conversation défilent dans une seule zone ; le champ de saisie reste fixé en bas.
 - **Navigation** : le libellé « Paramètres » ne se coupe plus sur deux lignes.
@@ -59,7 +59,7 @@
 ### 📥 Installation
 
 - **Android 11 ou plus** (minSdk 30).
-- APK d'essai : téléchargez-le depuis les [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), ou construisez-le localement. Le fichier `Orhun-v0.2.4-debug.apk` à la racine est ignoré par git. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
+- APK d'essai : téléchargez `Orhun-v0.2.5-debug.apk` depuis les [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), ou construisez-le localement. Les fichiers APK sont ignorés par git. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
 - Pour une version release signée, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
 - **F-Droid** : les métadonnées sont prêtes dans [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml). Les bibliothèques natives `llama.cpp` sont précompilées ; F-Droid demande de les reconstruire depuis leurs sources.
 
@@ -133,7 +133,7 @@
 - **Desktop robot**: “spinning runes” avatar, preset sizes and free size slider (36 to 160 dp), edge snapping and adjustable opacity.
 - **Updates**: GitHub Releases version checks and optional automatic update (silent with root, Android confirmation otherwise).
 
-### 🆕 What's new (after 0.2.4)
+### 🆕 Version 0.2.5 (versionCode 7)
 
 - **Accessibility**: Braille, Morse code and fingerspelling tools for all 42 languages, in Tools, Notes and Writer. Send the result directly to SMS, WhatsApp or any typed number.
 - **Runes in Writer**: “All in runes / Back to Latin” and “Content in runes / Content in Latin”, with exact return to the Latin text. The runes dialog offers “Replace” and “Insert”.
@@ -144,7 +144,7 @@
 - **Contacts and UI**: faster search, automatic refresh when contacts change, pull to refresh. Clearer size units (KB/MB/GB). Display fixes (translation, assistant, voice commands).
 - **Quality**: new unit tests (Braille/Morse/sign language, automations, scheduling, auto-send, pack format, phonetic contacts, translation) and instrumented UI tests on an emulator in CI. Automatic checks for the 39 packs and visible texts.
 
-### Version 0.2.4
+#### Version 0.2.4 (versionCode 6)
 
 Phone Assistant screen: model list and conversation scroll in one area while the input field stays fixed at the bottom; the "Settings" label in the bottom navigation no longer wraps to two lines.
 
@@ -154,7 +154,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 
 ### Install & build
 
-- Android 11+ (API 30). Test APK: download it from [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), or build it locally. The `Orhun-v0.2.4-debug.apk` file at the repo root is ignored by git. It is debug-signed: allow installation from unknown sources.
+- Android 11+ (API 30). Test APK: download `Orhun-v0.2.5-debug.apk` from [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), or build it locally. APK files are ignored by git. It is debug-signed: allow installation from unknown sources.
 - Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
 - CI: `.github/workflows/android.yml` (unit tests, language packs, debug APK, instrumented tests on an emulator).
@@ -189,7 +189,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - **Masaüstü robotu**: « dönen runeler » avatarı, hazır boyutlar ve serbest boyut kaydırıcısı (36–160 dp), kenarlara yapışma ve saydamlık ayarı.
 - **Güncellemeler**: GitHub Releases sürüm kontrolü ve isteğe bağlı otomatik güncelleme (root ile sessiz, aksi halde Android onayı).
 
-### 🆕 Yenilikler (0.2.4 sonrası)
+### 🆕 Sürüm 0.2.5 (versionCode 7)
 
 - **Erişilebilirlik**: 42 dil için Braille, Mors kodu ve heceleme (parmak alfabesi) araçları; Araçlar, Notlar ve Yazım ekranlarında. Sonucu SMS, WhatsApp veya yazılan herhangi bir numaraya doğrudan gönderin.
 - **Yazımda runeler**: « Tümünü runeye çevir / Latinceye dön » ve « İçeriği runeye çevir / Latinceye dön » düğmeleri, Latince metne tam dönüşle. Rune penceresinde « Değiştir » ve « Ekle » seçenekleri.
@@ -200,7 +200,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - **Kişiler ve arayüz**: daha hızlı arama, kişiler değişince otomatik yenileme, aşağı çekerek yenileme. Daha anlaşılır boyut birimleri (KB/MB/GB). Görüntü düzeltmeleri (çeviri, asistan, sesli komutlar).
 - **Kalite**: yeni birim testleri (Braille/Mors/işaret dili, otomasyonlar, zamanlama, otomatik gönderim, paket biçimi, fonetik kişiler, çeviri) ve CI'da emülatörde araçsal UI testleri. 39 paket ve görünür metinler otomatik denetlenir.
 
-### Sürüm 0.2.4
+#### Sürüm 0.2.4 (versionCode 6)
 
 Telefon Asistan ekranı: model listesi ve sohbet tek kaydırılabilir alanda; giriş alanı altta sabit kalır. Alt gezinme çubuğunda "Ayarlar" etiketi artık iki satıra bölünmez.
 
@@ -210,7 +210,7 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 
 ### Kurulum ve derleme
 
-- Android 11+ (API 30). Deneme APK'sı: [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases) sayfasından indirin veya yerelde derleyin. Proje kökündeki `Orhun-v0.2.4-debug.apk` git tarafından yok sayılır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
+- Android 11+ (API 30). Deneme APK'sı: [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases) sayfasından `Orhun-v0.2.5-debug.apk` dosyasını indirin veya yerelde derleyin. APK dosyaları git tarafından yok sayılır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
 - Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
 - CI: `.github/workflows/android.yml` (birim testleri, dil paketleri, debug APK, emülatörde araçsal testler).
