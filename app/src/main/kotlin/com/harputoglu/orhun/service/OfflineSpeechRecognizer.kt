@@ -125,6 +125,10 @@ class OfflineSpeechRecognizer(
                         partialText = JSONObject(recognizer.partialResult).optString("partial").trim()
                         onPartial(partialText)
                     }
+                }
+                // Les délais s'appliquent aussi quand Vosk renvoie un résultat vide
+                // (acceptWaveForm vrai sans texte), pas seulement dans la branche partielle.
+                if (!done) {
                     if (silenceTimeoutMs > 0 && partialText.isNotEmpty() && now - lastVoiceAt >= silenceTimeoutMs) break
                     if (maxDurationMs > 0 && now - startedAt >= maxDurationMs) break
                 }
