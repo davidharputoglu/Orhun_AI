@@ -8,6 +8,9 @@ enum class Fit {
     UNSUPPORTED_CPU
 }
 
+/** Code couleur de la liste des modèles : vert (bon), orange (limite), rouge (trop gros). */
+enum class FitLevel { GOOD, LIMITED, TOO_BIG }
+
 /** Fichier GGUF trouvé dans un dépôt (nom + taille en octets). */
 data class GgufFile(val name: String, val sizeBytes: Long)
 
@@ -53,11 +56,31 @@ object ModelAdvisor {
         return usable.firstOrNull { it.id == LOW_RAM_MODEL_ID } ?: usable.minByOrNull { it.sizeBytes }
     }
 
+    /** Part du budget RAM ou stockage au-delà de laquelle le modèle est « limite ». */
+    private const val NEAR_LIMIT_PERCENT = 90L
+
     fun fit(profile: DeviceProfile, sizeBytes: Long): Fit = when {
         !profile.supportsNativeLlm -> Fit.UNSUPPORTED_CPU
         sizeBytes > profile.ramModelLimitBytes -> Fit.RAM_INSUFFICIENT
         sizeBytes > profile.storageModelLimitBytes -> Fit.STORAGE_INSUFFICIENT
         else -> Fit.COMPATIBLE
+    }
+
+    /**
+     * Niveau pour le code couleur des modèles à télécharger :
+     * GOOD (vert), LIMITED (orange : proche de la limite ou lent sur RAM faible),
+     * TOO_BIG (rouge : ne tient pas en RAM/stockage ou processeur non pris en charge).
+     */
+    fun level(profile: DeviceProfile, model: ModelInfo): FitLevel {
+        val fit = fit(profile, model.sizeBytes)
+        if (fit != Fit.RECOMMENDED && fit != Fit.COMPATIBLE) return FitLevel.TOO_BIG
+        val nearRam = model.sizeBytes > profile.ramModelLimitBytes * NEAR_LIMIT_PERCENT / 100
+        val nearStorage = model.sizeBytes > profile.storageModelLimitBytes * NEAR_LIMIT_PERCENT / 100
+        return if (nearRam || nearStorage || isSlowOnDevice(profile, model)) {
+            FitLevel.LIMITED
+        } else {
+            FitLevel.GOOD
+        }
     }
 
     /**

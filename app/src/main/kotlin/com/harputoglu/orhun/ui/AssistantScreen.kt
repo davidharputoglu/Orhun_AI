@@ -3,8 +3,11 @@ package com.harputoglu.orhun.ui
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -85,6 +89,7 @@ import com.harputoglu.orhun.ai.DeviceProfile
 import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.EngineState
 import com.harputoglu.orhun.ai.Fit
+import com.harputoglu.orhun.ai.FitLevel
 import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ui.tv.LocalTvMode
 import com.harputoglu.orhun.ai.HfModelResult
@@ -795,6 +800,7 @@ private fun ModelPanel(
                 ModelRow(
                     model = model,
                     fit = fit,
+                    level = ModelAdvisor.level(profile, model),
                     installed = isInstalled,
                     active = isActive,
                     onChanged = onChanged,
@@ -1130,25 +1136,31 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: (
 private fun ModelRow(
     model: ModelInfo,
     fit: Fit,
+    level: FitLevel,
     installed: Boolean,
     active: Boolean,
     onChanged: () -> Unit,
     context: Context
 ) {
-    val badge = when (fit) {
-        Fit.RECOMMENDED -> stringResource(R.string.ai_model_recommended_device)
-        Fit.COMPATIBLE -> stringResource(R.string.ai_model_compatible)
-        Fit.RAM_INSUFFICIENT -> stringResource(R.string.ai_model_ram_insufficient)
-        Fit.STORAGE_INSUFFICIENT -> stringResource(R.string.ai_model_storage_insufficient)
-        Fit.UNSUPPORTED_CPU -> stringResource(R.string.device_cpu_unsupported)
+    val badge = when {
+        level == FitLevel.LIMITED -> stringResource(R.string.ai_model_limited)
+        fit == Fit.RECOMMENDED -> stringResource(R.string.ai_model_recommended_device)
+        fit == Fit.COMPATIBLE -> stringResource(R.string.ai_model_compatible)
+        fit == Fit.RAM_INSUFFICIENT -> stringResource(R.string.ai_model_ram_insufficient)
+        fit == Fit.STORAGE_INSUFFICIENT -> stringResource(R.string.ai_model_storage_insufficient)
+        else -> stringResource(R.string.device_cpu_unsupported)
     }
-    val badgeColor = when (fit) {
-        Fit.RECOMMENDED -> MaterialTheme.colorScheme.primary
-        Fit.COMPATIBLE -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> MaterialTheme.colorScheme.error
+    val dark = isSystemInDarkTheme()
+    val badgeColor = when (level) {
+        FitLevel.GOOD -> if (dark) Color(0xFF81C784) else Color(0xFF2E7D32)
+        FitLevel.LIMITED -> if (dark) Color(0xFFFFB74D) else Color(0xFFE65100)
+        FitLevel.TOO_BIG -> MaterialTheme.colorScheme.error
     }
-    val usable = fit == Fit.RECOMMENDED || fit == Fit.COMPATIBLE
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val usable = level != FitLevel.TOO_BIG
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(1.5.dp, badgeColor.copy(alpha = 0.7f))
+    ) {
         Row(
             modifier = Modifier.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1171,11 +1183,20 @@ private fun ModelRow(
                         color = MaterialTheme.colorScheme.primary
                     )
                 } else {
-                    Text(
-                        text = badge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = badgeColor
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(badgeColor)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = badgeColor
+                        )
+                    }
                 }
             }
             when {

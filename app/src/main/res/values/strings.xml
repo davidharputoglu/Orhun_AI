@@ -315,6 +315,7 @@
     <string name="device_cpu_unsupported">Processeur non compatible avec l’IA locale.</string>
     <string name="ai_model_recommended_device">Recommandé pour cet appareil</string>
     <string name="ai_model_compatible">Compatible</string>
+    <string name="ai_model_limited">Proche de la limite</string>
     <string name="ai_model_ram_insufficient">RAM insuffisante pour cet appareil</string>
     <string name="ai_model_storage_insufficient">Stockage insuffisant</string>
     <string name="hf_title">Recherche Hugging Face (optionnel)</string>

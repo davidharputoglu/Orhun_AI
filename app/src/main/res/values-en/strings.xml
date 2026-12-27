@@ -315,6 +315,7 @@
     <string name="device_cpu_unsupported">Processor not compatible with local AI.</string>
     <string name="ai_model_recommended_device">Recommended for this device</string>
     <string name="ai_model_compatible">Compatible</string>
+    <string name="ai_model_limited">Close to the limit</string>
     <string name="ai_model_ram_insufficient">Not enough RAM on this device</string>
     <string name="ai_model_storage_insufficient">Not enough storage</string>
     <string name="hf_title">Hugging Face search (optional)</string>
