@@ -43,13 +43,16 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -92,7 +95,9 @@ import com.harputoglu.orhun.ui.OnboardingActivity
 import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -430,6 +435,15 @@ private fun TvHomeScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var answer by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var askJob by remember { mutableStateOf<Job?>(null) }
+    var askSession by remember { mutableStateOf<TvAskSession?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            askSession?.stop()
+            askJob?.cancel()
+        }
+    }
 
     val time by produceState(initialValue = clockNow()) {
         while (true) {
@@ -460,10 +474,23 @@ private fun TvHomeScreen(
     val genericError = stringResource(R.string.tvx_error_generic)
     val answerTitle = stringResource(R.string.tvx_answer_title)
     val thinking = stringResource(R.string.tvx_thinking)
+    val stopLabel = stringResource(R.string.ai_stop)
+    val cancelledAnswer = stringResource(R.string.ai_cancelled)
     val sectionNotes = stringResource(R.string.tvx_section_notes)
     val noNotes = stringResource(R.string.tvx_no_notes)
     val quickTitle = stringResource(R.string.tvx_section_quick)
     val dpadHint = stringResource(R.string.tvx_dpad_hint)
+
+    fun stopAsk() {
+        val session = askSession
+        val job = askJob
+        askSession = null
+        askJob = null
+        session?.stop()
+        job?.cancel()
+        busy = false
+        answer = cancelledAnswer
+    }
 
     fun submit(text: String) {
         val clean = text.trim()
@@ -471,10 +498,19 @@ private fun TvHomeScreen(
         query = clean
         busy = true
         answer = ""
-        scope.launch {
-            val reply = runCatching {
-                withContext(Dispatchers.IO) { TvVoiceRemote.ask(context, prefs, clean) }
-            }.getOrElse { genericError }
+        val session = TvAskSession()
+        askSession = session
+        askJob = scope.launch {
+            val reply = try {
+                withContext(Dispatchers.IO) { TvVoiceRemote.ask(context, prefs, clean, session) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                genericError
+            }
+            if (askSession !== session || session.stopped) return@launch
+            askSession = null
+            askJob = null
             answer = reply.ifBlank { genericError }
             busy = false
             TvVoiceRemote.speak(context, prefs, answer)
@@ -656,11 +692,26 @@ private fun TvHomeScreen(
                 }
                 if (busy) {
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = thinking,
-                        fontSize = 22.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = thinking,
+                            fontSize = 22.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = { stopAsk() },
+                            modifier = Modifier.height(60.dp)
+                        ) {
+                            Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(24.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stopLabel, fontSize = 22.sp)
+                        }
+                    }
                 }
                 if (!busy && answer.isNotBlank()) {
                     Spacer(modifier = Modifier.height(16.dp))

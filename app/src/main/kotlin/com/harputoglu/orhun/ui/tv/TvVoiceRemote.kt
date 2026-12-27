@@ -8,11 +8,54 @@ import android.os.Looper
 import android.speech.RecognizerIntent
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.DeviceProfiles
+import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.ModelAdvisor
+import com.harputoglu.orhun.ai.OnlineLlm
+import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
 import com.harputoglu.orhun.util.CommandRouter
+import com.harputoglu.orhun.util.HabitStore
+import com.harputoglu.orhun.util.StyleStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
+
+/** Permet au bouton Arrêter de l'assistant TV d'annuler la génération locale en cours. */
+class TvAskSession {
+    @Volatile
+    var stopped: Boolean = false
+        private set
+
+    @Volatile
+    private var localGenerationId: Long? = null
+
+    @Synchronized
+    fun attachGeneration(id: Long) {
+        if (stopped) {
+            LlmEngine.cancelGeneration(id)
+        } else {
+            localGenerationId = id
+        }
+    }
+
+    @Synchronized
+    fun detachGeneration(id: Long) {
+        if (localGenerationId == id) localGenerationId = null
+    }
+
+    @Synchronized
+    fun stop() {
+        stopped = true
+        localGenerationId?.let { LlmEngine.cancelGeneration(it) }
+    }
+}
 
 /**
  * Télécommande vocale Android TV : prépare l'intent de reconnaissance vocale
@@ -22,6 +65,12 @@ import java.util.Locale
  * « lire les réponses » est active.
  */
 object TvVoiceRemote {
+
+    /** Délai maximal de la génération locale de l'assistant TV. */
+    private const val TV_LOCAL_TIMEOUT_MS = 45_000L
+
+    /** Délai local réduit quand l'IA en ligne est disponible. */
+    private const val TV_ONLINE_FALLBACK_MS = 20_000L
 
     const val ACTION_VOICE_COMMAND = "android.intent.action.VOICE_COMMAND"
     const val EXTRA_ASSIST_QUERY = "android.intent.extra.ASSIST_INPUT"
@@ -82,34 +131,138 @@ object TvVoiceRemote {
      * Envoie [text] à l'assistant : commandes locales d'abord, puis modèle IA local.
      * Ne bloque jamais l'appelant : toute exception devient un message lisible.
      */
-    suspend fun ask(context: Context, prefs: UserPreferences, text: String): String {
+    suspend fun ask(
+        context: Context,
+        prefs: UserPreferences,
+        text: String,
+        session: TvAskSession = TvAskSession()
+    ): String {
         val clean = text.trim()
         if (clean.isEmpty()) return ""
         val app = context.applicationContext
         val routed = runCatching { CommandRouter.handle(app, prefs, clean) }.getOrNull()
         if (!routed.isNullOrBlank()) return routed
+        if (session.stopped) return app.getString(R.string.ai_cancelled)
 
-        val model = runCatching { LlmEngine.installedModel(app) }.getOrNull()
-            ?: return app.getString(R.string.tvx_no_model)
-        if (!runCatching { LlmEngine.isInstalled(app, model) }.getOrDefault(false)) {
-            return app.getString(R.string.tvx_error_no_model)
+        val installed = runCatching { LlmEngine.installedModel(app) }.getOrNull()
+        val model = installed?.takeIf {
+            runCatching { LlmEngine.isInstalled(app, it) }.getOrDefault(false)
         }
-        val result = runCatching {
-            LlmEngine.generate(
-                context = app,
-                history = listOf(ChatTurn("user", clean)),
-                maxTokens = prefs.aiMaxTokens,
-                temperature = prefs.aiTemperature
-            )
-        }.getOrNull() ?: return app.getString(R.string.tvx_error_generic)
+        val onlineAllowed = runCatching { OnlineLlm.isFallbackAllowed(app, prefs) }.getOrDefault(false)
+        if (model == null && !onlineAllowed) {
+            return app.getString(if (installed == null) R.string.tvx_no_model else R.string.tvx_error_no_model)
+        }
 
+        val profile = withContext(Dispatchers.IO) {
+            runCatching { DeviceProfiles.collect(app) }.getOrNull()
+        }
+        // Même règle que l'assistant du téléphone et le robot : si le modèle local est
+        // lent sur cet appareil et que l'IA en ligne est disponible, on passe tout de suite en ligne.
+        val onlineFirst = onlineAllowed && model != null && profile != null &&
+            ModelAdvisor.isSlowOnDevice(profile, model)
+        val history = listOf(ChatTurn("user", clean))
+        var localTimedOut = false
+        var result = GenerateResult("", errorCode = if (model == null) -31 else -1)
+
+        if (model != null && !onlineFirst) {
+            val generationId = LlmEngine.newGenerationId()
+            session.attachGeneration(generationId)
+            val localLimit = if (onlineAllowed) TV_ONLINE_FALLBACK_MS else TV_LOCAL_TIMEOUT_MS
+            try {
+                coroutineScope {
+                    val timeoutJob = launch {
+                        delay(localLimit)
+                        if (!session.stopped) {
+                            localTimedOut = true
+                            LlmEngine.cancelGeneration(generationId)
+                        }
+                    }
+                    try {
+                        result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                LlmEngine.generate(
+                                    context = app,
+                                    history = history,
+                                    maxTokens = prefs.aiMaxTokens,
+                                    temperature = prefs.aiTemperature,
+                                    generationId = generationId
+                                )
+                            }.getOrNull() ?: GenerateResult("", errorCode = -1)
+                        }
+                    } finally {
+                        timeoutJob.cancel()
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } finally {
+                session.detachGeneration(generationId)
+            }
+        }
+
+        if (session.stopped) return app.getString(R.string.ai_cancelled)
+        val stoppedByTimeout = localTimedOut && result.cancelled
+        // Repli en ligne si le modèle local est absent, en erreur ou trop lent.
+        if (onlineAllowed && (onlineFirst || stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
+            var online: GenerateResult? = null
+            try {
+                online = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val system = buildOnlineSystemPrompt(app, prefs)
+                        val service = OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, clean)
+                        OnlineLlm.generate(
+                            context = app,
+                            prefs = prefs,
+                            systemPrompt = system,
+                            history = history,
+                            serviceId = service,
+                            maxTokens = prefs.aiMaxTokens,
+                            temperature = prefs.aiTemperature
+                        )
+                    }.getOrNull()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            }
+            if (session.stopped) return app.getString(R.string.ai_cancelled)
+            if (online?.text?.isNotBlank() == true) {
+                result = online
+                localTimedOut = false
+            } else if (stoppedByTimeout) {
+                result = GenerateResult("", errorCode = -1)
+                localTimedOut = false
+            }
+        }
+        if (localTimedOut && result.cancelled) {
+            result = GenerateResult("", errorCode = -1)
+        }
+        if (session.stopped) return app.getString(R.string.ai_cancelled)
         val reply = result.text.trim()
         if (reply.isNotEmpty()) return reply
-        return when (result.errorCode) {
-            -2 -> app.getString(R.string.tvx_error_context)
-            -20, -21, -22 -> app.getString(R.string.tvx_error_no_model)
+        return when {
+            result.cancelled -> app.getString(R.string.ai_cancelled)
+            result.errorCode == -2 -> app.getString(R.string.tvx_error_context)
+            result.errorCode == -20 || result.errorCode == -21 || result.errorCode == -22 ->
+                app.getString(R.string.tvx_error_no_model)
             else -> app.getString(R.string.tvx_error_generic)
         }
+    }
+
+    private suspend fun buildOnlineSystemPrompt(context: Context, prefs: UserPreferences): String {
+        var system = PromptBuilder.systemPrompt(
+            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
+        )
+        if (prefs.styleLearningEnabled && !prefs.incognito) {
+            val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
+            if (hint.isNotBlank()) system += "\n" + hint
+        }
+        if (!prefs.incognito) {
+            val habitHint = runCatching {
+                HabitStore.promptHint(context, prefs.activeProfileId, prefs.uiLanguage)
+            }.getOrDefault("")
+            if (habitHint.isNotBlank()) system += "\n" + habitHint
+        }
+        return system
     }
 
     /** Lit la réponse à voix haute si l'option est activée (sans stockage). */
