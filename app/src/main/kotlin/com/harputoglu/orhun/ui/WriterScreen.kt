@@ -464,7 +464,34 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     }
                     val ask = "$styleInstruction\n\nRédige : $userPrompt\nRéponds uniquement par le document, sans commentaire."
                     var content = ""
-                    if (model != null) {
+                    // Si le service en ligne est activé et autorisé, l'utiliser en premier
+                    // sans attendre le modèle local.
+                    if (onlineAllowed && !stopRequested) {
+                        partial = ""
+                        val system = PromptBuilder.systemPrompt(
+                            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
+                        ) + " Réponds uniquement par le document demandé, sans commentaire."
+                        val service = withContext(Dispatchers.IO) {
+                            runCatching { OnlineLlm.chooseServiceId(context, OnlineLlm.AUTO_ID, userPrompt) }.getOrNull()
+                        }
+                        val online = withContext(Dispatchers.IO) {
+                            runCatching {
+                                OnlineLlm.generate(
+                                    context = context,
+                                    prefs = prefs,
+                                    systemPrompt = system,
+                                    history = listOf(ChatTurn("user", ask)),
+                                    serviceId = service,
+                                    maxTokens = 768,
+                                    temperature = 0.7f
+                                )
+                            }.getOrNull()
+                        }
+                        if (!stopRequested) content = online?.text?.trim().orEmpty()
+                    }
+                    // Modèle local : premier choix si l'IA en ligne n'est pas activée,
+                    // sinon secours quand le service en ligne échoue ou ne répond rien.
+                    if (content.isEmpty() && !stopRequested && model != null) {
                         // Le texte s'affiche au fur et à mesure. Un délai maximal et le bouton
                         // Arrêter évitent une attente sans fin sur un modèle local trop lent.
                         val sb = StringBuilder()
@@ -508,30 +535,6 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         if (!stopRequested && !timedOut) {
                             content = result?.text?.trim().orEmpty()
                         }
-                    }
-                    // Repli en ligne si le modèle local est absent, en erreur ou trop lent.
-                    if (content.isEmpty() && !stopRequested && onlineAllowed) {
-                        partial = ""
-                        val system = PromptBuilder.systemPrompt(
-                            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
-                        ) + " Réponds uniquement par le document demandé, sans commentaire."
-                        val service = withContext(Dispatchers.IO) {
-                            runCatching { OnlineLlm.chooseServiceId(context, OnlineLlm.AUTO_ID, userPrompt) }.getOrNull()
-                        }
-                        val online = withContext(Dispatchers.IO) {
-                            runCatching {
-                                OnlineLlm.generate(
-                                    context = context,
-                                    prefs = prefs,
-                                    systemPrompt = system,
-                                    history = listOf(ChatTurn("user", ask)),
-                                    serviceId = service,
-                                    maxTokens = 768,
-                                    temperature = 0.7f
-                                )
-                            }.getOrNull()
-                        }
-                        content = online?.text?.trim().orEmpty()
                     }
                     if (stopRequested || content.isEmpty()) {
                         busy = false
