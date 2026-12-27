@@ -17,9 +17,30 @@ data class GgufFile(val name: String, val sizeBytes: Long)
  */
 object ModelAdvisor {
 
+    /** Modèle conseillé sur les téléphones à RAM faible (4 Go ou moins). */
+    const val LOW_RAM_MODEL_ID = "qwen2.5-0.5b"
+
     private val quantPreference = listOf(
         "q4_k_m", "q4_0", "q5_k_m", "q5_0", "q8_0", "q6_k", "q3_k_m", "q4_k_s", "q2_k"
     )
+
+    /** Vrai si l'appareil a une RAM faible (palier LOW : moins de 5,5 Go). */
+    fun isLowRam(profile: DeviceProfile): Boolean = profile.tier == DeviceTier.LOW
+
+    private fun runsOn(profile: DeviceProfile, model: ModelInfo): Boolean =
+        profile.supportsNativeLlm && model.sizeBytes <= profile.ramModelLimitBytes
+
+    /**
+     * Modèle à choisir automatiquement sur un appareil à RAM faible : Qwen2.5 0.5B
+     * s'il est installé et tient en RAM, sinon le plus petit modèle installé qui tient.
+     * Retourne null sur un appareil avec assez de RAM (le choix de l'utilisateur s'applique).
+     */
+    fun preferredInstalled(profile: DeviceProfile, installed: List<ModelInfo>): ModelInfo? {
+        if (!isLowRam(profile)) return null
+        val usable = installed.filter { runsOn(profile, it) }
+        if (usable.isEmpty()) return null
+        return usable.firstOrNull { it.id == LOW_RAM_MODEL_ID } ?: usable.minByOrNull { it.sizeBytes }
+    }
 
     fun fit(profile: DeviceProfile, sizeBytes: Long): Fit = when {
         !profile.supportsNativeLlm -> Fit.UNSUPPORTED_CPU
@@ -29,15 +50,18 @@ object ModelAdvisor {
     }
 
     /**
-     * Évalue chaque modèle. Le plus grand modèle compatible devient RECOMMENDED,
-     * les autres modèles compatibles restent COMPATIBLE.
+     * Évalue chaque modèle. Sur un appareil à RAM faible, le plus petit modèle compatible
+     * (Qwen2.5 0.5B) devient RECOMMENDED. Sur un appareil avec assez de RAM, le plus grand
+     * modèle compatible devient RECOMMENDED. Les autres modèles compatibles restent COMPATIBLE.
      */
     fun rank(profile: DeviceProfile, models: List<ModelInfo>): List<Pair<ModelInfo, Fit>> {
         val evaluated = models.map { it to fit(profile, it.sizeBytes) }
-        val best = evaluated
-            .filter { it.second == Fit.COMPATIBLE }
-            .maxByOrNull { it.first.sizeBytes }
-            ?.first
+        val compatible = evaluated.filter { it.second == Fit.COMPATIBLE }
+        val best = if (isLowRam(profile)) {
+            compatible.minByOrNull { it.first.sizeBytes }?.first
+        } else {
+            compatible.maxByOrNull { it.first.sizeBytes }?.first
+        }
         return evaluated.map { (model, fit) ->
             model to if (fit == Fit.COMPATIBLE && model.id == best?.id) Fit.RECOMMENDED else fit
         }

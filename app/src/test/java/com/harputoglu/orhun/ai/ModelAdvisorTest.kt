@@ -24,12 +24,27 @@ class ModelAdvisorTest {
     private val oldPhone = DeviceProfile(2000, 800, 8_000, 4, listOf("armeabi-v7a"))
 
     @Test
-    fun fourGbPhoneRecommendsLargestSmallModel() {
+    fun fourGbPhoneRecommendsSmallestModel() {
         val models = listOf(model("small", 398), model("medium", 986), model("large", 4373))
         val ranked = ModelAdvisor.rank(armPhone, models)
-        assertEquals(Fit.COMPATIBLE, ranked.first { it.first.id == "small" }.second)
-        assertEquals(Fit.RECOMMENDED, ranked.first { it.first.id == "medium" }.second)
+        assertEquals(Fit.RECOMMENDED, ranked.first { it.first.id == "small" }.second)
+        assertEquals(Fit.COMPATIBLE, ranked.first { it.first.id == "medium" }.second)
         assertEquals(Fit.RAM_INSUFFICIENT, ranked.first { it.first.id == "large" }.second)
+    }
+
+    @Test
+    fun lowRamPhoneAutoChoosesQwen05BWhenInstalled() {
+        val small = model(ModelAdvisor.LOW_RAM_MODEL_ID, 398)
+        val medium = model("qwen2.5-1.5b", 986)
+        assertEquals(small, ModelAdvisor.preferredInstalled(armPhone, listOf(medium, small)))
+        assertEquals(medium, ModelAdvisor.preferredInstalled(armPhone, listOf(medium)))
+    }
+
+    @Test
+    fun highRamPhoneKeepsManualChoice() {
+        val small = model(ModelAdvisor.LOW_RAM_MODEL_ID, 398)
+        val large = model("large", 4373)
+        assertNull(ModelAdvisor.preferredInstalled(bigPhone, listOf(small, large)))
     }
 
     @Test

@@ -77,11 +77,23 @@ object LlmEngine {
     }
 
     fun installedModel(context: Context): ModelInfo? {
-        val installed = installedModels(context)
+        val app = context.applicationContext
+        val installed = installedModels(app)
         if (installed.isEmpty()) return null
-        val wanted = runCatching {
-            UserPreferences(context.applicationContext).activeModelId
-        }.getOrDefault("")
+        val prefs = runCatching { UserPreferences(app) }.getOrNull()
+        val wanted = runCatching { prefs?.activeModelId ?: "" }.getOrDefault("")
+        // Sur un téléphone à RAM faible, choisir Qwen2.5 0.5B automatiquement
+        // tant que l'utilisateur n'a pas choisi lui-même un autre modèle.
+        if (prefs != null && !prefs.activeModelManual) {
+            val profile = runCatching { DeviceProfiles.collect(app) }.getOrNull()
+            val auto = profile?.let { ModelAdvisor.preferredInstalled(it, installed) }
+            if (auto != null) {
+                if (wanted != auto.id && wanted != auto.fileName) {
+                    runCatching { prefs.activeModelId = auto.id }
+                }
+                return auto
+            }
+        }
         return installed.firstOrNull { it.id == wanted || it.fileName == wanted } ?: installed.first()
     }
 
@@ -97,6 +109,7 @@ object LlmEngine {
         val app = context.applicationContext
         if (!isInstalled(app, model)) return
         UserPreferences(app).activeModelId = model.id
+        UserPreferences(app).activeModelManual = true
         scope.launch {
             loadMutex.withLock {
                 if (loadedModelId != model.id) unloadLocked()
@@ -245,6 +258,7 @@ object LlmEngine {
                 saveToRegistry(app, model.copy(fileName = finalFile.name, sizeBytes = finalFile.length()))
                 // Le modèle qui vient d'être téléchargé devient le modèle actif.
                 UserPreferences(app).activeModelId = model.id
+                UserPreferences(app).activeModelManual = false
                 _state.value = EngineState.NoModel
                 refresh(app)
             } catch (e: CancellationException) {
@@ -280,6 +294,7 @@ object LlmEngine {
                 removeFromRegistry(app, model.fileName)
                 if (prefs.activeModelId == model.id || prefs.activeModelId == model.fileName) {
                     prefs.activeModelId = ""
+                    prefs.activeModelManual = false
                 }
                 _state.value = EngineState.NoModel
             }
