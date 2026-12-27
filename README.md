@@ -5,7 +5,7 @@
 
   [![Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml/badge.svg)](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml)
   [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-  [![Version](https://img.shields.io/badge/version-0.2.5-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
+  [![Version](https://img.shields.io/badge/version-0.2.6-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
   [![Android](https://img.shields.io/badge/Android-11%2B-brightgreen.svg)](https://developer.android.com/about/versions/11)
   [![F-Droid ready](https://img.shields.io/badge/F--Droid-ready-brightgreen.svg)](metadata/com.harputoglu.orhun.yml)
 
@@ -33,7 +33,16 @@
 - **Robot de bureau** : avatar « runes tournantes », tailles prédéfinies et curseur de taille libre (36 à 160 dp), accrochage aux bords et opacité réglable.
 - **Mises à jour** : vérification des versions sur GitHub Releases et mise à jour automatique optionnelle (silencieuse avec root, confirmation Android sinon).
 
-### 🆕 Version 0.2.5 (versionCode 7)
+### 🆕 Version 0.2.6 (versionCode 8)
+
+- **Mot d'activation** : « Orhun » est reconnu même avec des mots coupés. Le mot d'activation est mis en pause pendant la saisie vocale. « Désactive-toi » coupe aussi le mot d'activation. Nouveau bouton « Masquer le robot » dans Paramètres.
+- **Saisie vocale** : le délai de silence (2,5 s) et la durée maximale (20 s) s'appliquent aussi quand Vosk renvoie un résultat vide, pas seulement avec un texte partiel.
+- **Rédaction avec l'IA** : la réponse s'affiche au fur et à mesure, avec un bouton Arrêter et une limite de 3 minutes pour le modèle local. Si l'IA en ligne est activée et autorisée, elle est utilisée en premier ; le modèle local reste en secours. La génération locale est annulée si la fenêtre se ferme.
+- **Assistant** : l'IA en ligne est utilisée en premier quand elle est activée et autorisée, avec le modèle local en secours et une limite de 3 minutes. Arrêter et Échap coupent aussi une requête en ligne.
+- **Robot** : bouton Arrêter, limite locale de 45 s (20 s si l'IA en ligne est disponible) et IA en ligne utilisée directement si le modèle local est lent sur un téléphone à RAM faible. La connexion en ligne est coupée à l'arrêt.
+- **Modèles et RAM faible** : l'application conseille et choisit automatiquement Qwen2.5 0.5B sur un téléphone à RAM faible, avec un avertissement si Qwen2.5 1.5B est actif. Code couleur dans la liste : vert (bon), orange « Proche de la limite », rouge (trop gros ou non pris en charge).
+
+#### Version 0.2.5 (versionCode 7)
 
 - **Accessibilité** : outils Braille, code Morse et épellation (dactylologie) pour les 42 langues, dans les Outils, les Notes et Écriture. Envoi direct du résultat vers SMS, WhatsApp ou n'importe quel numéro saisi.
 - **Runes dans Écriture** : boutons « Tout en runes / Revenir en latin » et « Contenu en runes / Contenu en latin », avec retour exact au texte latin. Le dialogue des runes propose « Remplacer » et « Insérer ».
@@ -60,7 +69,7 @@
 
 - **Guide détaillé pour téléphone** : voir la page [Installation du wiki](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-français) (méthodes, permissions, Play Protect, erreur « Application non installée »).
 - **Android 11 ou plus** (minSdk 30).
-- APK d'essai : suivez la section [Télécharger l'APK depuis GitHub Actions](#apk-fr). L'artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
+- APK d'essai : téléchargez [Orhun-v0.2.6-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.6/Orhun-v0.2.6-debug.apk) depuis la [release v0.2.6](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.6), ou suivez la section [Télécharger l'APK depuis GitHub Actions](#apk-fr). L'artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
 - Pour une version release signée, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
 - **F-Droid** : les métadonnées sont prêtes dans [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml). Les bibliothèques natives `llama.cpp` sont précompilées ; F-Droid demande de les reconstruire depuis leurs sources.
 
@@ -136,7 +145,16 @@
 - **Desktop robot**: “spinning runes” avatar, preset sizes and free size slider (36 to 160 dp), edge snapping and adjustable opacity.
 - **Updates**: GitHub Releases version checks and optional automatic update (silent with root, Android confirmation otherwise).
 
-### 🆕 Version 0.2.5 (versionCode 7)
+### 🆕 Version 0.2.6 (versionCode 8)
+
+- **Wake word**: “Orhun” is recognised even when words are split. The wake word pauses while you use voice input. “Désactive-toi” also turns off the wake word. New “Hide the robot” button in Settings.
+- **Voice input**: the silence delay (2.5 s) and maximum duration (20 s) also apply when Vosk returns an empty result, not only when there is partial text.
+- **AI writing**: the answer appears as it is generated, with a Stop button and a 3-minute limit for the local model. When the online AI is enabled and allowed, it is used first; the local model stays as a fallback. Local generation is cancelled if the window closes.
+- **Assistant**: the online AI is used first when it is enabled and allowed, with the local model as a fallback and a 3-minute limit. Stop and Escape also cancel an online request.
+- **Robot**: Stop button, 45 s local limit (20 s when the online AI is available), and the online AI is used directly when the local model is slow on a low-RAM phone. The online connection is closed on stop.
+- **Models and low RAM**: the app recommends and automatically selects Qwen2.5 0.5B on a low-RAM phone, with a warning when Qwen2.5 1.5B is active. Colour code in the list: green (good), orange “Close to the limit”, red (too large or unsupported).
+
+#### Version 0.2.5 (versionCode 7)
 
 - **Accessibility**: Braille, Morse code and fingerspelling tools for all 42 languages, in Tools, Notes and Writer. Send the result directly to SMS, WhatsApp or any typed number.
 - **Runes in Writer**: “All in runes / Back to Latin” and “Content in runes / Content in Latin”, with exact return to the Latin text. The runes dialog offers “Replace” and “Insert”.
@@ -158,7 +176,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 ### Install & build
 
 - **Detailed phone guide**: see the [wiki Installation page](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-english) (methods, permissions, Play Protect, “App not installed” error).
-- Android 11+ (API 30). Test APK: follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
+- Android 11+ (API 30). Test APK: download [Orhun-v0.2.6-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.6/Orhun-v0.2.6-debug.apk) from the [v0.2.6 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.6), or follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
 - Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
 - CI: `.github/workflows/android.yml` (unit tests, language packs, debug APK, instrumented tests on an emulator).
@@ -195,7 +213,16 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - **Masaüstü robotu**: « dönen runeler » avatarı, hazır boyutlar ve serbest boyut kaydırıcısı (36–160 dp), kenarlara yapışma ve saydamlık ayarı.
 - **Güncellemeler**: GitHub Releases sürüm kontrolü ve isteğe bağlı otomatik güncelleme (root ile sessiz, aksi halde Android onayı).
 
-### 🆕 Sürüm 0.2.5 (versionCode 7)
+### 🆕 Sürüm 0.2.6 (versionCode 8)
+
+- **Uyandırma kelimesi**: « Orhun » kelimeler bölünse bile tanınır. Sesli giriş sırasında uyandırma kelimesi duraklatılır. « Désactive-toi » uyandırma kelimesini de kapatır. Ayarlar'da yeni « Robotu gizle » düğmesi.
+- **Sesli giriş**: sessizlik süresi (2,5 sn) ve en fazla süre (20 sn), yalnızca kısmi metin olduğunda değil, Vosk boş sonuç döndürdüğünde de uygulanır.
+- **YZ ile yazım**: yanıt üretilirken görünür; Durdur düğmesi ve yerel model için 3 dakikalık sınır vardır. Çevrimiçi YZ etkin ve izinliyse önce o kullanılır; yerel model yedek olarak kalır. Pencere kapanırsa yerel üretim iptal edilir.
+- **Asistan**: çevrimiçi YZ etkin ve izinliyse önce o kullanılır; yerel model yedek ve sınır 3 dakikadır. Durdur ve Esc çevrimiçi isteği de iptal eder.
+- **Robot**: Durdur düğmesi, 45 sn yerel sınır (çevrimiçi YZ varsa 20 sn) ve düşük RAM'li telefonda yerel model yavaşsa çevrimiçi YZ doğrudan kullanılır. Durdurulunca çevrimiçi bağlantı kapatılır.
+- **Modeller ve düşük RAM**: uygulama düşük RAM'li telefonda Qwen2.5 0.5B modelini önerir ve otomatik seçer; Qwen2.5 1.5B etkinse uyarı gösterir. Listede renk kodu: yeşil (iyi), turuncu « Sınıra yakın », kırmızı (çok büyük veya desteklenmiyor).
+
+#### Sürüm 0.2.5 (versionCode 7)
 
 - **Erişilebilirlik**: 42 dil için Braille, Mors kodu ve heceleme (parmak alfabesi) araçları; Araçlar, Notlar ve Yazım ekranlarında. Sonucu SMS, WhatsApp veya yazılan herhangi bir numaraya doğrudan gönderin.
 - **Yazımda runeler**: « Tümünü runeye çevir / Latinceye dön » ve « İçeriği runeye çevir / Latinceye dön » düğmeleri, Latince metne tam dönüşle. Rune penceresinde « Değiştir » ve « Ekle » seçenekleri.
@@ -217,7 +244,7 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 ### Kurulum ve derleme
 
 - **Ayrıntılı telefon kılavuzu**: [wiki Kurulum sayfasına](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-türkçe) bakın (yöntemler, izinler, Play Protect, « Uygulama yüklenemedi » hatası).
-- Android 11+ (API 30). Deneme APK'sı: [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
+- Android 11+ (API 30). Deneme APK'sı: [v0.2.6 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.6) sayfasından [Orhun-v0.2.6-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.6/Orhun-v0.2.6-debug.apk) dosyasını indirin veya [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
 - Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
 - CI: `.github/workflows/android.yml` (birim testleri, dil paketleri, debug APK, emülatörde araçsal testler).

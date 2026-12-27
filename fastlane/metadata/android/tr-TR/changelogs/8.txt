@@ -1,3 +1,6 @@
-Orhun 0.7.1
-- Avatar galerisi: 9 yerleşik avatar (Orhun robotu, 4 robot kafası, 4 mini karakter).
-- Her YZ profili için Ayarlar’dan veya profil oluştururken/düzenlerken seçilen bir avatar.
+Orhun 0.2.6 (kod 8)
+- « Orhun » uyandırma kelimesi düzeltildi, sesli girişte duraklatma ve « Robotu gizle » düğmesi.
+- Sesli giriş: sessizlik süresi ve en fazla süre boş Vosk sonucunda da uygulanır.
+- YZ ile yazım ve Asistan: izinliyse önce çevrimiçi YZ, yedek yerel model (3 dk), Durdur düğmesi.
+- Robot: Durdur düğmesi, 45 sn yerel sınır (çevrimiçiyse 20 sn) ve düşük RAM'de çevrimiçi yedek.
+- Düşük RAM: Qwen2.5 0.5B önerilir ve otomatik seçilir, modellerde yeşil/turuncu/kırmızı renk kodu.
