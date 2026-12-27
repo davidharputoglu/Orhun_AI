@@ -471,47 +471,17 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 val profile = withContext(Dispatchers.IO) {
                     runCatching { DeviceProfiles.collect(this@OverlayService) }.getOrNull()
                 }
-                val onlineFirst = onlineAllowed && model != null && profile != null &&
+                val preferOnline = onlineAllowed && runCatching {
+                    OnlineLlm.isOnlineFirst(this@OverlayService)
+                }.getOrDefault(false)
+                val slowLocal = model != null && profile != null &&
                     ModelAdvisor.isSlowOnDevice(profile, model)
+                val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
                 var localTimedOut = false
-                var result = if (model != null && !onlineFirst) {
-                    val sb = StringBuilder()
-                    val localLimit = if (onlineAllowed) ROBOT_ONLINE_FALLBACK_MS else ROBOT_LOCAL_TIMEOUT_MS
-                    val generationId = LlmEngine.newGenerationId()
-                    activeLocalGenerationId = generationId
-                    val timeoutJob = launch {
-                        delay(localLimit)
-                        localTimedOut = true
-                        LlmEngine.cancelGeneration(generationId)
-                    }
-                    try {
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                LlmEngine.generate(this@OverlayService, history, generationId = generationId) { piece ->
-                                    sb.append(piece)
-                                    handler.post {
-                                        if (answerSeq == seq && RobotState.thinking) {
-                                            streamAnswer(sb.toString())
-                                            composeView?.postDelayed({ clampPanel() }, 120)
-                                        }
-                                    }
-                                }
-                            }.getOrNull() ?: GenerateResult("", errorCode = -1)
-                        }
-                    } finally {
-                        timeoutJob.cancel()
-                        if (activeLocalGenerationId == generationId) activeLocalGenerationId = null
-                    }
-                } else {
-                    GenerateResult("", errorCode = if (model == null) -20 else -1)
-                }
-                if (!isActive || answerSeq != seq) return@launch
-                val stoppedByTimeout = localTimedOut && result.cancelled
-                // Repli en ligne si le modèle local est absent, en erreur ou trop lent.
-                // Si le modèle local est lent sur cet appareil (ex. Qwen 1.5B sur 4 Go)
-                // et que l'IA en ligne est activée, on l'utilise tout de suite.
-                if (onlineAllowed && (onlineFirst || stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
-                    if (onlineFirst || stoppedByTimeout) {
+                var result = GenerateResult("", errorCode = if (model == null) -20 else -1)
+
+                suspend fun runOnline() {
+                    if (onlineFirst || localTimedOut) {
                         RobotState.statusMessage = localizedString(R.string.ai_thinking)
                         RobotState.writtenChars = Int.MAX_VALUE
                         composeView?.postDelayed({ clampPanel() }, 120)
@@ -534,6 +504,60 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         result = online
                         localTimedOut = false
                     }
+                }
+
+                suspend fun runLocal() {
+                    val sb = StringBuilder()
+                    val localLimit = if (onlineAllowed && !onlineFirst) ROBOT_ONLINE_FALLBACK_MS else ROBOT_LOCAL_TIMEOUT_MS
+                    val generationId = LlmEngine.newGenerationId()
+                    activeLocalGenerationId = generationId
+                    val timeoutJob = launch {
+                        delay(localLimit)
+                        if (isActive && answerSeq == seq) {
+                            localTimedOut = true
+                            LlmEngine.cancelGeneration(generationId)
+                        }
+                    }
+                    try {
+                        result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                LlmEngine.generate(this@OverlayService, history, generationId = generationId) { piece ->
+                                    sb.append(piece)
+                                    handler.post {
+                                        if (answerSeq == seq && RobotState.thinking) {
+                                            streamAnswer(sb.toString())
+                                            composeView?.postDelayed({ clampPanel() }, 120)
+                                        }
+                                    }
+                                }
+                            }.getOrNull() ?: GenerateResult("", errorCode = -1)
+                        }
+                    } finally {
+                        timeoutJob.cancel()
+                        if (activeLocalGenerationId == generationId) activeLocalGenerationId = null
+                    }
+                }
+
+                if (!isActive || answerSeq != seq) return@launch
+                // IA en ligne d'abord si l'utilisateur l'a demandé (ou si le modèle local est
+                // lent sur cet appareil, ex. Qwen 1.5B sur 4 Go), puis modèle local en secours.
+                // Sinon : modèle local d'abord, puis IA en ligne si le local échoue ou est trop lent.
+                if (onlineFirst) {
+                    runOnline()
+                    if (!isActive || answerSeq != seq) return@launch
+                    if (result.text.isBlank() && model != null) {
+                        runLocal()
+                    }
+                } else if (model != null) {
+                    runLocal()
+                    if (!isActive || answerSeq != seq) return@launch
+                    val stoppedByTimeout = localTimedOut && result.cancelled
+                    if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
+                        runOnline()
+                    }
+                }
+                if (localTimedOut && result.cancelled) {
+                    result = GenerateResult("", errorCode = -1)
                 }
                 if (!isActive || answerSeq != seq) return@launch
                 generatedText = result.text.isNotBlank()

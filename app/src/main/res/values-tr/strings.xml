@@ -343,6 +343,8 @@
     <string name="online_simple_title">Çevrimiçi YZ (isteğe bağlı)</string>
     <string name="online_simple_note">Telefonunuzdaki model yanıt veremezse Orhun mesajınızı çevrimiçi bir hizmete gönderebilir. Mesajınız bu durumda telefondan çıkar.</string>
     <string name="online_simple_enable">Yerel model başarısız olursa çevrimiçi hizmet kullan</string>
+    <string name="online_simple_first">Önce çevrimiçi YZ’yi kullan (yerel modelden önce)</string>
+    <string name="online_simple_first_note">Varsayılan olarak Orhun önce yerel modeli kullanır, model başarısız olursa veya bu cihazda çok yavaşsa çevrimiçi olur. Seçenek açıksa önce çevrimiçi YZ denenir, başarısız olursa yedek olarak yerel model kullanılır.</string>
     <string name="online_simple_provider">Hizmet</string>
     <string name="online_simple_key">API anahtarı</string>
     <string name="online_simple_advanced">Modeli veya adresi değiştir</string>

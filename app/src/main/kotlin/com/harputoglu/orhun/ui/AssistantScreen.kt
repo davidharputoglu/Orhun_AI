@@ -314,18 +314,18 @@ fun AssistantScreen() {
                 }
                 return onlineResult
             }
-            val onlineFirst = onlineAllowed && model != null && ModelAdvisor.isSlowOnDevice(profile, model)
+            val preferOnline = onlineAllowed && OnlineLlm.isOnlineFirst(context)
+            val slowLocal = model != null && ModelAdvisor.isSlowOnDevice(profile, model)
+            val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
             var localTimedOut = false
-            var result: GenerateResult
-            // Modèle local : premier choix, sauf quand il est lent et que l'IA en ligne est
-            // disponible (passage direct en ligne, comme le robot).
-            if (model != null && !onlineFirst) {
+            var result = GenerateResult("", errorCode = if (model == null) -31 else -1)
+            suspend fun runLocal(): GenerateResult {
                 streaming = ""
                 val sb = StringBuilder()
                 val generationId = LlmEngine.newGenerationId()
                 localGenerationId = generationId
-                // Même délai que le robot : 45 s, ou 20 s si l'IA en ligne est disponible.
-                val localLimit = if (onlineAllowed) ASSISTANT_ONLINE_FALLBACK_MS else ASSISTANT_LOCAL_TIMEOUT_MS
+                // Même délai que le robot : 45 s, ou 20 s si l'IA en ligne peut prendre le relais.
+                val localLimit = if (onlineAllowed && !onlineFirst) ASSISTANT_ONLINE_FALLBACK_MS else ASSISTANT_LOCAL_TIMEOUT_MS
                 val timeoutJob = launch {
                     delay(localLimit)
                     if (!stopRequested) {
@@ -333,7 +333,7 @@ fun AssistantScreen() {
                         LlmEngine.cancelGeneration(generationId)
                     }
                 }
-                result = try {
+                return try {
                     withContext(Dispatchers.IO) {
                         LlmEngine.generate(context, history, generationId = generationId) { piece ->
                             sb.append(piece)
@@ -344,24 +344,33 @@ fun AssistantScreen() {
                     timeoutJob.cancel()
                     if (localGenerationId == generationId) localGenerationId = null
                 }
-            } else {
-                result = GenerateResult("", errorCode = if (model == null) -31 else -1)
             }
-            if (!stopRequested) {
-                val stoppedByTimeout = localTimedOut && result.cancelled
-                // Repli en ligne si le modèle local a expiré ou échoue, comme le robot.
-                if (onlineAllowed && (onlineFirst || stoppedByTimeout ||
-                        (result.text.isBlank() && !result.cancelled))) {
-                    val online = generateOnline()
-                    when {
-                        stopRequested -> result = GenerateResult("", cancelled = true)
-                        online.text.isNotBlank() -> {
-                            result = online
-                            localTimedOut = false
-                        }
-                        stoppedByTimeout -> {
-                            result = GenerateResult("", errorCode = -1)
-                            localTimedOut = false
+            // IA en ligne d'abord si l'utilisateur l'a demandé ou si le modèle local est lent
+            // sur cet appareil ; sinon modèle local d'abord, puis IA en ligne en secours.
+            if (onlineFirst) {
+                val online = generateOnline()
+                when {
+                    stopRequested -> result = GenerateResult("", cancelled = true)
+                    online.text.isNotBlank() -> result = online
+                    model != null -> result = runLocal()
+                }
+            } else if (model != null) {
+                result = runLocal()
+                if (!stopRequested) {
+                    val stoppedByTimeout = localTimedOut && result.cancelled
+                    // Repli en ligne si le modèle local a expiré ou échoue, comme le robot.
+                    if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
+                        val online = generateOnline()
+                        when {
+                            stopRequested -> result = GenerateResult("", cancelled = true)
+                            online.text.isNotBlank() -> {
+                                result = online
+                                localTimedOut = false
+                            }
+                            stoppedByTimeout -> {
+                                result = GenerateResult("", errorCode = -1)
+                                localTimedOut = false
+                            }
                         }
                     }
                 }

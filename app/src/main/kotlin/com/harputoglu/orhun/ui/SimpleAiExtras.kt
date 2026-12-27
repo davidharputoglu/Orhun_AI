@@ -64,6 +64,7 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
     }
     var providerId by remember { mutableStateOf(initialSelected) }
     var fallback by remember { mutableStateOf(OnlineLlm.isEnabled(context)) }
+    var onlineFirst by remember { mutableStateOf(OnlineLlm.isOnlineFirst(context)) }
     var allowLocalHttp by remember { mutableStateOf(OnlineLlm.isLocalHttpAllowed(context)) }
     var advanced by remember { mutableStateOf(false) }
     var providerMenu by remember { mutableStateOf(false) }
@@ -105,6 +106,23 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
                 )
                 Switch(checked = fallback, onCheckedChange = { fallback = it }, enabled = !prefs.incognito)
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.online_simple_first),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = onlineFirst,
+                    onCheckedChange = { onlineFirst = it },
+                    enabled = !prefs.incognito && fallback
+                )
+            }
+            Text(
+                text = stringResource(R.string.online_simple_first_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.online_allow_http),
@@ -295,6 +313,7 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
                         return@Button
                     }
                     OnlineLlm.setFallbackEnabled(context, fallback)
+                    OnlineLlm.setOnlineFirst(context, onlineFirst)
                     services = saved.associateBy { it.id }
                     message = context.getString(R.string.finsearch_saved)
                     onChanged()

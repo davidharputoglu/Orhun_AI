@@ -156,19 +156,20 @@ object TvVoiceRemote {
         val profile = withContext(Dispatchers.IO) {
             runCatching { DeviceProfiles.collect(app) }.getOrNull()
         }
-        // Même règle que l'assistant du téléphone et le robot : si le modèle local est
-        // lent sur cet appareil et que l'IA en ligne est disponible, on passe tout de suite en ligne.
-        val onlineFirst = onlineAllowed && model != null && profile != null &&
-            ModelAdvisor.isSlowOnDevice(profile, model)
+        // Même règle que l'assistant du téléphone et le robot : IA en ligne d'abord si
+        // l'utilisateur l'a demandé ou si le modèle local est lent sur cet appareil.
+        val preferOnline = onlineAllowed && runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
+        val slowLocal = model != null && profile != null && ModelAdvisor.isSlowOnDevice(profile, model)
+        val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
         val history = listOf(ChatTurn("user", clean))
         var localTimedOut = false
         var result = GenerateResult("", errorCode = if (model == null) -31 else -1)
 
-        if (model != null && !onlineFirst) {
+        suspend fun runLocal(): GenerateResult {
             val generationId = LlmEngine.newGenerationId()
             session.attachGeneration(generationId)
-            val localLimit = if (onlineAllowed) TV_ONLINE_FALLBACK_MS else TV_LOCAL_TIMEOUT_MS
-            try {
+            val localLimit = if (onlineAllowed && !onlineFirst) TV_ONLINE_FALLBACK_MS else TV_LOCAL_TIMEOUT_MS
+            return try {
                 coroutineScope {
                     val timeoutJob = launch {
                         delay(localLimit)
@@ -178,7 +179,7 @@ object TvVoiceRemote {
                         }
                     }
                     try {
-                        result = withContext(Dispatchers.IO) {
+                        withContext(Dispatchers.IO) {
                             runCatching {
                                 LlmEngine.generate(
                                     context = app,
@@ -200,13 +201,9 @@ object TvVoiceRemote {
             }
         }
 
-        if (session.stopped) return app.getString(R.string.ai_cancelled)
-        val stoppedByTimeout = localTimedOut && result.cancelled
-        // Repli en ligne si le modèle local est absent, en erreur ou trop lent.
-        if (onlineAllowed && (onlineFirst || stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
-            var online: GenerateResult? = null
-            try {
-                online = withContext(Dispatchers.IO) {
+        suspend fun runOnline(): GenerateResult? {
+            return try {
+                withContext(Dispatchers.IO) {
                     runCatching {
                         val system = buildOnlineSystemPrompt(app, prefs)
                         val service = OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, clean)
@@ -224,13 +221,32 @@ object TvVoiceRemote {
             } catch (e: CancellationException) {
                 throw e
             }
+        }
+
+        if (session.stopped) return app.getString(R.string.ai_cancelled)
+        if (onlineFirst) {
+            val online = runOnline()
             if (session.stopped) return app.getString(R.string.ai_cancelled)
             if (online?.text?.isNotBlank() == true) {
                 result = online
-                localTimedOut = false
-            } else if (stoppedByTimeout) {
-                result = GenerateResult("", errorCode = -1)
-                localTimedOut = false
+            } else if (model != null) {
+                result = runLocal()
+            }
+        } else if (model != null) {
+            result = runLocal()
+            if (session.stopped) return app.getString(R.string.ai_cancelled)
+            val stoppedByTimeout = localTimedOut && result.cancelled
+            // Repli en ligne si le modèle local est en erreur ou trop lent.
+            if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
+                val online = runOnline()
+                if (session.stopped) return app.getString(R.string.ai_cancelled)
+                if (online?.text?.isNotBlank() == true) {
+                    result = online
+                    localTimedOut = false
+                } else if (stoppedByTimeout) {
+                    result = GenerateResult("", errorCode = -1)
+                    localTimedOut = false
+                }
             }
         }
         if (localTimedOut && result.cancelled) {
