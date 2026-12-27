@@ -111,8 +111,13 @@ import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.StyleStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Délai maximal de la génération locale de l'Assistant avant de rendre la main. */
+private const val ASSISTANT_LOCAL_TIMEOUT_MS = 180_000L
 
 private fun formatMo(bytes: Long): String = "${bytes / 1_000_000} MB"
 
@@ -139,6 +144,13 @@ fun AssistantScreen() {
     var streaming by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var localGenerationId by remember { mutableStateOf<Long?>(null) }
+    var onlineJob by remember { mutableStateOf<Job?>(null) }
+    var stopRequested by remember { mutableStateOf(false) }
+    fun stopGeneration() {
+        stopRequested = true
+        localGenerationId?.let { LlmEngine.cancelGeneration(it) }
+        onlineJob?.cancel()
+    }
     val listState = rememberLazyListState()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val profile = remember { DeviceProfiles.collect(context) }
@@ -207,6 +219,8 @@ fun AssistantScreen() {
         streaming = ""
         lastOnlineAutoService = null
         localGenerationId = null
+        onlineJob = null
+        stopRequested = false
         scope.launch {
             IncognitoManager.touch(prefs)
             val incognitoNow = prefs.incognito
@@ -268,11 +282,52 @@ fun AssistantScreen() {
                 .takeLast(8)
                 .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }) +
                 ChatTurn("user", text)
-            val sb = StringBuilder()
-            var result: GenerateResult = if (model != null) {
+            var result: GenerateResult = GenerateResult("", errorCode = -20)
+            // Si le service en ligne est activé et autorisé, l'utiliser en premier
+            // sans attendre le modèle local.
+            if (onlineAllowed && !stopRequested) {
+                streaming = ""
+                val autoOnline = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
+                val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
+                val onlineService = withContext(Dispatchers.IO) {
+                    OnlineLlm.chooseServiceId(context, onlineChoice, text)
+                }
+                var onlineResult = GenerateResult("", errorCode = -31)
+                val job = launch(Dispatchers.IO) {
+                    onlineResult = OnlineLlm.generate(context, prefs, system, history, serviceId = onlineService) { piece ->
+                        mainHandler.post { streaming = piece }
+                    }
+                }
+                onlineJob = job
+                job.join()
+                if (onlineJob === job) onlineJob = null
+                if (stopRequested || job.isCancelled) {
+                    result = GenerateResult("", cancelled = true)
+                } else {
+                    result = onlineResult
+                    if (onlineResult.text.isNotBlank() && autoOnline && onlineService != null) {
+                        lastOnlineAutoService = onlineServices.firstOrNull { it.id == onlineService }?.label
+                            ?: OnlineLlm.preset(onlineService)?.label
+                            ?: onlineService
+                    }
+                }
+            }
+            // Modèle local : premier choix si l'IA en ligne n'est pas activée,
+            // sinon secours quand le service en ligne échoue ou ne répond rien.
+            if (!stopRequested && !result.cancelled && model != null && !result.isSuccess) {
+                streaming = ""
+                val sb = StringBuilder()
+                var localTimedOut = false
                 val generationId = LlmEngine.newGenerationId()
                 localGenerationId = generationId
-                try {
+                val timeoutJob = launch {
+                    delay(ASSISTANT_LOCAL_TIMEOUT_MS)
+                    if (!stopRequested) {
+                        localTimedOut = true
+                        LlmEngine.cancelGeneration(generationId)
+                    }
+                }
+                result = try {
                     withContext(Dispatchers.IO) {
                         LlmEngine.generate(context, history, generationId = generationId) { piece ->
                             sb.append(piece)
@@ -280,29 +335,12 @@ fun AssistantScreen() {
                         }
                     }
                 } finally {
+                    timeoutJob.cancel()
                     if (localGenerationId == generationId) localGenerationId = null
                 }
-            } else {
-                GenerateResult("", errorCode = -20)
-            }
-            if (!result.isSuccess && !result.cancelled && onlineAllowed) {
-                streaming = ""
-                val autoOnline = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
-                val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
-                val onlineService = withContext(Dispatchers.IO) {
-                    OnlineLlm.chooseServiceId(context, onlineChoice, text)
+                if (localTimedOut && result.cancelled) {
+                    result = GenerateResult("", errorCode = -1)
                 }
-                val online = withContext(Dispatchers.IO) {
-                    OnlineLlm.generate(context, prefs, system, history, serviceId = onlineService) { piece ->
-                        mainHandler.post { streaming = piece }
-                    }
-                }
-                if (online.text.isNotBlank() && autoOnline && onlineService != null) {
-                    lastOnlineAutoService = onlineServices.firstOrNull { it.id == onlineService }?.label
-                        ?: OnlineLlm.preset(onlineService)?.label
-                        ?: onlineService
-                }
-                result = if (online.text.isNotBlank() || !result.isSuccess) online else result
             }
             val rawAnswer = result.text.ifBlank {
                 when {
@@ -583,7 +621,7 @@ fun AssistantScreen() {
                                 true
                             }
                             event.key == Key.Escape && busy -> {
-                                localGenerationId?.let { LlmEngine.cancelGeneration(it) }
+                                stopGeneration()
                                 true
                             }
                             else -> false
@@ -599,7 +637,7 @@ fun AssistantScreen() {
             )
             Spacer(modifier = Modifier.width(6.dp))
             if (busy) {
-                IconButton(onClick = { localGenerationId?.let { LlmEngine.cancelGeneration(it) } }) {
+                IconButton(onClick = { stopGeneration() }) {
                     Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.ai_stop))
                 }
             } else {
