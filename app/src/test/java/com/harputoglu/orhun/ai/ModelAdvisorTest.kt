@@ -1,6 +1,7 @@
 package com.harputoglu.orhun.ai
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,16 @@ class ModelAdvisorTest {
         val medium = model("qwen2.5-1.5b", 986)
         assertEquals(small, ModelAdvisor.preferredInstalled(armPhone, listOf(medium, small)))
         assertEquals(medium, ModelAdvisor.preferredInstalled(armPhone, listOf(medium)))
+    }
+
+    @Test
+    fun lowRamPhoneWarnsOnlyForQwen15B() {
+        val small = model(ModelAdvisor.LOW_RAM_MODEL_ID, 398)
+        val heavy = model(ModelAdvisor.HEAVY_LOW_RAM_MODEL_ID, 986)
+        assertTrue(ModelAdvisor.shouldSuggestLightModel(armPhone, heavy))
+        assertFalse(ModelAdvisor.shouldSuggestLightModel(armPhone, small))
+        assertFalse(ModelAdvisor.shouldSuggestLightModel(bigPhone, heavy))
+        assertFalse(ModelAdvisor.shouldSuggestLightModel(armPhone, null))
     }
 
     @Test

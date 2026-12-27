@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -352,6 +353,60 @@ fun AssistantScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
+        }
+        val activeModel = installed
+        if (activeModel != null && ModelAdvisor.shouldSuggestLightModel(profile, activeModel)) {
+            val small = remember { ModelCatalog.byId(ModelAdvisor.LOW_RAM_MODEL_ID) }
+            if (small != null) {
+                val smallReady = remember(engineState, activeModel, modelKey) {
+                    runCatching { LlmEngine.isInstalled(context, small) }.getOrDefault(false)
+                }
+                val downloadingSmall = (engineState as? EngineState.Downloading)?.modelId == small.id
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = stringResource(R.string.ai_model_ram_insufficient),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.ai_active, activeModel.displayName),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${small.displayName} · ${stringResource(R.string.ai_model_recommended_device)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Button(
+                            onClick = {
+                                if (smallReady) {
+                                    LlmEngine.selectModel(context, small)
+                                    refreshInstalled()
+                                } else {
+                                    LlmEngine.download(context, small)
+                                }
+                            },
+                            enabled = !downloadingSmall
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (smallReady) R.string.ai_use_model else R.string.ai_download
+                                )
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
 
