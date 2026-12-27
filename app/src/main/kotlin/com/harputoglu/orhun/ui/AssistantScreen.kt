@@ -314,18 +314,12 @@ fun AssistantScreen() {
                 }
                 return onlineResult
             }
-            var result: GenerateResult = GenerateResult("", errorCode = -20)
-            // Si le service en ligne est activé et autorisé, l'utiliser en premier
-            // sans attendre le modèle local.
-            if (onlineAllowed && !stopRequested) {
-                result = generateOnline()
-            }
+            val onlineFirst = onlineAllowed && model != null && ModelAdvisor.isSlowOnDevice(profile, model)
             var localTimedOut = false
-            var localRan = false
-            // Modèle local : premier choix si l'IA en ligne n'est pas activée,
-            // sinon secours quand le service en ligne échoue ou ne répond rien.
-            if (!stopRequested && !result.cancelled && model != null && !result.isSuccess) {
-                localRan = true
+            var result: GenerateResult
+            // Modèle local : premier choix, sauf quand il est lent et que l'IA en ligne est
+            // disponible (passage direct en ligne, comme le robot).
+            if (model != null && !onlineFirst) {
                 streaming = ""
                 val sb = StringBuilder()
                 val generationId = LlmEngine.newGenerationId()
@@ -343,31 +337,32 @@ fun AssistantScreen() {
                     withContext(Dispatchers.IO) {
                         LlmEngine.generate(context, history, generationId = generationId) { piece ->
                             sb.append(piece)
-                            mainHandler.post { streaming = sb.toString() }
+                            mainHandler.post { if (!stopRequested) streaming = sb.toString() }
                         }
                     }
                 } finally {
                     timeoutJob.cancel()
                     if (localGenerationId == generationId) localGenerationId = null
                 }
+            } else {
+                result = GenerateResult("", errorCode = if (model == null) -31 else -1)
             }
-            // Repli en ligne si le modèle local a expiré ou échoue, comme le robot.
-            val localStoppedByTimeout = localTimedOut && result.cancelled && !stopRequested
-            if (!stopRequested && localRan && onlineAllowed &&
-                (localStoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
-                val online = generateOnline()
-                when {
-                    stopRequested -> {
-                        result = GenerateResult("", cancelled = true)
-                        localTimedOut = false
-                    }
-                    online.text.isNotBlank() -> {
-                        result = online
-                        localTimedOut = false
-                    }
-                    localStoppedByTimeout -> {
-                        result = GenerateResult("", errorCode = -1)
-                        localTimedOut = false
+            if (!stopRequested) {
+                val stoppedByTimeout = localTimedOut && result.cancelled
+                // Repli en ligne si le modèle local a expiré ou échoue, comme le robot.
+                if (onlineAllowed && (onlineFirst || stoppedByTimeout ||
+                        (result.text.isBlank() && !result.cancelled))) {
+                    val online = generateOnline()
+                    when {
+                        stopRequested -> result = GenerateResult("", cancelled = true)
+                        online.text.isNotBlank() -> {
+                            result = online
+                            localTimedOut = false
+                        }
+                        stoppedByTimeout -> {
+                            result = GenerateResult("", errorCode = -1)
+                            localTimedOut = false
+                        }
                     }
                 }
             }
@@ -669,8 +664,10 @@ fun AssistantScreen() {
             )
             Spacer(modifier = Modifier.width(6.dp))
             if (busy) {
-                IconButton(onClick = { stopGeneration() }) {
-                    Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.ai_stop))
+                OutlinedButton(onClick = { stopGeneration() }) {
+                    Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.ai_stop))
                 }
             } else {
                 IconButton(onClick = { showHand = true }, enabled = installed != null) {
