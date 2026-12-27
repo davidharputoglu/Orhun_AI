@@ -59,9 +59,11 @@
 ### 📥 Installation
 
 - **Android 11 ou plus** (minSdk 30).
-- APK d'essai : téléchargez `Orhun-v0.2.5-debug.apk` depuis les [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), ou construisez-le localement. Les fichiers APK sont ignorés par git. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
+- APK d'essai : suivez la section [Télécharger l'APK depuis GitHub Actions](#apk-fr). L'artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
 - Pour une version release signée, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
 - **F-Droid** : les métadonnées sont prêtes dans [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml). Les bibliothèques natives `llama.cpp` sont précompilées ; F-Droid demande de les reconstruire depuis leurs sources.
+
+<a id="apk-fr"></a>
 
 ### 📲 Télécharger l'APK depuis GitHub Actions
 
@@ -154,7 +156,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 
 ### Install & build
 
-- Android 11+ (API 30). Test APK: download `Orhun-v0.2.5-debug.apk` from [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), or build it locally. APK files are ignored by git. It is debug-signed: allow installation from unknown sources.
+- Android 11+ (API 30). Test APK: follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
 - Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
 - CI: `.github/workflows/android.yml` (unit tests, language packs, debug APK, instrumented tests on an emulator).
@@ -162,6 +164,8 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - Docs: [docs/GUIDES.md](docs/GUIDES.md) · [docs/guides/](docs/guides/) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 - F-Droid metadata: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml) (prebuilt `llama.cpp` libraries must be rebuilt from source for F-Droid).
 - **Developer**: HARPUTOGLU David · kasparof57@gmail.com · GPL-3.0 · © 2026 HARPUTOGLU David.
+
+<a id="apk-en"></a>
 
 ### 📲 Download the APK from GitHub Actions
 
@@ -210,7 +214,7 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 
 ### Kurulum ve derleme
 
-- Android 11+ (API 30). Deneme APK'sı: [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases) sayfasından `Orhun-v0.2.5-debug.apk` dosyasını indirin veya yerelde derleyin. APK dosyaları git tarafından yok sayılır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
+- Android 11+ (API 30). Deneme APK'sı: [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
 - Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
 - CI: `.github/workflows/android.yml` (birim testleri, dil paketleri, debug APK, emülatörde araçsal testler).
@@ -218,6 +222,8 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 - Belgeler: [docs/GUIDES.md](docs/GUIDES.md) · [docs/guides/](docs/guides/) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 - F-Droid meta verileri: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml) (`llama.cpp` yerel kütüphaneleri F-Droid için kaynaktan yeniden derlenmelidir).
 - **Geliştirici**: HARPUTOGLU David · kasparof57@gmail.com · GPL-3.0 · © 2026 HARPUTOGLU David.
+
+<a id="apk-tr"></a>
 
 ### 📲 APK'yı GitHub Actions'tan indirme
 
