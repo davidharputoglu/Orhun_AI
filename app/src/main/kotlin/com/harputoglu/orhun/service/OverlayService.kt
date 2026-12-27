@@ -38,7 +38,10 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.OnlineLlm
+import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.entity.ChatEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.HomeActivity
@@ -49,6 +52,7 @@ import com.harputoglu.orhun.ui.overlay.RobotState
 import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.CommandRouter
+import com.harputoglu.orhun.util.HabitStore
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.LanguagePacks
@@ -397,7 +401,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             val model = withContext(Dispatchers.IO) {
                 runCatching { LlmEngine.installedModel(this@OverlayService) }.getOrNull()
             }
-            if (model == null) {
+            val onlineAllowed = withContext(Dispatchers.IO) {
+                runCatching { OnlineLlm.isFallbackAllowed(this@OverlayService, prefs) }.getOrDefault(false)
+            }
+            if (model == null && !onlineAllowed) {
                 val answer = localizedString(R.string.ai_not_installed)
                 withContext(Dispatchers.IO) {
                     keep("user", text)
@@ -422,21 +429,41 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
                     previous + ChatTurn("user", text)
                 }
-                val sb = StringBuilder()
-                val result = withContext(Dispatchers.IO) {
-                    LlmEngine.generate(this@OverlayService, history) { piece ->
-                        sb.append(piece)
-                        handler.post {
-                            streamAnswer(sb.toString())
-                            composeView?.postDelayed({ clampPanel() }, 120)
+                var result = if (model != null) {
+                    val sb = StringBuilder()
+                    withContext(Dispatchers.IO) {
+                        LlmEngine.generate(this@OverlayService, history) { piece ->
+                            sb.append(piece)
+                            handler.post {
+                                streamAnswer(sb.toString())
+                                composeView?.postDelayed({ clampPanel() }, 120)
+                            }
                         }
                     }
+                } else {
+                    GenerateResult("", errorCode = -20)
+                }
+                // Repli en ligne si le modèle local est absent ou n'a pas répondu.
+                if (result.text.isBlank() && !result.cancelled && onlineAllowed) {
+                    RobotState.statusMessage = localizedString(R.string.ai_thinking)
+                    RobotState.writtenChars = Int.MAX_VALUE
+                    val online = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val system = buildOnlineSystemPrompt(incognito)
+                            val service = OnlineLlm.chooseServiceId(this@OverlayService, OnlineLlm.AUTO_ID, text)
+                            OnlineLlm.generate(this@OverlayService, prefs, system, history, serviceId = service) { piece ->
+                                handler.post { streamAnswer(piece) }
+                            }
+                        }.getOrNull()
+                    }
+                    if (online?.text?.isNotBlank() == true) result = online
                 }
                 generatedText = result.text.isNotBlank()
                 when {
                     result.text.isNotBlank() -> result.text
                     result.cancelled -> localizedString(R.string.ai_cancelled)
                     result.errorCode == -2 -> localizedString(R.string.ai_error_context)
+                    result.errorCode == -20 -> localizedString(R.string.ai_not_installed)
                     else -> localizedString(R.string.ai_error_generic)
                 }
             } catch (e: Exception) {
@@ -451,6 +478,23 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 RobotState.updateThinking(false)
             }
         }
+    }
+
+    private suspend fun buildOnlineSystemPrompt(incognito: Boolean): String {
+        var system = PromptBuilder.systemPrompt(
+            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
+        )
+        if (prefs.styleLearningEnabled && !incognito) {
+            val hint = runCatching { StyleStore.hint(this@OverlayService, prefs) }.getOrDefault("")
+            if (hint.isNotBlank()) system += "\n" + hint
+        }
+        if (!incognito) {
+            val habitHint = runCatching {
+                HabitStore.promptHint(this@OverlayService, prefs.activeProfileId, prefs.uiLanguage)
+            }.getOrDefault("")
+            if (habitHint.isNotBlank()) system += "\n" + habitHint
+        }
+        return system
     }
 
     /** Pendant la génération, le texte s'écrit au fur et à mesure dans la bulle. */

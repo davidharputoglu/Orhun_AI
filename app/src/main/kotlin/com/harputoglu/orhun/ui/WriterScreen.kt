@@ -55,6 +55,8 @@ import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.OnlineLlm
+import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
 import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
@@ -64,9 +66,13 @@ import com.harputoglu.orhun.util.OrkhonRunes
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VersionCompare
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Délai maximal de la rédaction IA locale avant de rendre la main (ou le repli en ligne). */
+private const val WRITER_LOCAL_TIMEOUT_MS = 180_000L
 
 private data class TemplateOption(val id: String, val name: String, val content: String)
 
@@ -331,6 +337,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
     var customStyle by remember { mutableStateOf(prefs.writerCustomStyle) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var partial by remember { mutableStateOf("") }
+    var stopRequested by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -385,6 +393,16 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         enabled = !busy
                     )
                 }
+                if (busy) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = partial.takeLast(600).ifBlank { stringResource(R.string.ai_thinking) },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 error?.let {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -401,41 +419,113 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     error = context.getString(R.string.writer_ai_incognito)
                     return@Button
                 }
+                val userPrompt = prompt.trim()
+                val chosenStyle = style
+                val chosenCustomStyle = customStyle
                 busy = true
                 error = null
+                partial = ""
+                stopRequested = false
                 scope.launch {
-                    val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
-                    if (model == null) {
+                    val onlineAllowed = withContext(Dispatchers.IO) {
+                        runCatching { OnlineLlm.isFallbackAllowed(context, prefs) }.getOrDefault(false)
+                    }
+                    val model = withContext(Dispatchers.IO) {
+                        runCatching { LlmEngine.installedModel(context) }.getOrNull()
+                    }
+                    if (model == null && !onlineAllowed) {
                         error = context.getString(R.string.writer_ai_need_model)
                         busy = false
                         return@launch
                     }
-                    val styleInstruction = when (style) {
+                    val styleInstruction = when (chosenStyle) {
                         "formal" -> "Écris dans un style soutenu et formel."
                         "casual" -> "Écris dans un style familier et décontracté."
                         "pro" -> "Écris dans un style professionnel, clair et précis."
                         "legal" -> "Écris dans un style juridique, précis et formel, adapté à un document officiel."
                         "creative" -> "Écris dans un style créatif et original."
                         "academic" -> "Écris dans un style académique, structuré et rigoureux."
-                        "custom" -> customStyle.trim().ifBlank { "Écris dans un style clair et naturel." }
+                        "custom" -> chosenCustomStyle.trim().ifBlank { "Écris dans un style clair et naturel." }
                             .let { "Respecte cette consigne de style : $it" }
                         "mine" -> withContext(Dispatchers.IO) { runCatching { StyleStore.hint(context, prefs) }.getOrDefault("") }
                             .ifBlank { "Écris comme l’utilisateur." }
                         else -> "Écris dans un style clair et naturel."
                     }
-                    val ask = "$styleInstruction\n\nRédige : ${prompt.trim()}\nRéponds uniquement par le document, sans commentaire."
-                    val result = withContext(Dispatchers.IO) {
-                        runCatching { LlmEngine.generate(context, listOf(ChatTurn("user", ask)), maxTokens = 768, temperature = 0.7f) }.getOrNull()
+                    val ask = "$styleInstruction\n\nRédige : $userPrompt\nRéponds uniquement par le document, sans commentaire."
+                    var content = ""
+                    if (model != null) {
+                        // Le texte s'affiche au fur et à mesure. Un délai maximal et le bouton
+                        // Arrêter évitent une attente sans fin sur un modèle local trop lent.
+                        val sb = StringBuilder()
+                        var lastPost = 0L
+                        var timedOut = false
+                        val timeoutJob = launch {
+                            delay(WRITER_LOCAL_TIMEOUT_MS)
+                            if (!stopRequested) {
+                                timedOut = true
+                                LlmEngine.cancelGeneration()
+                            }
+                        }
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                LlmEngine.generate(
+                                    context = context,
+                                    history = listOf(ChatTurn("user", ask)),
+                                    maxTokens = 768,
+                                    temperature = 0.7f
+                                ) { piece ->
+                                    sb.append(piece)
+                                    val now = android.os.SystemClock.uptimeMillis()
+                                    if (now - lastPost >= 100) {
+                                        lastPost = now
+                                        val snapshot = sb.toString()
+                                        scope.launch {
+                                            if (busy) partial = snapshot
+                                        }
+                                    }
+                                }
+                            }.getOrNull()
+                        }
+                        timeoutJob.cancel()
+                        if (!stopRequested && !timedOut) {
+                            content = result?.text?.trim().orEmpty()
+                        }
                     }
-                    val content = result?.text?.trim().orEmpty()
-                    if (content.isBlank()) {
-                        error = context.getString(R.string.writer_ai_error)
+                    // Repli en ligne si le modèle local est absent, en erreur ou trop lent.
+                    if (content.isEmpty() && !stopRequested && onlineAllowed) {
+                        partial = ""
+                        val system = PromptBuilder.systemPrompt(
+                            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
+                        ) + " Réponds uniquement par le document demandé, sans commentaire."
+                        val service = withContext(Dispatchers.IO) {
+                            runCatching { OnlineLlm.chooseServiceId(context, OnlineLlm.AUTO_ID, userPrompt) }.getOrNull()
+                        }
+                        val online = withContext(Dispatchers.IO) {
+                            runCatching {
+                                OnlineLlm.generate(
+                                    context = context,
+                                    prefs = prefs,
+                                    systemPrompt = system,
+                                    history = listOf(ChatTurn("user", ask)),
+                                    serviceId = service,
+                                    maxTokens = 768,
+                                    temperature = 0.7f
+                                )
+                            }.getOrNull()
+                        }
+                        content = online?.text?.trim().orEmpty()
+                    }
+                    if (stopRequested || content.isEmpty()) {
                         busy = false
+                        partial = ""
+                        error = context.getString(
+                            if (stopRequested) R.string.ai_cancelled else R.string.writer_ai_error
+                        )
                         return@launch
                     }
                     val now = System.currentTimeMillis()
                     val entity = DocumentEntity(
-                        title = prompt.trim().take(60),
+                        title = userPrompt.take(60),
                         content = content,
                         templateId = "ai",
                         createdAt = now,
@@ -444,6 +534,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     )
                     val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
                     busy = false
+                    partial = ""
                     onCreated(entity.copy(id = id))
                 }
             }) {
@@ -451,8 +542,15 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (!busy) onDismiss() }) {
-                Text(stringResource(R.string.action_cancel))
+            TextButton(onClick = {
+                if (busy) {
+                    stopRequested = true
+                    LlmEngine.cancelGeneration()
+                } else {
+                    onDismiss()
+                }
+            }) {
+                Text(stringResource(if (busy) R.string.ai_stop else R.string.action_cancel))
             }
         }
     )

@@ -188,15 +188,19 @@ object FinishAppsVoice {
             "ferme toi", "ferme orhun", "ferme l assistant", "ferme assistant",
             "ferme le robot", "ferme robot", "cache toi", "masque toi",
             "masque le robot", "cache le robot", "arrete toi", "arrete orhun",
-            "desactive toi", "eteins toi", "coupe toi", "quitte", "quitte orhun",
-            "au revoir orhun", "bonne nuit orhun", "close yourself", "close orhun",
-            "close assistant", "hide yourself", "hide robot", "hide the robot",
-            "stop yourself", "quit", "exit", "shutdown", "turn off orhun",
-            "kendini kapat", "kapan", "gizlen", "orhunu kapat", "uyu"
+            "desactive toi", "desactive", "desactive orhun", "eteins toi", "coupe toi",
+            "quitte", "quitte orhun", "desactive l ecoute", "arrete l ecoute",
+            "coupe le micro", "desactive le micro", "desactive le mot d activation",
+            "desactive le wake word", "au revoir orhun", "bonne nuit orhun",
+            "close yourself", "close orhun", "close assistant", "hide yourself",
+            "hide robot", "hide the robot", "stop yourself", "stop listening",
+            "disable wake word", "turn off wake word", "quit", "exit", "shutdown",
+            "turn off orhun", "kendini kapat", "kapan", "gizlen", "orhunu kapat", "uyu",
+            "dinlemeyi kapat", "mikrofonu kapat"
         )
         if (flat in exact) return true
         return Regex("\\b(ferme toi|cache toi|masque toi|arrete toi|desactive toi|eteins toi|close yourself|hide yourself|kendini kapat|gizlen)\\b").containsMatchIn(flat) ||
-            Regex("\\b(ferme|close|arrete|eteins|desactive|hide|kapat)\\s+(orhun|l assistant|assistant|le robot|robot)\\b").containsMatchIn(flat) ||
+            Regex("\\b(ferme|close|arrete|eteins|desactive|coupe|disable|hide|kapat|stop|turn off)\\s+(orhun|l assistant|assistant|le robot|robot|l ecoute|le micro|le mot d activation|wake word|micro|listening|dinlemeyi|mikrofonu)\\b").containsMatchIn(flat) ||
             Regex("^(peux tu|est ce que tu peux|tu peux)\\s+(te fermer|t arreter|te cacher|te desactiver|te masquer|te couper)\\b").containsMatchIn(flat)
     }
 }

@@ -41,7 +41,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import android.os.SystemClock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -166,6 +166,10 @@ class WakeWordService : Service() {
     private suspend fun listenLoop(modelPath: String) {
         val prefs = UserPreferences(applicationContext)
         while (currentCoroutineContext().isActive) {
+            if (capturePaused) {
+                delay(250)
+                continue
+            }
             if (!prefs.wakeWordEnabled || prefs.incognito) break
             val wake = prefs.wakeWord
             if (wake.isBlank()) break
@@ -252,11 +256,17 @@ class WakeWordService : Service() {
             onPcm = onPcm
         )
         current = recognizer
+        activeCancel = { runCatching { recognizer.cancel() } }
         runCatching { recognizer.start() }
-        val timedOut = withTimeoutOrNull(LISTEN_TIMEOUT_MS) { finished.await() }
-        if (timedOut == null && detectedText == null) {
-            runCatching { recognizer.cancel() }
+        val deadline = SystemClock.elapsedRealtime() + LISTEN_TIMEOUT_MS
+        while (!finished.isCompleted && detectedText == null) {
+            if (capturePaused || SystemClock.elapsedRealtime() >= deadline) {
+                runCatching { recognizer.cancel() }
+                break
+            }
+            delay(40)
         }
+        activeCancel = null
         return detectedText
     }
 
@@ -289,6 +299,23 @@ class WakeWordService : Service() {
         const val ACTION_STOP = "com.harputoglu.orhun.action.STOP_WAKE"
         private const val LISTEN_TIMEOUT_MS = 15_000L
 
+        /** Vrai pendant la saisie vocale : le micro est libéré pour elle. */
+        @Volatile
+        private var capturePaused = false
+        @Volatile
+        private var activeCancel: (() -> Unit)? = null
+
+        /** Met l'écoute en pause et libère le micro (saisie vocale ouverte). */
+        fun pauseListening() {
+            capturePaused = true
+            runCatching { activeCancel?.invoke() }
+        }
+
+        /** Relance l'écoute du mot d'activation après la saisie vocale. */
+        fun resumeListening() {
+            capturePaused = false
+        }
+
         fun start(context: Context) {
             val app = context.applicationContext
             runCatching {
@@ -298,6 +325,8 @@ class WakeWordService : Service() {
 
         fun stop(context: Context) {
             val app = context.applicationContext
+            capturePaused = false
+            runCatching { activeCancel?.invoke() }
             runCatching { app.stopService(Intent(app, WakeWordService::class.java)) }
         }
     }
