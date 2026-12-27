@@ -1,0 +1,296 @@
+{
+  "version": 1,
+  "description": "Exceptions légitimes du contrôle des textes visibles Orhun (kk/es). Toute autre clé R.string absente, vide, identique à l'anglais ou sans texte kazakh est une erreur.",
+  "key_exceptions": {
+    "ai_downloading": {
+      "category": "format",
+      "reason": "Format numérique seulement : %1$s / %2$s."
+    },
+    "apps_extra_label_instagram": {
+      "category": "nom propre",
+      "reason": "Nom de marque Instagram."
+    },
+    "apps_extra_label_messenger": {
+      "category": "nom propre",
+      "reason": "Nom de marque Messenger."
+    },
+    "apps_extra_label_signal": {
+      "category": "nom propre",
+      "reason": "Nom de marque Signal."
+    },
+    "apps_extra_label_sms": {
+      "category": "nom propre / sigle",
+      "reason": "Sigle SMS identique dans les deux langues."
+    },
+    "apps_extra_label_telegram": {
+      "category": "nom propre",
+      "reason": "Nom de marque Telegram."
+    },
+    "apps_extra_label_whatsapp": {
+      "category": "nom propre",
+      "reason": "Nom de marque WhatsApp."
+    },
+    "auto2_act_hint_call": {
+      "category": "exemple",
+      "reason": "Exemple de numéro de téléphone."
+    },
+    "auto2_suggest_sms": {
+      "category": "jeton technique",
+      "reason": "Syntaxe de commande sms *."
+    },
+    "auto_act_hint_open_app": {
+      "category": "exemple",
+      "reason": "Exemple de nom de paquet Android : youtube."
+    },
+    "auto_act_hint_url": {
+      "category": "exemple",
+      "reason": "Exemple d'URL https://exemple.org."
+    },
+    "auto_cond_hint_app_open": {
+      "category": "exemple",
+      "reason": "Exemple de nom de paquet Android : youtube."
+    },
+    "auto_cond_internet": {
+      "category": "mot identique",
+      "reason": "Internet s'écrit aussi Internet en espagnol."
+    },
+    "auto_cond_wifi": {
+      "category": "terme technique",
+      "reason": "Nom technique Wi-Fi."
+    },
+    "auto_extra_act_hint_file": {
+      "category": "format",
+      "reason": "Exemple de format : numéro | chemin de fichier."
+    },
+    "auto_extra_act_hint_language": {
+      "category": "exemple",
+      "reason": "Exemple de codes de langue : fr, en, tr, es…"
+    },
+    "avatar_default": {
+      "category": "nom propre",
+      "reason": "Nom de l'assistant Orhun."
+    },
+    "hand3_opacity_full": {
+      "category": "symbole",
+      "reason": "Pourcentage 100% identique dans toutes les langues."
+    },
+    "hand3_opacity_half": {
+      "category": "symbole",
+      "reason": "Pourcentage 50% identique dans toutes les langues."
+    },
+    "hand3_opacity_high": {
+      "category": "symbole",
+      "reason": "Pourcentage 75% identique dans toutes les langues."
+    },
+    "robot_size_dp_value": {
+      "category": "symbole",
+      "reason": "Unité technique dp avec placeholder."
+    },
+    "sched_msg_notif_text": {
+      "category": "format",
+      "reason": "Format de notification : %1$s : %2$s."
+    },
+    "sec2_onboard_tut_internet_title": {
+      "category": "mot identique",
+      "reason": "Tutorial: Internet est aussi correct en espagnol."
+    },
+    "tools_braille_title": {
+      "category": "écriture / nom propre",
+      "reason": "Braille s'écrit Braille en espagnol (Брайль en kazakh)."
+    },
+    "trsu_source_auto": {
+      "category": "mot identique",
+      "reason": "Auto est le terme court correct en espagnol."
+    },
+    "se_voice_pitch_hz": {
+      "category": "unité",
+      "reason": "Unité Hz identique en espagnol et en anglais, avec placeholder."
+    }
+  },
+  "hardcoded_value_exceptions": [
+    {
+      "category": "Braille",
+      "values": [
+        "Braille",
+        "Брайль",
+        "braille"
+      ],
+      "reason": "Nom de l'écriture braille et cellules Unicode braille U+2800 à U+28FF."
+    },
+    {
+      "category": "écritures et codes",
+      "values": [
+        "Morse",
+        "Orkhon",
+        "Orkhon runes",
+        "Yenisei",
+        "Yenisei runes"
+      ],
+      "reason": "Noms d'écritures et caractères runiques ou Morse non traduisibles."
+    },
+    {
+      "category": "polices",
+      "values": [
+        "Lato",
+        "Open Sans",
+        "Montserrat",
+        "Noto Sans",
+        "Noto Sans Turkish",
+        "Noto Sans Azerbaijani",
+        "Noto Sans Kazakh",
+        "Noto Sans Uzbek",
+        "Noto Sans Turkmen",
+        "Noto Sans Kyrgyz",
+        "Noto Sans Tatar",
+        "Noto Serif",
+        "EB Garamond",
+        "Serif",
+        "Monospace",
+        "Orkhon",
+        "Yenisei"
+      ],
+      "reason": "Noms propres de familles de polices ; les libellés descriptifs sont traduits via font_opt_*."
+    },
+    {
+      "category": "marques et produits",
+      "values": [
+        "Orhun",
+        "GitHub",
+        "GitLab",
+        "Telegram",
+        "WhatsApp",
+        "Messenger",
+        "Signal",
+        "Instagram",
+        "YouTube",
+        "Spotify",
+        "Chromecast",
+        "Cast",
+        "Android TV",
+        "Vosk",
+        "Hugging Face",
+        "Qwen",
+        "Qwen Coder",
+        "DeepSeek",
+        "Gemini",
+        "Claude",
+        "Claude (Anthropic)",
+        "OpenAI",
+        "Grok",
+        "Grok (xAI)",
+        "OpenRouter",
+        "Groq",
+        "Mistral",
+        "Together AI",
+        "Fireworks AI",
+        "NVIDIA NIM",
+        "Kimi",
+        "GLM",
+        "SMS",
+        "Wi-Fi"
+      ],
+      "reason": "Marques, produits et normes qui ne se traduisent pas."
+    },
+    {
+      "category": "noms de langues",
+      "values": [
+        "English",
+        "Français",
+        "Español",
+        "Deutsch",
+        "Italiano",
+        "Português",
+        "Русский",
+        "العربية",
+        "中文",
+        "日本語",
+        "한국어",
+        "हिन्दी",
+        "Azərbaycanca",
+        "Türkmençe",
+        "Oʻzbekcha",
+        "Қазақша",
+        "Кыргызча",
+        "ئۇيغۇرچە",
+        "Татарча",
+        "Башҡортса",
+        "Чӑвашла",
+        "Саха тыла",
+        "Qırımtatarca",
+        "Тыва дыл",
+        "Latina",
+        "Türkçe",
+        "Gagauzça",
+        "Qaraqalpaqsha",
+        "Къумукъ тил",
+        "Ногай тили",
+        "Къарачай-малкъар тил",
+        "Алтай тил",
+        "Хакас тілі",
+        "Шор тили",
+        "Дулган тыла",
+        "Xorasan Türkçesi",
+        "Afşar Türkçesi",
+        "Qaşqay Türkçesi",
+        "Salarca",
+        "Batı Yugurca",
+        "Xələc dili",
+        "Arghu Türkçesi"
+      ],
+      "reason": "Noms natifs des langues affichés dans le sélecteur de langue."
+    },
+    {
+      "category": "jetons et formats techniques",
+      "values": [
+        "%1$s",
+        "%2$s",
+        "%1$d",
+        "%2$d",
+        "%1$d dp",
+        "100%",
+        "50%",
+        "75%",
+        "+33612345678",
+        "youtube",
+        "sms *",
+        "fr, en, tr, es…",
+        "https://exemple.org",
+        "192.168.1.50",
+        "192.168.1.50:45678",
+        "control_app:",
+        "write_doc:",
+        "fill_form:",
+        "language:",
+        "podcast:",
+        "screenshot",
+        "email:",
+        "music:",
+        "file:",
+        "ai:",
+        "export",
+        "sms",
+        "whatsapp",
+        "youtube|",
+        "contact@example.com|",
+        "+33612345678|",
+        "/path/to/file.pdf",
+        "HH:MM",
+        "▍",
+        "GB",
+        "MB",
+        "KB",
+        "B",
+        "{texte}",
+        "{text}",
+        "{langue}",
+        "{language}"
+      ],
+      "reason": "Placeholders, exemples, commandes, unités, URL, symboles et marqueurs non traduisibles."
+    },
+    {
+      "category": "contenu dynamique",
+      "values": [],
+      "reason": "Contenus saisis ou fournis par l'utilisateur ou le système : notes, contacts, noms de fichiers, noms de profils, noms d'applications installées, réponses de l'IA, noms de modèles et adresses."
+    }
+  ]
+}

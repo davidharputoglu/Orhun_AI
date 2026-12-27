@@ -1010,7 +1010,7 @@ class OrhunImeService : InputMethodService() {
             inserted = runCatching {
                 val info = InputContentInfo(
                     contentUri,
-                    ClipDescription("Capture Orhun", arrayOf("image/png")),
+                    ClipDescription(getString(R.string.ime_capture_channel), arrayOf("image/png")),
                     null
                 )
                 ic.commitContent(info, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)
@@ -1023,12 +1023,12 @@ class OrhunImeService : InputMethodService() {
         }
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         val copiedImage = contentUri != null && runCatching {
-            val clip = ClipData.newUri(contentResolver, "Capture Orhun", contentUri)
+            val clip = ClipData.newUri(contentResolver, getString(R.string.ime_capture_channel), contentUri)
             cm?.setPrimaryClip(clip)
             true
         }.getOrDefault(false)
         if (!copiedImage) {
-            runCatching { cm?.setPrimaryClip(ClipData.newPlainText("Capture Orhun", path)) }
+            runCatching { cm?.setPrimaryClip(ClipData.newPlainText(getString(R.string.ime_capture_channel), path)) }
         }
         val message = if (copiedImage) {
             getString(R.string.ime_capture_copied, path)

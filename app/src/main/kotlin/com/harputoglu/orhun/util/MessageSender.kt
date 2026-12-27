@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.core.content.ContextCompat
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 
 /**
  * Ouvre l'application choisie sur la conversation d'un contact (SMS, WhatsApp, Telegram,
@@ -123,4 +124,20 @@ object MessageSender {
     /** Envoi automatique possible ? (application supportée + accessibilité + permission gérée par l'appelant) */
     fun canAutoSend(context: Context, app: String): Boolean =
         PreferredApps.supportsAutoSend(app) && isInstalled(context, app)
+
+    /**
+     * Décide si l'envoi automatique peut être tenté. Sinon, l'appelant doit afficher
+     * la notification avec le message prêt à envoyer.
+     */
+    fun shouldAttemptAutoSend(
+        app: String,
+        installed: Boolean,
+        accessibilityActive: Boolean,
+        permission: String,
+        incognito: Boolean,
+        childRestricted: Boolean,
+        targetReachable: Boolean
+    ): Boolean = !incognito && !childRestricted && installed && accessibilityActive && targetReachable &&
+        PreferredApps.supportsAutoSend(app) &&
+        (permission == UserPreferences.PERMISSION_ALLOW || permission == UserPreferences.PERMISSION_ONCE)
 }

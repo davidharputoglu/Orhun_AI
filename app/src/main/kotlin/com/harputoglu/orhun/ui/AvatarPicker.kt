@@ -70,10 +70,9 @@ fun AvatarPicker(
                                 .padding(if (isSelected) 3.dp else 0.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Image(
-                                painter = painterResource(AvatarCatalog.drawableFor(id)),
+                            AvatarImage(
+                                avatarId = id,
                                 contentDescription = stringResource(AvatarCatalog.labelFor(id)),
-                                contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(avatarSize.dp)
                                     .clip(CircleShape)
@@ -95,5 +94,26 @@ fun AvatarPicker(
                 repeat(4 - rowIds.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** Affiche un avatar intégré (image) ou l'anneau de runes animé. */
+@Composable
+fun AvatarImage(
+    avatarId: String,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null
+) {
+    val id = AvatarCatalog.normalize(avatarId)
+    val desc = contentDescription ?: stringResource(AvatarCatalog.labelFor(id))
+    if (id == AvatarCatalog.RUNES_ID) {
+        RuneRing(modifier = modifier, contentDescription = desc)
+    } else {
+        Image(
+            painter = painterResource(AvatarCatalog.drawableFor(id)),
+            contentDescription = desc,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
     }
 }

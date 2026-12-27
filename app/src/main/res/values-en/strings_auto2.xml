@@ -30,6 +30,13 @@
     <!-- Custom commands: categories, variables, suggestions -->
     <string name="auto2_category_all">All</string>
     <string name="auto2_suggestions_title">Suggestions</string>
+    <string name="auto2_suggest_note">note *</string>
+    <string name="auto2_suggest_read">read *</string>
+    <string name="auto2_suggest_copy">copy *</string>
+    <string name="auto2_suggest_open">open *</string>
+    <string name="auto2_suggest_translate">translate *</string>
+    <string name="auto2_suggest_call">call *</string>
+    <string name="auto2_suggest_sms">sms *</string>
     <string name="auto2_cmdperso_help_extra">More actions: sms:number|message, call:number, clipboard:Text, translate:Text, read_aloud:Text, wifi, bluetooth, airplane, internet_on, internet_off. Variables: {texte} or {text} (captured text), {langue} (interface language).</string>
 
     <!-- Today's agenda: read, edit, delete -->

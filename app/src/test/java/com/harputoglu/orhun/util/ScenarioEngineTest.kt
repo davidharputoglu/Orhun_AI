@@ -148,6 +148,41 @@ class ScenarioEngineTest {
     }
 
     @Test
+    fun weeklyScheduleAndMessageAction() {
+        val value = ScenarioEngine.formatWeekly(setOf(1, 2, 3, 4, 5), listOf("08:00", "07:00", "09:00"))
+        assertEquals("1,2,3,4,5|07:00,08:00,09:00", value)
+        assertTrue(ScenarioEngine.matchesWeekly(value, 1, 7, 0))
+        assertTrue(ScenarioEngine.matchesWeekly(value, 5, 9, 0))
+        assertFalse(ScenarioEngine.matchesWeekly(value, 6, 8, 0))
+        assertFalse(ScenarioEngine.matchesWeekly(value, 1, 7, 1))
+        assertTrue(ScenarioEngine.matchesWeeklyNear(value, 1, 7, 9))
+        assertFalse(ScenarioEngine.matchesWeeklyNear(value, 6, 7, 1))
+        assertFalse(ScenarioEngine.matchesWeeklyNear(value, 1, 7, 20))
+        assertTrue(ScenarioEngine.matchesTimeNear("08:00, 18:30", 18, 40))
+        assertFalse(ScenarioEngine.matchesTimeNear("08:00, 18:30", 18, 50))
+        val parsed = ScenarioEngine.parseWeekly("weekday|7h, 18h30")
+        assertEquals(setOf(1, 2, 3, 4, 5), parsed.first)
+        assertEquals(listOf(7 to 0, 18 to 30), parsed.second)
+        assertTrue(ScenarioEngine.describeWeekly(value).contains("lundi au vendredi"))
+        assertTrue(ScenarioEngine.describeWeekly(value).contains("07:00"))
+
+        val msg = ScenarioEngine.parseMessageAction("whatsapp|Maman|30 ou 45?")
+        assertEquals(ScenarioEngine.MessageSpec("whatsapp", "Maman", "30 ou 45?"), msg)
+        assertEquals("30 ou 45?", ScenarioEngine.parseMessageAction("sms|+33612345678|30 ou 45?")?.message)
+        assertNull(ScenarioEngine.parseMessageAction("|Maman|Salut"))
+        assertNull(ScenarioEngine.parseMessageAction("whatsapp||Salut"))
+        val desc = ScenarioEngine.describe(
+            ScenarioEngine.COND_WEEKLY,
+            value,
+            ScenarioEngine.ACT_MESSAGE,
+            "whatsapp|Maman|30 ou 45?"
+        )
+        assertTrue(desc.contains("WhatsApp"))
+        assertTrue(desc.contains("Maman"))
+        assertTrue(desc.contains("30 ou 45?"))
+    }
+
+    @Test
     fun describeIsReadable() {
         val text = ScenarioEngine.describe(ScenarioEngine.COND_TIME, "08:00", ScenarioEngine.ACT_NOTIFY, "Bonjour")
         assertTrue(text.startsWith("Si "))

@@ -18,7 +18,7 @@
     <string name="about2_repo_open">Open repository</string>
     <string name="about2_contributors">Contributions: community contributions are welcome (see CONTRIBUTING.md in the repository).</string>
     <string name="about2_emergent">Application created via Emergent.sh</string>
-    <string name="about2_free">100% free: no paid version, no ads, no in-app purchases.</string>
+    <string name="about2_free" formatted="false">100% free: no paid version, no ads, no in-app purchases.</string>
     <string name="about2_license_dialog_title">GPL-3.0 licence</string>
     <string name="about2_close">Close</string>
 </resources>

@@ -106,6 +106,15 @@ android {
     }
 }
 
+// Tâche de test des packs de langue : génère les clés utilisées, vérifie les 39 packs,
+// le format, la synchronisation et les caractères suspects.
+tasks.register<Exec>("testLanguagePacks") {
+    group = "verification"
+    description = "Génère les clés utilisées et vérifie les 39 packs de langue."
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/check_language_packs.py")
+}
+
 // Rapport de couverture : ./gradlew jacocoTestReport (HTML : app/build/reports/jacoco/jacocoTestReport/html/index.html)
 tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
     dependsOn("testDebugUnitTest")

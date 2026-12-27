@@ -2,6 +2,7 @@ package com.harputoglu.orhun.util
 
 import java.text.Normalizer
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.min
 
 /**
@@ -13,6 +14,7 @@ object PhoneticMatcher {
 
     private val COMBINING_MARKS = Regex("\\p{M}+")
     private val NON_ALNUM = Regex("[^a-z0-9]+")
+    private val SPACES = Regex("\\s+")
     private val VOWELS = "aeiouy"
 
     /** Ramène le texte en minuscules ASCII sans accents ni lettres spéciales. */
@@ -47,7 +49,7 @@ object PhoneticMatcher {
 
     /** Minuscules, sans accents, ponctuation remplacée par des espaces. */
     fun normalize(input: String): String =
-        fold(input).replace(NON_ALNUM, " ").trim().replace(Regex("\\s+"), " ")
+        fold(input).replace(NON_ALNUM, " ").trim().replace(SPACES, " ")
 
     /** Clé utilisée pour mémoriser une correction de contact. */
     fun correctionKey(query: String): String = normalize(query)
@@ -56,8 +58,13 @@ object PhoneticMatcher {
      * Squelette phonétique simplifié : consonnes principales.
      * Ex. "Mohammed" et "Muhammad" -> "mmd", "Mehmet" -> "mmt".
      */
-    fun skeleton(input: String): String {
-        val raw = fold(input).replace(NON_ALNUM, "")
+    fun skeleton(input: String): String =
+        skeletonFromLetters(fold(input).replace(NON_ALNUM, ""))
+
+    private fun skeletonNormalized(normalized: String): String =
+        skeletonFromLetters(normalized.replace(NON_ALNUM, ""))
+
+    private fun skeletonFromLetters(raw: String): String {
         // Réduit les lettres doublées à la source (ex. "mm" -> "m") avant de retirer les voyelles
         val s = StringBuilder()
         for (c in raw) {
@@ -94,6 +101,7 @@ object PhoneticMatcher {
      */
     private fun skeletonFuzzyMatch(a: String, b: String): Boolean {
         if (a.isEmpty() || b.isEmpty()) return false
+        if (abs(a.length - b.length) > 1) return false
         val d = levenshteinDistance(a, b)
         if (d == 0) return true
         if (d != 1) return false
@@ -117,8 +125,12 @@ object PhoneticMatcher {
     }
 
     /** Soundex simplifié (conservé pour compatibilité). */
-    fun soundex(s: String): String {
-        val folded = fold(s).uppercase(Locale.ROOT).replace(Regex("[^A-Z]"), "")
+    fun soundex(s: String): String = soundexFromFolded(fold(s))
+
+    private fun soundexNormalized(normalized: String): String = soundexFromFolded(normalized)
+
+    private fun soundexFromFolded(foldedInput: String): String {
+        val folded = foldedInput.uppercase(Locale.ROOT).filter { it in 'A'..'Z' }
         if (folded.isEmpty()) return ""
         val firstLetter = folded[0]
         val tail = folded.substring(1)
@@ -148,15 +160,19 @@ object PhoneticMatcher {
      * européens et turciques après repliement des accents. Les deux codes sont égaux
      * sauf pour les consonnes à double lecture (c doux, g doux, ch).
      */
-    fun doubleMetaphone(input: String): Pair<String, String> {
-        val words = normalize(input).split(' ').filter { it.isNotBlank() }
+    fun doubleMetaphone(input: String): Pair<String, String> =
+        doubleMetaphoneNormalized(normalize(input))
+
+    private fun doubleMetaphoneNormalized(normalized: String): Pair<String, String> {
+        if (normalized.isEmpty()) return "" to ""
+        val words = normalized.split(' ').filter { it.isNotBlank() }
         if (words.isEmpty()) return "" to ""
-        val pairs = words.map { dmWord(it) }
+        val pairs = words.map { dmWordNormalized(it) }
         return pairs.joinToString(" ") { it.first } to pairs.joinToString(" ") { it.second }
     }
 
-    private fun dmWord(word: String): Pair<String, String> {
-        val s = fold(word).replace(Regex("[^a-z]"), "")
+    private fun dmWordNormalized(word: String): Pair<String, String> {
+        val s = word.filter { it in 'a'..'z' }
         if (s.isEmpty()) return "" to ""
         val primary = StringBuilder()
         val secondary = StringBuilder()
@@ -246,64 +262,120 @@ object PhoneticMatcher {
         return p1 == p2 || p1 == s2 || s1 == p2 || (s1.isNotEmpty() && s1 == s2)
     }
 
+    /** Données phonétiques précalculées une seule fois pour un texte. */
+    data class Prepared(
+        val normalized: String,
+        val tokens: List<String>,
+        val skeleton: String,
+        val doubleMetaphone: Pair<String, String>,
+        val tokenSkeletons: List<String>,
+        val tokenDoubleMetaphones: List<Pair<String, String>>,
+        val firstSoundex: String,
+        val firstChar: Char?
+    )
+
+    fun prepare(input: String): Prepared {
+        val normalized = normalize(input)
+        if (normalized.isEmpty()) {
+            return Prepared(
+                normalized = "",
+                tokens = emptyList(),
+                skeleton = "",
+                doubleMetaphone = "" to "",
+                tokenSkeletons = emptyList(),
+                tokenDoubleMetaphones = emptyList(),
+                firstSoundex = "",
+                firstChar = null
+            )
+        }
+        val tokens = normalized.split(' ')
+        return Prepared(
+            normalized = normalized,
+            tokens = tokens,
+            skeleton = skeletonNormalized(normalized),
+            doubleMetaphone = doubleMetaphoneNormalized(normalized),
+            tokenSkeletons = tokens.map { skeletonNormalized(it) },
+            tokenDoubleMetaphones = tokens.map { doubleMetaphoneNormalized(it) },
+            firstSoundex = soundexNormalized(tokens.first()),
+            firstChar = tokens.first().firstOrNull()
+        )
+    }
+
+    private fun doubleMetaphonePreparedMatch(a: Pair<String, String>, b: Pair<String, String>): Boolean {
+        val p1 = a.first
+        val s1 = a.second
+        val p2 = b.first
+        val s2 = b.second
+        if (minOf(p1.length, p2.length) < 2) return false
+        return p1 == p2 || p1 == s2 || s1 == p2 || (s1.isNotEmpty() && s1 == s2)
+    }
+
     /**
      * Score de correspondance : plus petit = meilleur, null = pas de correspondance.
      */
-    fun matchScore(query: String, target: String): Int? {
-        val q = normalize(query)
-        val t = normalize(target)
-        if (q.isEmpty() || t.isEmpty()) return null
-        if (q == t) return 0
-        if (t.contains(q)) return 1 + (t.length - q.length).coerceAtMost(9)
+    fun matchScore(query: String, target: String): Int? =
+        matchScorePrepared(prepare(query), prepare(target))
 
-        val qTokens = q.split(' ')
-        val tTokens = t.split(' ')
+    fun matchScorePrepared(q: Prepared, t: Prepared): Int? {
+        val qText = q.normalized
+        val tText = t.normalized
+        if (qText.isEmpty() || tText.isEmpty()) return null
+        if (qText == tText) return 0
+        if (tText.contains(qText)) return 1 + (tText.length - qText.length).coerceAtMost(9)
+
         var best: Int? = null
 
         // 1. Distance d'édition sur le texte complet
-        val fullDistance = levenshteinDistance(q, t)
-        val fullAllowed = maxOf(1, min(q.length, t.length) / 3)
-        if (fullDistance <= fullAllowed) {
-            best = 10 + fullDistance
+        val fullAllowed = maxOf(1, min(qText.length, tText.length) / 3)
+        if (abs(qText.length - tText.length) <= fullAllowed) {
+            val fullDistance = levenshteinDistance(qText, tText)
+            if (fullDistance <= fullAllowed) {
+                best = 10 + fullDistance
+            }
         }
 
         // 2. Squelette phonétique du texte complet
-        val qSkeleton = skeleton(q)
-        val tSkeleton = skeleton(t)
-        if (skeletonFuzzyMatch(qSkeleton, tSkeleton)) {
-            val d = levenshteinDistance(qSkeleton, tSkeleton)
+        if (skeletonFuzzyMatch(q.skeleton, t.skeleton)) {
+            val d = levenshteinDistance(q.skeleton, t.skeleton)
             best = min(best ?: Int.MAX_VALUE, if (d == 0) 5 else 15 + d)
         }
 
         // 2 bis. Double Metaphone du texte complet (formes inter-langues).
-        if (doubleMetaphoneMatch(q, t)) {
+        if (doubleMetaphonePreparedMatch(q.doubleMetaphone, t.doubleMetaphone)) {
             best = min(best ?: Int.MAX_VALUE, 14)
         }
 
         // 3. Comparaison mot à mot
-        for (qToken in qTokens) {
-            val qTokSkeleton = skeleton(qToken)
+        for (qi in q.tokens.indices) {
+            val qToken = q.tokens[qi]
+            val qTokSkeleton = q.tokenSkeletons[qi]
+            val qTokDoubleMetaphone = q.tokenDoubleMetaphones[qi]
             var tokenBest: Int? = null
-            for (tToken in tTokens) {
+            for (ti in t.tokens.indices) {
+                val tToken = t.tokens[ti]
                 if (qToken == tToken) {
                     tokenBest = min(tokenBest ?: Int.MAX_VALUE, 2)
                     continue
                 }
-                val tokenDistance = levenshteinDistance(qToken, tToken)
                 val tokenAllowed = maxOf(1, min(qToken.length, tToken.length) / 3)
-                if (tokenDistance <= tokenAllowed) {
-                    tokenBest = min(tokenBest ?: Int.MAX_VALUE, 20 + tokenDistance)
-                    continue
+                if (abs(qToken.length - tToken.length) <= tokenAllowed) {
+                    val tokenDistance = levenshteinDistance(qToken, tToken)
+                    if (tokenDistance <= tokenAllowed) {
+                        tokenBest = min(tokenBest ?: Int.MAX_VALUE, 20 + tokenDistance)
+                        continue
+                    }
                 }
-                val tTokSkeleton = skeleton(tToken)
+                val tTokSkeleton = t.tokenSkeletons[ti]
                 if (skeletonFuzzyMatch(qTokSkeleton, tTokSkeleton)) {
                     val d = levenshteinDistance(qTokSkeleton, tTokSkeleton)
                     tokenBest = min(tokenBest ?: Int.MAX_VALUE, if (d == 0) 6 else 25 + d)
                 }
-                if (doubleMetaphoneMatch(qToken, tToken)) {
-                    val qp = doubleMetaphone(qToken).first
-                    val tp = doubleMetaphone(tToken).first
-                    tokenBest = min(tokenBest ?: Int.MAX_VALUE, if (qp == tp) 8 else 15)
+                val tTokDoubleMetaphone = t.tokenDoubleMetaphones[ti]
+                if (doubleMetaphonePreparedMatch(qTokDoubleMetaphone, tTokDoubleMetaphone)) {
+                    tokenBest = min(
+                        tokenBest ?: Int.MAX_VALUE,
+                        if (qTokDoubleMetaphone.first == tTokDoubleMetaphone.first) 8 else 15
+                    )
                 }
             }
             if (tokenBest == null) return null
@@ -311,10 +383,8 @@ object PhoneticMatcher {
         }
 
         // 4. Soundex identique sur le premier mot
-        val qSoundex = soundex(qTokens.first())
-        val tSoundex = soundex(tTokens.first())
-        if (qSoundex.isNotEmpty() && qSoundex == tSoundex &&
-            qTokens.first().first() == tTokens.first().first()
+        if (q.firstSoundex.isNotEmpty() && q.firstSoundex == t.firstSoundex &&
+            q.firstChar != null && q.firstChar == t.firstChar
         ) {
             best = min(best ?: Int.MAX_VALUE, 30)
         }

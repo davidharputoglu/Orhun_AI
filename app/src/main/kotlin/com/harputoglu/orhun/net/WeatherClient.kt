@@ -90,6 +90,42 @@ object WeatherClient {
             else -> "Unknown weather"
         }
         if (language == "en") return en
+        if (language == "kk") return when (code) {
+            0 -> "Ашық аспан"
+            1 -> "Негізінен ашық"
+            2 -> "Ішінара бұлтты"
+            3 -> "Бұлтты"
+            45, 48 -> "Тұман"
+            51, 53, 55 -> "Сіркіреу"
+            56, 57 -> "Мұздай сіркіреу"
+            61, 63, 65 -> "Жаңбыр"
+            66, 67 -> "Мұздай жаңбыр"
+            71, 73, 75 -> "Қар"
+            77 -> "Қар түйіршіктері"
+            80, 81, 82 -> "Жаңбыр жауыны"
+            85, 86 -> "Қар жауыны"
+            95 -> "Найзағай"
+            96, 99 -> "Бұршақты найзағай"
+            else -> "Белгісіз ауа райы"
+        }
+        if (language == "es") return when (code) {
+            0 -> "Cielo despejado"
+            1 -> "Mayormente despejado"
+            2 -> "Parcialmente nublado"
+            3 -> "Cubierto"
+            45, 48 -> "Niebla"
+            51, 53, 55 -> "Llovizna"
+            56, 57 -> "Llovizna helada"
+            61, 63, 65 -> "Lluvia"
+            66, 67 -> "Lluvia helada"
+            71, 73, 75 -> "Nieve"
+            77 -> "Granos de nieve"
+            80, 81, 82 -> "Chubascos de lluvia"
+            85, 86 -> "Chubascos de nieve"
+            95 -> "Tormenta"
+            96, 99 -> "Tormenta con granizo"
+            else -> "Tiempo desconocido"
+        }
         return when (code) {
             0 -> "Açık"
             1 -> "Çoğunlukla açık"

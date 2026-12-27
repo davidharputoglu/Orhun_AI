@@ -2,7 +2,7 @@
 <resources>
     <!-- Yerleşik avatar galerisi -->
     <string name="avatar_pick_title">YZ avatarı</string>
-    <string name="avatar_pick_note">Yerleşik bir avatar seç (robot kafası veya mini karakter). Her YZ profilinin kendi avatarı olabilir. İçe aktarılan resim avatarın önüne geçer.</string>
+    <string name="avatar_pick_note">Yerleşik bir avatar seç (robot kafası, mini karakter veya dönen runler). Her YZ profilinin kendi avatarı olabilir. İçe aktarılan resim avatarın önüne geçer.</string>
     <string name="avatar_default">Orhun</string>
     <string name="avatar_robot_1">Robot</string>
     <string name="avatar_robot_2">Vizör</string>
@@ -12,4 +12,5 @@
     <string name="avatar_mini_2">Tekerlek</string>
     <string name="avatar_mini_3">Bilgin</string>
     <string name="avatar_mini_4">Baloncuk</string>
+    <string name="avatar_runes">Runler</string>
 </resources>

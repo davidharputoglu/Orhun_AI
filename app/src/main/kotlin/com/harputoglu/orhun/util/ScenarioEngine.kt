@@ -25,6 +25,7 @@ object ScenarioEngine {
     const val COND_LOCATION = "location"
     const val COND_CALENDAR = "calendar"
     const val COND_AI_NAME = "ai_name"
+    const val COND_WEEKLY = "weekly"
 
     const val ACT_NOTIFY = "notify"
     const val ACT_OPEN_APP = "open_app"
@@ -55,6 +56,7 @@ object ScenarioEngine {
     const val ACT_EMAIL = "email"
     const val ACT_EXPORT = "export"
     const val ACT_LANGUAGE = "language"
+    const val ACT_MESSAGE = "message"
 
     /** Destinataire et chemin de fichier pour l'action « envoyer un fichier ». */
     data class FileSpec(val target: String, val path: String)
@@ -67,6 +69,9 @@ object ScenarioEngine {
 
     /** Destinataire, objet et corps pour l'action « envoyer un email ». */
     data class EmailSpec(val to: String, val subject: String = "", val body: String = "")
+
+    /** Application, destinataire et texte pour l'action « envoyer un message ». */
+    data class MessageSpec(val app: String, val target: String, val message: String)
 
     /** Lieu d'un scénario : nom lisible, coordonnées et rayon en kilomètres. */
     data class LocationSpec(val name: String, val latitude: Double, val longitude: Double, val radiusKm: Double)
@@ -119,6 +124,18 @@ object ScenarioEngine {
             parsed != null && parsed.first == hour && parsed.second == minute
         }
 
+    /**
+     * Comme [matchesTime], mais accepte une alarme retardée : vrai si l'heure est
+     * comprise entre un créneau et [toleranceMinutes] minutes après ce créneau.
+     */
+    fun matchesTimeNear(value: String, hour: Int, minute: Int, toleranceMinutes: Int = 15): Boolean {
+        val now = hour * 60 + minute
+        return tokens(value).any { token ->
+            val parsed = parseTime(token) ?: return@any false
+            (now - (parsed.first * 60 + parsed.second)) in 0..toleranceMinutes
+        }
+    }
+
     /** Jours : noms FR/EN/TR, nombres 1 (lundi) à 7 (dimanche), weekday/semaine, weekend. */
     fun matchesDay(value: String, dayOfWeek: Int): Boolean {
         for (t in tokens(value)) {
@@ -137,6 +154,98 @@ object ScenarioEngine {
             }
         }
         return false
+    }
+
+    /**
+     * Lit un planning simple « jours|heures » (ex. « 1,2,3,4,5|07:00,08:00 »).
+     * Les jours vont de 1 (lundi) à 7 (dimanche).
+     */
+    fun parseWeekly(value: String): Pair<Set<Int>, List<Pair<Int, Int>>> {
+        val parts = value.split('|', limit = 2)
+        if (parts.size < 2) return emptySet<Int>() to emptyList()
+        val daySet = LinkedHashSet<Int>()
+        for (t in tokens(parts[0])) {
+            when {
+                t == "weekday" || t == "semaine" || t == "hafta ici" -> daySet.addAll(listOf(1, 2, 3, 4, 5))
+                t == "weekend" || t == "hafta sonu" -> daySet.addAll(listOf(6, 7))
+                t == "tous" || t == "everyday" || t == "her gun" || t == "all" -> daySet.addAll(1..7)
+                else -> {
+                    val num = t.toIntOrNull()
+                    if (num != null && num in 1..7) daySet.add(num)
+                    else days[t]?.let { daySet.add(it) }
+                }
+            }
+        }
+        val timeList = tokens(parts[1])
+            .mapNotNull { parseTime(it) }
+            .distinct()
+            .sortedWith(compareBy({ it.first }, { it.second }))
+        return daySet to timeList
+    }
+
+    /** Formate des jours et des heures pour [COND_WEEKLY]. */
+    fun formatWeekly(days: Set<Int>, times: List<String>): String {
+        val d = days.filter { it in 1..7 }.distinct().sorted().joinToString(",")
+        val t = times.mapNotNull { parseTime(it) }
+            .distinct()
+            .sortedWith(compareBy({ it.first }, { it.second }))
+            .joinToString(",") { String.format(Locale.ROOT, "%02d:%02d", it.first, it.second) }
+        return "$d|$t"
+    }
+
+    /** Vrai si le jour et l'heure correspondent au planning [value]. */
+    fun matchesWeekly(value: String, dayOfWeek: Int, hour: Int, minute: Int): Boolean {
+        val (daySet, timeList) = parseWeekly(value)
+        return dayOfWeek in daySet && timeList.any { it.first == hour && it.second == minute }
+    }
+
+    /** Comme [matchesWeekly], avec une tolérance pour une alarme retardée par Android. */
+    fun matchesWeeklyNear(
+        value: String,
+        dayOfWeek: Int,
+        hour: Int,
+        minute: Int,
+        toleranceMinutes: Int = 15
+    ): Boolean {
+        val (daySet, timeList) = parseWeekly(value)
+        if (dayOfWeek !in daySet) return false
+        val now = hour * 60 + minute
+        return timeList.any { (h, m) -> (now - (h * 60 + m)) in 0..toleranceMinutes }
+    }
+
+    private fun dayLabelFr(day: Int): String = when (day) {
+        1 -> "lundi"
+        2 -> "mardi"
+        3 -> "mercredi"
+        4 -> "jeudi"
+        5 -> "vendredi"
+        6 -> "samedi"
+        7 -> "dimanche"
+        else -> ""
+    }
+
+    fun describeWeekly(value: String): String {
+        val (daySet, timeList) = parseWeekly(value)
+        val dayText = when (daySet) {
+            (1..7).toSet() -> "tous les jours"
+            setOf(1, 2, 3, 4, 5) -> "du lundi au vendredi"
+            setOf(6, 7) -> "le week-end"
+            else -> daySet.sorted().joinToString(", ") { dayLabelFr(it) }
+        }
+        val timeText = timeList.joinToString(", ") {
+            String.format(Locale.ROOT, "%02d:%02d", it.first, it.second)
+        }
+        return if (timeText.isEmpty()) dayText else "$dayText à $timeText"
+    }
+
+    /** Lit « application|destinataire|message » pour l'action « envoyer un message ». */
+    fun parseMessageAction(value: String): MessageSpec? {
+        val parts = value.split('|', limit = 3)
+        val app = parts.getOrNull(0)?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        val target = parts.getOrNull(1)?.trim().orEmpty()
+        val message = parts.getOrNull(2)?.trim().orEmpty()
+        if (app.isEmpty() || target.isEmpty()) return null
+        return MessageSpec(app, target, message)
     }
 
     /**
@@ -294,8 +403,7 @@ object ScenarioEngine {
     fun parseLanguageAction(value: String): String? {
         val code = value.trim().lowercase(Locale.ROOT)
         if (code.isEmpty()) return null
-        val supported = (LanguagePacks.BUILT_IN + LanguagePacks.DOWNLOADABLE).map { it.code }.toSet()
-        return code.takeIf { it in supported }
+        return code.takeIf { LanguagePacks.isKnownCode(it) }
     }
 
     fun conditionLabel(type: String): String = when (type) {
@@ -310,6 +418,7 @@ object ScenarioEngine {
         COND_LOCATION -> "lieu"
         COND_CALENDAR -> "événement du calendrier"
         COND_AI_NAME -> "nom de l’IA"
+        COND_WEEKLY -> "jours et heures"
         else -> type
     }
 
@@ -343,6 +452,7 @@ object ScenarioEngine {
         ACT_EMAIL -> "envoyer un email"
         ACT_EXPORT -> "exporter les données"
         ACT_LANGUAGE -> "changer la langue"
+        ACT_MESSAGE -> "envoyer un message"
         else -> type
     }
 
@@ -352,8 +462,19 @@ object ScenarioEngine {
         val a = actionLabel(actionType)
         val cv = conditionValue.trim()
         val av = actionValue.trim()
-        val left = if (cv.isEmpty()) c else "$c : $cv"
-        val right = if (av.isEmpty()) a else "$a : $av"
+        val left = when {
+            conditionType == COND_WEEKLY -> describeWeekly(conditionValue)
+            cv.isEmpty() -> c
+            else -> "$c : $cv"
+        }
+        val right = when {
+            actionType == ACT_MESSAGE -> parseMessageAction(actionValue)?.let { spec ->
+                val app = PreferredApps.label(spec.app)
+                if (spec.message.isEmpty()) "$a : $app à ${spec.target}" else "$a : $app à ${spec.target} — ${spec.message}"
+            } ?: a
+            av.isEmpty() -> a
+            else -> "$a : $av"
+        }
         return "Si $left alors $right"
     }
 }

@@ -147,7 +147,7 @@ fun SyncSettingsSection() {
                 OutlinedButton(
                     onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        runCatching { cm?.setPrimaryClip(ClipData.newPlainText("Orhun sync", token)) }
+                        runCatching { cm?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.sync2_title), token)) }
                         Toast.makeText(context, R.string.sync2_copied, Toast.LENGTH_SHORT).show()
                     }
                 ) {

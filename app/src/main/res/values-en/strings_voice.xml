@@ -1,5 +1,7 @@
 <resources>
     <string name="se_voice_title">Voice and voice cloning</string>
+    <string name="se_voice_default_name">My voice</string>
+    <string name="se_voice_imported_name">Imported voice</string>
     <string name="se_voice_limit_note">Neural voice cloning is not built in. A voice profile analyses the pitch and colour of your voice (recording or audio file), then adjusts the Android voice (pitch and speed) to get closer to it. No audio is kept. Everything stays offline.</string>
     <string name="se_voice_profiles_title">Voice profiles for the active user profile</string>
     <string name="se_voice_system">System voice (default)</string>
@@ -59,6 +61,7 @@
     <string name="se_voice_tts_note">Voices installed on the device, usable without internet. Choose a voice to hear it. To add more voices, open the Android voice settings.</string>
     <string name="se_voice_tts_loading">Looking for available voices…</string>
     <string name="se_voice_tts_auto">Automatic voice</string>
+    <string name="se_voice_pitch_hz">%1$.0f Hz</string>
     <string name="se_voice_tts_empty">No offline voice found. Open the Android voice settings to install one.</string>
     <string name="se_voice_tts_unavailable">Speech synthesis is not available. Install a voice in the Android voice settings.</string>
     <string name="se_voice_tts_refresh">Refresh list</string>

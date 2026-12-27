@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_language">Dil</string>
+
+    <string name="tools_braille_title">Braille</string>
+    <string name="tools_braille_hint">Braille’ye çevrilecek metin (veya brailleden metne)</string>
+    <string name="tools_braille_mode_encode">Braille’ye çevrilecek metin</string>
+    <string name="tools_braille_mode_decode">Brailleden metne</string>
+    <string name="tools_braille_note">Seçilen dilin yazısına göre harf harf basitleştirilmiş yazı çevrimi. Kanji işaretleri değişmeden kalır.</string>
+    <string name="tools_braille_note_decode">Metne dönüş: braille hücreleri yeniden harflere döner.</string>
+
+    <string name="tools_morse_title">Mors kodu</string>
+    <string name="tools_morse_hint">Mors koduna çevrilecek metin (veya mors kodundan metne)</string>
+    <string name="tools_morse_mode_encode">Mors koduna çevrilecek metin</string>
+    <string name="tools_morse_mode_decode">Mors kodundan metne</string>
+    <string name="tools_morse_note">Seçilen dile uyarlanmış mors kodu: uluslararası, Rusça, Arapça, Japon wabun, Kore SKATS. Hintçe, Çince ve Japon kanji işaretleri basitleştirilmiş Latin harfleriyle yazılır.</string>
+    <string name="tools_morse_note_decode">Metne dönüş: noktalar ve çizgiler yeniden harflere döner.</string>
+
+    <string name="tools_sign_title">Parmak alfabesi (daktiloloji)</string>
+    <string name="tools_sign_hint">İşaret dilinde parmak alfabesiyle yazılacak kelime veya cümle</string>
+    <string name="tools_sign_note">42 dilin tümü için harf harf basitleştirilmiş yazım (parmak alfabesi). Resmî işaretler ülkeye göre değişir: bu araç şematik bir el gösterir, işaret diline çeviri değildir.</string>
+</resources>

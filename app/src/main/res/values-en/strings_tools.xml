@@ -2,7 +2,7 @@
 <resources>
     <!-- Tools screen: calculator, runes, weather, news, search, translation, files, forms -->
     <string name="tools_title">Tools</string>
-    <string name="tools_intro">Calculations, Orkhon runes, weather, news, search, translation, files and forms.</string>
+    <string name="tools_intro">Calculations, Orkhon runes, braille, Morse, sign language, weather, news, search, translation, files and forms.</string>
     <string name="tools_internet_ok">Internet is allowed for the services below.</string>
     <string name="tools_allow_internet">Allow internet</string>
     <string name="tools_blocked_offline">Internet is off (offline mode). Change the mode in Settings, Internet section.</string>
@@ -10,6 +10,9 @@
     <string name="tools_need_consent">Internet access needs your consent.</string>
     <string name="tools_copy">Copy</string>
     <string name="tools_copied">Copied</string>
+    <string name="tools_send_contact">Send to a contact</string>
+    <string name="tools_send_hint">Name or number</string>
+    <string name="tools_send_empty">Choose a contact or enter a number.</string>
 
     <string name="tools_calc_title">Calculator and conversions</string>
     <string name="tools_calc_hint">E.g. 12 * (3 + 4), 2^10, convert 5 km to miles</string>

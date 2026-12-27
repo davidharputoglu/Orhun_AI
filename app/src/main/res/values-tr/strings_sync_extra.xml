@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync2_title">Çoklu cihaz eşitleme</string>
+    <string name="sync2_help">Aynı Wi-Fi üzerindeki Orhun cihazları arasında geçmişi (notlar, belgeler, sohbet, komutlar, senaryolar, stil) ve dışa aktarılabilir ayarları yerel olarak paylaşır. Harici sunucu yoktur.</string>
+    <string name="sync2_incognito_blocked">Gizli modda eşitleme engellendi.</string>
+    <string name="sync2_token_label">Paylaşılan jeton</string>
+    <string name="sync2_token_field">Jeton (iki cihazda aynı)</string>
+    <string name="sync2_token_note">İki cihaza da aynı jetonu girin. Arama sırasında asla iletilmez.</string>
+    <string name="sync2_copy_token">Jetonu kopyala</string>
+    <string name="sync2_new_token">Yeni jeton</string>
+    <string name="sync2_copied">Jeton kopyalandı.</string>
+    <string name="sync2_enable">Eşitlemeyi aç</string>
+    <string name="sync2_server_on">Yerel sunucu etkin.</string>
+    <string name="sync2_server_off">Yerel sunucu durduruldu.</string>
+    <string name="sync2_discovery_start">Cihaz ara</string>
+    <string name="sync2_discovery_stop">Aramayı durdur</string>
+    <string name="sync2_discovery_note">Aynı Wi-Fi üzerindeki Orhun cihazları aşağıda görünür.</string>
+    <string name="sync2_no_device">Henüz cihaz bulunamadı.</string>
+    <string name="sync2_no_device_searching">Aranıyor…</string>
+    <string name="sync2_sync_one">Eşitle</string>
+    <string name="sync2_sync_all">Tümünü eşitle</string>
+    <string name="sync2_accept_settings">Diğer cihazın ayarlarını kabul et</string>
+    <string name="sync2_busy">Eşitleme sürüyor…</string>
+    <string name="sync2_ready">Eşitlemeye hazır.</string>
+    <string name="sync2_done_detail">%1$s: %2$d öğe birleştirildi, %3$d ayar uygulandı.</string>
+    <string name="sync2_all_done">Eşitleme tamamlandı: %1$d öğe birleştirildi.</string>
+    <string name="sync2_failed_detail">%1$s: başarısız — %2$s</string>
+    <string name="sync2_unknown_error">bilinmeyen hata</string>
+</resources>

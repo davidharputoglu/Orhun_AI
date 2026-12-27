@@ -46,11 +46,31 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
+    - name: Language pack checks
+      run: ./gradlew testLanguagePacks --console=plain
+
     - name: Unit tests
       run: ./gradlew testDebugUnitTest --console=plain
 
     - name: Build debug APK
       run: ./gradlew assembleDebug --console=plain
+
+    - name: Enable KVM for Android emulator
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    - name: Instrumented UI tests on emulator
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 33
+        target: google_apis
+        arch: x86_64
+        profile: pixel_6
+        disable-animations: true
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+        script: ./gradlew connectedDebugAndroidTest --console=plain
 
     # Signature release optionnelle : definir les secrets GitHub KEYSTORE_BASE64,
     # KEYSTORE_PASSWORD, KEY_ALIAS et KEY_PASSWORD. Sans cle, la release reste non signee.

@@ -23,6 +23,13 @@ object RobotState {
     /** Mode incognito : overlay discret avec bordure rouge. */
     var incognito by mutableStateOf(false)
         private set
+    /** Vrai pendant que l'IA réfléchit (runes tournantes). */
+    var thinking by mutableStateOf(false)
+        private set
+
+    fun updateThinking(value: Boolean) {
+        thinking = value
+    }
 
     var menuOpen by mutableStateOf(false)
     var inputOpen by mutableStateOf(false)
@@ -35,11 +42,7 @@ object RobotState {
     var writtenChars by mutableIntStateOf(Int.MAX_VALUE)
 
     fun loadFrom(prefs: UserPreferences) {
-        sizeDp = when (prefs.robotSize) {
-            UserPreferences.ROBOT_SMALL -> 80
-            UserPreferences.ROBOT_LARGE -> 160
-            else -> 120
-        }
+        sizeDp = UserPreferences.effectiveRobotSizeDp(prefs.robotSize, prefs.robotSizeDp)
         opacity = prefs.robotOpacity
         imagePath = prefs.robotImagePath
         avatarId = AvatarCatalog.normalize(prefs.aiAvatar)
@@ -56,6 +59,7 @@ object RobotState {
         userMessage = null
         statusMessage = null
         writtenChars = Int.MAX_VALUE
+        thinking = false
     }
 
     fun reset() {

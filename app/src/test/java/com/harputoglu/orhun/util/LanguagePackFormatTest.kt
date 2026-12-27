@@ -1,6 +1,7 @@
 package com.harputoglu.orhun.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -72,6 +73,70 @@ class LanguagePackFormatTest {
         assertNotNull(pack)
         assertNull(pack!!.voiceUrl)
         assertNull(pack.voiceFolder)
+    }
+
+    @Test
+    fun catalogParsesLegacyCodeList() {
+        val entries = LanguagePackCatalog.parse("""{"version":1,"languages":["es","de"]}""")
+        assertEquals(listOf("es", "de"), entries.map { it.code })
+        assertEquals("es.json", entries.first().file)
+        assertEquals("es", entries.first().nativeName)
+    }
+
+    @Test
+    fun catalogParsesRichEntryForPackAddedLater() {
+        val json = """
+            {"version":2,"languages":[
+              {"code":"es","name":"Español","version":2,"file":"es.json","sizeBytes":1234},
+              {"code":"new1","name":"Nouvelle langue","version":3,"file":"new1-pack.json","sizeBytes":99},
+              "de"
+            ]}
+        """.trimIndent()
+        val entries = LanguagePackCatalog.parse(json)
+        assertEquals(listOf("es", "new1", "de"), entries.map { it.code })
+        val added = entries.first { it.code == "new1" }
+        assertEquals("Nouvelle langue", added.nativeName)
+        assertEquals("new1-pack.json", added.file)
+        assertEquals(3, added.version)
+        assertEquals(99L, added.sizeBytes)
+        assertEquals("https://exemple.test/packs/new1-pack.json", added.url("https://exemple.test/packs/"))
+    }
+
+    @Test
+    fun catalogRejectsUnsafeOrInvalidEntries() {
+        val json = """
+            {"languages":[
+              {"code":"../evil","name":"X","file":"evil.json"},
+              {"code":"ok","name":"OK","file":"../evil.json"},
+              {"code":"index","name":"Index"},
+              {"code":"evil/code","name":"X"},
+              {"code":"good","name":"Good","file":"good.json"}
+            ]}
+        """.trimIndent()
+        val entries = LanguagePackCatalog.parse(json)
+        assertEquals(listOf("good"), entries.map { it.code })
+        assertFalse(LanguagePackCatalog.isValidCode("../evil"))
+        assertTrue(LanguagePackCatalog.isValidCode("pt-br"))
+        assertTrue(LanguagePackCatalog.isSafeFile("pt-br.json"))
+        assertFalse(LanguagePackCatalog.isSafeFile("../pt-br.json"))
+    }
+
+    @Test
+    fun catalogMergeAddsRemoteLanguagesAndKeepsKnownNames() {
+        val base = listOf(
+            PackLanguage("es", "Español"),
+            PackLanguage("de", "Deutsch")
+        )
+        val remote = listOf(
+            PackLanguage("es", "es", "es.json", 2),
+            PackLanguage("de", "Deutschland", "de.json", 2),
+            PackLanguage("new1", "Nouvelle", "new1.json", 1)
+        )
+        val merged = LanguagePackCatalog.merge(base, remote)
+        assertEquals(listOf("es", "de", "new1"), merged.map { it.code })
+        assertEquals("Español", merged.first { it.code == "es" }.nativeName)
+        assertEquals("Deutschland", merged.first { it.code == "de" }.nativeName)
+        assertEquals("new1.json", merged.first { it.code == "new1" }.file)
     }
 
     @Test

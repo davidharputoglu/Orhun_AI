@@ -21,9 +21,11 @@
     <string name="overlay_input_hint">İsteğinizi yazın veya sesle söyleyin…</string>
     <string name="overlay_voice">Ses</string>
     <string name="overlay_send">Gönder</string>
+    <string name="robot_size_tiny">Çok küçük</string>
     <string name="robot_size_small">Küçük</string>
     <string name="robot_size_medium">Orta</string>
     <string name="robot_size_large">Büyük</string>
+    <string name="robot_size_dp_value">%1$d dp</string>
     <string name="overlay_menu_size">Boyut: %1$s</string>
     <string name="overlay_menu_image">Resmi değiştir</string>
     <string name="overlay_menu_settings">Ayarlar</string>
@@ -91,6 +93,8 @@
     <string name="settings_robot_show">Robot’u göster</string>
     <string name="toast_overlay_permission_needed">Önce diğer uygulamaların üzerinde gösterme iznini verin.</string>
     <string name="settings_robot_size">Boyut</string>
+    <string name="settings_robot_size_value">Serbest boyut: %1$d dp</string>
+    <string name="settings_robot_size_range">36 ile 160 dp arasında kaydırıcı. Hazır boyutlar kullanılabilir kalır.</string>
     <string name="settings_robot_opacity_value">Saydamlık: %1$d %%</string>
     <string name="settings_robot_snap">Kenarlara yapış</string>
     <string name="settings_section_assistant">Asistan</string>

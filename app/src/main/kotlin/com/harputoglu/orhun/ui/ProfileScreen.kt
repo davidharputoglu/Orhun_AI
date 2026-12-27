@@ -261,10 +261,9 @@ fun ProfileScreen() {
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Image(
-                                painter = painterResource(AvatarCatalog.drawableFor(profile.avatarId)),
+                            AvatarImage(
+                                avatarId = profile.avatarId,
                                 contentDescription = stringResource(AvatarCatalog.labelFor(profile.avatarId)),
-                                contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .padding(end = 8.dp)
                                     .size(42.dp)

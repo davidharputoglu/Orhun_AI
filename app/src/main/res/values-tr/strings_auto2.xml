@@ -30,6 +30,13 @@
     <!-- Özel komutlar: kategoriler, değişkenler, öneriler -->
     <string name="auto2_category_all">Tümü</string>
     <string name="auto2_suggestions_title">Öneriler</string>
+    <string name="auto2_suggest_note">not *</string>
+    <string name="auto2_suggest_read">oku *</string>
+    <string name="auto2_suggest_copy">kopyala *</string>
+    <string name="auto2_suggest_open">aç *</string>
+    <string name="auto2_suggest_translate">çevir *</string>
+    <string name="auto2_suggest_call">ara *</string>
+    <string name="auto2_suggest_sms">sms *</string>
     <string name="auto2_cmdperso_help_extra">Ek eylemler: sms:numara|mesaj, call:numara, clipboard:Metin, translate:Metin, read_aloud:Metin, wifi, bluetooth, airplane, internet_on, internet_off. Değişkenler: {texte} veya {text} (yakalanan metin), {langue} (arayüz dili).</string>
 
     <!-- Günün ajandası: okuma, değiştirme, silme -->

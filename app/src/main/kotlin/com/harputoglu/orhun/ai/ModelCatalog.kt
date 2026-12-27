@@ -16,9 +16,9 @@ data class ModelInfo(
 ) {
     val sizeLabel: String
         get() = if (sizeBytes >= 1_000_000_000L) {
-            String.format(java.util.Locale.US, "%.1f Go", sizeBytes / 1_000_000_000.0)
+            String.format(java.util.Locale.US, "%.1f GB", sizeBytes / 1_000_000_000.0)
         } else {
-            "${sizeBytes / 1_000_000} Mo"
+            "${sizeBytes / 1_000_000} MB"
         }
 }
 

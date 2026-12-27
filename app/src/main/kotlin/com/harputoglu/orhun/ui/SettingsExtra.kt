@@ -93,7 +93,7 @@ private fun toast(context: Context, message: String) {
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
-private fun gb(mb: Long): String = String.format(Locale.US, "%.1f Go", mb / 1000.0)
+private fun gb(mb: Long): String = String.format(Locale.US, "%.1f GB", mb / 1000.0)
 
 /**
  * Sections ajoutées aux paramètres : profils/incognito, mot d'activation, polices,

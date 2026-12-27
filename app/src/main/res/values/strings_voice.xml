@@ -1,5 +1,7 @@
 <resources>
     <string name="se_voice_title">Voix et clonage vocal</string>
+    <string name="se_voice_default_name">Ma voix</string>
+    <string name="se_voice_imported_name">Voix importée</string>
     <string name="se_voice_limit_note">Le clonage neuronal n’est pas intégré. Un profil vocal analyse la hauteur et la couleur de votre voix (enregistrement ou fichier audio), puis adapte la voix Android (hauteur et vitesse) pour s’en rapprocher. Aucun audio n’est conservé. Tout reste hors ligne.</string>
     <string name="se_voice_profiles_title">Profils vocaux du profil utilisateur actif</string>
     <string name="se_voice_system">Voix système (par défaut)</string>
@@ -59,6 +61,7 @@
     <string name="se_voice_tts_note">Voix installées sur l’appareil, utilisables sans internet. Choisissez une voix pour l’écouter. Pour ajouter d’autres voix, ouvrez les réglages vocaux Android.</string>
     <string name="se_voice_tts_loading">Recherche des voix disponibles…</string>
     <string name="se_voice_tts_auto">Voix automatique</string>
+    <string name="se_voice_pitch_hz">%1$.0f Hz</string>
     <string name="se_voice_tts_empty">Aucune voix hors ligne trouvée. Ouvrez les réglages vocaux Android pour en installer.</string>
     <string name="se_voice_tts_unavailable">Synthèse vocale indisponible. Installez une voix dans les réglages vocaux Android.</string>
     <string name="se_voice_tts_refresh">Actualiser la liste</string>

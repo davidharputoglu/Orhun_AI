@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_language">Language</string>
+
+    <string name="tools_braille_title">Braille</string>
+    <string name="tools_braille_hint">Text to convert to braille (or braille to transcribe)</string>
+    <string name="tools_braille_mode_encode">Text to convert to braille</string>
+    <string name="tools_braille_mode_decode">Braille to transcribe</string>
+    <string name="tools_braille_note">Simplified letter-by-letter transcription for the selected language’s script. Kanji stay unchanged.</string>
+    <string name="tools_braille_note_decode">Back to text: braille cells become letters again.</string>
+
+    <string name="tools_morse_title">Morse code</string>
+    <string name="tools_morse_hint">Text to convert to Morse (or Morse to decode)</string>
+    <string name="tools_morse_mode_encode">Text to convert to Morse</string>
+    <string name="tools_morse_mode_decode">Morse to decode</string>
+    <string name="tools_morse_note">Morse code adapted to the selected language: international, Russian, Arabic, Japanese Wabun, Korean SKATS. Hindi, Chinese and Japanese kanji use a simplified Latin transcription.</string>
+    <string name="tools_morse_note_decode">Back to text: dots and dashes become letters again.</string>
+
+    <string name="tools_sign_title">Fingerspelling (dactylology)</string>
+    <string name="tools_sign_hint">Word or phrase to spell in sign language</string>
+    <string name="tools_sign_note">Simplified letter-by-letter spelling (fingerspelling) for all 42 languages. Official signs vary by country: this tool shows a schematic hand, not a sign language translation.</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.ui.tv
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -255,6 +256,7 @@ class TvHomeActivity : ComponentActivity() {
         super.onUserInteraction()
     }
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && TvMessageCenter.message.value != null &&
             (event.keyCode == KeyEvent.KEYCODE_BACK ||

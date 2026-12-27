@@ -2,7 +2,7 @@
 <resources>
     <!-- Galerie d'avatars intégrés -->
     <string name="avatar_pick_title">Avatar de l’IA</string>
-    <string name="avatar_pick_note">Choisis un avatar intégré (tête de robot ou mini-personnage). Chaque profil d’IA peut avoir le sien. Une image importée reste prioritaire sur l’avatar.</string>
+    <string name="avatar_pick_note">Choisis un avatar intégré (tête de robot, mini-personnage ou runes tournantes). Chaque profil d’IA peut avoir le sien. Une image importée reste prioritaire sur l’avatar.</string>
     <string name="avatar_default">Orhun</string>
     <string name="avatar_robot_1">Robot</string>
     <string name="avatar_robot_2">Visière</string>
@@ -12,4 +12,5 @@
     <string name="avatar_mini_2">Roues</string>
     <string name="avatar_mini_3">Savant</string>
     <string name="avatar_mini_4">Bulle</string>
+    <string name="avatar_runes">Runes</string>
 </resources>

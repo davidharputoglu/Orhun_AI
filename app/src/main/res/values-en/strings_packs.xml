@@ -6,4 +6,8 @@
     <string name="langpack_downloading">Downloading %1$s…</string>
     <string name="langpack_failed">Download failed for %1$s. Check the connection, then try again.</string>
     <string name="langpack_voice_note">The voice model (%1$s) downloads in the background.</string>
+    <string name="langpack_check_remote">Check other languages</string>
+    <string name="langpack_catalog_loading">Looking for available languages…</string>
+    <string name="langpack_catalog_failed">Online catalogue unavailable. Check the connection, then try again.</string>
+    <string name="langpack_none_remote">No other language is available right now.</string>
 </resources>

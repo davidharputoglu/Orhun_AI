@@ -2,7 +2,7 @@
 <resources>
     <!-- Built-in avatar gallery -->
     <string name="avatar_pick_title">AI avatar</string>
-    <string name="avatar_pick_note">Pick a built-in avatar (robot head or mini character). Each AI profile can have its own. An imported image still takes priority over the avatar.</string>
+    <string name="avatar_pick_note">Pick a built-in avatar (robot head, mini character or spinning runes). Each AI profile can have its own. An imported image still takes priority over the avatar.</string>
     <string name="avatar_default">Orhun</string>
     <string name="avatar_robot_1">Robot</string>
     <string name="avatar_robot_2">Visor</string>
@@ -12,4 +12,5 @@
     <string name="avatar_mini_2">Wheels</string>
     <string name="avatar_mini_3">Scholar</string>
     <string name="avatar_mini_4">Bubble</string>
+    <string name="avatar_runes">Runes</string>
 </resources>

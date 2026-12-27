@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import com.harputoglu.orhun.ui.tv.tvSliderKeys
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -74,6 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 
 private fun copyRobotImage(context: Context, uri: Uri): File? = try {
     val dir = File(context.filesDir, "robot")
@@ -114,6 +116,7 @@ fun SettingsScreen(
     var language by remember { mutableStateOf(prefs.uiLanguage) }
     var internetMode by remember { mutableStateOf(prefs.internetMode) }
     var robotSize by remember { mutableStateOf(prefs.robotSize) }
+    var robotSizeDp by remember { mutableIntStateOf(prefs.robotSizeDp) }
     var robotOpacity by remember { mutableStateOf(prefs.robotOpacity) }
     var robotSnap by remember { mutableStateOf(prefs.robotSnapToEdge) }
     var robotImagePath by remember { mutableStateOf(prefs.robotImagePath) }
@@ -134,6 +137,12 @@ fun SettingsScreen(
     var notifyInternet by remember { mutableStateOf(prefs.notifyInternet) }
     var notifyAppControl by remember { mutableStateOf(prefs.notifyAppControl) }
     var refreshKey by remember { mutableIntStateOf(0) }
+
+    fun applyRobotSizeDp(value: Int) {
+        val v = value.coerceIn(UserPreferences.ROBOT_MIN_DP, UserPreferences.ROBOT_MAX_DP)
+        robotSizeDp = v
+        prefs.robotSizeDp = v
+    }
 
     LaunchedEffect(Unit) {
         if (prefs.syncEnabled && !SyncManager.isRunning()) SyncManager.start(context)
@@ -237,21 +246,17 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            Text(stringResource(R.string.settings_robot_size), style = MaterialTheme.typography.titleSmall)
-            ChipRow {
-                SizeChip(UserPreferences.ROBOT_SMALL, robotSize) {
+            RobotSizeControls(
+                size = robotSize,
+                sizeDp = robotSizeDp,
+                onPresetSelected = {
                     robotSize = it
+                    robotSizeDp = 0
                     prefs.robotSize = it
-                }
-                SizeChip(UserPreferences.ROBOT_MEDIUM, robotSize) {
-                    robotSize = it
-                    prefs.robotSize = it
-                }
-                SizeChip(UserPreferences.ROBOT_LARGE, robotSize) {
-                    robotSize = it
-                    prefs.robotSize = it
-                }
-            }
+                    prefs.robotSizeDp = 0
+                },
+                onSizeDpChange = { applyRobotSizeDp(it) }
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -447,7 +452,7 @@ fun SettingsScreen(
                 onSelect = {
                     language = it
                     prefs.uiLanguage = it
-                    (context as? android.app.Activity)?.recreate()
+                    context.findActivity()?.recreate()
                 }
             )
 
@@ -795,14 +800,95 @@ private fun ChipRow(content: @Composable () -> Unit) {
     }
 }
 
+const val ROBOT_SIZE_LABEL_TAG = "robot_size_label"
+const val ROBOT_SIZE_SLIDER_TAG = "robot_size_slider"
+
+fun robotSizePresetTag(value: String): String = "robot_size_preset_$value"
+
+/** Taille du robot : préréglages et curseur de taille libre (testés par RobotSizeSettingsUiTest). */
 @Composable
-private fun SizeChip(value: String, selected: String, onSelect: (String) -> Unit) {
+fun RobotSizeControls(
+    size: String,
+    sizeDp: Int,
+    onPresetSelected: (String) -> Unit,
+    onSizeDpChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val currentRobotDp = UserPreferences.effectiveRobotSizeDp(size, sizeDp)
+    Column(modifier = modifier) {
+        Text(stringResource(R.string.settings_robot_size), style = MaterialTheme.typography.titleSmall)
+        ChipRow {
+            listOf(
+                UserPreferences.ROBOT_TINY,
+                UserPreferences.ROBOT_SMALL,
+                UserPreferences.ROBOT_MEDIUM,
+                UserPreferences.ROBOT_LARGE
+            ).forEach { preset ->
+                SizeChip(
+                    preset,
+                    currentRobotDp == UserPreferences.presetRobotSizeDp(preset),
+                    modifier = Modifier.testTag(robotSizePresetTag(preset))
+                ) { onPresetSelected(it) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        val dpLabel = stringResource(R.string.robot_size_dp_value, currentRobotDp)
+        val presetLabel = when (currentRobotDp) {
+            UserPreferences.presetRobotSizeDp(UserPreferences.ROBOT_TINY) -> stringResource(R.string.robot_size_tiny)
+            UserPreferences.presetRobotSizeDp(UserPreferences.ROBOT_SMALL) -> stringResource(R.string.robot_size_small)
+            UserPreferences.presetRobotSizeDp(UserPreferences.ROBOT_MEDIUM) -> stringResource(R.string.robot_size_medium)
+            UserPreferences.presetRobotSizeDp(UserPreferences.ROBOT_LARGE) -> stringResource(R.string.robot_size_large)
+            else -> null
+        }
+        Text(
+            text = if (presetLabel != null) {
+                "$presetLabel ($dpLabel)"
+            } else {
+                stringResource(R.string.settings_robot_size_value, currentRobotDp)
+            },
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.testTag(ROBOT_SIZE_LABEL_TAG)
+        )
+        val sizeRange = UserPreferences.ROBOT_MIN_DP.toFloat()..UserPreferences.ROBOT_MAX_DP.toFloat()
+        Slider(
+            value = currentRobotDp.toFloat(),
+            onValueChange = { raw ->
+                onSizeDpChange(raw.roundToInt().coerceIn(UserPreferences.ROBOT_MIN_DP, UserPreferences.ROBOT_MAX_DP))
+            },
+            valueRange = sizeRange,
+            modifier = Modifier
+                .testTag(ROBOT_SIZE_SLIDER_TAG)
+                .tvSliderKeys(currentRobotDp.toFloat(), sizeRange, 0) { raw ->
+                    onSizeDpChange(raw.roundToInt().coerceIn(UserPreferences.ROBOT_MIN_DP, UserPreferences.ROBOT_MAX_DP))
+                }
+        )
+        Text(
+            text = stringResource(R.string.settings_robot_size_range),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SizeChip(
+    value: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onSelect: (String) -> Unit
+) {
     val label = when (value) {
+        UserPreferences.ROBOT_TINY -> stringResource(R.string.robot_size_tiny)
         UserPreferences.ROBOT_SMALL -> stringResource(R.string.robot_size_small)
         UserPreferences.ROBOT_LARGE -> stringResource(R.string.robot_size_large)
         else -> stringResource(R.string.robot_size_medium)
     }
-    FilterChip(selected = selected == value, onClick = { onSelect(value) }, label = { Text(label) })
+    FilterChip(
+        selected = selected,
+        onClick = { onSelect(value) },
+        label = { Text(label) },
+        modifier = modifier
+    )
 }
 
 @Composable

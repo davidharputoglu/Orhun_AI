@@ -10,4 +10,18 @@
     <string name="fontset_import_error">Import failed. Choose a valid .ttf or .otf font file.</string>
     <string name="fontset_custom_missing">No imported font. Import a .ttf or .otf file.</string>
     <string name="fontset_custom_current">Imported font: %1$s</string>
+    <string name="font_opt_system">Roboto (system)</string>
+    <string name="font_opt_caveat">Caveat (handwriting)</string>
+    <string name="font_opt_arabic">Noto Sans Arabic</string>
+    <string name="font_opt_eb_garamond">Latin Classical (EB Garamond)</string>
+    <string name="font_opt_orkhon">Orkhon (runes)</string>
+    <string name="font_opt_yenisei">Yenisei (runes)</string>
+    <string name="font_opt_custom">Custom (.ttf/.otf)</string>
+    <string name="font_opt_noto_tr">Noto Sans Turkish</string>
+    <string name="font_opt_noto_az">Noto Sans Azerbaijani</string>
+    <string name="font_opt_noto_kk">Noto Sans Kazakh</string>
+    <string name="font_opt_noto_uz">Noto Sans Uzbek</string>
+    <string name="font_opt_noto_tk">Noto Sans Turkmen</string>
+    <string name="font_opt_noto_ky">Noto Sans Kyrgyz</string>
+    <string name="font_opt_noto_tt">Noto Sans Tatar</string>
 </resources>

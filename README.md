@@ -25,12 +25,24 @@
 - **Hors ligne d'abord** : IA locale avec `llama.cpp` et modèles GGUF libres (Qwen2.5 0.5B/1.5B, Mistral 7B Instruct v0.3), voix hors ligne avec 29 modèles Vosk small, traduction locale.
 - **Android TV dédiée** : écran d'accueil 10 pieds, navigation à la télécommande/D-pad, télécommande vocale, recommandations, minuterie de sommeil et overlay de notifications TV.
 - **Bloc-notes enrichi** : pages illimitées, thème parchemin et runes Orkhon, gras/italique/souligné, 10 couleurs de texte, images, vocaux et musiques, dessin au doigt, historique des versions, corbeille de 30 jours, tags et épinglage.
-- **Rédaction & export** : 13 formats — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP et PDF. Les styles et les couleurs sont conservés. Le nom du fichier est modifiable dans la fenêtre d'export et chaque nouvel export remplace le fichier existant du même nom.
+- **Rédaction & export** : 13 formats — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP et PDF. Les styles et les couleurs sont conservés. Le nom du fichier est modifiable dans la fenêtre d'export et chaque nouvel export remplace le fichier existant du même nom. Conversion en runes dans Écriture (remplacer ou insérer, retour exact au texte latin).
 - **Vie privée** : profils séparés (dont Enfant et Invité), mode Incognito strict, base Room chiffrée en AES-256 avec SQLCipher et clé Android Keystore, PIN/empreinte, sauvegardes ZIP chiffrées.
 - **Multi-appareils** : synchronisation locale par TCP/NSD avec jeton partagé et instantanés chiffrés AES-256-GCM.
-- **Langues** : interface en 42 langues (FR/EN/TR intégrés + 39 packs hors ligne, dont 29 langues/dialectes turciques et le latin), 21 polices libres, recherche phonétique des contacts.
-- **Outils** : automatisations, calculs et conversions, météo, actualités, recherche web, remplissage de formulaires (PDF/AcroForm, DOCX, ODT, TXT, HTML, Markdown), écriture manuscrite, clavier IA optionnel (thèmes clair/sombre/turquoise/vert/violet/haut contraste), widgets et raccourcis.
+- **Langues** : interface en 42 langues (FR/EN/TR intégrés + 39 packs hors ligne, dont 29 langues/dialectes turciques et le latin), catalogue en ligne des packs, 21 polices libres aux libellés localisés, recherche phonétique des contacts.
+- **Outils** : automatisations simples et avancées, calculs et conversions, météo, actualités, recherche web, braille, code Morse, épellation en langue des signes (42 langues), envoi direct vers SMS, WhatsApp ou un numéro saisi, remplissage de formulaires (PDF/AcroForm, DOCX, ODT, TXT, HTML, Markdown), écriture manuscrite, clavier IA optionnel (thèmes clair/sombre/turquoise/vert/violet/haut contraste), widgets et raccourcis.
+- **Robot de bureau** : avatar « runes tournantes », tailles prédéfinies et curseur de taille libre (36 à 160 dp), accrochage aux bords et opacité réglable.
 - **Mises à jour** : vérification des versions sur GitHub Releases et mise à jour automatique optionnelle (silencieuse avec root, confirmation Android sinon).
+
+### 🆕 Nouveautés en préparation (après la 0.2.4)
+
+- **Accessibilité** : outils Braille, code Morse et épellation (dactylologie) pour les 42 langues, dans les Outils, les Notes et Écriture. Envoi direct du résultat vers SMS, WhatsApp ou n'importe quel numéro saisi.
+- **Runes dans Écriture** : boutons « Tout en runes / Revenir en latin » et « Contenu en runes / Contenu en latin », avec retour exact au texte latin. Le dialogue des runes propose « Remplacer » et « Insérer ».
+- **Automatisations simples** : choisissez les jours, plusieurs heures, puis une action : envoyer un message (WhatsApp, SMS, Telegram…), ouvrir une application ou afficher une notification. Nouvelles condition « Jours et heures » et action « Envoyer un message » dans les scénarios avancés.
+- **Messages programmés** : envoi automatique avec le service d'accessibilité Orhun et la permission de l'application, sinon notification avec le message prêt. Meilleure prise en charge des alarmes retardées par Android.
+- **Robot** : nouveau préréglage « Très petit » et curseur de taille libre de 36 à 160 dp. Nouvel avatar « runes tournantes ». Textes du service et de la notification localisés.
+- **Langues** : catalogue distant des packs (nom, taille), bouton « Vérifier les autres langues », index v2, barre de progression du téléchargement. Packs des 39 langues complétés (runes, Annuler/Rétablir, accessibilité, automatisations). Noms des polices et météo localisés (kazakh, espagnol).
+- **Contacts et interface** : recherche plus rapide, mise à jour automatique si les contacts changent, tirer vers le bas pour actualiser. Unités de taille plus claires (KB/MB/GB). Corrections d'affichage (traduction, assistant, commandes vocales).
+- **Qualité** : nouveaux tests unitaires (Braille/Morse/signes, automatisations, planification, envoi automatique, format des packs, contacts phonétiques, traduction) et tests instrumentés UI sur émulateur dans la CI. Vérification automatique des 39 packs et des textes visibles.
 
 ### 🆕 Version 0.2.4 (versionCode 6)
 
@@ -72,13 +84,20 @@
 # APK debug + tests unitaires
 ./gradlew assembleDebug testDebugUnitTest
 
+# Vérification des 39 packs de langue
+./gradlew testLanguagePacks
+
+# Tests instrumentés UI (émulateur ou appareil connecté)
+./gradlew connectedDebugAndroidTest
+
 # Release (non signée sans clé)
 ./gradlew assembleRelease bundleRelease
 ```
 
+- Contrôles des packs : `python3 tools/check_language_packs.py` et `python3 tools/check_visible_text.py` (textes visibles kk/es).
 - Outils épinglés : JDK 17, Android SDK 35, NDK 26.1.10909125, CMake 3.22.1.
 - Signature release : `keystore.properties` non versionné (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) ou variables `ORHUN_KEYSTORE`, `ORHUN_KEYSTORE_PASSWORD`, `ORHUN_KEY_ALIAS`, `ORHUN_KEY_PASSWORD`.
-- CI : `.github/workflows/android.yml`.
+- CI : `.github/workflows/android.yml` (tests unitaires, packs de langue, APK debug, tests instrumentés sur émulateur).
 - Limites connues : voir la section « Limites connues » de [docs/GUIDES.md](docs/GUIDES.md). L'application est testée sur émulateur Android TV ; elle n'a pas encore été testée sur un téléphone ou une TV physique.
 
 ### 👤 Crédits
@@ -100,11 +119,23 @@
 
 - **Offline AI & voice**: local GGUF models with `llama.cpp` (Qwen2.5 0.5B/1.5B, Mistral 7B Instruct v0.3) and 29 Vosk small speech models.
 - **Enriched notes**: unlimited pages, parchment and Orkhon runes theme, bold/italic/underline, 10 text colours, images, voice/music attachments, finger drawing, version history, 30-day trash, tags and pinning.
-- **Writing & export**: 13 formats — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP and PDF. Styles and colours are kept. The export dialog lets you change the file name; every export replaces the existing file with the same name.
+- **Writing & export**: 13 formats — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP and PDF. Styles and colours are kept. The export dialog lets you change the file name; every export replaces the existing file with the same name. Rune conversion in Writer (replace or insert, exact return to the Latin text).
 - **Dedicated Android TV UI**: 10-foot home screen, D-pad/remote navigation, voice remote, recommendations, sleep timer.
 - **Privacy & profiles**: main, custom, child and guest profiles, strict Incognito, per-profile AES-256 SQLCipher database, PIN/biometric lock, encrypted ZIP backups, optional local-network sync.
-- **Languages & tools**: 42 interface languages (including 29 Turkic languages and Latin), automations, translation, weather, news, web search, form filling, handwriting pad, optional AI keyboard (light/dark/turquoise/green/purple/high-contrast themes), widgets and shortcuts.
+- **Languages & tools**: 42 interface languages (including 29 Turkic languages and Latin), online pack catalogue, Braille, Morse code and fingerspelling tools, direct send to SMS, WhatsApp or any typed number, simple and advanced automations, translation, weather, news, web search, form filling, handwriting pad, optional AI keyboard (light/dark/turquoise/green/purple/high-contrast themes), widgets and shortcuts.
+- **Desktop robot**: “spinning runes” avatar, preset sizes and free size slider (36 to 160 dp), edge snapping and adjustable opacity.
 - **Updates**: GitHub Releases version checks and optional automatic update (silent with root, Android confirmation otherwise).
+
+### 🆕 What's new (after 0.2.4)
+
+- **Accessibility**: Braille, Morse code and fingerspelling tools for all 42 languages, in Tools, Notes and Writer. Send the result directly to SMS, WhatsApp or any typed number.
+- **Runes in Writer**: “All in runes / Back to Latin” and “Content in runes / Content in Latin”, with exact return to the Latin text. The runes dialog offers “Replace” and “Insert”.
+- **Simple automations**: pick days, several times, then an action: send a message (WhatsApp, SMS, Telegram…), open an app or show a notification. New “Days and times” condition and “Send a message” action in advanced scenarios.
+- **Scheduled messages**: automatic send with the Orhun accessibility service and app permission, otherwise a notification with the message ready. Better handling of alarms delayed by Android.
+- **Robot**: new “Very small” preset and free size slider (36 to 160 dp). New “spinning runes” avatar. Service and notification texts are localised.
+- **Languages**: remote pack catalogue (name, size), “Check other languages” button, v2 index, download progress bar. The 39 language packs are complete (runes, Undo/Redo, accessibility, automations). Font names and weather are localised (Kazakh, Spanish).
+- **Contacts and UI**: faster search, automatic refresh when contacts change, pull to refresh. Clearer size units (KB/MB/GB). Display fixes (translation, assistant, voice commands).
+- **Quality**: new unit tests (Braille/Morse/sign language, automations, scheduling, auto-send, pack format, phonetic contacts, translation) and instrumented UI tests on an emulator in CI. Automatic checks for the 39 packs and visible texts.
 
 ### Version 0.2.4
 
@@ -117,7 +148,9 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 ### Install & build
 
 - Android 11+ (API 30). Test APK: download it from [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases), or build it locally. The `Orhun-v0.2.4-debug.apk` file at the repo root is ignored by git. It is debug-signed: allow installation from unknown sources.
-- Build: `./gradlew assembleDebug testDebugUnitTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
+- Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
+- Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
+- CI: `.github/workflows/android.yml` (unit tests, language packs, debug APK, instrumented tests on an emulator).
 - Toolchain: JDK 17, Android SDK 35, NDK 26.1.10909125, CMake 3.22.1.
 - Docs: [docs/GUIDES.md](docs/GUIDES.md) · [docs/guides/](docs/guides/) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 - F-Droid metadata: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml) (prebuilt `llama.cpp` libraries must be rebuilt from source for F-Droid).
@@ -135,11 +168,23 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 
 - **Çevrimdışı YZ ve ses**: `llama.cpp` ile yerel GGUF modelleri (Qwen2.5 0.5B/1.5B, Mistral 7B Instruct v0.3) ve 29 Vosk small konuşma modeli.
 - **Gelişmiş notlar**: sınırsız sayfa, parşömen ve Orkhon runeleri teması, kalın/eğik/altı çizili, 10 metin rengi, resimler, sesli kayıt/müzik ekleri, parmakla çizim, sürüm geçmişi, 30 günlük çöp kutusu, etiketler ve sabitleme.
-- **Yazım ve dışa aktarma**: 13 format — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP ve PDF. Stiller ve renkler korunur. Dışa aktarma penceresinde dosya adı değiştirilebilir; her dışa aktarma aynı adlı mevcut dosyanın üzerine yazar.
+- **Yazım ve dışa aktarma**: 13 format — TXT, MD, HTML, CSV, JSON, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP ve PDF. Stiller ve renkler korunur. Dışa aktarma penceresinde dosya adı değiştirilebilir; her dışa aktarma aynı adlı mevcut dosyanın üzerine yazar. Yazımda rune dönüşümü (değiştir veya ekle, Latince metne tam dönüş).
 - **Android TV arayüzü**: 10 fit ana ekran, D-pad/kumanda ile gezinme, sesli kumanda, öneriler ve uyku zamanlayıcısı.
 - **Gizlilik ve profiller**: ana, özel, çocuk ve misafir profilleri, katı Gizli Mod, profil başına AES-256 SQLCipher veritabanı, PIN/parmak izi, şifreli ZIP yedekleri ve isteğe bağlı yerel ağ eşitlemesi.
-- **Diller ve araçlar**: 42 arayüz dili (29 Türk dili ve Latince dahil), otomasyonlar, çeviri, hava durumu, haberler, web araması, form doldurma, el yazısı tahtası, isteğe bağlı YZ klavyesi (açık/koyu/turkuaz/yeşil/mor/yüksek kontrast temalar), widget'lar ve kısayollar.
+- **Diller ve araçlar**: 42 arayüz dili (29 Türk dili ve Latince dahil), çevrimiçi paket kataloğu, Braille, Mors kodu ve parmak alfabesi araçları, SMS, WhatsApp veya yazılan herhangi bir numaraya doğrudan gönderim, basit ve gelişmiş otomasyonlar, çeviri, hava durumu, haberler, web araması, form doldurma, el yazısı tahtası, isteğe bağlı YZ klavyesi (açık/koyu/turkuaz/yeşil/mor/yüksek kontrast temalar), widget'lar ve kısayollar.
+- **Masaüstü robotu**: « dönen runeler » avatarı, hazır boyutlar ve serbest boyut kaydırıcısı (36–160 dp), kenarlara yapışma ve saydamlık ayarı.
 - **Güncellemeler**: GitHub Releases sürüm kontrolü ve isteğe bağlı otomatik güncelleme (root ile sessiz, aksi halde Android onayı).
+
+### 🆕 Yenilikler (0.2.4 sonrası)
+
+- **Erişilebilirlik**: 42 dil için Braille, Mors kodu ve heceleme (parmak alfabesi) araçları; Araçlar, Notlar ve Yazım ekranlarında. Sonucu SMS, WhatsApp veya yazılan herhangi bir numaraya doğrudan gönderin.
+- **Yazımda runeler**: « Tümünü runeye çevir / Latinceye dön » ve « İçeriği runeye çevir / Latinceye dön » düğmeleri, Latince metne tam dönüşle. Rune penceresinde « Değiştir » ve « Ekle » seçenekleri.
+- **Basit otomasyonlar**: günleri ve birkaç saati seçin, sonra bir eylem seçin: mesaj gönderin (WhatsApp, SMS, Telegram…), uygulama açın veya bildirim gösterin. Gelişmiş senaryolarda yeni « Gün ve saatler » koşulu ve « Mesaj gönder » eylemi.
+- **Zamanlanmış mesajlar**: Orhun erişilebilirlik hizmeti ve uygulama izni varsa otomatik gönderim; yoksa gönderime hazır mesajla bildirim. Android tarafından geciktirilen alarmlara daha iyi destek.
+- **Robot**: yeni « Çok küçük » boyutu ve 36–160 dp serbest boyut kaydırıcısı. Yeni « dönen runeler » avatarı. Hizmet ve bildirim metinleri yerelleştirildi.
+- **Diller**: uzak paket kataloğu (ad, boyut), « Diğer dilleri denetle » düğmesi, sürüm 2 dizin, indirme ilerleme çubuğu. 39 dilin paketleri tamamlandı (runeler, Geri Al/Yinele, erişilebilirlik, otomasyonlar). Yazı tipi adları ve hava durumu yerelleştirildi (Kazakça, İspanyolca).
+- **Kişiler ve arayüz**: daha hızlı arama, kişiler değişince otomatik yenileme, aşağı çekerek yenileme. Daha anlaşılır boyut birimleri (KB/MB/GB). Görüntü düzeltmeleri (çeviri, asistan, sesli komutlar).
+- **Kalite**: yeni birim testleri (Braille/Mors/işaret dili, otomasyonlar, zamanlama, otomatik gönderim, paket biçimi, fonetik kişiler, çeviri) ve CI'da emülatörde araçsal UI testleri. 39 paket ve görünür metinler otomatik denetlenir.
 
 ### Sürüm 0.2.4
 
@@ -152,7 +197,9 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 ### Kurulum ve derleme
 
 - Android 11+ (API 30). Deneme APK'sı: [GitHub Releases](https://github.com/davidharputoglu/Orhun_AI/releases) sayfasından indirin veya yerelde derleyin. Proje kökündeki `Orhun-v0.2.4-debug.apk` git tarafından yok sayılır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
-- Derleme: `./gradlew assembleDebug testDebugUnitTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
+- Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
+- Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
+- CI: `.github/workflows/android.yml` (birim testleri, dil paketleri, debug APK, emülatörde araçsal testler).
 - Araçlar: JDK 17, Android SDK 35, NDK 26.1.10909125, CMake 3.22.1.
 - Belgeler: [docs/GUIDES.md](docs/GUIDES.md) · [docs/guides/](docs/guides/) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 - F-Droid meta verileri: [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml) (`llama.cpp` yerel kütüphaneleri F-Droid için kaynaktan yeniden derlenmelidir).

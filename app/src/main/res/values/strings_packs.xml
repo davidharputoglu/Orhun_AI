@@ -6,4 +6,8 @@
     <string name="langpack_downloading">Téléchargement de %1$s…</string>
     <string name="langpack_failed">Téléchargement impossible pour %1$s. Vérifiez la connexion, puis réessayez.</string>
     <string name="langpack_voice_note">Le modèle vocal (%1$s) se télécharge en arrière-plan.</string>
+    <string name="langpack_check_remote">Vérifier les autres langues</string>
+    <string name="langpack_catalog_loading">Recherche des langues disponibles…</string>
+    <string name="langpack_catalog_failed">Catalogue en ligne indisponible. Vérifiez la connexion, puis réessayez.</string>
+    <string name="langpack_none_remote">Aucune autre langue disponible pour le moment.</string>
 </resources>

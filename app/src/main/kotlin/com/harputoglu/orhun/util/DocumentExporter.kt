@@ -1233,7 +1233,12 @@ object DocumentExporter {
         val richDocs = styledPages?.takeIf { it.isNotEmpty() }?.map { RichText.parse(it) }
         val richPaintCache = mutableMapOf<PdfCharStyle, Paint>()
         fun richPaint(style: PdfCharStyle): Paint = richPaintCache.getOrPut(style) {
-            val typeStyle = (if (style.bold) Typeface.BOLD else 0) or (if (style.italic) Typeface.ITALIC else 0)
+            val typeStyle = when {
+                style.bold && style.italic -> Typeface.BOLD_ITALIC
+                style.bold -> Typeface.BOLD
+                style.italic -> Typeface.ITALIC
+                else -> Typeface.NORMAL
+            }
             val typeface = if (typeStyle == Typeface.NORMAL) bodyTypeface else Typeface.create(bodyTypeface, typeStyle)
             Paint(bodyPaint).apply {
                 this.typeface = typeface

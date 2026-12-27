@@ -10,4 +10,18 @@
     <string name="fontset_import_error">İçe aktarma başarısız. Geçerli bir .ttf veya .otf yazı tipi dosyası seçin.</string>
     <string name="fontset_custom_missing">İçe aktarılan yazı tipi yok. Bir .ttf veya .otf dosyası içe aktarın.</string>
     <string name="fontset_custom_current">İçe aktarılan yazı tipi: %1$s</string>
+    <string name="font_opt_system">Roboto (sistem)</string>
+    <string name="font_opt_caveat">Caveat (el yazısı)</string>
+    <string name="font_opt_arabic">Noto Sans Arapça</string>
+    <string name="font_opt_eb_garamond">Klasik Latin (EB Garamond)</string>
+    <string name="font_opt_orkhon">Orkhon (runik)</string>
+    <string name="font_opt_yenisei">Yenisei (runik)</string>
+    <string name="font_opt_custom">Özel (.ttf/.otf)</string>
+    <string name="font_opt_noto_tr">Noto Sans Türkçe</string>
+    <string name="font_opt_noto_az">Noto Sans Azerbaycan</string>
+    <string name="font_opt_noto_kk">Noto Sans Kazak</string>
+    <string name="font_opt_noto_uz">Noto Sans Özbek</string>
+    <string name="font_opt_noto_tk">Noto Sans Türkmen</string>
+    <string name="font_opt_noto_ky">Noto Sans Kırgız</string>
+    <string name="font_opt_noto_tt">Noto Sans Tatar</string>
 </resources>

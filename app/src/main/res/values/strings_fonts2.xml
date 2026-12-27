@@ -10,4 +10,18 @@
     <string name="fontset_import_error">Import impossible. Choisissez un fichier de police .ttf ou .otf valide.</string>
     <string name="fontset_custom_missing">Aucune police importée. Importez un fichier .ttf ou .otf.</string>
     <string name="fontset_custom_current">Police importée : %1$s</string>
+    <string name="font_opt_system">Roboto (système)</string>
+    <string name="font_opt_caveat">Caveat (manuscrite)</string>
+    <string name="font_opt_arabic">Noto Sans Arabe</string>
+    <string name="font_opt_eb_garamond">Latin Classical (EB Garamond)</string>
+    <string name="font_opt_orkhon">Orkhon (runes)</string>
+    <string name="font_opt_yenisei">Yenisei (runes)</string>
+    <string name="font_opt_custom">Personnalisée (.ttf/.otf)</string>
+    <string name="font_opt_noto_tr">Noto Sans turc</string>
+    <string name="font_opt_noto_az">Noto Sans azéri</string>
+    <string name="font_opt_noto_kk">Noto Sans kazakh</string>
+    <string name="font_opt_noto_uz">Noto Sans ouzbek</string>
+    <string name="font_opt_noto_tk">Noto Sans turkmène</string>
+    <string name="font_opt_noto_ky">Noto Sans kirghiz</string>
+    <string name="font_opt_noto_tt">Noto Sans tatar</string>
 </resources>
