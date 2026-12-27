@@ -1,5 +1,7 @@
 package com.harputoglu.orhun.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +28,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -47,8 +50,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.OnlineLlm
+import com.harputoglu.orhun.ai.OnlineOAuth
 import com.harputoglu.orhun.ai.OnlineService
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.net.Http
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -84,8 +90,17 @@ fun OnlineAccountsScreen(
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
     var modelsMenu by remember { mutableStateOf(false) }
     var modelsBusy by remember { mutableStateOf(false) }
+    var oauthBusy by remember { mutableStateOf(false) }
+    var oauthJob by remember { mutableStateOf<Job?>(null) }
+
+    fun cancelOAuth() {
+        oauthJob?.cancel()
+        oauthJob = null
+        oauthBusy = false
+    }
 
     fun openAdd() {
+        cancelOAuth()
         val def = OnlineLlm.defaultService("qwen")
         formProvider = def.id
         formName = ""
@@ -103,6 +118,7 @@ fun OnlineAccountsScreen(
     }
 
     fun openEdit(account: OnlineService) {
+        cancelOAuth()
         val provider = OnlineLlm.providerOf(account)
         val def = OnlineLlm.defaultService(provider)
         formProvider = def.id
@@ -121,6 +137,7 @@ fun OnlineAccountsScreen(
     }
 
     fun closeForm() {
+        cancelOAuth()
         adding = false
         editingId = null
         providerMenu = false
@@ -139,6 +156,45 @@ fun OnlineAccountsScreen(
             provider = formProvider,
             name = formName.trim()
         )
+    }
+
+    fun startOAuth() {
+        if (prefs.incognito) {
+            message = context.getString(R.string.finsearch_blocked)
+            return
+        }
+        if (oauthBusy) return
+        if (!OnlineLlm.canUseInternet(context, prefs) || Http.quotaExceeded()) {
+            message = context.getString(R.string.online_oauth_failed)
+            return
+        }
+        message = ""
+        oauthBusy = true
+        oauthJob = scope.launch {
+            try {
+                val result = OnlineOAuth.signInWithOpenRouter(context) { url ->
+                    try {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                        true
+                    } catch (e: Exception) {
+                        false
+                    }
+                }
+                result.onSuccess { key ->
+                    formKey = key
+                    message = context.getString(R.string.online_oauth_done)
+                }.onFailure { error ->
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    message = context.getString(R.string.online_oauth_failed)
+                }
+            } finally {
+                oauthBusy = false
+                oauthJob = null
+            }
+        }
     }
 
     fun chooseAccount(id: String) {
@@ -390,6 +446,7 @@ fun OnlineAccountsScreen(
                                         text = { Text(provider.label) },
                                         onClick = {
                                             providerMenu = false
+                                            cancelOAuth()
                                             formProvider = provider.id
                                             val def = OnlineLlm.defaultService(provider.id)
                                             formEndpoint = def.endpoint
@@ -426,6 +483,42 @@ fun OnlineAccountsScreen(
                             visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth()
                         )
+                        if (OnlineLlm.preset(formProvider)?.oauth == true) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.online_oauth_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            OutlinedButton(
+                                onClick = { startOAuth() },
+                                enabled = !prefs.incognito && !oauthBusy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (oauthBusy) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                }
+                                Text(stringResource(R.string.online_oauth_signin))
+                            }
+                            if (oauthBusy) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = stringResource(R.string.online_oauth_wait),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TextButton(onClick = { cancelOAuth() }) {
+                                        Text(stringResource(R.string.action_cancel))
+                                    }
+                                }
+                            }
+                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         OutlinedTextField(
                             value = formEndpoint,

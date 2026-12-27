@@ -370,6 +370,11 @@
     <string name="online_accounts_empty">Kayıtlı hesap yok. API anahtarı eklemek için « Hesap ekle » öğesine dokunun.</string>
     <string name="online_accounts_delete_title">Bu hesap silinsin mi?</string>
     <string name="online_accounts_delete_note">API anahtarı bu telefondan silinecek.</string>
+    <string name="online_oauth_signin">Google veya GitHub ile giriş yap</string>
+    <string name="online_oauth_note">Hizmetin güvenli sayfasını tarayıcında açar. Giriş yaptıktan sonra hesap anahtarı oluşturulur ve buraya eklenir.</string>
+    <string name="online_oauth_wait">Giriş yapılıyor… Tarayıcıda tamamla.</string>
+    <string name="online_oauth_done">Giriş başarılı. Kaydet’e dokun.</string>
+    <string name="online_oauth_failed">Giriş yapılamadı. Tekrar dene veya bir API anahtarı yapıştır.</string>
     <string name="online_allow_http">Yerel HTTP\'ye izin ver (Raspberry Pi, Tailscale, Ollama)</string>
     <string name="online_allow_http_note">Dikkat: HTTP şifreli değildir. Bu seçeneği yalnızca yerel ağınızda veya Tailscale üzerinde güvendiğiniz bir sunucu için açın; örneğin Raspberry Pi arkasındaki yapay zekânız. Ağdaki başka bir cihaz trafiği okuyabilir. Yalnızca yerel, özel ve Tailscale adresleri kabul edilir. Diğer adresler https:// kullanmalıdır.</string>
     <string name="online_http_blocked">HTTP adresi reddedildi. “Yerel HTTP\'ye izin ver” seçeneğini açın veya HTTPS adresi kullanın.</string>
