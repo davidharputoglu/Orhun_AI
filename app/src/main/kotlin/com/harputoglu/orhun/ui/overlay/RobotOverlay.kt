@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -86,6 +87,7 @@ fun RobotOverlay(
     onDoubleTapRobot: () -> Unit,
     onLongPressRobot: () -> Unit,
     onSend: (String) -> Unit,
+    onStop: () -> Unit,
     onMic: () -> Unit,
     onClosePanels: () -> Unit,
     onCycleSize: () -> Unit,
@@ -223,7 +225,7 @@ fun RobotOverlay(
                         .width(288.dp)
                         .padding(12.dp)
                 ) {
-                    DialogueBubbles()
+                    DialogueBubbles(onStop = onStop)
                 }
             }
         }
@@ -300,7 +302,7 @@ private fun QuickInputPanel(
 
 /** Bulles de discussion : la réponse d'Orhun puis la question de l'utilisateur. */
 @Composable
-private fun DialogueBubbles() {
+private fun DialogueBubbles(onStop: () -> Unit) {
     if (RobotState.statusMessage == null && RobotState.userMessage == null) return
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -371,6 +373,16 @@ private fun DialogueBubbles() {
                         )
                     }
                 }
+            }
+        }
+        if (RobotState.thinking) {
+            OutlinedButton(
+                onClick = onStop,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(stringResource(R.string.ai_stop))
             }
         }
     }

@@ -10,8 +10,11 @@ import com.harputoglu.orhun.util.AppLog
 import com.harputoglu.orhun.util.InternetDecision
 import com.harputoglu.orhun.util.InternetGate
 import com.harputoglu.orhun.util.ProfileStore
+import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -683,12 +686,16 @@ object OnlineLlm {
         }
         if (Http.quotaExceeded()) return@withContext GenerateResult("", errorCode = -31)
         var conn: HttpURLConnection? = null
+        var cancelHandle: DisposableHandle? = null
         try {
             val url = endpointUrl(service.endpoint)
             val body = buildRequestBody(service.model, systemPrompt, history, maxTokens, temperature)
             val bytes = body.toByteArray(Charsets.UTF_8)
             val c = URL(url).openConnection() as HttpURLConnection
             conn = c
+            // Si l'appelant annule la coroutine (bouton Arrêter), couper la connexion
+            // pour débloquer la lecture réseau au lieu d'attendre le délai maximal.
+            cancelHandle = coroutineContext[Job]?.invokeOnCompletion { runCatching { c.disconnect() } }
             c.requestMethod = "POST"
             c.connectTimeout = 20_000
             c.readTimeout = 60_000
@@ -726,6 +733,7 @@ object OnlineLlm {
             AppLog.log(TAG, "échec: ${e.javaClass.simpleName}")
             GenerateResult("", errorCode = -31)
         } finally {
+            cancelHandle?.dispose()
             runCatching { conn?.disconnect() }
         }
     }

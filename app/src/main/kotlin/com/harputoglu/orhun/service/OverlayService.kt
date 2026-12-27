@@ -38,8 +38,10 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.ModelAdvisor
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.entity.ChatEntity
@@ -77,6 +79,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         private const val CHANNEL_ID = "orhun_overlay_channel"
         /** Délai maximal de la réponse locale du robot avant de passer à l'IA en ligne. */
         private const val ROBOT_LOCAL_TIMEOUT_MS = 45_000L
+        /** Délai local réduit quand l'IA en ligne est disponible. */
+        private const val ROBOT_ONLINE_FALLBACK_MS = 20_000L
 
         @Volatile
         var isRunning: Boolean = false
@@ -90,6 +94,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     private lateinit var params: WindowManager.LayoutParams
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var revealJob: Job? = null
+    private var answerJob: Job? = null
+    private var answerSeq = 0L
     @Volatile
     private var lastRangeAt: Long = 0L
 
@@ -197,6 +203,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                             },
                             onLongPressRobot = { openMenu() },
                             onSend = { text -> submitText(text) },
+                            onStop = { stopGeneration() },
                             onMic = { launchVoiceInput() },
                             onClosePanels = { closePanels() },
                             onCycleSize = { cycleSize() },
@@ -355,10 +362,37 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         setFocusable(false)
     }
 
+    /** Arrête la génération en cours depuis le bouton Arrêter du robot. */
+    private fun stopGeneration() {
+        if (!RobotState.thinking && answerJob?.isActive != true) return
+        answerSeq++
+        val job = answerJob
+        answerJob = null
+        job?.cancel()
+        LlmEngine.cancelGeneration()
+        revealJob?.cancel()
+        RobotState.updateThinking(false)
+        val current = RobotState.statusMessage
+        val thinkingText = localizedString(R.string.ai_thinking)
+        RobotState.statusMessage =
+            if (!current.isNullOrBlank() && current != thinkingText) current
+            else localizedString(R.string.ai_cancelled)
+        RobotState.writtenChars = RobotState.statusMessage?.length ?: Int.MAX_VALUE
+        composeView?.postDelayed({ clampPanel() }, 120)
+    }
+
     private fun submitText(raw: String) {
         val text = raw.trim()
         if (text.isEmpty()) return
         revealJob?.cancel()
+        // Arrête une génération précédente encore en cours avant d'en lancer une nouvelle.
+        answerJob?.let { job ->
+            if (job.isActive) {
+                LlmEngine.cancelGeneration()
+                job.cancel()
+            }
+        }
+        val seq = ++answerSeq
         RobotState.inputText = ""
         RobotState.userMessage = text
         RobotState.statusMessage = null
@@ -367,7 +401,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         RobotState.closePanels()
         setFocusable(false)
         val handler = Handler(Looper.getMainLooper())
-        scope.launch {
+        answerJob = scope.launch {
             RobotState.updateThinking(true)
             try {
             IncognitoManager.touch(prefs)
@@ -431,11 +465,17 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
                     previous + ChatTurn("user", text)
                 }
+                val profile = withContext(Dispatchers.IO) {
+                    runCatching { DeviceProfiles.collect(this@OverlayService) }.getOrNull()
+                }
+                val onlineFirst = onlineAllowed && model != null && profile != null &&
+                    ModelAdvisor.isSlowOnDevice(profile, model)
                 var localTimedOut = false
-                var result = if (model != null) {
+                var result = if (model != null && !onlineFirst) {
                     val sb = StringBuilder()
+                    val localLimit = if (onlineAllowed) ROBOT_ONLINE_FALLBACK_MS else ROBOT_LOCAL_TIMEOUT_MS
                     val timeoutJob = launch {
-                        delay(ROBOT_LOCAL_TIMEOUT_MS)
+                        delay(localLimit)
                         localTimedOut = true
                         LlmEngine.cancelGeneration()
                     }
@@ -444,8 +484,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                             LlmEngine.generate(this@OverlayService, history) { piece ->
                                 sb.append(piece)
                                 handler.post {
-                                    streamAnswer(sb.toString())
-                                    composeView?.postDelayed({ clampPanel() }, 120)
+                                    if (answerSeq == seq && RobotState.thinking) {
+                                        streamAnswer(sb.toString())
+                                        composeView?.postDelayed({ clampPanel() }, 120)
+                                    }
                                 }
                             }
                         }.getOrNull() ?: GenerateResult("", errorCode = -1)
@@ -453,21 +495,30 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     timeoutJob.cancel()
                     local
                 } else {
-                    GenerateResult("", errorCode = -20)
+                    GenerateResult("", errorCode = if (model == null) -20 else -1)
                 }
+                if (!isActive || answerSeq != seq) return@launch
                 val stoppedByTimeout = localTimedOut && result.cancelled
                 // Repli en ligne si le modèle local est absent, en erreur ou trop lent.
-                if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
-                    if (stoppedByTimeout) {
+                // Si le modèle local est lent sur cet appareil (ex. Qwen 1.5B sur 4 Go)
+                // et que l'IA en ligne est activée, on l'utilise tout de suite.
+                if (onlineAllowed && (onlineFirst || stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
+                    if (onlineFirst || stoppedByTimeout) {
                         RobotState.statusMessage = localizedString(R.string.ai_thinking)
                         RobotState.writtenChars = Int.MAX_VALUE
+                        composeView?.postDelayed({ clampPanel() }, 120)
                     }
                     val online = withContext(Dispatchers.IO) {
                         runCatching {
                             val system = buildOnlineSystemPrompt(incognito)
                             val service = OnlineLlm.chooseServiceId(this@OverlayService, OnlineLlm.AUTO_ID, text)
                             OnlineLlm.generate(this@OverlayService, prefs, system, history, serviceId = service) { piece ->
-                                handler.post { streamAnswer(piece) }
+                                handler.post {
+                                    if (answerSeq == seq && RobotState.thinking) {
+                                        streamAnswer(piece)
+                                        composeView?.postDelayed({ clampPanel() }, 120)
+                                    }
+                                }
                             }
                         }.getOrNull()
                     }
@@ -476,6 +527,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         localTimedOut = false
                     }
                 }
+                if (!isActive || answerSeq != seq) return@launch
                 generatedText = result.text.isNotBlank()
                 when {
                     result.text.isNotBlank() -> result.text
@@ -485,9 +537,12 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     result.errorCode == -20 -> localizedString(R.string.ai_not_installed)
                     else -> localizedString(R.string.ai_error_generic)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 localizedString(R.string.ai_error_generic)
             }
+            if (!isActive || answerSeq != seq) return@launch
             withContext(Dispatchers.IO) {
                 keep("orhun", answer)
             }
@@ -495,6 +550,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             composeView?.postDelayed({ clampPanel() }, 120)
             } finally {
                 RobotState.updateThinking(false)
+                if (answerSeq == seq) answerJob = null
             }
         }
     }

@@ -52,6 +52,16 @@ class ModelAdvisorTest {
     }
 
     @Test
+    fun slowLocalModelDetectedOnLowRam() {
+        val small = model(ModelAdvisor.LOW_RAM_MODEL_ID, 398)
+        val heavy = model(ModelAdvisor.HEAVY_LOW_RAM_MODEL_ID, 986)
+        assertTrue(ModelAdvisor.isSlowOnDevice(armPhone, heavy))
+        assertFalse(ModelAdvisor.isSlowOnDevice(armPhone, small))
+        assertFalse(ModelAdvisor.isSlowOnDevice(bigPhone, heavy))
+        assertFalse(ModelAdvisor.isSlowOnDevice(armPhone, null))
+    }
+
+    @Test
     fun highRamPhoneKeepsManualChoice() {
         val small = model(ModelAdvisor.LOW_RAM_MODEL_ID, 398)
         val large = model("large", 4373)
