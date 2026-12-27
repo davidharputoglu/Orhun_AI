@@ -6,9 +6,9 @@ Orhun AI wiki'sine hoş geldiniz: Android için gizli, çevrimdışı YZ asistan
 
 ## 📥 Installation sur téléphone / Phone installation / Telefona kurulum
 
-- 🇫🇷 [Guide d'installation détaillé pour téléphone](Installation#fr)
-- 🇬🇧 [Detailed phone installation guide](Installation#en)
-- 🇹🇷 [Telefon için ayrıntılı kurulum kılavuzu](Installation#tr)
+- 🇫🇷 [Guide d'installation détaillé pour téléphone](Installation#-français)
+- 🇬🇧 [Detailed phone installation guide](Installation#-english)
+- 🇹🇷 [Telefon için ayrıntılı kurulum kılavuzu](Installation#-türkçe)
 
 ## 📚 Documentation
 
