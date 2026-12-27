@@ -34,6 +34,10 @@ object ModelAdvisor {
     fun shouldSuggestLightModel(profile: DeviceProfile, active: ModelInfo?): Boolean =
         active != null && isLowRam(profile) && active.id == HEAVY_LOW_RAM_MODEL_ID
 
+    /** Vrai si le modèle local risque d'être très lent sur cet appareil. */
+    fun isSlowOnDevice(profile: DeviceProfile, model: ModelInfo?): Boolean =
+        model != null && isLowRam(profile) && model.sizeBytes >= 700_000_000L
+
     private fun runsOn(profile: DeviceProfile, model: ModelInfo): Boolean =
         profile.supportsNativeLlm && model.sizeBytes <= profile.ramModelLimitBytes
 
