@@ -162,6 +162,7 @@ class UserPreferences(context: Context) {
         private const val KEY_VOICE_PITCH = "voice_pitch"
         private const val KEY_TTS_VOICE = "tts_voice_key"
         private const val KEY_ACTIVE_MODEL_ID = "active_model_id"
+        private const val KEY_ACTIVE_MODEL_MANUAL = "active_model_manual"
         private const val KEY_ACTIVE_PROFILE_ID = "active_profile_id"
         private const val KEY_INCOGNITO = "incognito"
         private const val KEY_INCOGNITO_LAST_ACTIVITY = "incognito_last_activity"
@@ -373,6 +374,11 @@ class UserPreferences(context: Context) {
     var activeModelId: String
         get() = getString(KEY_ACTIVE_MODEL_ID, "") ?: ""
         set(value) = putString(KEY_ACTIVE_MODEL_ID, value.trim().take(200))
+
+    /** Vrai si l'utilisateur a choisi explicitement le modèle actif (pas de choix automatique). */
+    var activeModelManual: Boolean
+        get() = getBoolean(KEY_ACTIVE_MODEL_MANUAL, false)
+        set(value) = putBoolean(KEY_ACTIVE_MODEL_MANUAL, value)
 
     /** Profil utilisateur actif (voir ProfileStore). */
     var activeProfileId: Long
