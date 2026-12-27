@@ -45,7 +45,9 @@ data class OnlinePreset(
     val label: String,
     val endpoint: String,
     val model: String,
-    val requiresKey: Boolean = true
+    val requiresKey: Boolean = true,
+    /** Vrai si le fournisseur accepte « Se connecter avec Google ou GitHub » (OAuth). */
+    val oauth: Boolean = false
 )
 
 data class OnlineService(
@@ -132,7 +134,8 @@ object OnlineLlm {
             id = "openrouter",
             label = "OpenRouter",
             endpoint = "https://openrouter.ai/api/v1",
-            model = "openai/gpt-4o-mini"
+            model = "openai/gpt-4o-mini",
+            oauth = true
         ),
         OnlinePreset(
             id = "groq",

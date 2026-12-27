@@ -370,6 +370,11 @@
     <string name="online_accounts_empty">No account saved. Tap “Add an account” to add an API key.</string>
     <string name="online_accounts_delete_title">Delete this account?</string>
     <string name="online_accounts_delete_note">Its API key will be erased from this phone.</string>
+    <string name="online_oauth_signin">Sign in with Google or GitHub</string>
+    <string name="online_oauth_note">Opens the service secure page in your browser. After you sign in, the account key is created and filled in here.</string>
+    <string name="online_oauth_wait">Signing in… Finish in the browser.</string>
+    <string name="online_oauth_done">Signed in. Tap Save.</string>
+    <string name="online_oauth_failed">Sign-in failed. Try again or paste an API key.</string>
     <string name="online_allow_http">Allow local HTTP (Raspberry Pi, Tailscale, Ollama)</string>
     <string name="online_allow_http_note">Warning: HTTP is not encrypted. Enable this option only for a trusted server on your local network or Tailscale, for example your AI behind a Raspberry Pi. Another device on the network can read the traffic. Only local, private and Tailscale addresses are accepted. Other addresses must use https://.</string>
     <string name="online_http_blocked">HTTP address refused. Enable "Allow local HTTP" or use an HTTPS address.</string>

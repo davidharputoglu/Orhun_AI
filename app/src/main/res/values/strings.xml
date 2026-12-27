@@ -370,6 +370,11 @@
     <string name="online_accounts_empty">Aucun compte enregistré. Appuie sur « Ajouter un compte » pour mettre une clé API.</string>
     <string name="online_accounts_delete_title">Supprimer ce compte ?</string>
     <string name="online_accounts_delete_note">Sa clé API sera effacée de ce téléphone.</string>
+    <string name="online_oauth_signin">Se connecter avec Google ou GitHub</string>
+    <string name="online_oauth_note">Ouvre la page sécurisée du service dans ton navigateur. Après la connexion, la clé du compte est créée et ajoutée ici.</string>
+    <string name="online_oauth_wait">Connexion en cours… Termine dans le navigateur.</string>
+    <string name="online_oauth_done">Connexion réussie. Appuie sur Enregistrer.</string>
+    <string name="online_oauth_failed">Connexion impossible. Réessaie ou colle une clé API.</string>
     <string name="online_allow_http">Autoriser HTTP local (Raspberry Pi, Tailscale, Ollama)</string>
     <string name="online_allow_http_note">Attention : HTTP n’est pas chiffré. Activez cette option seulement pour un serveur de confiance sur votre réseau local ou Tailscale, par exemple votre IA derrière un Raspberry Pi. Un autre appareil du réseau peut lire les échanges. Seules les adresses locales, privées et Tailscale sont acceptées. Les autres adresses doivent utiliser https://.</string>
     <string name="online_http_blocked">Adresse HTTP refusée. Activez « Autoriser HTTP local » ou utilisez une adresse HTTPS.</string>
