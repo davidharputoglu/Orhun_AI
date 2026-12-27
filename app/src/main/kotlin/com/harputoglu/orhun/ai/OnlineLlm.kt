@@ -53,7 +53,11 @@ data class OnlineService(
     val label: String,
     val endpoint: String = "",
     val model: String = "",
-    val apiKey: String = ""
+    val apiKey: String = "",
+    /** Fournisseur (identifiant de preset). Vide pour les anciens services : l'id sert alors de fournisseur. */
+    val provider: String = "",
+    /** Nom du compte choisi par l'utilisateur (ex. « Perso », « Travail »). */
+    val name: String = ""
 )
 
 data class OnlineSettings(
@@ -234,12 +238,35 @@ object OnlineLlm {
         return OnlineService(p.id, p.label, p.endpoint, p.model, "")
     }
 
+    /** Fournisseur (preset) d'un service. Les anciens services utilisent leur id comme fournisseur. */
+    fun providerOf(service: OnlineService): String =
+        service.provider.ifBlank { service.id }
+
+    /** Libellé lisible d'un compte : « Qwen » ou « Qwen — Travail ». */
+    fun accountLabel(providerId: String, name: String): String {
+        val providerLabel = preset(providerId)?.label
+            ?: providerId.ifBlank { presetMap.getValue("custom").label }
+        val nickname = name.trim()
+        return if (nickname.isBlank() || nickname.equals(providerLabel, ignoreCase = true)) providerLabel
+        else "$providerLabel — $nickname"
+    }
+
+    /** Nouvel identifiant de compte pour [providerId], sans collision avec [existingIds]. */
+    fun newAccountId(providerId: String, existingIds: Collection<String>): String {
+        val base = providerId.trim().ifBlank { "custom" }
+        if (base !in existingIds) return base
+        var n = 2
+        while ("$base-$n" in existingIds) n++
+        return "$base-$n"
+    }
+
     /**
      * Corrige un service connu enregistré avec l'adresse d'un autre service
      * (ou sans modèle) sans écraser une adresse personnalisée volontaire.
      */
     fun normalizeService(service: OnlineService): OnlineService {
-        val p = preset(service.id) ?: return service
+        val provider = providerOf(service)
+        val p = preset(provider) ?: return service
         if (p.id == "custom") return service
         val endpoint = service.endpoint.trim()
         val clean = endpoint.trimEnd('/')
@@ -250,7 +277,7 @@ object OnlineLlm {
         val fixedEndpoint = if (endpoint.isEmpty() || belongsToOther) p.endpoint else endpoint
         val model = service.model.trim()
         return service.copy(
-            label = p.label,
+            label = accountLabel(p.id, service.name),
             endpoint = fixedEndpoint,
             model = if (belongsToOther || model.isEmpty()) p.model else model
         )
@@ -296,7 +323,7 @@ object OnlineLlm {
 
     fun encodeServices(services: List<OnlineService>): String {
         val arr = JSONArray()
-        services.filter { it.id !in retiredIds }.forEach { s ->
+        services.filter { providerOf(it) !in retiredIds }.forEach { s ->
             arr.put(
                 JSONObject()
                     .put("id", s.id)
@@ -304,6 +331,8 @@ object OnlineLlm {
                     .put("endpoint", s.endpoint)
                     .put("model", s.model)
                     .put("apiKey", s.apiKey)
+                    .put("provider", s.provider)
+                    .put("name", s.name)
             )
         }
         return arr.toString()
@@ -314,13 +343,16 @@ object OnlineLlm {
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            if (id in retiredIds) return@mapNotNull null
+            val provider = o.optString("provider")
+            if (id in retiredIds || provider in retiredIds) return@mapNotNull null
             OnlineService(
                 id = id,
-                label = o.optString("label").ifBlank { preset(id)?.label ?: id },
+                label = o.optString("label").ifBlank { preset(provider.ifBlank { id })?.label ?: id },
                 endpoint = o.optString("endpoint"),
                 model = o.optString("model"),
-                apiKey = o.optString("apiKey")
+                apiKey = o.optString("apiKey"),
+                provider = provider,
+                name = o.optString("name")
             )
         }
     }.getOrDefault(emptyList())
@@ -458,7 +490,7 @@ object OnlineLlm {
 
     private fun isServiceUsable(service: OnlineService): Boolean {
         if (endpointUrl(service.endpoint).isEmpty() || service.model.isBlank()) return false
-        val p = preset(service.id)
+        val p = preset(providerOf(service))
         return if (p?.requiresKey == true) service.apiKey.isNotBlank() else true
     }
 
@@ -532,7 +564,7 @@ object OnlineLlm {
                 "siliconflow", "pollinations"
             )
         }
-        return order.firstNotNullOfOrNull { id -> services.firstOrNull { it.id == id }?.id }
+        return order.firstNotNullOfOrNull { id -> services.firstOrNull { providerOf(it) == id }?.id }
             ?: services.firstOrNull()?.id
     }
 
@@ -545,6 +577,12 @@ object OnlineLlm {
         if (services.isEmpty()) return null
         if (!requestedId.isNullOrBlank() && requestedId != AUTO_ID) {
             services.firstOrNull { it.id == requestedId }?.let { return it.id }
+        }
+        // Sans choix manuel dans l'écran courant, le compte choisi dans « Mes comptes »
+        // s'applique aussi à la TV, au robot, aux notes et à la rédaction.
+        val stored = selectedServiceId(context)
+        if (stored != AUTO_ID && stored.isNotBlank()) {
+            services.firstOrNull { it.id == stored }?.let { return it.id }
         }
         return autoServiceId(services, text)
     }
@@ -582,13 +620,17 @@ object OnlineLlm {
 
     /** Enregistre les services (clés comprises, chiffrées). Retourne false si le chiffrement échoue. */
     fun saveServices(context: Context, services: List<OnlineService>, selectedId: String): Boolean {
-        val clean = services.filter { it.id !in retiredIds }.map { s ->
-            val p = preset(s.id)
+        val clean = services.filter { providerOf(it) !in retiredIds }.map { s ->
+            val provider = providerOf(s)
+            val p = preset(provider)
             s.copy(
-                label = p?.label ?: s.label.ifBlank { s.id },
+                id = s.id.ifBlank { provider },
+                label = if (p != null) accountLabel(p.id, s.name) else s.label.ifBlank { provider },
                 endpoint = s.endpoint.trim(),
                 model = s.model.trim(),
-                apiKey = s.apiKey.trim()
+                apiKey = s.apiKey.trim(),
+                provider = provider,
+                name = s.name.trim()
             )
         }
         val saved = SecretPrefs.write(SecretPrefs.online(context), KEY_SERVICES, encodeServices(clean))
@@ -682,21 +724,31 @@ object OnlineLlm {
         onlineAllowed && (onlineFirst || slowLocal)
 
     fun save(context: Context, config: OnlineLlmConfig) {
-        val id = config.serviceId.ifBlank {
-            val clean = config.endpoint.trim().trimEnd('/')
-            PRESETS.firstOrNull {
-                it.endpoint.isNotBlank() && it.endpoint.trimEnd('/').equals(clean, ignoreCase = true)
-            }?.id ?: "custom"
-        }
+        val loaded = loadServices(context)
+        val requested = config.serviceId.trim()
+        val existingAccount = loaded.firstOrNull { it.id == requested }
+        val provider = existingAccount?.let { providerOf(it) }
+            ?: requested.takeIf { preset(it) != null }
+            ?: config.endpoint.trim().trimEnd('/').let { clean ->
+                PRESETS.firstOrNull {
+                    it.id != "custom" && it.endpoint.isNotBlank() &&
+                        it.endpoint.trimEnd('/').equals(clean, ignoreCase = true)
+                }?.id
+            }
+            ?: "custom"
+        val accountId = existingAccount?.id ?: provider
+        val accountName = existingAccount?.name.orEmpty()
         val service = OnlineService(
-            id = id,
-            label = preset(id)?.label ?: "Autre",
+            id = accountId,
+            label = accountLabel(provider, accountName),
             endpoint = config.endpoint,
             model = config.model,
-            apiKey = config.apiKey
+            apiKey = config.apiKey,
+            provider = provider,
+            name = accountName
         )
-        val existing = loadServices(context).filter { it.id != id } + service
-        saveServices(context, existing, id)
+        val existing = loaded.filter { it.id != accountId } + service
+        saveServices(context, existing, accountId)
         prefs(context).edit()
             .putBoolean(KEY_FALLBACK, config.fallbackEnabled)
             .putString(KEY_ENDPOINT, config.endpoint.trim())

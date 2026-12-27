@@ -190,6 +190,66 @@ class OnlineLlmTest {
     }
 
     @Test
+    fun accountsKeepProviderAndNameThroughRoundTrip() {
+        val accounts = listOf(
+            OnlineService("qwen", "Qwen", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "qwen-plus", "k1"),
+            OnlineService(
+                "qwen-2", "Qwen — Travail", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+                "qwen-plus", "k2", provider = "qwen", name = "Travail"
+            ),
+            OnlineService("deepseek", "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "k3")
+        )
+        val decoded = OnlineLlm.decodeServices(OnlineLlm.encodeServices(accounts))
+        assertEquals(accounts, decoded)
+        assertEquals("qwen", OnlineLlm.providerOf(decoded[0]))
+        assertEquals("qwen", OnlineLlm.providerOf(decoded[1]))
+        assertEquals("Travail", decoded[1].name)
+    }
+
+    @Test
+    fun newAccountIdAndLabelAvoidCollisions() {
+        assertEquals("qwen", OnlineLlm.newAccountId("qwen", listOf("deepseek")))
+        assertEquals("qwen-2", OnlineLlm.newAccountId("qwen", listOf("qwen")))
+        assertEquals("qwen-3", OnlineLlm.newAccountId("qwen", listOf("qwen", "qwen-2")))
+        assertEquals("Qwen", OnlineLlm.accountLabel("qwen", ""))
+        assertEquals("Qwen", OnlineLlm.accountLabel("qwen", "Qwen"))
+        assertEquals("Qwen — Travail", OnlineLlm.accountLabel("qwen", "Travail"))
+        assertEquals("Autre — Maison", OnlineLlm.accountLabel("custom", "Maison"))
+    }
+
+    @Test
+    fun automaticChoiceFindsAccountsByProvider() {
+        fun account(id: String, provider: String, name: String) = OnlineService(
+            id, OnlineLlm.accountLabel(provider, name), "https://example.invalid/v1", "m", "k",
+            provider = provider, name = name
+        )
+        val services = listOf(
+            account("qwen-2", "qwen", "Travail"),
+            account("gemini", "gemini", "")
+        )
+        assertEquals("qwen-2", OnlineLlm.autoServiceId(services, "Raconte une blague"))
+        assertEquals("qwen-2", OnlineLlm.autoServiceId(services, "Écris une fonction Python"))
+        assertEquals("gemini", OnlineLlm.autoServiceId(services, "Rédige un document Word"))
+        val first = account("qwen", "qwen", "")
+        assertEquals("qwen", OnlineLlm.autoServiceId(listOf(first, services[0]), "Raconte une blague"))
+    }
+
+    @Test
+    fun normalizeServiceKeepsAccountIdentity() {
+        val account = OnlineService(
+            "huggingface-2", "Hugging Face — Perso", "https://api.mistral.ai/v1", "", "hf_x",
+            provider = "huggingface", name = "Perso"
+        )
+        val fixed = OnlineLlm.normalizeService(account)
+        assertEquals("huggingface-2", fixed.id)
+        assertEquals("huggingface", OnlineLlm.providerOf(fixed))
+        assertEquals("Perso", fixed.name)
+        assertEquals("Hugging Face — Perso", fixed.label)
+        assertEquals("https://router.huggingface.co/v1", fixed.endpoint)
+        assertEquals(OnlineLlm.preset("huggingface")!!.model, fixed.model)
+    }
+
+    @Test
     fun parseResponseExtractsContentAndHandlesErrors() {
         val ok = """{"choices":[{"message":{"role":"assistant","content":"  Bonjour !  "}}]}"""
         assertEquals("Bonjour !", OnlineLlm.parseResponse(ok))

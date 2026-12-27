@@ -310,6 +310,9 @@ fun AssistantScreen() {
                 if (onlineResult.text.isNotBlank() && autoOnline && onlineService != null) {
                     lastOnlineAutoService = onlineServices.firstOrNull { it.id == onlineService }?.label
                         ?: OnlineLlm.preset(onlineService)?.label
+                        ?: withContext(Dispatchers.IO) {
+                            runCatching { OnlineLlm.findService(context, onlineService)?.label }.getOrNull()
+                        }
                         ?: onlineService
                 }
                 return onlineResult

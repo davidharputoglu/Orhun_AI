@@ -1,0 +1,540 @@
+package com.harputoglu.orhun.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.OnlineLlm
+import com.harputoglu.orhun.ai.OnlineService
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import kotlinx.coroutines.launch
+
+/**
+ * Écran « Mes comptes » : plusieurs comptes (clés API) chez le même fournisseur,
+ * choix du compte utilisé par défaut, ajout, modification et suppression.
+ * Toutes les clés restent chiffrées sur ce téléphone.
+ */
+@Composable
+fun OnlineAccountsScreen(
+    prefs: UserPreferences,
+    onClose: () -> Unit,
+    onChanged: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var version by remember { mutableIntStateOf(0) }
+    val services = remember(version) { OnlineLlm.loadServices(context) }
+    val selected = remember(version) { OnlineLlm.selectedServiceId(context) }
+    val allowLocalHttp = remember(version) { OnlineLlm.isLocalHttpAllowed(context) }
+    var message by remember { mutableStateOf("") }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<OnlineService?>(null) }
+
+    // Formulaire d'ajout ou de modification.
+    var formProvider by remember { mutableStateOf("qwen") }
+    var formName by remember { mutableStateOf("") }
+    var formKey by remember { mutableStateOf("") }
+    var formEndpoint by remember { mutableStateOf("") }
+    var formModel by remember { mutableStateOf("") }
+    var formAdvanced by remember { mutableStateOf(false) }
+    var providerMenu by remember { mutableStateOf(false) }
+    var models by remember { mutableStateOf<List<String>>(emptyList()) }
+    var modelsMenu by remember { mutableStateOf(false) }
+    var modelsBusy by remember { mutableStateOf(false) }
+
+    fun openAdd() {
+        val def = OnlineLlm.defaultService("qwen")
+        formProvider = def.id
+        formName = ""
+        formKey = ""
+        formEndpoint = def.endpoint
+        formModel = def.model
+        formAdvanced = false
+        providerMenu = false
+        models = emptyList()
+        modelsMenu = false
+        modelsBusy = false
+        editingId = null
+        adding = true
+        message = ""
+    }
+
+    fun openEdit(account: OnlineService) {
+        val provider = OnlineLlm.providerOf(account)
+        val def = OnlineLlm.defaultService(provider)
+        formProvider = def.id
+        formName = account.name
+        formKey = account.apiKey
+        formEndpoint = account.endpoint.ifBlank { def.endpoint }
+        formModel = account.model
+        formAdvanced = false
+        providerMenu = false
+        models = emptyList()
+        modelsMenu = false
+        modelsBusy = false
+        editingId = account.id
+        adding = false
+        message = ""
+    }
+
+    fun closeForm() {
+        adding = false
+        editingId = null
+        providerMenu = false
+        modelsMenu = false
+        models = emptyList()
+    }
+
+    fun formService(): OnlineService {
+        val id = editingId ?: OnlineLlm.newAccountId(formProvider, services.map { it.id })
+        return OnlineService(
+            id = id,
+            label = OnlineLlm.accountLabel(formProvider, formName),
+            endpoint = formEndpoint.trim(),
+            model = formModel.trim(),
+            apiKey = formKey.trim(),
+            provider = formProvider,
+            name = formName.trim()
+        )
+    }
+
+    fun chooseAccount(id: String) {
+        if (prefs.incognito) {
+            message = context.getString(R.string.finsearch_blocked)
+            return
+        }
+        OnlineLlm.setSelectedServiceId(context, id)
+        message = ""
+        version++
+        onChanged()
+    }
+
+    fun saveForm() {
+        if (prefs.incognito) {
+            message = context.getString(R.string.finsearch_blocked)
+            return
+        }
+        val preset = OnlineLlm.preset(formProvider)
+        val current = OnlineLlm.normalizeService(formService())
+        when {
+            preset?.requiresKey == true && current.apiKey.isBlank() -> {
+                message = context.getString(R.string.online_service_key_needed)
+                return
+            }
+            OnlineLlm.endpointUrl(current.endpoint).isEmpty() || current.model.isBlank() -> {
+                message = context.getString(R.string.finsearch_online_unconfigured)
+                return
+            }
+            !OnlineLlm.isUrlAllowed(current.endpoint, allowLocalHttp) -> {
+                message = context.getString(R.string.online_http_blocked)
+                return
+            }
+        }
+        val existing = OnlineLlm.loadServices(context)
+        val accountId = editingId ?: OnlineLlm.newAccountId(formProvider, existing.map { it.id })
+        val toSave = OnlineLlm.normalizeService(
+            current.copy(
+                id = accountId,
+                label = OnlineLlm.accountLabel(formProvider, formName),
+                provider = formProvider,
+                name = formName.trim()
+            )
+        )
+        val nextList = if (editingId != null) {
+            existing.map { if (it.id == editingId) toSave else it }
+        } else {
+            existing + toSave
+        }
+        var nextSelection = OnlineLlm.selectedServiceId(context)
+        if (nextSelection != OnlineLlm.AUTO_ID && nextList.none { it.id == nextSelection }) {
+            nextSelection = OnlineLlm.AUTO_ID
+        }
+        if (!OnlineLlm.saveServices(context, nextList, nextSelection)) {
+            message = context.getString(R.string.finsearch_save_failed)
+            return
+        }
+        closeForm()
+        message = context.getString(R.string.online_accounts_saved)
+        version++
+        onChanged()
+    }
+
+    fun deleteAccount(account: OnlineService) {
+        deleting = null
+        if (prefs.incognito) {
+            message = context.getString(R.string.finsearch_blocked)
+            return
+        }
+        val remaining = OnlineLlm.loadServices(context).filter { it.id != account.id }
+        var nextSelection = OnlineLlm.selectedServiceId(context)
+        if (nextSelection == account.id) nextSelection = OnlineLlm.AUTO_ID
+        if (!OnlineLlm.saveServices(context, remaining, nextSelection)) {
+            message = context.getString(R.string.finsearch_save_failed)
+            return
+        }
+        if (editingId == account.id) closeForm()
+        message = context.getString(R.string.online_accounts_deleted)
+        version++
+        onChanged()
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClose) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back)
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.online_accounts_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = stringResource(R.string.online_accounts_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (message.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Choix Automatique : Orhun prend un compte prêt selon la question.
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !prefs.incognito) { chooseAccount(OnlineLlm.AUTO_ID) }
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = selected == OnlineLlm.AUTO_ID || selected.isBlank(),
+                        onClick = { chooseAccount(OnlineLlm.AUTO_ID) },
+                        enabled = !prefs.incognito
+                    )
+                    Column(modifier = Modifier.padding(end = 12.dp)) {
+                        Text(
+                            text = stringResource(R.string.online_auto),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(R.string.online_accounts_auto_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (services.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.online_accounts_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            services.forEach { account ->
+                val provider = OnlineLlm.providerOf(account)
+                val providerLabel = OnlineLlm.preset(provider)?.label ?: provider
+                val isSelected = selected == account.id
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                ) {
+                    Column(modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !prefs.incognito) { chooseAccount(account.id) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = { chooseAccount(account.id) },
+                                enabled = !prefs.incognito
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = account.label.ifBlank { OnlineLlm.accountLabel(provider, account.name) },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "$providerLabel · ${account.model}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = { openEdit(account) }, enabled = !prefs.incognito) {
+                                Text(stringResource(R.string.online_accounts_edit))
+                            }
+                            TextButton(onClick = { deleting = account }, enabled = !prefs.incognito) {
+                                Text(stringResource(R.string.action_delete))
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!adding && editingId == null) {
+                Button(onClick = { openAdd() }, enabled = !prefs.incognito) {
+                    Text(stringResource(R.string.online_accounts_add))
+                }
+            }
+
+            if (adding || editingId != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = stringResource(
+                                if (editingId != null) R.string.online_accounts_edit_title
+                                else R.string.online_accounts_add
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.online_simple_provider),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Box {
+                            TextButton(onClick = { providerMenu = true }, enabled = !prefs.incognito) {
+                                Text(
+                                    OnlineLlm.preset(formProvider)?.label
+                                        ?: stringResource(R.string.online_simple_custom)
+                                )
+                            }
+                            DropdownMenu(expanded = providerMenu, onDismissRequest = { providerMenu = false }) {
+                                OnlineLlm.PRESETS.forEach { provider ->
+                                    DropdownMenuItem(
+                                        text = { Text(provider.label) },
+                                        onClick = {
+                                            providerMenu = false
+                                            formProvider = provider.id
+                                            val def = OnlineLlm.defaultService(provider.id)
+                                            formEndpoint = def.endpoint
+                                            formModel = def.model
+                                            formAdvanced = false
+                                            models = emptyList()
+                                            modelsMenu = false
+                                            message = ""
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = formName,
+                            onValueChange = { formName = it.take(40) },
+                            label = { Text(stringResource(R.string.online_accounts_name)) },
+                            singleLine = true,
+                            enabled = !prefs.incognito,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.online_simple_key_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedTextField(
+                            value = formKey,
+                            onValueChange = { formKey = it.trim().take(300) },
+                            label = { Text(stringResource(R.string.online_simple_key)) },
+                            singleLine = true,
+                            enabled = !prefs.incognito,
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = formEndpoint,
+                            onValueChange = { formEndpoint = it.take(200) },
+                            label = { Text(stringResource(R.string.finsearch_online_url)) },
+                            singleLine = true,
+                            enabled = !prefs.incognito && (formAdvanced || formProvider == "custom"),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = formModel,
+                                onValueChange = { formModel = it.take(120) },
+                                label = { Text(stringResource(R.string.finsearch_online_model)) },
+                                singleLine = true,
+                                enabled = !prefs.incognito,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Box {
+                                TextButton(
+                                    onClick = {
+                                        when {
+                                            prefs.incognito -> message = context.getString(R.string.finsearch_blocked)
+                                            OnlineLlm.preset(formProvider)?.requiresKey == true && formKey.isBlank() ->
+                                                message = context.getString(R.string.online_service_key_needed)
+                                            !OnlineLlm.isUrlAllowed(formEndpoint, allowLocalHttp) ->
+                                                message = context.getString(R.string.online_http_blocked)
+                                            !OnlineLlm.canUseInternet(context, prefs) ->
+                                                message = context.getString(R.string.finsearch_online_failed)
+                                            else -> {
+                                                modelsBusy = true
+                                                message = ""
+                                                scope.launch {
+                                                    val res = OnlineLlm.listModels(context, formService())
+                                                    modelsBusy = false
+                                                    res.onSuccess { list ->
+                                                        models = list
+                                                        modelsMenu = true
+                                                    }.onFailure {
+                                                        models = emptyList()
+                                                        message = context.getString(R.string.finsearch_online_failed)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    enabled = !prefs.incognito && !modelsBusy
+                                ) {
+                                    if (modelsBusy) {
+                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Text(stringResource(R.string.online_choose_model))
+                                    }
+                                }
+                                DropdownMenu(expanded = modelsMenu, onDismissRequest = { modelsMenu = false }) {
+                                    models.forEach { modelId ->
+                                        DropdownMenuItem(
+                                            text = { Text(modelId) },
+                                            onClick = {
+                                                formModel = modelId
+                                                modelsMenu = false
+                                                message = ""
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (formProvider != "custom") {
+                                TextButton(onClick = { formAdvanced = !formAdvanced }, enabled = !prefs.incognito) {
+                                    Text(
+                                        if (formAdvanced) stringResource(R.string.online_simple_advanced_hide)
+                                        else stringResource(R.string.online_simple_advanced)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
+                            TextButton(onClick = { closeForm() }, enabled = !prefs.incognito) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
+                            Button(onClick = { saveForm() }, enabled = !prefs.incognito) {
+                                Text(stringResource(R.string.finsearch_save))
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+
+    deleting?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(R.string.online_accounts_delete_title)) },
+            text = { Text(stringResource(R.string.online_accounts_delete_note)) },
+            confirmButton = {
+                TextButton(onClick = { deleteAccount(target) }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+}
