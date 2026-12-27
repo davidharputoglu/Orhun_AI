@@ -1,10 +1,9 @@
 # Installation sur téléphone / Phone installation / Telefona kurulum
 
-[Français](#fr) · [English](#en) · [Türkçe](#tr)
+[Français](#-français) · [English](#-english) · [Türkçe](#-türkçe)
 
 ---
 
-<a id="fr"></a>
 ## 🇫🇷 Français
 
 Cette page explique comment installer Orhun sur un **téléphone Android**. Pour Android TV, voir le [README](https://github.com/davidharputoglu/Orhun_AI#readme).
@@ -89,7 +88,6 @@ Cette page explique comment installer Orhun sur un **téléphone Android**. Pour
 
 ---
 
-<a id="en"></a>
 ## 🇬🇧 English
 
 This page explains how to install Orhun on an **Android phone**. For Android TV, see the [README](https://github.com/davidharputoglu/Orhun_AI#readme).
@@ -174,7 +172,6 @@ This page explains how to install Orhun on an **Android phone**. For Android TV,
 
 ---
 
-<a id="tr"></a>
 ## 🇹🇷 Türkçe
 
 Bu sayfa Orhun'u bir **Android telefona** nasıl kuracağınızı anlatır. Android TV için [README](https://github.com/davidharputoglu/Orhun_AI#readme) dosyasına bakın.
