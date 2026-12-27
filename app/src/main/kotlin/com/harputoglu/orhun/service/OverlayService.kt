@@ -75,6 +75,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         const val EXTRA_TEXT = "TEXT"
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "orhun_overlay_channel"
+        /** Délai maximal de la réponse locale du robot avant de passer à l'IA en ligne. */
+        private const val ROBOT_LOCAL_TIMEOUT_MS = 45_000L
 
         @Volatile
         var isRunning: Boolean = false
@@ -429,24 +431,37 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
                     previous + ChatTurn("user", text)
                 }
+                var localTimedOut = false
                 var result = if (model != null) {
                     val sb = StringBuilder()
-                    withContext(Dispatchers.IO) {
-                        LlmEngine.generate(this@OverlayService, history) { piece ->
-                            sb.append(piece)
-                            handler.post {
-                                streamAnswer(sb.toString())
-                                composeView?.postDelayed({ clampPanel() }, 120)
-                            }
-                        }
+                    val timeoutJob = launch {
+                        delay(ROBOT_LOCAL_TIMEOUT_MS)
+                        localTimedOut = true
+                        LlmEngine.cancelGeneration()
                     }
+                    val local = withContext(Dispatchers.IO) {
+                        runCatching {
+                            LlmEngine.generate(this@OverlayService, history) { piece ->
+                                sb.append(piece)
+                                handler.post {
+                                    streamAnswer(sb.toString())
+                                    composeView?.postDelayed({ clampPanel() }, 120)
+                                }
+                            }
+                        }.getOrNull() ?: GenerateResult("", errorCode = -1)
+                    }
+                    timeoutJob.cancel()
+                    local
                 } else {
                     GenerateResult("", errorCode = -20)
                 }
-                // Repli en ligne si le modèle local est absent ou n'a pas répondu.
-                if (result.text.isBlank() && !result.cancelled && onlineAllowed) {
-                    RobotState.statusMessage = localizedString(R.string.ai_thinking)
-                    RobotState.writtenChars = Int.MAX_VALUE
+                val stoppedByTimeout = localTimedOut && result.cancelled
+                // Repli en ligne si le modèle local est absent, en erreur ou trop lent.
+                if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
+                    if (stoppedByTimeout) {
+                        RobotState.statusMessage = localizedString(R.string.ai_thinking)
+                        RobotState.writtenChars = Int.MAX_VALUE
+                    }
                     val online = withContext(Dispatchers.IO) {
                         runCatching {
                             val system = buildOnlineSystemPrompt(incognito)
@@ -456,11 +471,15 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                             }
                         }.getOrNull()
                     }
-                    if (online?.text?.isNotBlank() == true) result = online
+                    if (online?.text?.isNotBlank() == true) {
+                        result = online
+                        localTimedOut = false
+                    }
                 }
                 generatedText = result.text.isNotBlank()
                 when {
                     result.text.isNotBlank() -> result.text
+                    localTimedOut -> localizedString(R.string.ai_error_generic)
                     result.cancelled -> localizedString(R.string.ai_cancelled)
                     result.errorCode == -2 -> localizedString(R.string.ai_error_context)
                     result.errorCode == -20 -> localizedString(R.string.ai_not_installed)
