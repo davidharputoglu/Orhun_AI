@@ -940,6 +940,7 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: (
     var searched by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<HfModelResult>>(emptyList()) }
+    var expandedRepo by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val engineState by LlmEngine.state.collectAsState()
@@ -1077,6 +1078,7 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: (
                                 searching = true
                                 failed = false
                                 searched = false
+                                expandedRepo = null
                                 val res = HfSearch.search(query, profile, token = HfSearch.token(context))
                                 searching = false
                                 searched = true
@@ -1084,7 +1086,7 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: (
                                 results = res.getOrNull().orEmpty()
                             }
                         },
-                        enabled = !searching && query.isNotBlank()
+                        enabled = !searching
                     ) {
                         Icon(Icons.Default.Search, contentDescription = stringResource(R.string.hf_search))
                     }
@@ -1109,43 +1111,122 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: (
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     else -> results.forEach { r ->
-                        val isInstalled = remember(r.model.id, engineState, refresh) {
-                            LlmEngine.isInstalled(context, r.model)
-                        }
-                        val activeModel = remember(r.model.id, engineState, refresh) {
-                            runCatching { LlmEngine.installedModel(context) }.getOrNull()
-                        }
-                        val isActive = activeModel != null &&
-                            (activeModel.id == r.model.id || activeModel.fileName == r.model.fileName)
-                        Row(
+                        val open = expandedRepo == r.repoId
+                        val borderColor = fitLevelColor(r.best.level)
+                        Card(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            border = BorderStroke(1.5.dp, borderColor.copy(alpha = 0.7f))
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(r.model.displayName, style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    text = "${r.model.sizeLabel} · ${stringResource(R.string.ai_license, r.license)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            when {
-                                isActive -> Text(
-                                    text = stringResource(R.string.ai_model_active),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                isInstalled -> OutlinedButton(onClick = {
-                                    LlmEngine.selectModel(context, r.model)
-                                    refresh++
-                                    onChanged()
-                                }) {
-                                    Text(stringResource(R.string.ai_use_model))
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { expandedRepo = if (open) null else r.repoId },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = r.repoId,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "${r.best.model.sizeLabel} · ${stringResource(R.string.ai_license, r.license)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(8.dp)
+                                                    .clip(CircleShape)
+                                                    .background(borderColor)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = fitBadgeText(r.best.fit, r.best.level),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = borderColor
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = null
+                                    )
                                 }
-                                else -> IconButton(onClick = { LlmEngine.download(context, r.model) }) {
-                                    Icon(Icons.Default.Download, contentDescription = stringResource(R.string.ai_download))
+                                if (open) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    r.variants.forEach { v ->
+                                        val vColor = fitLevelColor(v.level)
+                                        val isInstalled = remember(v.model.id, engineState, refresh) {
+                                            LlmEngine.isInstalled(context, v.model)
+                                        }
+                                        val activeModel = remember(v.model.id, engineState, refresh) {
+                                            runCatching { LlmEngine.installedModel(context) }.getOrNull()
+                                        }
+                                        val isActive = activeModel != null &&
+                                            (activeModel.id == v.model.id || activeModel.fileName == v.model.fileName)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(8.dp)
+                                                    .clip(CircleShape)
+                                                    .background(vColor)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = v.file.name,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                                Text(
+                                                    text = "${v.model.sizeLabel} · ${fitBadgeText(v.fit, v.level)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = vColor
+                                                )
+                                                if (isActive) {
+                                                    Text(
+                                                        text = stringResource(R.string.ai_model_active),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+                                            }
+                                            when {
+                                                isActive -> Icon(
+                                                    Icons.Default.Check,
+                                                    contentDescription = stringResource(R.string.ai_model_active),
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                                isInstalled -> TextButton(onClick = {
+                                                    LlmEngine.selectModel(context, v.model)
+                                                    refresh++
+                                                    onChanged()
+                                                }) {
+                                                    Text(stringResource(R.string.ai_use_model))
+                                                }
+                                                else -> IconButton(
+                                                    onClick = { LlmEngine.download(context, v.model) },
+                                                    enabled = v.level != FitLevel.TOO_BIG
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Download,
+                                                        contentDescription = stringResource(R.string.ai_download)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1153,6 +1234,26 @@ private fun HfSearchPanel(context: Context, profile: DeviceProfile, onChanged: (
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun fitBadgeText(fit: Fit, level: FitLevel): String = when {
+    level == FitLevel.LIMITED -> stringResource(R.string.ai_model_limited)
+    fit == Fit.RECOMMENDED -> stringResource(R.string.ai_model_recommended_device)
+    fit == Fit.COMPATIBLE -> stringResource(R.string.ai_model_compatible)
+    fit == Fit.RAM_INSUFFICIENT -> stringResource(R.string.ai_model_ram_insufficient)
+    fit == Fit.STORAGE_INSUFFICIENT -> stringResource(R.string.ai_model_storage_insufficient)
+    else -> stringResource(R.string.device_cpu_unsupported)
+}
+
+@Composable
+private fun fitLevelColor(level: FitLevel): Color {
+    val dark = isSystemInDarkTheme()
+    return when (level) {
+        FitLevel.GOOD -> if (dark) Color(0xFF81C784) else Color(0xFF2E7D32)
+        FitLevel.LIMITED -> if (dark) Color(0xFFFFB74D) else Color(0xFFE65100)
+        FitLevel.TOO_BIG -> MaterialTheme.colorScheme.error
     }
 }
 
@@ -1166,20 +1267,8 @@ private fun ModelRow(
     onChanged: () -> Unit,
     context: Context
 ) {
-    val badge = when {
-        level == FitLevel.LIMITED -> stringResource(R.string.ai_model_limited)
-        fit == Fit.RECOMMENDED -> stringResource(R.string.ai_model_recommended_device)
-        fit == Fit.COMPATIBLE -> stringResource(R.string.ai_model_compatible)
-        fit == Fit.RAM_INSUFFICIENT -> stringResource(R.string.ai_model_ram_insufficient)
-        fit == Fit.STORAGE_INSUFFICIENT -> stringResource(R.string.ai_model_storage_insufficient)
-        else -> stringResource(R.string.device_cpu_unsupported)
-    }
-    val dark = isSystemInDarkTheme()
-    val badgeColor = when (level) {
-        FitLevel.GOOD -> if (dark) Color(0xFF81C784) else Color(0xFF2E7D32)
-        FitLevel.LIMITED -> if (dark) Color(0xFFFFB74D) else Color(0xFFE65100)
-        FitLevel.TOO_BIG -> MaterialTheme.colorScheme.error
-    }
+    val badge = fitBadgeText(fit, level)
+    val badgeColor = fitLevelColor(level)
     val usable = level != FitLevel.TOO_BIG
     Card(
         modifier = Modifier.fillMaxWidth(),

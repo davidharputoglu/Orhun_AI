@@ -18,6 +18,44 @@ class OnlineLlmTest {
     }
 
     @Test
+    fun modelsUrlHandlesBaseAndFullUrl() {
+        assertEquals("https://api.example.com/v1/models", OnlineLlm.modelsUrl("https://api.example.com/v1"))
+        assertEquals("https://api.example.com/v1/models", OnlineLlm.modelsUrl("https://api.example.com/v1/chat/completions"))
+        assertEquals("", OnlineLlm.modelsUrl("   "))
+    }
+
+    @Test
+    fun parseModelIdsReadsOpenAiAndListFormats() {
+        assertEquals(
+            listOf("a", "b"),
+            OnlineLlm.parseModelIds("""{"object":"list","data":[{"id":"b"},{"id":"a"},{"id":""}]}""")
+        )
+        assertEquals(
+            listOf("m1", "m2"),
+            OnlineLlm.parseModelIds("""{"models":[{"name":"m2"},{"id":"m1"}]}""")
+        )
+        assertEquals(listOf("x", "y"), OnlineLlm.parseModelIds("""["y","x"]"""))
+        assertEquals(emptyList<String>(), OnlineLlm.parseModelIds("pas du json"))
+    }
+
+    @Test
+    fun normalizeServiceFixesWrongEndpointAndKeepsCustomAddress() {
+        val wrong = OnlineService("huggingface", "Hugging Face", "https://api.mistral.ai/v1", "mistral-small-latest", "hf_x")
+        val fixed = OnlineLlm.normalizeService(wrong)
+        assertEquals("Hugging Face", fixed.label)
+        assertEquals("https://router.huggingface.co/v1", fixed.endpoint)
+        assertEquals(OnlineLlm.preset("huggingface")!!.model, fixed.model)
+        assertEquals("hf_x", fixed.apiKey)
+        val proxy = OnlineService("mistral", "Mistral", "http://192.168.1.20:11434/v1", "local-model", "k")
+        assertEquals("http://192.168.1.20:11434/v1", OnlineLlm.normalizeService(proxy).endpoint)
+        assertEquals("local-model", OnlineLlm.normalizeService(proxy).model)
+        val custom = OnlineService("custom", "Autre", "https://my.api/v1", "m", "")
+        assertEquals(custom, OnlineLlm.normalizeService(custom))
+        val noModel = OnlineService("mistral", "Mistral", "https://api.mistral.ai/v1", "", "k")
+        assertEquals("mistral-small-latest", OnlineLlm.normalizeService(noModel).model)
+    }
+
+    @Test
     fun isConfiguredRequiresEndpointAndModel() {
         assertTrue(OnlineLlm.isConfigured(OnlineLlmConfig("https://api.example.com/v1", "model", "", false)))
         assertFalse(OnlineLlm.isConfigured(OnlineLlmConfig("", "model", "", false)))

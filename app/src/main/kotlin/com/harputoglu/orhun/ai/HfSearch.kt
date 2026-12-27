@@ -12,10 +12,19 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+/** Un fichier GGUF installable d'un dépôt Hugging Face, avec son code couleur pour l'appareil. */
+data class HfModelVariant(
+    val file: GgufFile,
+    val model: ModelInfo,
+    val fit: Fit,
+    val level: FitLevel
+)
+
 data class HfModelResult(
     val repoId: String,
     val license: String,
-    val model: ModelInfo
+    val variants: List<HfModelVariant>,
+    val best: HfModelVariant
 )
 
 /**
@@ -110,20 +119,23 @@ object HfSearch {
         "gpl-3.0", "lgpl-3.0", "cc-by-4.0", "cc-by-sa-4.0"
     )
 
+    /**
+     * Cherche les dépôts GGUF (ou les plus populaires si [query] est vide).
+     * Chaque dépôt contient tous ses fichiers GGUF avec le code couleur de l'appareil :
+     * vert (compatible), orange (proche de la limite), rouge (trop gros).
+     */
     suspend fun search(
         query: String,
         profile: DeviceProfile,
-        maxResults: Int = 6,
+        maxResults: Int = 12,
         token: String = ""
     ): Result<List<HfModelResult>> = withContext(Dispatchers.IO) {
         val q = query.trim()
-        if (q.isEmpty()) return@withContext Result.success(emptyList())
         // Processeur non compatible : aucun modèle local n'est installable.
         if (!profile.supportsNativeLlm) return@withContext Result.success(emptyList())
         try {
-            val maxBytes = minOf(profile.ramModelLimitBytes, profile.storageModelLimitBytes)
-            if (maxBytes <= 0L) return@withContext Result.success(emptyList())
-            val listUrl = "$API?search=${URLEncoder.encode(q, "UTF-8")}&filter=gguf&sort=downloads&direction=-1&limit=25"
+            val search = if (q.isEmpty()) "" else "search=${URLEncoder.encode(q, "UTF-8")}&"
+            val listUrl = "$API?${search}filter=gguf&sort=downloads&direction=-1&limit=40"
             val listJson = JSONArray(httpGet(listUrl, token))
             val out = ArrayList<HfModelResult>()
             for (i in 0 until listJson.length()) {
@@ -131,7 +143,7 @@ object HfSearch {
                 val repoId = listJson.optJSONObject(i)?.optString("id").orEmpty()
                 if (repoId.isEmpty() || !repoId.contains("/") || repoId.contains("..")) continue
                 val info = runCatching { httpGet("$API/$repoId?blobs=true", token) }.getOrNull() ?: continue
-                val parsed = parseModel(info, repoId, maxBytes) ?: continue
+                val parsed = parseRepo(info, repoId, profile) ?: continue
                 if (parsed.license !in ALLOWED_LICENSES) continue
                 out.add(parsed)
             }
@@ -142,8 +154,12 @@ object HfSearch {
         }
     }
 
-    /** Analyse la réponse JSON d'un dépôt. Retourne null si licence libre absente ou fichier inutilisable. */
-    fun parseModel(json: String, repoId: String, maxBytes: Long): HfModelResult? {
+    /**
+     * Analyse la réponse JSON d'un dépôt et retourne toutes ses variantes GGUF,
+     * triées par code couleur puis par taille. Retourne null si licence libre absente
+     * ou aucun fichier GGUF utilisable (hors mmproj et fichiers découpés).
+     */
+    fun parseRepo(json: String, repoId: String, profile: DeviceProfile): HfModelResult? {
         val obj = runCatching { JSONObject(json) }.getOrNull() ?: return null
         val tags = obj.optJSONArray("tags") ?: return null
         var license: String? = null
@@ -161,22 +177,34 @@ object HfSearch {
             val s = siblings.optJSONObject(i) ?: continue
             val name = s.optString("rfilename")
             val size = s.optLong("size", 0L)
-            if (name.endsWith(".gguf", ignoreCase = true) && size > 0L) files.add(GgufFile(name, size))
+            val lower = name.lowercase()
+            if (!lower.endsWith(".gguf") || size <= 0L) continue
+            if (lower.contains("mmproj") || lower.contains("-of-")) continue
+            files.add(GgufFile(name, size))
         }
-        val file = ModelAdvisor.pickGgufFile(files, maxBytes) ?: return null
+        if (files.isEmpty()) return null
         val safeRepo = repoId.replace(Regex("[^A-Za-z0-9_.-]"), "_")
-        val fileUrlName = URLEncoder.encode(file.name, "UTF-8").replace("+", "%20").replace("%2F", "/")
-        val model = ModelInfo(
-            id = "hf:$repoId",
-            displayName = repoId.substringAfterLast("/"),
-            fileName = "hf_${safeRepo}__${file.name}",
-            url = "https://huggingface.co/$repoId/resolve/main/$fileUrlName",
-            sizeBytes = file.sizeBytes,
-            nCtx = 4096,
-            recommended = false,
-            license = license
-        )
-        return HfModelResult(repoId, license, model)
+        val variants = files.map { file ->
+            val fileUrlName = URLEncoder.encode(file.name, "UTF-8").replace("+", "%20").replace("%2F", "/")
+            val safeFile = file.name.replace(Regex("[^A-Za-z0-9_.-]"), "_")
+            val model = ModelInfo(
+                id = "hf:$repoId#${file.name}",
+                displayName = repoId.substringAfterLast("/") + " · " + file.name.substringAfterLast("/"),
+                fileName = "hf_${safeRepo}__${safeFile}",
+                url = "https://huggingface.co/$repoId/resolve/main/$fileUrlName",
+                sizeBytes = file.sizeBytes,
+                nCtx = 4096,
+                recommended = false,
+                license = license
+            )
+            HfModelVariant(
+                file = file,
+                model = model,
+                fit = ModelAdvisor.fit(profile, file.sizeBytes),
+                level = ModelAdvisor.level(profile, model)
+            )
+        }.sortedWith(compareBy({ it.level.ordinal }, { it.file.sizeBytes }, { it.file.name }))
+        return HfModelResult(repoId, license, variants, variants.first())
     }
 
     private fun incognito(): Boolean = runCatching {

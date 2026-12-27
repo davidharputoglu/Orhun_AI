@@ -233,6 +233,28 @@ object OnlineLlm {
         return OnlineService(p.id, p.label, p.endpoint, p.model, "")
     }
 
+    /**
+     * Corrige un service connu enregistré avec l'adresse d'un autre service
+     * (ou sans modèle) sans écraser une adresse personnalisée volontaire.
+     */
+    fun normalizeService(service: OnlineService): OnlineService {
+        val p = preset(service.id) ?: return service
+        if (p.id == "custom") return service
+        val endpoint = service.endpoint.trim()
+        val clean = endpoint.trimEnd('/')
+        val belongsToOther = PRESETS.any {
+            it.id != p.id && it.endpoint.isNotBlank() &&
+                it.endpoint.trimEnd('/').equals(clean, ignoreCase = true)
+        }
+        val fixedEndpoint = if (endpoint.isEmpty() || belongsToOther) p.endpoint else endpoint
+        val model = service.model.trim()
+        return service.copy(
+            label = p.label,
+            endpoint = fixedEndpoint,
+            model = if (belongsToOther || model.isEmpty()) p.model else model
+        )
+    }
+
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -307,6 +329,75 @@ object OnlineLlm {
         val clean = base.trim().trimEnd('/')
         if (clean.isEmpty()) return ""
         return if (clean.endsWith("/chat/completions", ignoreCase = true)) clean else "$clean/chat/completions"
+    }
+
+    /** URL de la liste des modèles (GET /models) pour une API compatible OpenAI. */
+    fun modelsUrl(base: String): String {
+        val chat = endpointUrl(base)
+        if (chat.isEmpty()) return ""
+        return chat.removeSuffix("/chat/completions").trimEnd('/') + "/models"
+    }
+
+    /** Extrait les identifiants de modèles d'une réponse JSON (data[].id, models[].id/name ou tableau). */
+    fun parseModelIds(body: String): List<String> {
+        val ids = LinkedHashSet<String>()
+        fun add(value: String?) {
+            val id = value?.trim().orEmpty()
+            if (id.isNotEmpty()) ids.add(id)
+        }
+        fun addArray(arr: JSONArray?) {
+            if (arr == null) return
+            for (i in 0 until arr.length()) {
+                when (val item = arr.opt(i)) {
+                    is JSONObject -> add(item.optString("id").ifBlank { item.optString("name") })
+                    is String -> add(item)
+                }
+            }
+        }
+        val root = runCatching { JSONObject(body) }.getOrNull()
+        if (root != null) {
+            addArray(root.optJSONArray("data"))
+            addArray(root.optJSONArray("models"))
+        } else {
+            runCatching { addArray(JSONArray(body)) }
+        }
+        return ids.sorted()
+    }
+
+    /** Récupère la liste des modèles proposés par le service avec sa clé API (GET /models). */
+    suspend fun listModels(context: Context, service: OnlineService): Result<List<String>> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (service.apiKey.isBlank() && preset(service.id)?.requiresKey == true) error("key")
+            if (!isUrlAllowed(service.endpoint, isLocalHttpAllowed(context))) error("url")
+            if (Http.quotaExceeded()) error("quota")
+            val url = modelsUrl(service.endpoint)
+            if (url.isEmpty()) error("url")
+            var conn: HttpURLConnection? = null
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                conn = c
+                c.requestMethod = "GET"
+                c.connectTimeout = 15_000
+                c.readTimeout = 25_000
+                c.instanceFollowRedirects = true
+                c.setRequestProperty("User-Agent", "Orhun/0.2.6 (Android)")
+                c.setRequestProperty("Accept", "application/json")
+                if (service.apiKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${service.apiKey.trim()}")
+                val code = c.responseCode
+                if (code !in 200..299) {
+                    runCatching { c.errorStream?.close() }
+                    error("HTTP $code")
+                }
+                val text = c.inputStream.use { input ->
+                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
+                }
+                val models = parseModelIds(text)
+                if (models.isEmpty()) error("empty")
+                models.take(300)
+            } finally {
+                runCatching { conn?.disconnect() }
+            }
+        }
     }
 
     fun isConfigured(config: OnlineLlmConfig): Boolean =

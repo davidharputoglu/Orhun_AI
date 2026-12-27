@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +38,7 @@ import com.harputoglu.orhun.ai.OnlineService
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.TvNotificationOverlay
 import com.harputoglu.orhun.util.HabitStore
+import kotlinx.coroutines.launch
 
 /** Réglages IA en ligne, habitudes et notifications TV, séparés et expliqués simplement. */
 @Composable
@@ -49,7 +54,10 @@ fun SimpleAiExtrasPanel(context: Context, prefs: UserPreferences, onChanged: () 
 private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: () -> Unit) {
     val initialSelected = remember {
         val selected = OnlineLlm.selectedServiceId(context)
-        if (selected.isNotBlank() && selected != OnlineLlm.AUTO_ID && OnlineLlm.preset(selected) != null) selected else "qwen"
+        when {
+            selected.isNotBlank() && selected != OnlineLlm.AUTO_ID && OnlineLlm.preset(selected) != null -> selected
+            else -> OnlineLlm.configuredServices(context).firstOrNull()?.id ?: "qwen"
+        }
     }
     var services by remember {
         mutableStateOf(OnlineLlm.loadServices(context).associateBy { it.id })
@@ -60,12 +68,20 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
     var advanced by remember { mutableStateOf(false) }
     var providerMenu by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var models by remember { mutableStateOf<List<String>>(emptyList()) }
+    var modelsMenu by remember { mutableStateOf(false) }
+    var modelsBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
-    val current = services[providerId] ?: OnlineLlm.defaultService(providerId)
+    fun baseFor(id: String): OnlineService {
+        val def = OnlineLlm.defaultService(id)
+        val saved = services[id] ?: return def
+        return OnlineLlm.normalizeService(saved)
+    }
+    val current = baseFor(providerId)
     val preset = OnlineLlm.preset(providerId)
     fun update(transform: (OnlineService) -> OnlineService) {
-        val base = services[providerId] ?: OnlineLlm.defaultService(providerId)
-        services = services + (providerId to transform(base))
+        services = services + (providerId to transform(baseFor(providerId)))
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -121,9 +137,23 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
                                 text = { Text(provider.label) },
                                 onClick = {
                                     providerMenu = false
+                                    val def = OnlineLlm.defaultService(provider.id)
+                                    if (provider.id != "custom") {
+                                        val saved = services[provider.id]
+                                        if (saved != null) {
+                                            services = services + (provider.id to saved.copy(
+                                                label = def.label,
+                                                endpoint = def.endpoint,
+                                                model = def.model
+                                            ))
+                                        }
+                                    }
                                     providerId = provider.id
                                     advanced = false
                                     message = ""
+                                    models = emptyList()
+                                    modelsMenu = false
+                                    modelsBusy = false
                                 }
                             )
                         }
@@ -144,25 +174,75 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (advanced || providerId == "custom") {
-                Spacer(modifier = Modifier.height(4.dp))
-                OutlinedTextField(
-                    value = current.endpoint,
-                    onValueChange = { value -> update { it.copy(endpoint = value.take(200)) } },
-                    label = { Text(stringResource(R.string.finsearch_online_url)) },
-                    singleLine = true,
-                    enabled = !prefs.incognito,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+            OutlinedTextField(
+                value = current.endpoint,
+                onValueChange = { value -> update { it.copy(endpoint = value.take(200)) } },
+                label = { Text(stringResource(R.string.finsearch_online_url)) },
+                singleLine = true,
+                enabled = !prefs.incognito && (advanced || providerId == "custom"),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = current.model,
-                    onValueChange = { value -> update { it.copy(model = value.take(80)) } },
+                    onValueChange = { value -> update { it.copy(model = value.take(120)) } },
                     label = { Text(stringResource(R.string.finsearch_online_model)) },
                     singleLine = true,
                     enabled = !prefs.incognito,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(4.dp))
+                Box {
+                    TextButton(
+                        onClick = {
+                            when {
+                                prefs.incognito -> message = context.getString(R.string.finsearch_blocked)
+                                preset?.requiresKey == true && current.apiKey.isBlank() ->
+                                    message = context.getString(R.string.online_service_key_needed)
+                                !OnlineLlm.isUrlAllowed(current.endpoint, allowLocalHttp) ->
+                                    message = context.getString(R.string.online_http_blocked)
+                                !OnlineLlm.canUseInternet(context, prefs) ->
+                                    message = context.getString(R.string.finsearch_online_failed)
+                                else -> {
+                                    modelsBusy = true
+                                    message = ""
+                                    scope.launch {
+                                        val res = OnlineLlm.listModels(context, current)
+                                        modelsBusy = false
+                                        res.onSuccess { list ->
+                                            models = list
+                                            modelsMenu = true
+                                        }.onFailure {
+                                            models = emptyList()
+                                            message = context.getString(R.string.finsearch_online_failed)
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !prefs.incognito && !modelsBusy
+                    ) {
+                        if (modelsBusy) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.online_choose_model))
+                        }
+                    }
+                    DropdownMenu(expanded = modelsMenu, onDismissRequest = { modelsMenu = false }) {
+                        models.forEach { modelId ->
+                            DropdownMenuItem(
+                                text = { Text(modelId) },
+                                onClick = {
+                                    update { it.copy(model = modelId) }
+                                    modelsMenu = false
+                                    message = ""
+                                }
+                            )
+                        }
+                    }
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (providerId != "custom") {
@@ -183,12 +263,7 @@ private fun OnlineAiCard(context: Context, prefs: UserPreferences, onChanged: ()
                     merged[providerId] = current
                     val saved = OnlineLlm.PRESETS.mapNotNull { p ->
                         val s = merged[p.id] ?: return@mapNotNull null
-                        val fixed = s.copy(
-                            label = p.label,
-                            endpoint = s.endpoint.ifBlank { p.endpoint }.trim(),
-                            model = s.model.ifBlank { p.model }.trim(),
-                            apiKey = s.apiKey.trim()
-                        )
+                        val fixed = OnlineLlm.normalizeService(s).copy(apiKey = s.apiKey.trim())
                         if (OnlineLlm.endpointUrl(fixed.endpoint).isEmpty() || fixed.model.isBlank()) {
                             return@mapNotNull null
                         }
