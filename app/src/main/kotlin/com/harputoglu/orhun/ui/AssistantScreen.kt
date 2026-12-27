@@ -121,8 +121,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Délai maximal de la génération locale de l'Assistant avant de rendre la main. */
-private const val ASSISTANT_LOCAL_TIMEOUT_MS = 180_000L
+/** Délai maximal de la génération locale de l'Assistant avant de passer à l'IA en ligne. */
+private const val ASSISTANT_LOCAL_TIMEOUT_MS = 45_000L
+
+/** Délai local réduit quand l'IA en ligne est disponible. */
+private const val ASSISTANT_ONLINE_FALLBACK_MS = 20_000L
 
 private fun formatMo(bytes: Long): String = "${bytes / 1_000_000} MB"
 
@@ -287,10 +290,7 @@ fun AssistantScreen() {
                 .takeLast(8)
                 .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }) +
                 ChatTurn("user", text)
-            var result: GenerateResult = GenerateResult("", errorCode = -20)
-            // Si le service en ligne est activé et autorisé, l'utiliser en premier
-            // sans attendre le modèle local.
-            if (onlineAllowed && !stopRequested) {
+            suspend fun generateOnline(): GenerateResult {
                 streaming = ""
                 val autoOnline = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
                 val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
@@ -298,35 +298,42 @@ fun AssistantScreen() {
                     OnlineLlm.chooseServiceId(context, onlineChoice, text)
                 }
                 var onlineResult = GenerateResult("", errorCode = -31)
-                val job = launch(Dispatchers.IO) {
+                val job = scope.launch(Dispatchers.IO) {
                     onlineResult = OnlineLlm.generate(context, prefs, system, history, serviceId = onlineService) { piece ->
-                        mainHandler.post { streaming = piece }
+                        mainHandler.post { if (!stopRequested) streaming = piece }
                     }
                 }
                 onlineJob = job
                 job.join()
                 if (onlineJob === job) onlineJob = null
-                if (stopRequested || job.isCancelled) {
-                    result = GenerateResult("", cancelled = true)
-                } else {
-                    result = onlineResult
-                    if (onlineResult.text.isNotBlank() && autoOnline && onlineService != null) {
-                        lastOnlineAutoService = onlineServices.firstOrNull { it.id == onlineService }?.label
-                            ?: OnlineLlm.preset(onlineService)?.label
-                            ?: onlineService
-                    }
+                if (stopRequested || job.isCancelled) return GenerateResult("", cancelled = true)
+                if (onlineResult.text.isNotBlank() && autoOnline && onlineService != null) {
+                    lastOnlineAutoService = onlineServices.firstOrNull { it.id == onlineService }?.label
+                        ?: OnlineLlm.preset(onlineService)?.label
+                        ?: onlineService
                 }
+                return onlineResult
             }
+            var result: GenerateResult = GenerateResult("", errorCode = -20)
+            // Si le service en ligne est activé et autorisé, l'utiliser en premier
+            // sans attendre le modèle local.
+            if (onlineAllowed && !stopRequested) {
+                result = generateOnline()
+            }
+            var localTimedOut = false
+            var localRan = false
             // Modèle local : premier choix si l'IA en ligne n'est pas activée,
             // sinon secours quand le service en ligne échoue ou ne répond rien.
             if (!stopRequested && !result.cancelled && model != null && !result.isSuccess) {
+                localRan = true
                 streaming = ""
                 val sb = StringBuilder()
-                var localTimedOut = false
                 val generationId = LlmEngine.newGenerationId()
                 localGenerationId = generationId
+                // Même délai que le robot : 45 s, ou 20 s si l'IA en ligne est disponible.
+                val localLimit = if (onlineAllowed) ASSISTANT_ONLINE_FALLBACK_MS else ASSISTANT_LOCAL_TIMEOUT_MS
                 val timeoutJob = launch {
-                    delay(ASSISTANT_LOCAL_TIMEOUT_MS)
+                    delay(localLimit)
                     if (!stopRequested) {
                         localTimedOut = true
                         LlmEngine.cancelGeneration(generationId)
@@ -343,9 +350,29 @@ fun AssistantScreen() {
                     timeoutJob.cancel()
                     if (localGenerationId == generationId) localGenerationId = null
                 }
-                if (localTimedOut && result.cancelled) {
-                    result = GenerateResult("", errorCode = -1)
+            }
+            // Repli en ligne si le modèle local a expiré ou échoue, comme le robot.
+            val localStoppedByTimeout = localTimedOut && result.cancelled && !stopRequested
+            if (!stopRequested && localRan && onlineAllowed &&
+                (localStoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
+                val online = generateOnline()
+                when {
+                    stopRequested -> {
+                        result = GenerateResult("", cancelled = true)
+                        localTimedOut = false
+                    }
+                    online.text.isNotBlank() -> {
+                        result = online
+                        localTimedOut = false
+                    }
+                    localStoppedByTimeout -> {
+                        result = GenerateResult("", errorCode = -1)
+                        localTimedOut = false
+                    }
                 }
+            }
+            if (localTimedOut && result.cancelled) {
+                result = GenerateResult("", errorCode = -1)
             }
             val rawAnswer = result.text.ifBlank {
                 when {
