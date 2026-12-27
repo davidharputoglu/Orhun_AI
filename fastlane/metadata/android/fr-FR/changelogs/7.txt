@@ -1,8 +1,7 @@
-Orhun 0.7.0
-- Notes et documents : mise en forme, images, historique et restauration.
-- Profils : données séparées par profil, PIN ou empreinte, limite de temps enfant.
-- Incognito : PIN ou empreinte pour sortir, captures d’écran bloquées.
-- Scénarios et commandes : nouvelles conditions et actions, agenda modifiable et supprimable.
-- Notifications : catégories, résumé, traduction, réponse vocale, historique.
-- Clavier : thèmes et contacts, polices (Lato, Open Sans, Montserrat, Noto Sans, import), traduction en 42 langues, lecture manuscrite par ligne.
-- Recherche YouTube/Spotify, capture d’écran vers les notes, carte SD, interface tablette et TV, crédits À propos.
+Orhun 0.2.5 (code 7)
+- Accessibilité : Braille, code Morse et épellation en langue des signes (42 langues), envoi direct vers SMS, WhatsApp ou un numéro saisi.
+- Écriture : conversion en runes avec remplacement ou insertion, retour exact au texte latin.
+- Automatisations simples (jours, heures, message, application, notification) et messages programmés.
+- Robot : préréglage « Très petit », curseur 36–160 dp et avatar « runes tournantes ».
+- Langues : catalogue distant des packs, 39 packs complétés, textes des polices et de la météo localisés.
+- Contacts plus rapides, unités KB/MB/GB et corrections d'affichage.
