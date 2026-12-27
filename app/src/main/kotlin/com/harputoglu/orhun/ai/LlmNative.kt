@@ -39,8 +39,10 @@ object LlmNative {
         temperature: Float,
         topP: Float,
         topK: Int,
+        generationId: Long,
         callback: TokenCallback
     ): Int
 
-    external fun nativeCancel()
+    /** Annule uniquement la génération identifiée par [generationId]. */
+    external fun nativeCancel(generationId: Long)
 }

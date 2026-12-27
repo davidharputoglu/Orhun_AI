@@ -25,6 +25,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicLong
 
 sealed interface EngineState {
     data object NoModel : EngineState
@@ -53,6 +54,7 @@ object LlmEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val loadMutex = Mutex()
     private val genMutex = Mutex()
+    private val generationIds = AtomicLong(0L)
 
     private val _state = MutableStateFlow<EngineState>(EngineState.NoModel)
     val state: StateFlow<EngineState> = _state
@@ -341,15 +343,20 @@ object LlmEngine {
         }
     }
 
+    /** Nouvel identifiant unique pour une génération (utilisé par [cancelGeneration]). */
+    fun newGenerationId(): Long = generationIds.incrementAndGet()
+
     /**
      * Génère une réponse à partir de l'historique (dernier message = demande de l'utilisateur).
      * [onToken] est appelé depuis un thread de fond avec chaque morceau de texte.
+     * [generationId] permet d'annuler cette génération sans toucher aux autres.
      */
     suspend fun generate(
         context: Context,
         history: List<ChatTurn>,
         maxTokens: Int = -1,
         temperature: Float = -1f,
+        generationId: Long = newGenerationId(),
         onToken: (String) -> Unit = {}
     ): GenerateResult {
         val model = installedModel(context) ?: return GenerateResult("", errorCode = -20)
@@ -380,7 +387,7 @@ object LlmEngine {
             if (handle != h) return@withLock GenerateResult("", errorCode = -21)
             val buffer = StringBuilder()
             val rc = LlmNative.nativeGenerate(
-                h, prompt, effectiveMaxTokens, effectiveTemperature, 0.9f, 40,
+                h, prompt, effectiveMaxTokens, effectiveTemperature, 0.9f, 40, generationId,
                 object : LlmNative.TokenCallback {
                     override fun onToken(bytes: ByteArray) {
                         val piece = String(bytes, Charsets.UTF_8)
@@ -405,7 +412,8 @@ object LlmEngine {
         }
     }
 
-    fun cancelGeneration() {
-        runCatching { LlmNative.nativeCancel() }
+    /** Annule uniquement la génération [generationId], pas les autres en cours ou à venir. */
+    fun cancelGeneration(generationId: Long) {
+        runCatching { LlmNative.nativeCancel(generationId) }
     }
 }

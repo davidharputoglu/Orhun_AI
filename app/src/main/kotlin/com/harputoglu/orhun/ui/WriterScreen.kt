@@ -339,6 +339,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
     var error by remember { mutableStateOf<String?>(null) }
     var partial by remember { mutableStateOf("") }
     var stopRequested by remember { mutableStateOf(false) }
+    var localGenerationId by remember { mutableStateOf<Long?>(null) }
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
@@ -426,6 +427,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                 error = null
                 partial = ""
                 stopRequested = false
+                localGenerationId = null
                 scope.launch {
                     val onlineAllowed = withContext(Dispatchers.IO) {
                         runCatching { OnlineLlm.isFallbackAllowed(context, prefs) }.getOrDefault(false)
@@ -459,34 +461,41 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         val sb = StringBuilder()
                         var lastPost = 0L
                         var timedOut = false
+                        val generationId = LlmEngine.newGenerationId()
+                        localGenerationId = generationId
                         val timeoutJob = launch {
                             delay(WRITER_LOCAL_TIMEOUT_MS)
                             if (!stopRequested) {
                                 timedOut = true
-                                LlmEngine.cancelGeneration()
+                                LlmEngine.cancelGeneration(generationId)
                             }
                         }
-                        val result = withContext(Dispatchers.IO) {
-                            runCatching {
-                                LlmEngine.generate(
-                                    context = context,
-                                    history = listOf(ChatTurn("user", ask)),
-                                    maxTokens = 768,
-                                    temperature = 0.7f
-                                ) { piece ->
-                                    sb.append(piece)
-                                    val now = android.os.SystemClock.uptimeMillis()
-                                    if (now - lastPost >= 100) {
-                                        lastPost = now
-                                        val snapshot = sb.toString()
-                                        scope.launch {
-                                            if (busy) partial = snapshot
+                        val result = try {
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    LlmEngine.generate(
+                                        context = context,
+                                        history = listOf(ChatTurn("user", ask)),
+                                        maxTokens = 768,
+                                        temperature = 0.7f,
+                                        generationId = generationId
+                                    ) { piece ->
+                                        sb.append(piece)
+                                        val now = android.os.SystemClock.uptimeMillis()
+                                        if (now - lastPost >= 100) {
+                                            lastPost = now
+                                            val snapshot = sb.toString()
+                                            scope.launch {
+                                                if (busy) partial = snapshot
+                                            }
                                         }
                                     }
-                                }
-                            }.getOrNull()
+                                }.getOrNull()
+                            }
+                        } finally {
+                            timeoutJob.cancel()
+                            if (localGenerationId == generationId) localGenerationId = null
                         }
-                        timeoutJob.cancel()
                         if (!stopRequested && !timedOut) {
                             content = result?.text?.trim().orEmpty()
                         }
@@ -545,7 +554,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
             TextButton(onClick = {
                 if (busy) {
                     stopRequested = true
-                    LlmEngine.cancelGeneration()
+                    localGenerationId?.let { LlmEngine.cancelGeneration(it) }
                 } else {
                     onDismiss()
                 }

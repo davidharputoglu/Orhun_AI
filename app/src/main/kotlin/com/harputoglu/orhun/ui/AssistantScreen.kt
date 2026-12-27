@@ -138,6 +138,7 @@ fun AssistantScreen() {
     var input by remember { mutableStateOf("") }
     var streaming by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var localGenerationId by remember { mutableStateOf<Long?>(null) }
     val listState = rememberLazyListState()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val profile = remember { DeviceProfiles.collect(context) }
@@ -205,6 +206,7 @@ fun AssistantScreen() {
         busy = true
         streaming = ""
         lastOnlineAutoService = null
+        localGenerationId = null
         scope.launch {
             IncognitoManager.touch(prefs)
             val incognitoNow = prefs.incognito
@@ -268,11 +270,17 @@ fun AssistantScreen() {
                 ChatTurn("user", text)
             val sb = StringBuilder()
             var result: GenerateResult = if (model != null) {
-                withContext(Dispatchers.IO) {
-                    LlmEngine.generate(context, history) { piece ->
-                        sb.append(piece)
-                        mainHandler.post { streaming = sb.toString() }
+                val generationId = LlmEngine.newGenerationId()
+                localGenerationId = generationId
+                try {
+                    withContext(Dispatchers.IO) {
+                        LlmEngine.generate(context, history, generationId = generationId) { piece ->
+                            sb.append(piece)
+                            mainHandler.post { streaming = sb.toString() }
+                        }
                     }
+                } finally {
+                    if (localGenerationId == generationId) localGenerationId = null
                 }
             } else {
                 GenerateResult("", errorCode = -20)
@@ -575,7 +583,7 @@ fun AssistantScreen() {
                                 true
                             }
                             event.key == Key.Escape && busy -> {
-                                LlmEngine.cancelGeneration()
+                                localGenerationId?.let { LlmEngine.cancelGeneration(it) }
                                 true
                             }
                             else -> false
@@ -591,7 +599,7 @@ fun AssistantScreen() {
             )
             Spacer(modifier = Modifier.width(6.dp))
             if (busy) {
-                IconButton(onClick = { LlmEngine.cancelGeneration() }) {
+                IconButton(onClick = { localGenerationId?.let { LlmEngine.cancelGeneration(it) } }) {
                     Icon(Icons.Default.Stop, contentDescription = stringResource(R.string.ai_stop))
                 }
             } else {

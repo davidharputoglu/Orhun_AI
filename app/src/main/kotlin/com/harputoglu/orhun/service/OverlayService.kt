@@ -96,6 +96,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     private var revealJob: Job? = null
     private var answerJob: Job? = null
     private var answerSeq = 0L
+    private var activeLocalGenerationId: Long? = null
     @Volatile
     private var lastRangeAt: Long = 0L
 
@@ -369,7 +370,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         val job = answerJob
         answerJob = null
         job?.cancel()
-        LlmEngine.cancelGeneration()
+        activeLocalGenerationId?.let { LlmEngine.cancelGeneration(it) }
+        activeLocalGenerationId = null
         revealJob?.cancel()
         RobotState.updateThinking(false)
         val current = RobotState.statusMessage
@@ -388,7 +390,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         // Arrête une génération précédente encore en cours avant d'en lancer une nouvelle.
         answerJob?.let { job ->
             if (job.isActive) {
-                LlmEngine.cancelGeneration()
+                activeLocalGenerationId?.let { LlmEngine.cancelGeneration(it) }
+                activeLocalGenerationId = null
                 job.cancel()
             }
         }
@@ -474,26 +477,31 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 var result = if (model != null && !onlineFirst) {
                     val sb = StringBuilder()
                     val localLimit = if (onlineAllowed) ROBOT_ONLINE_FALLBACK_MS else ROBOT_LOCAL_TIMEOUT_MS
+                    val generationId = LlmEngine.newGenerationId()
+                    activeLocalGenerationId = generationId
                     val timeoutJob = launch {
                         delay(localLimit)
                         localTimedOut = true
-                        LlmEngine.cancelGeneration()
+                        LlmEngine.cancelGeneration(generationId)
                     }
-                    val local = withContext(Dispatchers.IO) {
-                        runCatching {
-                            LlmEngine.generate(this@OverlayService, history) { piece ->
-                                sb.append(piece)
-                                handler.post {
-                                    if (answerSeq == seq && RobotState.thinking) {
-                                        streamAnswer(sb.toString())
-                                        composeView?.postDelayed({ clampPanel() }, 120)
+                    try {
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                LlmEngine.generate(this@OverlayService, history, generationId = generationId) { piece ->
+                                    sb.append(piece)
+                                    handler.post {
+                                        if (answerSeq == seq && RobotState.thinking) {
+                                            streamAnswer(sb.toString())
+                                            composeView?.postDelayed({ clampPanel() }, 120)
+                                        }
                                     }
                                 }
-                            }
-                        }.getOrNull() ?: GenerateResult("", errorCode = -1)
+                            }.getOrNull() ?: GenerateResult("", errorCode = -1)
+                        }
+                    } finally {
+                        timeoutJob.cancel()
+                        if (activeLocalGenerationId == generationId) activeLocalGenerationId = null
                     }
-                    timeoutJob.cancel()
-                    local
                 } else {
                     GenerateResult("", errorCode = if (model == null) -20 else -1)
                 }
