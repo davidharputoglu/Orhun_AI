@@ -315,6 +315,7 @@
     <string name="device_cpu_unsupported">İşlemci yerel yapay zeka ile uyumlu değil.</string>
     <string name="ai_model_recommended_device">Bu cihaz için önerilen</string>
     <string name="ai_model_compatible">Uyumlu</string>
+    <string name="ai_model_limited">Sınıra yakın</string>
     <string name="ai_model_ram_insufficient">Bu cihaz için RAM yetersiz</string>
     <string name="ai_model_storage_insufficient">Depolama yetersiz</string>
     <string name="hf_title">Hugging Face araması (isteğe bağlı)</string>

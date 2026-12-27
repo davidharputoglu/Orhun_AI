@@ -99,6 +99,27 @@ class ModelAdvisorTest {
     }
 
     @Test
+    fun trafficLightLevelsForDownloadableModels() {
+        val small = model(ModelAdvisor.LOW_RAM_MODEL_ID, 398)
+        val medium = model(ModelAdvisor.HEAVY_LOW_RAM_MODEL_ID, 986)
+        val large = model("mistral-7b", 4373)
+        // 4 Go : le petit est vert, le 1.5B est lent donc orange, le 7B est trop gros donc rouge.
+        assertEquals(FitLevel.GOOD, ModelAdvisor.level(armPhone, small))
+        assertEquals(FitLevel.LIMITED, ModelAdvisor.level(armPhone, medium))
+        assertEquals(FitLevel.TOO_BIG, ModelAdvisor.level(armPhone, large))
+        // 8 Go : le 7B tient avec de la marge, tout est vert.
+        assertEquals(FitLevel.GOOD, ModelAdvisor.level(bigPhone, large))
+    }
+
+    @Test
+    fun tightStorageIsOrangeAndInsufficientStorageIsRed() {
+        val small = model("small", 398)
+        val medium = model("medium", 986)
+        assertEquals(FitLevel.LIMITED, ModelAdvisor.level(smallStorage, small))
+        assertEquals(FitLevel.TOO_BIG, ModelAdvisor.level(smallStorage, medium))
+    }
+
+    @Test
     fun pickGgufFilePrefersQ4KMAndFiltersUnusable() {
         val files = listOf(
             GgufFile("mmproj-model-f16.gguf", 10_000_000L),
