@@ -26,7 +26,9 @@ struct Session {
 };
 
 std::mutex g_gen_mutex;
-std::atomic<bool> g_cancel{false};
+// Identifiant de la génération à annuler : 0 = aucune. Une annulation ne touche
+// que la génération portant cet identifiant.
+std::atomic<jlong> g_cancel_id{0};
 std::atomic<bool> g_backend{false};
 
 std::string jstr(JNIEnv * env, jstring s) {
@@ -164,12 +166,11 @@ Java_com_harputoglu_orhun_ai_LlmNative_nativeChatPrompt(
 extern "C" JNIEXPORT jint JNICALL
 Java_com_harputoglu_orhun_ai_LlmNative_nativeGenerate(
         JNIEnv * env, jobject, jlong handle, jstring jprompt, jint max_tokens,
-        jfloat temperature, jfloat top_p, jint top_k, jobject callback) {
+        jfloat temperature, jfloat top_p, jint top_k, jlong generation_id, jobject callback) {
     auto * s = reinterpret_cast<Session *>(handle);
     if (!s || !s->ctx) return -10;
 
     std::lock_guard<std::mutex> lock(g_gen_mutex);
-    g_cancel.store(false);
 
     jclass cb_cls = env->GetObjectClass(callback);
     jmethodID on_token = env->GetMethodID(cb_cls, "onToken", "([B)V");
@@ -253,7 +254,7 @@ Java_com_harputoglu_orhun_ai_LlmNative_nativeGenerate(
     std::string pending;
     std::string full;
     while (ok && generated < max_tokens && n_cur < s->n_ctx) {
-        if (g_cancel.load()) break;
+        if (g_cancel_id.load() == generation_id) break;
         const llama_token tok = llama_sampler_sample(chain, s->ctx, -1);
         if (llama_vocab_is_eog(vocab, tok)) break;
         llama_sampler_accept(chain, tok);
@@ -288,11 +289,11 @@ Java_com_harputoglu_orhun_ai_LlmNative_nativeGenerate(
     llama_sampler_free(chain);
 
     if (!ok) return -3;
-    if (g_cancel.load()) return -4;
+    if (g_cancel_id.load() == generation_id) return -4;
     return generated;
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_harputoglu_orhun_ai_LlmNative_nativeCancel(JNIEnv *, jobject) {
-    g_cancel.store(true);
+Java_com_harputoglu_orhun_ai_LlmNative_nativeCancel(JNIEnv *, jobject, jlong generation_id) {
+    g_cancel_id.store(generation_id);
 }
