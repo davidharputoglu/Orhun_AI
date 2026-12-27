@@ -357,6 +357,7 @@
     <string name="online_auto">Otomatik</string>
     <string name="online_auto_service_used">Otomatik çevrimiçi yanıt: %1$s</string>
     <string name="online_accounts_title">Hesaplarım</string>
+    <string name="online_accounts_manage">Hesapları yönet</string>
     <string name="online_accounts_note">Aynı sağlayıcıda bile birden fazla API anahtarı kaydedin. Varsayılan olarak kullanılacak hesabı seçin.</string>
     <string name="online_accounts_auto_note">Otomatik, soruya göre hazır bir hesap seçer: kod, belge veya genel soru.</string>
     <string name="online_accounts_add">Hesap ekle</string>

@@ -57,9 +57,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OrhunNotificationListener
 import com.harputoglu.orhun.service.OverlayService
@@ -137,6 +140,18 @@ fun SettingsScreen(
     var notifyInternet by remember { mutableStateOf(prefs.notifyInternet) }
     var notifyAppControl by remember { mutableStateOf(prefs.notifyAppControl) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var showAccounts by remember { mutableStateOf(false) }
+    var accountsVersion by remember { mutableIntStateOf(0) }
+    val accounts = remember(accountsVersion) { OnlineLlm.loadServices(context) }
+    val selectedAccount = remember(accountsVersion) { OnlineLlm.selectedServiceId(context) }
+    val accountLabel = if (
+        selectedAccount == OnlineLlm.AUTO_ID || selectedAccount.isBlank() ||
+        accounts.none { it.id == selectedAccount }
+    ) {
+        stringResource(R.string.online_auto)
+    } else {
+        accounts.firstOrNull { it.id == selectedAccount }?.label ?: stringResource(R.string.online_auto)
+    }
 
     fun applyRobotSizeDp(value: Int) {
         val v = value.coerceIn(UserPreferences.ROBOT_MIN_DP, UserPreferences.ROBOT_MAX_DP)
@@ -545,6 +560,26 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // --- IA en ligne : Mes comptes ---
+        SettingsCard(title = stringResource(R.string.online_accounts_title)) {
+            Text(
+                stringResource(R.string.online_accounts_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.online_accounts_current, accountLabel),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Button(onClick = { showAccounts = true }, enabled = !blocked()) {
+                Text(stringResource(R.string.online_accounts_manage))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         // --- Contacts ---
         SettingsCard(title = stringResource(R.string.settings_section_contacts)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -778,6 +813,25 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    if (showAccounts) {
+        Dialog(
+            onDismissRequest = {
+                showAccounts = false
+                accountsVersion++
+            },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            OnlineAccountsScreen(
+                prefs = prefs,
+                onClose = {
+                    showAccounts = false
+                    accountsVersion++
+                },
+                onChanged = { accountsVersion++ }
+            )
+        }
     }
 }
 

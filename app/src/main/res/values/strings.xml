@@ -357,6 +357,7 @@
     <string name="online_auto">Automatique</string>
     <string name="online_auto_service_used">Réponse automatique en ligne : %1$s</string>
     <string name="online_accounts_title">Mes comptes</string>
+    <string name="online_accounts_manage">Gérer les comptes</string>
     <string name="online_accounts_note">Enregistre plusieurs clés API, même chez le même fournisseur. Choisis le compte à utiliser par défaut.</string>
     <string name="online_accounts_auto_note">Automatique choisit un compte prêt selon la question : code, document ou question générale.</string>
     <string name="online_accounts_add">Ajouter un compte</string>
