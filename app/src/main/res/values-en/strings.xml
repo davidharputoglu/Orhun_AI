@@ -315,6 +315,7 @@
     <!-- Voice -->
     <string name="settings_section_voice">Voice</string>
     <string name="voice_speak_replies">Read answers aloud</string>
+    <string name="voice_speak_replies_note">Voice commands are always read aloud, even when this option is off.</string>
     <string name="voice_rate">Speed: %1$d %%</string>
     <string name="voice_pitch">Pitch: %1$d %%</string>
     <string name="voice_note">Uses the Android system voice. Speed and pitch personalise the voice; voice cloning is not available.</string>
