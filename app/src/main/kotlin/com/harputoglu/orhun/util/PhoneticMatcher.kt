@@ -397,4 +397,16 @@ object PhoneticMatcher {
         val score = matchScore(query, target) ?: return false
         return score <= 30 + threshold
     }
+
+    /** Meilleur candidat sous [maxScore] (plus petit = meilleur), ou null. */
+    fun bestMatch(query: String, candidates: List<String>, maxScore: Int = 15): String? {
+        val prepared = prepare(query)
+        return candidates.asSequence()
+            .mapNotNull { candidate ->
+                matchScorePrepared(prepared, prepare(candidate))?.let { candidate to it }
+            }
+            .filter { it.second <= maxScore }
+            .minByOrNull { it.second }
+            ?.first
+    }
 }

@@ -73,7 +73,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Délai maximal de la rédaction IA locale avant de rendre la main (ou le repli en ligne). */
-private const val WRITER_LOCAL_TIMEOUT_MS = 180_000L
+private const val WRITER_LOCAL_TIMEOUT_MS = 600_000L
+
+/** Nombre maximal de tokens demandés au modèle pour une rédaction longue. */
+private const val WRITER_MAX_TOKENS = 4096
+
+/** Plafond de tokens laissé au modèle local pour son contexte et sa consigne. */
+private const val WRITER_LOCAL_PROMPT_MARGIN = 512
+
+/** Vrai si la demande porte sur un document long (plusieurs pages ou beaucoup de mots). */
+private fun writerWantsLongText(prompt: String): Boolean {
+    val pages = Regex("""(\d{1,2})\s*(?:pages?|sayfalar?)\b""", RegexOption.IGNORE_CASE)
+        .findAll(prompt)
+        .mapNotNull { it.groupValues[1].toIntOrNull() }
+        .maxOrNull()
+    if (pages != null && pages >= 2) return true
+    val words = Regex("""(\d{3,5})\s*(?:mots|words|kelime)\b""", RegexOption.IGNORE_CASE)
+        .findAll(prompt)
+        .mapNotNull { it.groupValues[1].toIntOrNull() }
+        .maxOrNull()
+    return words != null && words >= 500
+}
 
 private data class TemplateOption(val id: String, val name: String, val content: String)
 
@@ -466,6 +486,12 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     val preferOnline = onlineAllowed && runCatching {
                         OnlineLlm.isOnlineFirst(context)
                     }.getOrDefault(false)
+                    val longRequest = writerWantsLongText(userPrompt)
+                    val localMaxTokens = if (model != null) {
+                        (model.nCtx - WRITER_LOCAL_PROMPT_MARGIN).coerceIn(512, WRITER_MAX_TOKENS)
+                    } else {
+                        WRITER_MAX_TOKENS
+                    }
                     var content = ""
                     suspend fun runOnlineWriter(): String {
                         if (stopRequested) return ""
@@ -484,16 +510,16 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                                     systemPrompt = system,
                                     history = listOf(ChatTurn("user", ask)),
                                     serviceId = service,
-                                    maxTokens = 768,
+                                    maxTokens = WRITER_MAX_TOKENS,
                                     temperature = 0.7f
                                 )
                             }.getOrNull()
                         }
                         return if (stopRequested) "" else online?.text?.trim().orEmpty()
                     }
-                    // IA en ligne d'abord si l'utilisateur l'a demandé ; sinon modèle local
-                    // d'abord, puis IA en ligne en secours si elle est activée.
-                    if (onlineAllowed && preferOnline && !stopRequested) {
+                    // IA en ligne d'abord si l'utilisateur l'a demandé ou pour un document long
+                    // (plusieurs pages) ; sinon modèle local d'abord, puis IA en ligne en secours.
+                    if (onlineAllowed && (preferOnline || longRequest) && !stopRequested) {
                         content = runOnlineWriter()
                     }
                     if (content.isEmpty() && !stopRequested && model != null) {
@@ -517,7 +543,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                                     LlmEngine.generate(
                                         context = context,
                                         history = listOf(ChatTurn("user", ask)),
-                                        maxTokens = 768,
+                                        maxTokens = localMaxTokens,
                                         temperature = 0.7f,
                                         generationId = generationId
                                     ) { piece ->

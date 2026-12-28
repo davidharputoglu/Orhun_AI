@@ -382,6 +382,11 @@ object CommandRouter {
             }
         }
 
+        // Nom d'application seul (« WhatsApp », « whatapps ») : ouvre l'application.
+        if (text.length <= 40 && text.split(Regex("\\s+")).size <= 3 && resolveApp(app, text) != null) {
+            return openWithGate(app, prefs, text)
+        }
+
         // ----- Calcul et conversions -----
         Calculator.handle(text)?.let { result ->
             return if (result.ok) result.text else context.getString(R.string.cmd_calc_error)
@@ -835,54 +840,96 @@ object CommandRouter {
 
     // ---------- Applications ----------
 
+    private val appAliases = mapOf(
+        "youtube" to "com.google.android.youtube",
+        "whatsapp" to "com.whatsapp",
+        "whatsap" to "com.whatsapp",
+        "watsap" to "com.whatsapp",
+        "watsapp" to "com.whatsapp",
+        "whatapp" to "com.whatsapp",
+        "whatapps" to "com.whatsapp",
+        "ouate sape" to "com.whatsapp",
+        "ouate-sape" to "com.whatsapp",
+        "ouatesape" to "com.whatsapp",
+        "oua te sape" to "com.whatsapp",
+        "whats up" to "com.whatsapp",
+        "what's up" to "com.whatsapp",
+        "whatsup" to "com.whatsapp",
+        "spotify" to "com.spotify.music",
+        "gmail" to "com.google.android.gm",
+        "mail" to "com.google.android.gm",
+        "maps" to "com.google.android.apps.maps",
+        "google maps" to "com.google.android.apps.maps",
+        "chrome" to "com.android.chrome",
+        "telegram" to "org.telegram.messenger",
+        "messenger" to "com.facebook.orca",
+        "instagram" to "com.instagram.android",
+        "signal" to "org.thoughtcrime.securesms",
+        "youtube music" to "com.google.android.apps.youtube.music",
+        "play store" to "com.android.vending",
+        "sms" to "com.android.mms",
+        "telephone" to "com.android.dialer",
+        "phone" to "com.android.dialer",
+        "photos" to "com.google.android.apps.photos",
+        "galerie" to "com.google.android.apps.photos",
+        "calendar" to "com.google.android.calendar",
+        "agenda" to "com.google.android.calendar",
+        "calculatrice" to "com.google.android.calculator",
+        "camera" to "com.google.android.GoogleCamera",
+        "appareil photo" to "com.google.android.GoogleCamera"
+    )
+
     private fun resolveApp(context: Context, query: String): Pair<String, String>? {
         val pm = context.packageManager
-        val q = query.lowercase(Locale.ROOT).trim()
+        val raw = query.trim().trim('?', '!', '.', ',', ';').trim()
+        val q = raw.lowercase(Locale.ROOT)
         if (q.isEmpty()) return null
-        val aliases = mapOf(
-            "youtube" to "com.google.android.youtube",
-            "whatsapp" to "com.whatsapp",
-            "spotify" to "com.spotify.music",
-            "gmail" to "com.google.android.gm",
-            "mail" to "com.google.android.gm",
-            "maps" to "com.google.android.apps.maps",
-            "google maps" to "com.google.android.apps.maps",
-            "chrome" to "com.android.chrome",
-            "telegram" to "org.telegram.messenger",
-            "messenger" to "com.facebook.orca",
-            "instagram" to "com.instagram.android",
-            "signal" to "org.thoughtcrime.securesms",
-            "youtube music" to "com.google.android.apps.youtube.music",
-            "play store" to "com.android.vending",
-            "sms" to "com.android.mms",
-            "telephone" to "com.android.dialer",
-            "phone" to "com.android.dialer",
-            "photos" to "com.google.android.apps.photos",
-            "galerie" to "com.google.android.apps.photos",
-            "calendar" to "com.google.android.calendar",
-            "agenda" to "com.google.android.calendar",
-            "calculatrice" to "com.google.android.calculator",
-            "camera" to "com.google.android.GoogleCamera",
-            "appareil photo" to "com.google.android.GoogleCamera"
-        )
+        val qNorm = PhoneticMatcher.normalize(q)
+        if (qNorm.isEmpty()) return null
         val apps = runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())
-        val candidates = ArrayList<String>()
-        aliases[stripAccents(q)]?.let { candidates.add(it) }
-        if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) candidates.add(q)
-        for (pkg in candidates) {
+        fun appForPackage(pkg: String): Pair<String, String>? {
             val info = apps.firstOrNull { it.packageName == pkg }
             if (info != null) {
                 val label = runCatching { pm.getApplicationLabel(info).toString() }.getOrDefault(pkg)
                 return pkg to label
             }
-            if (runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess) return pkg to pkg
+            if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(pkg) &&
+                runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+            ) return pkg to pkg
+            return null
         }
-        val match = apps.firstOrNull { info ->
+        // 1. Alias exact ou proche (« whatapps », « ouate sape » → WhatsApp).
+        val exactAlias = appAliases.entries
+            .firstOrNull { PhoneticMatcher.normalize(it.key) == qNorm }?.value
+        if (exactAlias != null) appForPackage(exactAlias)?.let { return it }
+        val fuzzyAlias = PhoneticMatcher.bestMatch(
+            qNorm,
+            appAliases.keys.filter { PhoneticMatcher.normalize(it).length >= 5 },
+            15
+        )
+        if (fuzzyAlias != null) appAliases[fuzzyAlias]?.let { pkg -> appForPackage(pkg)?.let { return it } }
+        if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) appForPackage(q)?.let { return it }
+        // 2. Nom exact ou partiel d'une application installée.
+        val launchable = apps.mapNotNull { info ->
+            if (pm.getLaunchIntentForPackage(info.packageName) == null) return@mapNotNull null
             val label = runCatching { pm.getApplicationLabel(info).toString() }.getOrDefault("")
-            stripAccents(label.lowercase(Locale.ROOT)).contains(stripAccents(q)) && pm.getLaunchIntentForPackage(info.packageName) != null
-        } ?: return null
-        val label = runCatching { pm.getApplicationLabel(match).toString() }.getOrDefault(match.packageName)
-        return match.packageName to label
+            if (label.isBlank()) return@mapNotNull null
+            info.packageName to label
+        }
+        val qFlat = qNorm.replace(" ", "")
+        launchable.firstOrNull { (_, label) ->
+            val norm = PhoneticMatcher.normalize(label)
+            val flat = norm.replace(" ", "")
+            norm == qNorm || norm.contains(qNorm) || flat == qFlat || flat.contains(qFlat)
+        }?.let { return it }
+        // 3. Nom proche (faute de frappe ou de reconnaissance vocale).
+        return launchable.mapNotNull { (pkg, label) ->
+            val norm = PhoneticMatcher.normalize(label)
+            val score = PhoneticMatcher.matchScore(qNorm, label)
+                ?: PhoneticMatcher.matchScore(qFlat, norm.replace(" ", ""))
+                ?: return@mapNotNull null
+            if (score <= 15) Triple(pkg, label, score) else null
+        }.minByOrNull { it.third }?.let { it.first to it.second }
     }
 
     private suspend fun openWithGate(context: Context, prefs: UserPreferences, query: String): String {

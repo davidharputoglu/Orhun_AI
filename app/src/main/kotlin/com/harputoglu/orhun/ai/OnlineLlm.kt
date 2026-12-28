@@ -403,7 +403,7 @@ object OnlineLlm {
     /** Récupère la liste des modèles proposés par le service avec sa clé API (GET /models). */
     suspend fun listModels(context: Context, service: OnlineService): Result<List<String>> = withContext(Dispatchers.IO) {
         runCatching {
-            if (service.apiKey.isBlank() && preset(service.id)?.requiresKey == true) error("key")
+            if (service.apiKey.isBlank() && preset(providerOf(service))?.requiresKey == true) error("key")
             if (!isUrlAllowed(service.endpoint, isLocalHttpAllowed(context))) error("url")
             if (Http.quotaExceeded()) error("quota")
             val url = modelsUrl(service.endpoint)
