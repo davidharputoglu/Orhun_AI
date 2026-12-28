@@ -264,6 +264,7 @@
     <string name="ai_error_load">Cannot load the model.</string>
     <string name="ai_error_generic">The model could not answer.</string>
     <string name="ai_error_context">Your request is too long for the model.</string>
+    <string name="ai_error_memory">Not enough memory: close other apps or use a smaller model.</string>
     <string name="ai_cancelled">Answer stopped.</string>
     <string name="ai_error_timeout">Time limit reached: the model did not answer in time.</string>
     <string name="ai_error_online_disabled">Online AI is disabled or not allowed. Check the option and internet access.</string>

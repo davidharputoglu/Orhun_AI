@@ -777,9 +777,13 @@ private fun ModelPanel(
                                 text = stringResource(R.string.ai_license, installed.license),
                                 style = MaterialTheme.typography.bodySmall
                             )
-                            if (state is EngineState.Error) {
+                            val engineError = state as? EngineState.Error
+                            if (engineError != null) {
                                 Text(
-                                    text = stringResource(R.string.ai_error_load),
+                                    text = stringResource(
+                                        if (engineError.message == "memory") R.string.ai_error_memory
+                                        else R.string.ai_error_load
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )

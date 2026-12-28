@@ -925,6 +925,9 @@ object OnlineLlm {
             runCatching { ActionLogger.log(context, prefs, ActionLogger.TYPE_INTERNET, "IA en ligne (${service.label} · ${service.model})") }
             runCatching { onToken(answer) }
             GenerateResult(answer)
+        } catch (e: OutOfMemoryError) {
+            AppLog.log(TAG, "mémoire insuffisante pendant la réponse en ligne")
+            GenerateResult("", errorCode = GenerateResult.ERROR_MEMORY)
         } catch (e: SocketTimeoutException) {
             AppLog.log(TAG, "délai dépassé")
             GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)

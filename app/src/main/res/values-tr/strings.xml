@@ -264,6 +264,7 @@
     <string name="ai_error_load">Model yüklenemedi.</string>
     <string name="ai_error_generic">Model yanıt veremedi.</string>
     <string name="ai_error_context">İsteğiniz model için çok uzun.</string>
+    <string name="ai_error_memory">Bellek yetersiz: diğer uygulamaları kapatın veya daha küçük bir model kullanın.</string>
     <string name="ai_cancelled">Yanıt durduruldu.</string>
     <string name="ai_error_timeout">Süre doldu: model zamanında yanıt vermedi.</string>
     <string name="ai_error_online_disabled">Çevrimiçi YZ kapalı veya izin verilmiyor. Seçeneği ve internet erişimini kontrol edin.</string>
