@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.SystemClock
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -58,6 +59,7 @@ import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OfflineSpeechRecognizer
 import com.harputoglu.orhun.service.TranscriptionService
+import com.harputoglu.orhun.util.AppIntents
 import com.harputoglu.orhun.util.VoiceDiagnostics
 import com.harputoglu.orhun.util.VoiceLanguage
 import kotlinx.coroutines.delay
@@ -105,6 +107,40 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(chooser) }
+    }
+
+    fun openDirect(intent: Intent, openedRes: Int, missingRes: Int) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = runCatching { context.startActivity(intent) }.isSuccess
+        message = context.getString(if (opened) openedRes else missingRes)
+    }
+
+    fun emailDiagnostic(text: String) {
+        val subject = context.getString(R.string.voice_diag_share_title)
+        val intent = Intent(
+            Intent.ACTION_SENDTO,
+            Uri.parse(AppIntents.mailtoUri("", subject, text))
+        ).apply {
+            putExtra(Intent.EXTRA_SUBJECT, subject)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        openDirect(
+            intent,
+            R.string.voice_diag_email_opened,
+            R.string.voice_diag_no_email_app
+        )
+    }
+
+    fun messageDiagnostic(text: String) {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).apply {
+            putExtra("sms_body", text)
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        openDirect(
+            intent,
+            R.string.voice_diag_message_opened,
+            R.string.voice_diag_no_message_app
+        )
     }
 
     fun stopTest() {
@@ -634,6 +670,26 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                         modifier = Modifier.testTag("voice_diag_share")
                     ) {
                         Text(stringResource(R.string.voice_diag_share))
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row {
+                    OutlinedButton(
+                        onClick = { emailDiagnostic(reportText) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("voice_diag_email")
+                    ) {
+                        Text(stringResource(R.string.voice_diag_email))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = { messageDiagnostic(reportText) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("voice_diag_message")
+                    ) {
+                        Text(stringResource(R.string.voice_diag_message))
                     }
                 }
             }

@@ -117,6 +117,12 @@
     <string name="voice_diag_all_copied">Tout le diagnostic est copié.</string>
     <string name="voice_diag_share">Partager</string>
     <string name="voice_diag_share_title">Partager le diagnostic vocal</string>
+    <string name="voice_diag_email">Envoyer par e-mail</string>
+    <string name="voice_diag_message">Envoyer par message</string>
+    <string name="voice_diag_email_opened">Application e-mail ouverte avec le rapport.</string>
+    <string name="voice_diag_message_opened">Application de messages ouverte avec le rapport.</string>
+    <string name="voice_diag_no_email_app">Aucune application e-mail trouvée.</string>
+    <string name="voice_diag_no_message_app">Aucune application de messages trouvée.</string>
     <string name="voice_diag_wake_partials">Partiels du mot d’activation</string>
     <string name="voice_diag_wake_last_heard">Dernier texte entendu par le mot d’activation</string>
     <string name="voice_diag_wake_last_heard_none">Aucun texte entendu pour le moment.</string>

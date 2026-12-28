@@ -117,6 +117,12 @@
     <string name="voice_diag_all_copied">Full diagnostic copied.</string>
     <string name="voice_diag_share">Share</string>
     <string name="voice_diag_share_title">Share voice diagnostics</string>
+    <string name="voice_diag_email">Send by email</string>
+    <string name="voice_diag_message">Send by message</string>
+    <string name="voice_diag_email_opened">Email app opened with the report.</string>
+    <string name="voice_diag_message_opened">Messages app opened with the report.</string>
+    <string name="voice_diag_no_email_app">No email app found.</string>
+    <string name="voice_diag_no_message_app">No messages app found.</string>
     <string name="voice_diag_wake_partials">Wake word partial results</string>
     <string name="voice_diag_wake_last_heard">Last text heard by the wake word</string>
     <string name="voice_diag_wake_last_heard_none">No text heard yet.</string>

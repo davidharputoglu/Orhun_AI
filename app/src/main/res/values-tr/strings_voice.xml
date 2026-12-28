@@ -117,6 +117,12 @@
     <string name="voice_diag_all_copied">Tüm tanılama kopyalandı.</string>
     <string name="voice_diag_share">Paylaş</string>
     <string name="voice_diag_share_title">Ses tanılamayı paylaş</string>
+    <string name="voice_diag_email">E-posta ile gönder</string>
+    <string name="voice_diag_message">Mesajla gönder</string>
+    <string name="voice_diag_email_opened">E-posta uygulaması raporla açıldı.</string>
+    <string name="voice_diag_message_opened">Mesajlar uygulaması raporla açıldı.</string>
+    <string name="voice_diag_no_email_app">E-posta uygulaması bulunamadı.</string>
+    <string name="voice_diag_no_message_app">Mesajlar uygulaması bulunamadı.</string>
     <string name="voice_diag_wake_partials">Uyandırma kelimesi kısmi sonuçları</string>
     <string name="voice_diag_wake_last_heard">Uyandırma kelimesinin duyduğu son metin</string>
     <string name="voice_diag_wake_last_heard_none">Henüz metin duyulmadı.</string>
