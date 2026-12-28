@@ -6,6 +6,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.SystemClock
 import org.json.JSONObject
+import com.harputoglu.orhun.util.AdaptiveVoiceGate
 import com.harputoglu.orhun.util.VoiceEndpointPolicy
 import org.vosk.Model
 import org.vosk.Recognizer
@@ -37,7 +38,6 @@ class OfflineSpeechRecognizer(
 ) {
     companion object {
         const val SAMPLE_RATE = 16000
-        private const val VOICE_RMS = 250.0
         private val modelCache = ConcurrentHashMap<String, Model>()
 
         /** Charge le modèle une seule fois et le garde en mémoire pour les écoutes suivantes. */
@@ -129,6 +129,7 @@ class OfflineSpeechRecognizer(
             var accumulated = ""
             var heardSpeech = false
             var done = false
+            val voiceGate = AdaptiveVoiceGate()
             while (running && !done) {
                 val n = rec.read(buffer, 0, buffer.size)
                 val now = SystemClock.elapsedRealtime()
@@ -151,7 +152,9 @@ class OfflineSpeechRecognizer(
                         sum += s * s
                     }
                     val rms = kotlin.math.sqrt(sum / n)
-                    if (rms >= VOICE_RMS) {
+                    // Seuil adapté au bruit du micro : voix faibles acceptées dans le calme,
+                    // bruit ambiant constant filtré sans rester bloqué sur un seuil fixe.
+                    if (voiceGate.isVoice(rms)) {
                         lastVoiceAt = now
                         heardSpeech = true
                     }
