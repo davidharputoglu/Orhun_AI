@@ -164,8 +164,16 @@ fun AssistantScreen() {
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val profile = remember { DeviceProfiles.collect(context) }
     val isTv = LocalTvMode.current
+    var ttsUnavailable by remember { mutableStateOf(false) }
     val speech = remember {
-        SpeechService(context, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch, voiceKey = prefs.ttsVoiceKey)
+        SpeechService(
+            context,
+            prefs.uiLanguage,
+            prefs.voiceRate,
+            prefs.voicePitch,
+            voiceKey = prefs.ttsVoiceKey,
+            onUnavailable = { mainHandler.post { ttsUnavailable = true } }
+        )
     }
     var showHand by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { speech.shutdown() } }
@@ -641,6 +649,14 @@ fun AssistantScreen() {
             }
         }
 
+        if (ttsUnavailable) {
+            Text(
+                text = stringResource(R.string.se_voice_tts_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = input,

@@ -289,6 +289,7 @@ class VoiceInputActivity : ComponentActivity() {
         val intent = Intent(OverlayService.ACTION_QUICK_INPUT)
             .setPackage(packageName)
             .putExtra(OverlayService.EXTRA_TEXT, text)
+            .putExtra(OverlayService.EXTRA_FROM_VOICE, true)
         if (OverlayService.isRunning) {
             sendBroadcast(intent)
         } else {

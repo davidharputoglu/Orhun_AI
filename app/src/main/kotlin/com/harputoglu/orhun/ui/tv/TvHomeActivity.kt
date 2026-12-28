@@ -129,6 +129,7 @@ class TvHomeActivity : ComponentActivity() {
     private val prefs by lazy { UserPreferences(this) }
     private val sleepingState = mutableStateOf(false)
     private val pendingQuery = mutableStateOf<String?>(null)
+    private val pendingQueryFromVoice = mutableStateOf(false)
     private val voiceRequest = mutableStateOf(0)
     private val resumeTick = mutableStateOf(0)
     private val incognitoState = mutableStateOf(false)
@@ -207,6 +208,7 @@ class TvHomeActivity : ComponentActivity() {
                                 incognito = incognito,
                                 refreshTick = tick,
                                 pendingQuery = pendingQuery,
+                                pendingQueryFromVoice = pendingQueryFromVoice,
                                 voiceRequest = voiceRequest,
                                 onOpenTab = { tab -> openTab(tab) },
                                 onOpenNewNote = { openTab(HomeActivity.TAB_NOTES, newNote = true) },
@@ -302,6 +304,7 @@ class TvHomeActivity : ComponentActivity() {
         }
         val query = TvVoiceRemote.extractQuery(intent)
         if (!query.isNullOrBlank()) {
+            pendingQueryFromVoice.value = true
             pendingQuery.value = query
             return
         }
@@ -423,6 +426,7 @@ private fun TvHomeScreen(
     incognito: Boolean,
     refreshTick: Int,
     pendingQuery: androidx.compose.runtime.MutableState<String?>,
+    pendingQueryFromVoice: androidx.compose.runtime.MutableState<Boolean>,
     voiceRequest: androidx.compose.runtime.MutableState<Int>,
     onOpenTab: (String) -> Unit,
     onOpenNewNote: () -> Unit,
@@ -471,6 +475,7 @@ private fun TvHomeScreen(
     val voiceLabel = stringResource(R.string.tvx_voice)
     val voicePrompt = stringResource(R.string.tvx_voice_prompt)
     val voiceUnavailable = stringResource(R.string.tvx_voice_unavailable)
+    val ttsUnavailable = stringResource(R.string.se_voice_tts_unavailable)
     val genericError = stringResource(R.string.tvx_error_generic)
     val answerTitle = stringResource(R.string.tvx_answer_title)
     val thinking = stringResource(R.string.tvx_thinking)
@@ -492,7 +497,7 @@ private fun TvHomeScreen(
         answer = cancelledAnswer
     }
 
-    fun submit(text: String) {
+    fun submit(text: String, fromVoice: Boolean = false) {
         val clean = text.trim()
         if (clean.isEmpty() || busy) return
         query = clean
@@ -513,7 +518,20 @@ private fun TvHomeScreen(
             askJob = null
             answer = reply.ifBlank { genericError }
             busy = false
-            TvVoiceRemote.speak(context, prefs, answer)
+            TvVoiceRemote.speak(
+                context = context,
+                prefs = prefs,
+                text = answer,
+                force = fromVoice,
+                onUnavailable = {
+                    if (askSession == null && !session.stopped) {
+                        val base = answer
+                        if (base.isNotBlank() && !base.contains(ttsUnavailable)) {
+                            answer = "$base\n\n$ttsUnavailable"
+                        }
+                    }
+                }
+            )
         }
     }
 
@@ -521,7 +539,7 @@ private fun TvHomeScreen(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val recognized = TvVoiceRemote.parseResult(result.resultCode, result.data)
-        if (!recognized.isNullOrBlank()) submit(recognized)
+        if (!recognized.isNullOrBlank()) submit(recognized, fromVoice = true)
     }
 
     fun launchVoice() {
@@ -553,7 +571,9 @@ private fun TvHomeScreen(
         val incoming = pendingQuery.value
         if (incoming != null) {
             pendingQuery.value = null
-            if (incoming.isNotBlank()) submit(incoming)
+            val fromVoice = pendingQueryFromVoice.value
+            pendingQueryFromVoice.value = false
+            if (incoming.isNotBlank()) submit(incoming, fromVoice = fromVoice)
         }
     }
 

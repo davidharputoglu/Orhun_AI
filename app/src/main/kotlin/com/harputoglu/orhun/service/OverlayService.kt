@@ -60,6 +60,7 @@ import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.LanguagePacks
 import com.harputoglu.orhun.util.StyleStore
+import com.harputoglu.orhun.util.VoiceReplyPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,6 +77,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     companion object {
         const val ACTION_QUICK_INPUT = "com.harputoglu.orhun.QUICK_INPUT"
         const val EXTRA_TEXT = "TEXT"
+        const val EXTRA_FROM_VOICE = "FROM_VOICE"
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "orhun_overlay_channel"
         /** Délai maximal de la réponse locale du robot avant de passer à l'IA en ligne. */
@@ -124,7 +126,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 val text = intent.getStringExtra(EXTRA_TEXT).orEmpty().trim()
                 if (text.isNotEmpty()) {
                     // Discussion vocale : pas de champ de saisie, la question et la réponse s'écrivent en bulles.
-                    submitText(text)
+                    submitText(text, fromVoice = intent.getBooleanExtra(EXTRA_FROM_VOICE, false))
                 }
             }
         }
@@ -384,9 +386,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         composeView?.postDelayed({ clampPanel() }, 120)
     }
 
-    private fun submitText(raw: String) {
+    private fun submitText(raw: String, fromVoice: Boolean = false) {
         val text = raw.trim()
         if (text.isEmpty()) return
+        val speakReply = VoiceReplyPolicy.shouldSpeak(fromVoice, prefs.speakReplies)
         revealJob?.cancel()
         // Arrête une génération précédente encore en cours avant d'en lancer une nouvelle.
         answerJob?.let { job ->
@@ -434,7 +437,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     keep("user", text)
                     keep("orhun", routed)
                 }
-                revealAnswer(routed, speak = prefs.speakReplies)
+                revealAnswer(routed, speak = speakReply)
                 composeView?.postDelayed({ clampPanel() }, 120)
                 return@launch
             }
@@ -450,7 +453,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     keep("user", text)
                     keep("orhun", answer)
                 }
-                revealAnswer(answer, speak = false)
+                revealAnswer(answer, speak = speakReply)
                 composeView?.postDelayed({ clampPanel() }, 120)
                 return@launch
             }
@@ -577,7 +580,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             withContext(Dispatchers.IO) {
                 keep("orhun", answer)
             }
-            revealAnswer(answer, speak = generatedText && prefs.speakReplies)
+            revealAnswer(answer, speak = speakReply && (generatedText || fromVoice))
             composeView?.postDelayed({ clampPanel() }, 120)
             } finally {
                 RobotState.updateThinking(false)
@@ -635,10 +638,18 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             return
         }
         val speech = runCatching {
-            SpeechService(this, prefs.uiLanguage, prefs.voiceRate, prefs.voicePitch, voiceKey = prefs.ttsVoiceKey)
+            SpeechService(
+                this,
+                prefs.uiLanguage,
+                prefs.voiceRate,
+                prefs.voicePitch,
+                voiceKey = prefs.ttsVoiceKey,
+                onUnavailable = { appendSpeechUnavailable(full) }
+            )
         }.getOrNull()
         if (speech == null) {
             revealAnswer(full, speak = false)
+            appendSpeechUnavailable(full)
             return
         }
         lastRangeAt = 0L
@@ -673,6 +684,15 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 }
             }
         }
+    }
+
+    /** Ajoute le message d'indisponibilité de la voix Android sous la réponse. */
+    private fun appendSpeechUnavailable(base: String) {
+        if (RobotState.statusMessage != base) return
+        val warning = localizedString(R.string.se_voice_tts_unavailable)
+        val combined = "$base\n\n$warning"
+        RobotState.statusMessage = combined
+        RobotState.writtenChars = combined.length
     }
 
     private fun launchVoiceInput() {
