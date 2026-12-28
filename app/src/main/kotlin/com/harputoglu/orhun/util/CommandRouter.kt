@@ -495,102 +495,7 @@ object CommandRouter {
         if (messageReq != null && IncognitoWriteGate.blocks(app, prefs)) {
             return context.getString(R.string.incognito_write_blocked)
         }
-        messageReq?.let { req ->
-            if (childRestricted) {
-                // Profil Enfant : message autorisé uniquement vers un contact déjà enregistré.
-                val trimmedTarget = req.target.trim()
-                val targetDigits = trimmedTarget.filter { it.isDigit() }
-                val phoneLike = targetDigits.length >= 6 &&
-                    trimmedTarget.all { it.isDigit() || it == '+' || it == ' ' || it == '.' || it == '-' || it == '(' || it == ')' }
-                val knownContact = !phoneLike && runCatching {
-                    withContext(Dispatchers.IO) {
-                        com.harputoglu.orhun.data.repository.ContactRepository(app).searchContacts(trimmedTarget)
-                    }
-                }.getOrDefault(emptyList()).any { !it.phoneNumber.isNullOrBlank() }
-                if (!knownContact) return childRestrictedMessage(lang)
-            }
-            val recipient = withContext(Dispatchers.IO) { resolveMessageRecipient(app, req.target) }
-            if (recipient == null) {
-                return context.getString(R.string.sched_msg_contact_missing, req.target)
-            }
-            val name = recipient.first
-            val number = recipient.second
-            val appLabel = MessageSender.appLabel(req.app)
-            // Envoi automatique générique (WhatsApp, Telegram, Messenger, Signal, Instagram) :
-            // service d'accessibilité Orhun actif + application autorisée.
-            val isWhatsApp = req.app == PreferredApps.WHATSAPP
-            val autoPermissionPkg = PreferredApps.packageFor(req.app)
-            val autoInstalled = autoPermissionPkg != null && MessageSender.isInstalled(app, req.app)
-            val accessibilityOn = OrhunAccessibilityService.instance != null && OrhunAccessibilityService.isEnabled(app)
-            val sendPackage = if (autoPermissionPkg != null) autoPackage(app, req.app) else null
-            val targetDigits = number.filter { it.isDigit() }
-            val targetIsPhone = targetDigits.length >= 6 &&
-                number.count { it.isDigit() || it in " +-()." } == number.length
-            val autoSupported = autoPermissionPkg != null && PreferredApps.supportsAutoSend(req.app) &&
-                !(req.app == PreferredApps.INSTAGRAM && targetIsPhone) &&
-                PreferredApps.conversationUri(req.app, number, req.message) != null
-            val appDecision = if (autoPermissionPkg != null) {
-                runCatching { AppPermissionGate.getDecision(autoPermissionPkg) }
-                    .getOrDefault(UserPreferences.PERMISSION_ASK)
-            } else ""
-            val permissionOk = appDecision == UserPreferences.PERMISSION_ALLOW ||
-                appDecision == UserPreferences.PERMISSION_ONCE
-            val autoReady = !childRestricted && autoSupported && accessibilityOn && autoInstalled && permissionOk
-            val sched = req.schedule
-            if (sched != null) {
-                val cal = Calendar.getInstance().apply {
-                    add(Calendar.DAY_OF_YEAR, sched.dayOffset)
-                    set(Calendar.HOUR_OF_DAY, sched.hour)
-                    set(Calendar.MINUTE, sched.minute)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                    // Heure déjà passée aujourd'hui : on programme pour demain.
-                    if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
-                }
-                val item = ScheduledMessageStore.add(app, req.app, number, name, req.message, cal.timeInMillis)
-                val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.triggerAt))
-                if (!prefs.incognito) {
-                    runCatching {
-                        ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, "Message programmé ($appLabel) à $name pour $hm")
-                    }
-                }
-                // L'envoi programmé automatique n'est câblé que pour WhatsApp (ScheduledMessageReceiver).
-                return if (isWhatsApp && autoReady) {
-                    context.getString(R.string.sched_msg_scheduled_auto, hm, name, appLabel)
-                } else {
-                    val base = context.getString(R.string.sched_msg_scheduled_fmt, hm, name, appLabel)
-                    if (isWhatsApp) base + " " + context.getString(R.string.sched_msg_auto_needs) else base
-                }
-            }
-            // Envoi immédiat.
-            if (!childRestricted && autoSupported && accessibilityOn && autoInstalled && autoPermissionPkg != null) {
-                if (appDecision == UserPreferences.PERMISSION_ASK) {
-                    return context.getString(R.string.cmd_app_ask, appLabel)
-                }
-                if (appDecision == UserPreferences.PERMISSION_DENY) {
-                    return context.getString(R.string.cmd_app_denied, appLabel)
-                }
-            }
-            if (autoReady && sendPackage != null && autoPermissionPkg != null) {
-                val service = OrhunAccessibilityService.instance
-                if (service != null) {
-                    if (appDecision == UserPreferences.PERMISSION_ONCE) {
-                        runCatching { AppPermissionGate.consumeOnce(autoPermissionPkg) }
-                    }
-                    service.sendMessageAuto(sendPackage, number, req.message) { }
-                    if (!prefs.incognito) {
-                        runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message $appLabel automatique à $name") }
-                    }
-                    return context.getString(R.string.sched_msg_sending_auto, name, appLabel)
-                }
-            }
-            val opened = MessageSender.open(app, req.app, number, req.message)
-            if (!opened) return context.getString(R.string.sched_msg_open_failed, appLabel)
-            if (!prefs.incognito) {
-                runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message ($appLabel) à $name") }
-            }
-            return context.getString(R.string.sched_msg_open_ok, appLabel, name)
-        }
+        messageReq?.let { req -> return runMessageRequest(context, prefs, req) }
 
         // ----- Appels via l'application préférée (téléphone, WhatsApp, Telegram, Signal) -----
         AppIntents.parseCallCommand(text)?.let { req ->
@@ -964,6 +869,117 @@ object CommandRouter {
                 ?: return@mapNotNull null
             if (score <= 15) Triple(pkg, label, score) else null
         }.minByOrNull { it.third }?.let { it.first to it.second }
+    }
+
+    /** Ouvre une application avec les mêmes contrôles que « ouvre <application> ». */
+    internal suspend fun openAppByName(context: Context, prefs: UserPreferences, query: String): String =
+        openWithGate(context, prefs, query)
+
+    /** Exécute une demande de message (fixe ou comprise par l'IA) avec tous les contrôles. */
+    internal suspend fun runMessageRequest(
+        context: Context,
+        prefs: UserPreferences,
+        req: MessageRequest
+    ): String {
+        val app = context.applicationContext
+        val lang = prefs.uiLanguage
+        val childRestricted = IncognitoManager.isChildRestricted(prefs)
+        if (IncognitoWriteGate.blocks(app, prefs)) return context.getString(R.string.incognito_write_blocked)
+        if (childRestricted) {
+            // Profil Enfant : message autorisé uniquement vers un contact déjà enregistré.
+            val trimmedTarget = req.target.trim()
+            val targetDigits = trimmedTarget.filter { it.isDigit() }
+            val phoneLike = targetDigits.length >= 6 &&
+                trimmedTarget.all { it.isDigit() || it == '+' || it == ' ' || it == '.' || it == '-' || it == '(' || it == ')' }
+            val knownContact = !phoneLike && runCatching {
+                withContext(Dispatchers.IO) {
+                    com.harputoglu.orhun.data.repository.ContactRepository(app).searchContacts(trimmedTarget)
+                }
+            }.getOrDefault(emptyList()).any { !it.phoneNumber.isNullOrBlank() }
+            if (!knownContact) return childRestrictedMessage(lang)
+        }
+        val recipient = withContext(Dispatchers.IO) { resolveMessageRecipient(app, req.target) }
+        if (recipient == null) {
+            return context.getString(R.string.sched_msg_contact_missing, req.target)
+        }
+        val name = recipient.first
+        val number = recipient.second
+        val appLabel = MessageSender.appLabel(req.app)
+        // Envoi automatique générique (WhatsApp, Telegram, Messenger, Signal, Instagram) :
+        // service d'accessibilité Orhun actif + application autorisée.
+        val isWhatsApp = req.app == PreferredApps.WHATSAPP
+        val autoPermissionPkg = PreferredApps.packageFor(req.app)
+        val autoInstalled = autoPermissionPkg != null && MessageSender.isInstalled(app, req.app)
+        val accessibilityOn = OrhunAccessibilityService.instance != null && OrhunAccessibilityService.isEnabled(app)
+        val sendPackage = if (autoPermissionPkg != null) autoPackage(app, req.app) else null
+        val targetDigits = number.filter { it.isDigit() }
+        val targetIsPhone = targetDigits.length >= 6 &&
+            number.count { it.isDigit() || it in " +-()." } == number.length
+        val autoSupported = autoPermissionPkg != null && PreferredApps.supportsAutoSend(req.app) &&
+            req.message.isNotBlank() &&
+            !(req.app == PreferredApps.INSTAGRAM && targetIsPhone) &&
+            PreferredApps.conversationUri(req.app, number, req.message) != null
+        val appDecision = if (autoPermissionPkg != null) {
+            runCatching { AppPermissionGate.getDecision(autoPermissionPkg) }
+                .getOrDefault(UserPreferences.PERMISSION_ASK)
+        } else ""
+        val permissionOk = appDecision == UserPreferences.PERMISSION_ALLOW ||
+            appDecision == UserPreferences.PERMISSION_ONCE
+        val autoReady = !childRestricted && autoSupported && accessibilityOn && autoInstalled && permissionOk
+        val sched = req.schedule
+        if (sched != null) {
+            val cal = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, sched.dayOffset)
+                set(Calendar.HOUR_OF_DAY, sched.hour)
+                set(Calendar.MINUTE, sched.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                // Heure déjà passée aujourd'hui : on programme pour demain.
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+            }
+            val item = ScheduledMessageStore.add(app, req.app, number, name, req.message, cal.timeInMillis)
+            val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(item.triggerAt))
+            if (!prefs.incognito) {
+                runCatching {
+                    ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, "Message programmé ($appLabel) à $name pour $hm")
+                }
+            }
+            // L'envoi programmé automatique n'est câblé que pour WhatsApp (ScheduledMessageReceiver).
+            return if (isWhatsApp && autoReady) {
+                context.getString(R.string.sched_msg_scheduled_auto, hm, name, appLabel)
+            } else {
+                val base = context.getString(R.string.sched_msg_scheduled_fmt, hm, name, appLabel)
+                if (isWhatsApp) base + " " + context.getString(R.string.sched_msg_auto_needs) else base
+            }
+        }
+        // Envoi immédiat.
+        if (!childRestricted && autoSupported && accessibilityOn && autoInstalled && autoPermissionPkg != null) {
+            if (appDecision == UserPreferences.PERMISSION_ASK) {
+                return context.getString(R.string.cmd_app_ask, appLabel)
+            }
+            if (appDecision == UserPreferences.PERMISSION_DENY) {
+                return context.getString(R.string.cmd_app_denied, appLabel)
+            }
+        }
+        if (autoReady && sendPackage != null && autoPermissionPkg != null) {
+            val service = OrhunAccessibilityService.instance
+            if (service != null) {
+                if (appDecision == UserPreferences.PERMISSION_ONCE) {
+                    runCatching { AppPermissionGate.consumeOnce(autoPermissionPkg) }
+                }
+                service.sendMessageAuto(sendPackage, number, req.message) { }
+                if (!prefs.incognito) {
+                    runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message $appLabel automatique à $name") }
+                }
+                return context.getString(R.string.sched_msg_sending_auto, name, appLabel)
+            }
+        }
+        val opened = MessageSender.open(app, req.app, number, req.message)
+        if (!opened) return context.getString(R.string.sched_msg_open_failed, appLabel)
+        if (!prefs.incognito) {
+            runCatching { ActionLogger.log(app, prefs, ActionLogger.TYPE_CONTACT, "Message ($appLabel) à $name") }
+        }
+        return context.getString(R.string.sched_msg_open_ok, appLabel, name)
     }
 
     private suspend fun openWithGate(context: Context, prefs: UserPreferences, query: String): String {

@@ -460,9 +460,10 @@ object LlmEngine {
         maxTokens: Int = -1,
         temperature: Float = -1f,
         generationId: Long = newGenerationId(),
+        systemOverride: String? = null,
         onToken: (String) -> Unit = {}
     ): GenerateResult = try {
-        generateInternal(context, history, maxTokens, temperature, generationId, onToken)
+        generateInternal(context, history, maxTokens, temperature, generationId, onToken, systemOverride)
     } catch (e: CancellationException) {
         throw e
     } catch (e: OutOfMemoryError) {
@@ -479,7 +480,8 @@ object LlmEngine {
         maxTokens: Int,
         temperature: Float,
         generationId: Long,
-        onToken: (String) -> Unit
+        onToken: (String) -> Unit,
+        systemOverride: String?
     ): GenerateResult {
         val model = installedModel(context) ?: return GenerateResult("", errorCode = -20)
         val h = ensureLoaded(context, model)
@@ -488,16 +490,18 @@ object LlmEngine {
         val prefs = UserPreferences(context)
         val effectiveMaxTokens = if (maxTokens > 0) maxTokens else prefs.aiMaxTokens
         val effectiveTemperature = if (temperature >= 0f) temperature else prefs.aiTemperature
-        var system = PromptBuilder.systemPrompt(
+        var system = systemOverride ?: PromptBuilder.systemPrompt(
             prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
         )
-        if (prefs.styleLearningEnabled && !prefs.incognito) {
-            val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
-            if (hint.isNotBlank()) system = system + "\n" + hint
-        }
-        if (!prefs.incognito) {
-            val habitHint = runCatching { HabitStore.promptHint(context, prefs.activeProfileId, prefs.uiLanguage) }.getOrDefault("")
-            if (habitHint.isNotBlank()) system = system + "\n" + habitHint
+        if (systemOverride == null) {
+            if (prefs.styleLearningEnabled && !prefs.incognito) {
+                val hint = runCatching { StyleStore.hint(context, prefs) }.getOrDefault("")
+                if (hint.isNotBlank()) system = system + "\n" + hint
+            }
+            if (!prefs.incognito) {
+                val habitHint = runCatching { HabitStore.promptHint(context, prefs.activeProfileId, prefs.uiLanguage) }.getOrDefault("")
+                if (habitHint.isNotBlank()) system = system + "\n" + habitHint
+            }
         }
         val turns = PromptBuilder.buildTurns(system, history)
         val roles = turns.map { it.role }.toTypedArray()
