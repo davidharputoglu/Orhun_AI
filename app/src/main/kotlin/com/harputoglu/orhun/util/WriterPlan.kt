@@ -29,6 +29,12 @@ object WriterPlan {
     /** Nombre maximal de passes locales pour un document long. */
     const val MAX_PASSES = 8
 
+    /** Nombre maximal de parties en ligne pour un document long. */
+    const val MAX_ONLINE_PASSES = 12
+
+    /** Limite minimale réessayée quand le fournisseur refuse une limite de tokens. */
+    const val MIN_RETRY_TOKENS = 1024
+
     private val PAGES_RANGE = Regex(
         """(\d{1,2})\s*(?:à|a|-|–|—|to|et|and|ila|ve)\s*(\d{1,2})\s*(?:pages?|sayfa(?:lar)?)\b""",
         RegexOption.IGNORE_CASE
@@ -112,6 +118,23 @@ object WriterPlan {
     fun maxPasses(targetTokens: Int, passTokens: Int): Int {
         val needed = (targetTokens + passTokens - 1) / passTokens
         return (needed + 2).coerceIn(1, MAX_PASSES)
+    }
+
+    /** Limite plus basse à réessayer après un refus HTTP 400 (null si déjà au minimum). */
+    fun retryTokens(current: Int): Int? {
+        if (current <= MIN_RETRY_TOKENS) return null
+        return when {
+            current > DEFAULT_TOKENS -> DEFAULT_TOKENS
+            current > 2048 -> 2048
+            else -> MIN_RETRY_TOKENS
+        }
+    }
+
+    /** Nombre de parties en ligne pour atteindre la longueur demandée. */
+    fun onlineMaxPasses(targetTokens: Int, passTokens: Int): Int {
+        val perPass = passTokens.coerceAtLeast(256)
+        val needed = (targetTokens + perPass - 1) / perPass
+        return (needed + 3).coerceIn(1, MAX_ONLINE_PASSES)
     }
 
     /** Demande de continuation pour la passe suivante du modèle local. */

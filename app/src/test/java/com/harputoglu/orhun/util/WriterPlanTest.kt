@@ -45,6 +45,28 @@ class WriterPlanTest {
     }
 
     @Test
+    fun onlineRetryLowersRejectedTokenLimit() {
+        assertEquals(4096, WriterPlan.retryTokens(8192))
+        assertEquals(4096, WriterPlan.retryTokens(7200))
+        assertEquals(2048, WriterPlan.retryTokens(4096))
+        assertEquals(1024, WriterPlan.retryTokens(2048))
+        assertNull(WriterPlan.retryTokens(1024))
+        assertNull(WriterPlan.retryTokens(512))
+    }
+
+    @Test
+    fun onlineLongDocumentChainsPartsAfterRetry() {
+        val prompt = "Rédige un document de 5 à 9 pages"
+        val target = WriterPlan.targetTokens(prompt)
+        val accepted = WriterPlan.retryTokens(target)!!
+        assertEquals(4096, accepted)
+        assertTrue(target > accepted)
+        assertTrue(WriterPlan.onlineMaxPasses(target, accepted) >= 3)
+        assertTrue(WriterPlan.onlineMaxPasses(target, WriterPlan.MIN_RETRY_TOKENS) <= WriterPlan.MAX_ONLINE_PASSES)
+        assertEquals(25200, WriterPlan.targetChars(target))
+    }
+
+    @Test
     fun shortRequestKeepsDefaultLimit() {
         val prompt = "Écris une lettre de motivation"
         assertFalse(WriterPlan.wantsLongText(prompt))
