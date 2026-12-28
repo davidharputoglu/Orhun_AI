@@ -126,6 +126,19 @@ class WriterPlanTest {
     }
 
     @Test
+    fun onlineIncompleteDraftNeedsConfirmationBeforeSave() {
+        val shortOnline = WriterPlan.completeness("Un début court.", "Rédige 9 pages", onlineStoppedEarly = true)
+        assertTrue(WriterPlan.requiresSaveConfirmation(onlineUsed = true, completeness = shortOnline))
+        val complete = WriterPlan.completeness(
+            (1..4050).joinToString(" ") { "mot" },
+            "Rédige 9 pages",
+            onlineStoppedEarly = false
+        )
+        assertFalse(WriterPlan.requiresSaveConfirmation(onlineUsed = true, completeness = complete))
+        assertFalse(WriterPlan.requiresSaveConfirmation(onlineUsed = false, completeness = shortOnline))
+    }
+
+    @Test
     fun requestBeyondTenPagesUsesMorePartsOnlineAndLocal() {
         val prompt = "Rédige un rapport de 15 à 20 pages"
         assertEquals(20, WriterPlan.requestedPages(prompt))

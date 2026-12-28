@@ -150,6 +150,9 @@
     <string name="writer_incomplete_title">Belge eksik</string>
     <string name="writer_incomplete_failed">Çevrimiçi yazma bitmeden durdu. Belge eksik.</string>
     <string name="writer_incomplete_short">Belge istenenden kısa: %1$d / %2$d kelime.</string>
+    <string name="writer_incomplete_save_anyway">Yine de kaydet</string>
+    <string name="writer_incomplete_do_not_save">Kaydetme</string>
+    <string name="writer_incomplete_not_saved">Eksik belge kaydedilmedi.</string>
     <string name="writer_small_model_warning">Yerel model (%1$s) %2$d sayfalık bir rapor için çok küçük. Yerel yazma yaklaşık %3$d sayfayla sınırlıdır. Daha uzun bir metin için çevrimiçi yapay zekayı açın veya daha büyük bir model seçin.</string>
     <string name="writer_small_model_facts">Küçük bir yerel modelin yazdığı olgular, sayılar ve tarihler yanlış olabilir. Belgeyi kullanmadan önce bunları kontrol edin.</string>
     <string name="writer_pages_limit">Üst sınır: en fazla %1$d sayfa.</string>

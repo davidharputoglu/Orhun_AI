@@ -79,6 +79,8 @@ import kotlinx.coroutines.withContext
 
 private data class TemplateOption(val id: String, val name: String, val content: String)
 
+private data class PendingDraft(val entity: DocumentEntity, val notice: String?)
+
 @Composable
 fun WriterScreen() {
     val context = LocalContext.current
@@ -353,6 +355,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
     var localGenerationId by remember { mutableStateOf<Long?>(null) }
     var onlineJob by remember { mutableStateOf<Job?>(null) }
     var targetChars by remember { mutableStateOf(0) }
+    var pendingDraft by remember { mutableStateOf<PendingDraft?>(null) }
 
     // Si la fenêtre se ferme (changement d'écran, retour, destruction) pendant une
     // génération, annuler la génération locale et la requête en ligne.
@@ -364,7 +367,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
     }
 
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+        onDismissRequest = { if (!busy && pendingDraft == null) onDismiss() },
         title = { Text(stringResource(R.string.writer_ai_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -475,6 +478,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                 busy = true
                 error = null
                 warning = null
+                pendingDraft = null
                 partial = ""
                 stopRequested = false
                 localGenerationId = null
@@ -838,6 +842,11 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         updatedAt = now,
                         profileId = prefs.activeProfileId
                     )
+                    if (WriterPlan.requiresSaveConfirmation(onlineUsed, completeness)) {
+                        busy = false
+                        pendingDraft = PendingDraft(entity, notice)
+                        return@launch
+                    }
                     val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
                     busy = false
                     partial = ""
@@ -862,6 +871,46 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
             }
         }
     )
+
+    pendingDraft?.let { draft ->
+        fun discardDraft() {
+            pendingDraft = null
+            busy = false
+            partial = ""
+            targetChars = 0
+            warning = draft.notice ?: context.getString(R.string.writer_incomplete_title)
+            error = context.getString(R.string.writer_incomplete_not_saved)
+        }
+        AlertDialog(
+            onDismissRequest = { discardDraft() },
+            title = { Text(stringResource(R.string.writer_incomplete_title)) },
+            text = {
+                Text(
+                    draft.notice ?: stringResource(R.string.writer_incomplete_failed)
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pendingDraft = null
+                    busy = true
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) { dao.insertDocument(draft.entity) }
+                        busy = false
+                        partial = ""
+                        targetChars = 0
+                        onCreated(draft.entity.copy(id = saved), draft.notice)
+                    }
+                }) {
+                    Text(stringResource(R.string.writer_incomplete_save_anyway))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { discardDraft() }) {
+                    Text(stringResource(R.string.writer_incomplete_do_not_save))
+                }
+            }
+        )
+    }
 }
 
 @Composable

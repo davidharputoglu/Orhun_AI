@@ -387,6 +387,10 @@ object WriterPlan {
         requestedWords = targetWords(prompt)
     )
 
+    /** Vrai s'il faut demander confirmation avant d'enregistrer un document en ligne incomplet. */
+    fun requiresSaveConfirmation(onlineUsed: Boolean, completeness: DraftCompleteness): Boolean =
+        onlineUsed && completeness.incomplete
+
     /** Demande de continuation pour la passe suivante du modèle local. */
     fun continuationPrompt(
         styleInstruction: String,
