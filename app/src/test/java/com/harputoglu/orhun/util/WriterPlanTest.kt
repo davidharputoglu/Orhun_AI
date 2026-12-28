@@ -305,4 +305,22 @@ class WriterPlanTest {
         assertEquals("La suite utile.", cleaned)
         assertEquals("", WriterPlan.cleanLocalPiece("   "))
     }
+
+    @Test
+    fun cleanLocalPieceRemovesShortAndLongRepeatedStarts() {
+        // Répétition courte : moins de 30 caractères, seuil abaissé.
+        val writtenShort = "Le vent souffle fort."
+        val pieceShort = "Le vent souffle fort. La suite utile."
+        assertEquals("La suite utile.", WriterPlan.cleanLocalPiece(pieceShort, written = writtenShort))
+
+        // Répétition longue : plus de 1200 caractères, fenêtre augmentée.
+        val longBlock = "Le vent souffle fort sur les collines. ".repeat(35).trim()
+        assertTrue(longBlock.length > 1200)
+        val writtenLong = "Début du rapport.\n\n$longBlock"
+        val pieceLong = "$longBlock\n\nNouveau paragraphe."
+        assertEquals(
+            "Nouveau paragraphe.",
+            WriterPlan.cleanLocalPiece(pieceLong, written = writtenLong)
+        )
+    }
 }

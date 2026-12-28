@@ -37,6 +37,12 @@ object WriterPlan {
     /** Caractères estimés par token, pour suivre la progression. */
     const val CHARS_PER_TOKEN = 3.5f
 
+    /** Nombre minimal de caractères répétés retirés au début d'une partie locale. */
+    const val LOCAL_DEDUP_MIN_CHARS = 16
+
+    /** Fenêtre de comparaison avec la fin du texte déjà écrit pour la déduplication locale. */
+    const val LOCAL_DEDUP_WINDOW = 4000
+
     /** Nombre maximal de passes locales pour un document long. */
     const val MAX_PASSES = 24
 
@@ -290,11 +296,11 @@ object WriterPlan {
             text = next
         }
         text = trailingMeta.replace(text, "").trim()
-        val previous = written.trimEnd().takeLast(1200)
+        val previous = written.trimEnd().takeLast(LOCAL_DEDUP_WINDOW)
         if (previous.isNotEmpty() && text.isNotEmpty()) {
-            val max = minOf(previous.length, text.length, 1200)
+            val max = minOf(previous.length, text.length, LOCAL_DEDUP_WINDOW)
             var overlap = 0
-            for (len in max downTo 30) {
+            for (len in max downTo LOCAL_DEDUP_MIN_CHARS) {
                 if (previous.endsWith(text.take(len))) {
                     overlap = len
                     break
