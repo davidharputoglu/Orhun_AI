@@ -443,14 +443,6 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                         SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
                             .format(Date(rec.timestamp))
                     }
-                    val reportText = VoiceDiagnostics.formatReport(
-                        record = rec,
-                        engineLabel = engineText,
-                        languageLabel = languageText,
-                        sourceLabel = sourceLabel,
-                        dateLabel = stamp,
-                        wakePartials = wakePartials
-                    )
                     Text(
                         text = stringResource(R.string.voice_diag_when, stamp),
                         style = MaterialTheme.typography.bodySmall,
@@ -491,44 +483,50 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                             Text(stringResource(R.string.voice_diag_clear))
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row {
-                        OutlinedButton(
-                            onClick = {
-                                runCatching {
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                    clipboard?.setPrimaryClip(
-                                        ClipData.newPlainText("Orhun diagnostic vocal", reportText)
-                                    )
-                                }
-                                message = context.getString(R.string.voice_diag_all_copied)
-                            }
-                        ) {
-                            Text(stringResource(R.string.voice_diag_copy_all))
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(
-                                        Intent.EXTRA_SUBJECT,
-                                        context.getString(R.string.voice_diag_share_title)
-                                    )
-                                    putExtra(Intent.EXTRA_TEXT, reportText)
-                                }
-                                val chooser = Intent.createChooser(
-                                    share,
-                                    context.getString(R.string.voice_diag_share_title)
+                }
+                val reportText = VoiceDiagnostics.formatReport(
+                    record = rec,
+                    engineLabel = when (rec?.engine) {
+                        VoiceDiagnostics.ENGINE_VOSK -> stringResource(R.string.voice_diag_engine_vosk)
+                        VoiceDiagnostics.ENGINE_ANDROID -> stringResource(R.string.voice_diag_engine_android)
+                        null -> ""
+                        else -> stringResource(R.string.voice_diag_engine_unknown)
+                    },
+                    languageLabel = rec?.let { languageLabel(it.modelLanguage) }.orEmpty(),
+                    sourceLabel = when (rec?.source) {
+                        VoiceDiagnostics.SOURCE_QUICK -> stringResource(R.string.voice_diag_source_quick)
+                        VoiceDiagnostics.SOURCE_WAKE -> stringResource(R.string.voice_diag_source_wake)
+                        VoiceDiagnostics.SOURCE_TEST -> stringResource(R.string.voice_diag_source_test)
+                        else -> rec?.source.orEmpty()
+                    },
+                    dateLabel = rec?.let {
+                        SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
+                            .format(Date(it.timestamp))
+                    }.orEmpty(),
+                    wakePartials = wakePartials
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(
+                                    ClipData.newPlainText("Orhun diagnostic vocal", reportText)
                                 )
-                                if (context !is Activity) {
-                                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                runCatching { context.startActivity(chooser) }
                             }
-                        ) {
-                            Text(stringResource(R.string.voice_diag_share))
-                        }
+                            message = context.getString(R.string.voice_diag_all_copied)
+                        },
+                        modifier = Modifier.testTag("voice_diag_copy_all")
+                    ) {
+                        Text(stringResource(R.string.voice_diag_copy_all))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = { shareDiagnostic(reportText) },
+                        modifier = Modifier.testTag("voice_diag_share")
+                    ) {
+                        Text(stringResource(R.string.voice_diag_share))
                     }
                 }
             }
@@ -536,10 +534,6 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
 
             DiagnosticCard(title = stringResource(R.string.voice_diag_wake_partials)) {
-                val partialsReport = VoiceDiagnostics.formatReport(
-                    record = lastRecord,
-                    wakePartials = wakePartials
-                )
                 Text(
                     text = stringResource(R.string.voice_diag_wake_partials_note),
                     style = MaterialTheme.typography.bodySmall,
@@ -570,26 +564,6 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                                 fontFamily = FontFamily.Monospace
                             )
                         }
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row {
-                    OutlinedButton(
-                        onClick = {
-                            runCatching {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                clipboard?.setPrimaryClip(
-                                    ClipData.newPlainText("Orhun diagnostic vocal", partialsReport)
-                                )
-                            }
-                            message = context.getString(R.string.voice_diag_all_copied)
-                        }
-                    ) {
-                        Text(stringResource(R.string.voice_diag_copy_all))
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(onClick = { shareDiagnostic(partialsReport) }) {
-                        Text(stringResource(R.string.voice_diag_share))
                     }
                 }
             }
