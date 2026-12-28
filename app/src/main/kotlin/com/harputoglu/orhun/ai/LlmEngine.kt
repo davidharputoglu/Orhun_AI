@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.ai
 
+import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
 import com.harputoglu.orhun.R
@@ -54,6 +55,8 @@ data class GenerateResult(
         const val ERROR_LOCAL_LOAD = -21
         /** Invite système vide pour le modèle local. */
         const val ERROR_LOCAL_PROMPT = -22
+        /** Mémoire insuffisante pour charger ou exécuter le modèle local. */
+        const val ERROR_MEMORY = -23
         /** IA en ligne désactivée ou non autorisée. */
         const val ERROR_ONLINE_DISABLED = -30
         /** Échec en ligne sans détail. */
@@ -98,6 +101,8 @@ object AiErrors {
         val localWeak = l.errorCode == GenerateResult.ERROR_LOCAL || l.errorCode == GenerateResult.ERROR_TIMEOUT
         return when {
             hasOnlineCause(o) && (localWeak || l.cancelled) -> o
+            // Échec local sans détail + échec en ligne : préférer la cause en ligne.
+            o.errorCode == GenerateResult.ERROR_ONLINE && (l.errorCode == GenerateResult.ERROR_LOCAL || l.cancelled) -> o
             localWeak && o.errorCode != GenerateResult.ERROR_ONLINE -> o
             else -> l
         }
@@ -108,6 +113,7 @@ object AiErrors {
         result.cancelled -> R.string.ai_cancelled
         result.errorCode == GenerateResult.ERROR_LOCAL_MISSING -> R.string.ai_not_installed
         result.errorCode == GenerateResult.ERROR_LOCAL_LOAD -> R.string.ai_error_load
+        result.errorCode == GenerateResult.ERROR_MEMORY -> R.string.ai_error_memory
         result.errorCode == GenerateResult.ERROR_CONTEXT -> R.string.ai_error_context
         result.errorCode == GenerateResult.ERROR_TIMEOUT -> R.string.ai_error_timeout
         result.errorCode == GenerateResult.ERROR_ONLINE_DISABLED -> R.string.ai_error_online_disabled
@@ -145,6 +151,8 @@ object LlmEngine {
 
     @Volatile
     private var loadedModelId: String? = null
+    @Volatile
+    private var lastLoadErrorCode: Int = GenerateResult.ERROR_LOCAL_LOAD
 
     @Volatile
     private var downloadJob: Job? = null
@@ -406,12 +414,26 @@ object LlmEngine {
         if (handle != 0L && loadedModelId == model.id) return handle
         return loadMutex.withLock {
             if (handle != 0L && loadedModelId == model.id) return@withLock handle
+            lastLoadErrorCode = GenerateResult.ERROR_LOCAL_LOAD
             unloadLocked()
             val file = modelFile(context, model)
             if (!file.exists()) return@withLock 0L
+            val available = availableMemoryBytes(context)
+            if (available > 0 && model.sizeBytes > 0 && model.sizeBytes > available) {
+                lastLoadErrorCode = GenerateResult.ERROR_MEMORY
+                _state.value = EngineState.Error("memory")
+                return@withLock 0L
+            }
             _state.value = EngineState.Loading(model.id)
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
-            val h = LlmNative.nativeInit(file.absolutePath, model.nCtx, threads)
+            val h = try {
+                LlmNative.nativeInit(file.absolutePath, model.nCtx, threads)
+            } catch (e: OutOfMemoryError) {
+                Log.e(TAG, "nativeInit out of memory", e)
+                lastLoadErrorCode = GenerateResult.ERROR_MEMORY
+                _state.value = EngineState.Error("memory")
+                return@withLock 0L
+            }
             if (h == 0L) {
                 _state.value = EngineState.Error("load")
                 return@withLock 0L
@@ -439,10 +461,29 @@ object LlmEngine {
         temperature: Float = -1f,
         generationId: Long = newGenerationId(),
         onToken: (String) -> Unit = {}
+    ): GenerateResult = try {
+        generateInternal(context, history, maxTokens, temperature, generationId, onToken)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: OutOfMemoryError) {
+        Log.e(TAG, "generate out of memory", e)
+        GenerateResult("", errorCode = GenerateResult.ERROR_MEMORY)
+    } catch (e: Exception) {
+        Log.e(TAG, "generate failed", e)
+        GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
+    }
+
+    private suspend fun generateInternal(
+        context: Context,
+        history: List<ChatTurn>,
+        maxTokens: Int,
+        temperature: Float,
+        generationId: Long,
+        onToken: (String) -> Unit
     ): GenerateResult {
         val model = installedModel(context) ?: return GenerateResult("", errorCode = -20)
         val h = ensureLoaded(context, model)
-        if (h == 0L) return GenerateResult("", errorCode = -21)
+        if (h == 0L) return GenerateResult("", errorCode = lastLoadErrorCode)
 
         val prefs = UserPreferences(context)
         val effectiveMaxTokens = if (maxTokens > 0) maxTokens else prefs.aiMaxTokens
@@ -492,6 +533,15 @@ object LlmEngine {
             }
         }
     }
+
+    /** Mémoire libre approximative de l'appareil, en octets (0 si inconnue). */
+    private fun availableMemoryBytes(context: Context): Long = runCatching {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: return@runCatching 0L
+        val info = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        info.availMem
+    }.getOrDefault(0L)
 
     /** Annule uniquement la génération [generationId], pas les autres en cours ou à venir. */
     fun cancelGeneration(generationId: Long) {

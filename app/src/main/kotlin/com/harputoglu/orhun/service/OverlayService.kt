@@ -573,6 +573,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 if (result.text.isNotBlank()) result.text else localizedString(AiErrors.messageRes(result))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
+            } catch (e: OutOfMemoryError) {
+                localizedString(R.string.ai_error_memory)
             } catch (e: Exception) {
                 localizedString(R.string.ai_error_generic)
             }
