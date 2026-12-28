@@ -126,7 +126,7 @@ object VoskEngine {
                 if (zipFile.length() < model.sizeBytes - MIN_VALID_SIZE_MARGIN) error("Téléchargement incomplet")
 
                 // Décompression sécurisée (pas de sortie du dossier prévu).
-                com.harputoglu.orhun.service.OfflineSpeechRecognizer.clearModelCache()
+                com.harputoglu.orhun.service.OfflineSpeechRecognizer.clearModelCache(targetDir.absolutePath)
                 if (targetDir.exists()) targetDir.deleteRecursively()
                 targetDir.mkdirs()
                 val rootPath = dir.canonicalPath + File.separator
@@ -184,8 +184,9 @@ object VoskEngine {
             return
         }
         job?.cancel()
-        com.harputoglu.orhun.service.OfflineSpeechRecognizer.clearModelCache()
-        modelDir(context, model).deleteRecursively()
+        val targetDir = modelDir(context, model)
+        com.harputoglu.orhun.service.OfflineSpeechRecognizer.clearModelCache(targetDir.absolutePath)
+        targetDir.deleteRecursively()
         File(rootDir(context), model.folderName + ".zip.part").delete()
         _state.value = SttState.Idle
     }

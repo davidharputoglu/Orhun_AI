@@ -150,6 +150,18 @@ object WakeWordMatcher {
         return words.subList(bestEnd + 1, words.size).joinToString(" ")
     }
 
+    /**
+     * Garde la commande la plus complète quand les partiels Vosk se révisent :
+     * les derniers mots déjà entendus après le mot d'activation ne disparaissent pas.
+     */
+    fun preferCommand(current: String, candidate: String): String {
+        val old = current.trim()
+        val fresh = candidate.trim()
+        if (fresh.isEmpty()) return old
+        if (old.isEmpty()) return fresh
+        return if (fresh.length >= old.length) fresh else old
+    }
+
     /** Distance d'édition de Levenshtein (insensible à la casse). */
     fun levenshtein(a: String, b: String): Int {
         val s = a.lowercase(Locale.ROOT)

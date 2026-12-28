@@ -6,6 +6,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.SystemClock
 import org.json.JSONObject
+import com.harputoglu.orhun.util.VoiceEndpointPolicy
 import org.vosk.Model
 import org.vosk.Recognizer
 import java.util.concurrent.ConcurrentHashMap
@@ -44,11 +45,18 @@ class OfflineSpeechRecognizer(
         internal fun modelFor(path: String): Model =
             modelCache[path] ?: Model(path).also { modelCache[path] = it }
 
-        /** Libère les modèles en cache (avant suppression ou remplacement d'un modèle). */
+        /**
+         * Libère un modèle précis (avant suppression ou remplacement), ou tout le cache
+         * si [path] est absent. Les modèles des autres langues restent en mémoire.
+         */
         @Synchronized
-        fun clearModelCache() {
-            modelCache.values.forEach { runCatching { it.close() } }
-            modelCache.clear()
+        fun clearModelCache(path: String? = null) {
+            if (path == null) {
+                modelCache.values.forEach { runCatching { it.close() } }
+                modelCache.clear()
+            } else {
+                modelCache.remove(path)?.let { runCatching { it.close() } }
+            }
         }
     }
 
@@ -172,16 +180,24 @@ class OfflineSpeechRecognizer(
                                 lastSegmentPartial = partial
                                 lastVoiceAt = now
                             }
+                        } else {
+                            // Vosk a effacé le partiel : la reprise de parole doit compter comme nouvelle voix.
+                            lastSegmentPartial = ""
                         }
                         onPartial(partialText)
                     }
                 }
                 // Les délais s'appliquent aussi quand Vosk renvoie un résultat vide
                 // (acceptWaveForm vrai sans texte), pas seulement dans la branche partielle.
-                if (!done) {
-                    if (silenceTimeoutMs > 0 && heardSpeech && now - lastVoiceAt >= silenceTimeoutMs) break
-                    if (maxDurationMs > 0 && now - startedAt >= maxDurationMs) break
-                }
+                if (!done && VoiceEndpointPolicy.hasEnded(
+                        now = now,
+                        startedAt = startedAt,
+                        lastVoiceAt = lastVoiceAt,
+                        heardSpeech = heardSpeech,
+                        silenceTimeoutMs = silenceTimeoutMs,
+                        maxDurationMs = maxDurationMs
+                    )
+                ) break
             }
             if (running && !done) {
                 val tail = JSONObject(activeRecognizer.finalResult).optString("text").trim()

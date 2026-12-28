@@ -120,14 +120,14 @@ class WakeWordService : Service() {
             return START_NOT_STICKY
         }
         if (job?.isActive != true) {
-            val modelPath = VoskEngine.modelDir(this, model).absolutePath
             AppLog.log("wake", "écoute démarrée (${model.displayName})")
-            job = scope.launch { listenLoop(modelPath, model.lang, model.folderName) }
+            job = scope.launch { listenLoop() }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        runCatching { activeCancel?.invoke() }
         job?.cancel()
         job = null
         scope.cancel()
@@ -162,7 +162,7 @@ class WakeWordService : Service() {
         )
         .build()
 
-    private suspend fun listenLoop(modelPath: String, modelLang: String, modelName: String) {
+    private suspend fun listenLoop() {
         val prefs = UserPreferences(applicationContext)
         while (currentCoroutineContext().isActive) {
             if (capturePaused) {
@@ -172,6 +172,11 @@ class WakeWordService : Service() {
             if (!prefs.wakeWordEnabled || prefs.incognito) break
             val wake = prefs.wakeWord
             if (wake.isBlank()) break
+            // Toujours le modèle installé de la langue choisie, jamais celui d'une autre langue.
+            val model = VoskEngine.installedForLanguage(applicationContext, prefs.uiLanguage) ?: break
+            val modelPath = VoskEngine.modelDir(applicationContext, model).absolutePath
+            val modelLang = model.lang
+            val modelName = model.folderName
             val sensitivity = prefs.wakeSensitivity
             val gain = if (prefs.wakeWhisperMode) 2.5f else 1f
             // Reconnaissance du locuteur principal : active seulement si l'utilisateur l'a demandée
@@ -232,10 +237,9 @@ class WakeWordService : Service() {
             )
         }
         var matched = false
-        var wakeAt = 0L
         var detectedCommand = ""
         val finished = CompletableDeferred<Boolean>()
-        var current: OfflineSpeechRecognizer? = null
+        var lastRecorded = ""
         val accumulator = if (speakerRef != null) VoiceAccumulator(16000) else null
         fun handle(text: String) {
             if (!matched) {
@@ -251,25 +255,22 @@ class WakeWordService : Service() {
                     }
                 }
                 matched = true
-                wakeAt = SystemClock.elapsedRealtime()
-                recordHeard(text)
-                detectedCommand = WakeWordMatcher.commandAfterWake(text, wake, sensitivity)
-                if (detectedCommand.isNotBlank()) {
-                    runCatching { current?.cancel() }
-                    finished.complete(true)
+                if (text != lastRecorded) {
+                    recordHeard(text)
+                    lastRecorded = text
                 }
+                detectedCommand = WakeWordMatcher.commandAfterWake(text, wake, sensitivity)
                 return
             }
-            // Le mot d'activation est déjà détecté : attendre quelques mots de suite
-            // pour ne pas perdre « ouvre WhatsApp » prononcé dans la même phrase.
-            if (detectedCommand.isBlank()) {
-                val rest = WakeWordMatcher.commandAfterWake(text, wake, sensitivity)
-                if (rest.isNotBlank()) {
-                    detectedCommand = rest
-                    recordHeard(text)
-                    runCatching { current?.cancel() }
-                    finished.complete(true)
-                }
+            // Le mot d'activation est déjà détecté : continuer jusqu'à la vraie fin de
+            // la phrase et garder la commande la plus complète, sans couper après le
+            // premier mot qui suit le mot d'activation.
+            val rest = WakeWordMatcher.commandAfterWake(text, wake, sensitivity)
+            val merged = WakeWordMatcher.preferCommand(detectedCommand, rest)
+            if (merged != detectedCommand) detectedCommand = merged
+            if (rest.isNotBlank() && text != lastRecorded) {
+                recordHeard(text)
+                lastRecorded = text
             }
         }
         val onPcm: ((ShortArray, Int) -> Unit)? = accumulator?.let { acc ->
@@ -279,39 +280,39 @@ class WakeWordService : Service() {
             modelPath = modelPath,
             onPartial = { partial -> handle(partial) },
             onResult = { result ->
-                val wasMatched = matched
                 handle(result)
-                if (!finished.isCompleted) {
-                    if (matched) finished.complete(true)
-                    else if (!wasMatched) finished.complete(false)
-                }
+                if (!finished.isCompleted) finished.complete(matched)
             },
             onError = { error ->
                 AppLog.log("wake", "erreur reconnaissance: $error")
-                if (!matched && !finished.isCompleted) finished.complete(false)
+                if (!finished.isCompleted) finished.complete(matched)
+            },
+            onEmpty = {
+                if (!finished.isCompleted) finished.complete(matched)
             },
             gain = gain,
-            onPcm = onPcm
+            onPcm = onPcm,
+            silenceTimeoutMs = WAKE_SILENCE_TIMEOUT_MS,
+            maxDurationMs = LISTEN_TIMEOUT_MS
         )
-        current = recognizer
-        activeCancel = { runCatching { recognizer.cancel() } }
+        val cancelRecognizer: () -> Unit = { runCatching { recognizer.cancel() } }
+        activeCancel = cancelRecognizer
         runCatching { recognizer.start() }
-        val deadline = SystemClock.elapsedRealtime() + LISTEN_TIMEOUT_MS
-        while (!finished.isCompleted) {
-            val now = SystemClock.elapsedRealtime()
-            if (capturePaused || now >= deadline) {
-                runCatching { recognizer.cancel() }
-                if (matched) finished.complete(true)
-                break
+        try {
+            val deadline = SystemClock.elapsedRealtime() + LISTEN_TIMEOUT_MS
+            while (!finished.isCompleted) {
+                val now = SystemClock.elapsedRealtime()
+                if (capturePaused || now >= deadline) {
+                    cancelRecognizer()
+                    if (matched) finished.complete(true)
+                    break
+                }
+                delay(40)
             }
-            if (matched && now - wakeAt >= WAKE_FOLLOWUP_MS) {
-                runCatching { recognizer.cancel() }
-                finished.complete(true)
-                break
-            }
-            delay(40)
+        } finally {
+            if (activeCancel === cancelRecognizer) activeCancel = null
+            cancelRecognizer()
         }
-        activeCancel = null
         return if (matched && !capturePaused) detectedCommand.trim() else null
     }
 
@@ -343,8 +344,8 @@ class WakeWordService : Service() {
         const val NOTIFICATION_ID = 4421
         const val ACTION_STOP = "com.harputoglu.orhun.action.STOP_WAKE"
         private const val LISTEN_TIMEOUT_MS = 15_000L
-        /** Temps laissé après le mot d'activation pour capter la commande qui suit. */
-        private const val WAKE_FOLLOWUP_MS = 1_200L
+        /** Silence complet après la parole avant de rendre la phrase (mot + commande). */
+        private const val WAKE_SILENCE_TIMEOUT_MS = 2_500L
 
         /** Vrai pendant la saisie vocale : le micro est libéré pour elle. */
         @Volatile

@@ -22,6 +22,14 @@ class WakeWordCommandTest {
     }
 
     @Test
+    fun preferCommandKeepsTheMostCompleteSpokenSuffix() {
+        assertEquals("ouvre", WakeWordMatcher.preferCommand("", "ouvre"))
+        assertEquals("ouvre whatsapp", WakeWordMatcher.preferCommand("ouvre", "ouvre whatsapp"))
+        assertEquals("ouvre whatsapp", WakeWordMatcher.preferCommand("ouvre whatsapp", "ouvre"))
+        assertEquals("ouvre whatsapp", WakeWordMatcher.preferCommand("ouvre whatsapp", ""))
+    }
+
+    @Test
     fun wakeWordAloneLeavesNoCommand() {
         assertEquals("", WakeWordMatcher.commandAfterWake("Orhun", "orhun"))
         assertEquals("", WakeWordMatcher.commandAfterWake("hey orhun", "hey orhun"))
