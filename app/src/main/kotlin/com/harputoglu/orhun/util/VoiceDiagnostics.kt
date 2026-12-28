@@ -247,6 +247,14 @@ object VoiceDiagnostics {
         appendLine("Origine : $source")
         appendLine("Date : $date")
         appendLine("Erreur : $error")
+        val latestPartial = wakePartials.lastOrNull()
+        val latestText = latestPartial?.text?.trim().orEmpty().ifBlank { "aucun" }
+        val latestState = when {
+            latestPartial == null -> ""
+            latestPartial.matched -> " (mot reconnu)"
+            else -> " (mot non reconnu)"
+        }
+        appendLine("Dernier texte entendu par le mot d'activation : $latestText$latestState")
         appendLine()
         appendLine("Partiels du mot d'activation :")
         if (wakePartials.isEmpty()) {

@@ -107,6 +107,10 @@
     <string name="voice_diag_share">Partager</string>
     <string name="voice_diag_share_title">Partager le diagnostic vocal</string>
     <string name="voice_diag_wake_partials">Partiels du mot d’activation</string>
+    <string name="voice_diag_wake_last_heard">Dernier texte entendu par le mot d’activation</string>
+    <string name="voice_diag_wake_last_heard_none">Aucun texte entendu pour le moment.</string>
+    <string name="voice_diag_wake_last_heard_matched">Mot d’activation reconnu</string>
+    <string name="voice_diag_wake_last_heard_not_matched">Mot d’activation non reconnu</string>
     <string name="voice_diag_wake_partials_note">Derniers textes entendus pendant l’écoute du mot d’activation, même quand il n’est pas reconnu.</string>
     <string name="voice_diag_wake_partials_empty">Aucun partiel entendu pour le moment.</string>
     <string name="voice_diag_clear">Effacer le diagnostic</string>

@@ -203,6 +203,31 @@ class VoiceDiagnosticsTest {
     }
 
     @Test
+    fun reportShowsLatestWakeTextEvenWhenNotRecognized() {
+        val report = VoiceDiagnostics.formatReport(
+            record = null,
+            wakePartials = listOf(
+                WakePartial("bonjour orhun", matched = false, timestamp = 1L),
+                WakePartial("bonjour or une", matched = false, timestamp = 2L)
+            )
+        )
+        assertTrue(
+            report.contains(
+                "Dernier texte entendu par le mot d'activation : bonjour or une (mot non reconnu)"
+            )
+        )
+        val matched = VoiceDiagnostics.formatReport(
+            record = null,
+            wakePartials = listOf(WakePartial("orhun", matched = true, timestamp = 3L))
+        )
+        assertTrue(
+            matched.contains(
+                "Dernier texte entendu par le mot d'activation : orhun (mot reconnu)"
+            )
+        )
+    }
+
+    @Test
     fun reportShowsNoWakePartialsWhenEmpty() {
         val record = VoiceDiagnosticRecord(
             rawText = "test",

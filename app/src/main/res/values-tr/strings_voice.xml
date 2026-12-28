@@ -107,6 +107,10 @@
     <string name="voice_diag_share">Paylaş</string>
     <string name="voice_diag_share_title">Ses tanılamayı paylaş</string>
     <string name="voice_diag_wake_partials">Uyandırma kelimesi kısmi sonuçları</string>
+    <string name="voice_diag_wake_last_heard">Uyandırma kelimesinin duyduğu son metin</string>
+    <string name="voice_diag_wake_last_heard_none">Henüz metin duyulmadı.</string>
+    <string name="voice_diag_wake_last_heard_matched">Uyandırma kelimesi tanındı</string>
+    <string name="voice_diag_wake_last_heard_not_matched">Uyandırma kelimesi tanınmadı</string>
     <string name="voice_diag_wake_partials_note">Uyandırma kelimesi dinlenirken duyulan son metinler, kelime tanınmasa bile.</string>
     <string name="voice_diag_wake_partials_empty">Henüz duyulan kısmi metin yok.</string>
     <string name="voice_diag_clear">Tanılamayı temizle</string>

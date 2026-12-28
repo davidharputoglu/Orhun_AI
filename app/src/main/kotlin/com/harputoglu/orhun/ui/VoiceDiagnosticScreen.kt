@@ -534,6 +534,42 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
 
             DiagnosticCard(title = stringResource(R.string.voice_diag_wake_partials)) {
+                val latestHeard = wakePartials.lastOrNull()
+                Text(
+                    text = stringResource(R.string.voice_diag_wake_last_heard),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("voice_diag_wake_last_heard"),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Text(
+                        text = latestHeard?.text
+                            ?: stringResource(R.string.voice_diag_wake_last_heard_none),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontFamily = if (latestHeard != null) FontFamily.Monospace else FontFamily.Default,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+                if (latestHeard != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            if (latestHeard.matched) R.string.voice_diag_wake_last_heard_matched
+                            else R.string.voice_diag_wake_last_heard_not_matched
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (latestHeard.matched) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("voice_diag_wake_last_status")
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.voice_diag_wake_partials_note),
                     style = MaterialTheme.typography.bodySmall,
