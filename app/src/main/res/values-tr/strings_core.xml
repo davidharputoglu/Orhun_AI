@@ -147,6 +147,9 @@
     <string name="writer_ai_need_prompt">İsteğinizi yazın.</string>
     <string name="writer_ai_error">Yazılamadı.</string>
     <string name="writer_ai_incognito">Gizli modda yapay zeka ile yazma kapalıdır.</string>
+    <string name="writer_incomplete_title">Belge eksik</string>
+    <string name="writer_incomplete_failed">Çevrimiçi yazma bitmeden durdu. Belge eksik.</string>
+    <string name="writer_incomplete_short">Belge istenenden kısa: %1$d / %2$d kelime.</string>
 
     <!-- Kişiler: izinler -->
     <string name="contacts_incognito_blocked">Gizli modda veya Çocuk profilinde bu eylem kapalıdır.</string>

@@ -147,6 +147,9 @@
     <string name="writer_ai_need_prompt">Write your request.</string>
     <string name="writer_ai_error">Writing failed.</string>
     <string name="writer_ai_incognito">AI writing is disabled in incognito mode.</string>
+    <string name="writer_incomplete_title">Incomplete document</string>
+    <string name="writer_incomplete_failed">Online writing stopped before the end. The document is incomplete.</string>
+    <string name="writer_incomplete_short">The document is shorter than requested: %1$d words out of %2$d requested.</string>
 
     <!-- Contacts: permissions -->
     <string name="contacts_incognito_blocked">Action disabled in incognito mode or Child profile.</string>

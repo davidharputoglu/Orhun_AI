@@ -5,6 +5,17 @@ package com.harputoglu.orhun.util
  * les longs documents en plusieurs passes pour le modèle local. Fonctions pures.
  */
 object WriterPlan {
+    /** État final d'une rédaction : arrêt en ligne avant la fin et longueur obtenue. */
+    data class DraftCompleteness(
+        val stoppedEarly: Boolean,
+        val words: Int,
+        val requestedWords: Int?
+    ) {
+        val shorterThanRequested: Boolean
+            get() = requestedWords != null && words < requestedWords
+        val incomplete: Boolean
+            get() = stoppedEarly || shorterThanRequested
+    }
     /** Limite de tokens de sortie pour une rédaction longue (5 à 9 pages et plus). */
     const val MAX_TOKENS = 8192
 
@@ -136,6 +147,27 @@ object WriterPlan {
         val needed = (targetTokens + perPass - 1) / perPass
         return (needed + 3).coerceIn(1, MAX_ONLINE_PASSES)
     }
+
+    /** Nombre de mots simples d'un texte (séparés par des espaces). */
+    fun wordCount(text: String): Int {
+        val clean = text.trim()
+        if (clean.isEmpty()) return 0
+        return clean.split(Regex("\\s+")).count { it.isNotEmpty() }
+    }
+
+    /**
+     * Compare le document obtenu à la longueur demandée et signale un arrêt
+     * de la rédaction en ligne avant la fin.
+     */
+    fun completeness(
+        content: String,
+        prompt: String,
+        onlineStoppedEarly: Boolean
+    ): DraftCompleteness = DraftCompleteness(
+        stoppedEarly = onlineStoppedEarly,
+        words = wordCount(content),
+        requestedWords = targetWords(prompt)
+    )
 
     /** Demande de continuation pour la passe suivante du modèle local. */
     fun continuationPrompt(

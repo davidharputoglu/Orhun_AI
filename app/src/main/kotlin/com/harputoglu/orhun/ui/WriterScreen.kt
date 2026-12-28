@@ -91,6 +91,7 @@ fun WriterScreen() {
 
     var editing by remember { mutableStateOf<DocumentEntity?>(null) }
     var editorOpen by remember { mutableStateOf(false) }
+    var editorNotice by remember { mutableStateOf<String?>(null) }
     var showTemplates by remember { mutableStateOf(false) }
     var showAi by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<DocumentEntity?>(null) }
@@ -138,9 +139,11 @@ fun WriterScreen() {
         DocumentEditor(
             document = editing,
             profileId = profileId,
+            notice = editorNotice,
             onClose = {
                 editorOpen = false
                 editing = null
+                editorNotice = null
             }
         )
     } else {
@@ -192,6 +195,7 @@ fun WriterScreen() {
                                 .fillMaxWidth()
                                 .clickable {
                                     editing = document
+                                    editorNotice = null
                                     editorOpen = true
                                 },
                             colors = CardDefaults.cardColors(
@@ -258,6 +262,7 @@ fun WriterScreen() {
                                 showTemplates = false
                                 if (template.id == "blank") {
                                     editing = null
+                                    editorNotice = null
                                     editorOpen = true
                                 } else if (prefs.incognito) {
                                     Toast.makeText(context, R.string.incognito_save_blocked, Toast.LENGTH_SHORT).show()
@@ -276,6 +281,7 @@ fun WriterScreen() {
                                             dao.insertDocument(entity)
                                         }
                                         editing = entity.copy(id = id)
+                                        editorNotice = null
                                         editorOpen = true
                                     }
                                 }
@@ -320,9 +326,10 @@ fun WriterScreen() {
     if (showAi) {
         WriterAiDialog(
             onDismiss = { showAi = false },
-            onCreated = { doc ->
+            onCreated = { doc, notice ->
                 showAi = false
                 editing = doc
+                editorNotice = notice
                 editorOpen = true
             }
         )
@@ -330,7 +337,7 @@ fun WriterScreen() {
 }
 
 @Composable
-private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) -> Unit) {
+private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, String?) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val scope = rememberCoroutineScope()
@@ -500,6 +507,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     var onlineFailure: GenerateResult? = null
                     var localFailure: GenerateResult? = null
                     var onlineTried = false
+                    var onlineUsed = false
+                    var onlineStoppedEarly = false
                     suspend fun runOnlineWriter(): String {
                         onlineTried = true
                         if (stopRequested) return ""
@@ -619,6 +628,10 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     // (plusieurs pages) ; sinon modèle local d'abord, puis IA en ligne en secours.
                     if (onlineAllowed && (preferOnline || longRequest) && !stopRequested) {
                         content = runOnlineWriter()
+                        if (content.isNotBlank()) {
+                            onlineUsed = true
+                            if (onlineFailure != null) onlineStoppedEarly = true
+                        }
                     }
                     if (content.isEmpty() && !stopRequested && model != null) {
                         // Le texte s'affiche au fur et à mesure. Un délai par partie et le bouton
@@ -715,6 +728,10 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     }
                     if (content.isEmpty() && !stopRequested && onlineAllowed && !onlineTried) {
                         content = runOnlineWriter()
+                        if (content.isNotBlank()) {
+                            onlineUsed = true
+                            if (onlineFailure != null) onlineStoppedEarly = true
+                        }
                     }
                     if (stopRequested || content.isEmpty()) {
                         busy = false
@@ -730,6 +747,27 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         return@launch
                     }
                     val now = System.currentTimeMillis()
+                    val completeness = WriterPlan.completeness(
+                        content = content,
+                        prompt = userPrompt,
+                        onlineStoppedEarly = onlineStoppedEarly && onlineUsed
+                    )
+                    val notice = if (onlineUsed && completeness.incomplete) {
+                        buildList {
+                            if (completeness.stoppedEarly) {
+                                add(context.getString(R.string.writer_incomplete_failed))
+                            }
+                            if (completeness.shorterThanRequested) {
+                                add(
+                                    context.getString(
+                                        R.string.writer_incomplete_short,
+                                        completeness.words,
+                                        completeness.requestedWords ?: 0
+                                    )
+                                )
+                            }
+                        }.joinToString("\n")
+                    } else null
                     val entity = DocumentEntity(
                         title = userPrompt.take(60),
                         content = content,
@@ -742,7 +780,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     busy = false
                     partial = ""
                     targetChars = 0
-                    onCreated(entity.copy(id = id))
+                    onCreated(entity.copy(id = id), notice)
                 }
             }) {
                 Text(stringResource(if (busy) R.string.ai_thinking else R.string.writer_ai_generate))
@@ -765,7 +803,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
 }
 
 @Composable
-private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: () -> Unit) {
+private fun DocumentEditor(document: DocumentEntity?, profileId: Long, notice: String?, onClose: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { UserPreferences(context) }
     val dao = remember { OrhunApp.database.documentDao() }
@@ -840,6 +878,30 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, onClose: 
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
+        notice?.let { warning ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.writer_incomplete_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = warning,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },

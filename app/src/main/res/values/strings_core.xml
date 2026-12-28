@@ -147,6 +147,9 @@
     <string name="writer_ai_need_prompt">Écrivez votre demande.</string>
     <string name="writer_ai_error">Rédaction impossible.</string>
     <string name="writer_ai_incognito">La rédaction IA est désactivée en mode incognito.</string>
+    <string name="writer_incomplete_title">Document incomplet</string>
+    <string name="writer_incomplete_failed">La rédaction en ligne s’est arrêtée avant la fin. Le document est incomplet.</string>
+    <string name="writer_incomplete_short">Le document est plus court que demandé : %1$d mots sur %2$d demandés.</string>
 
     <!-- Contacts : permissions -->
     <string name="contacts_incognito_blocked">Action désactivée en mode incognito ou profil Enfant.</string>

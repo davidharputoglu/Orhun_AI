@@ -75,6 +75,46 @@ class WriterPlanTest {
     }
 
     @Test
+    fun onlineFailureAfterStartMarksDraftIncomplete() {
+        val status = WriterPlan.completeness(
+            content = "Un début de texte.",
+            prompt = "Rédige un document de 9 pages",
+            onlineStoppedEarly = true
+        )
+        assertEquals(4, status.words)
+        assertEquals(4050, status.requestedWords)
+        assertTrue(status.stoppedEarly)
+        assertTrue(status.shorterThanRequested)
+        assertTrue(status.incomplete)
+    }
+
+    @Test
+    fun shortOnlineDraftIsFlaggedEvenWithoutFailure() {
+        val status = WriterPlan.completeness(
+            content = "Texte court",
+            prompt = "Fais 1000 à 1500 mots sur ce sujet",
+            onlineStoppedEarly = false
+        )
+        assertFalse(status.stoppedEarly)
+        assertEquals(1500, status.requestedWords)
+        assertTrue(status.shorterThanRequested)
+        assertTrue(status.incomplete)
+    }
+
+    @Test
+    fun longEnoughDraftWithoutFailureIsComplete() {
+        val content = (1..1500).joinToString(" ") { "mot" }
+        val status = WriterPlan.completeness(
+            content = content,
+            prompt = "Fais 1000 à 1500 mots sur ce sujet",
+            onlineStoppedEarly = false
+        )
+        assertEquals(1500, status.words)
+        assertFalse(status.shorterThanRequested)
+        assertFalse(status.incomplete)
+    }
+
+    @Test
     fun continuationPromptKeepsTailAndGoal() {
         val written = "Début du rapport. " + "Suite du texte. ".repeat(200)
         val prompt = WriterPlan.continuationPrompt("Style formel.", "Rapport de 5 pages", written, 2250)
