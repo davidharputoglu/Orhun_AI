@@ -396,6 +396,14 @@ object WriterPlan {
     fun requiresSaveConfirmation(onlineUsed: Boolean, completeness: DraftCompleteness): Boolean =
         onlineUsed && completeness.incomplete
 
+    /** Vrai si une partie en ligne a échoué après un début de texte et peut être réessayée. */
+    fun canRetryOnlinePart(
+        onlineUsed: Boolean,
+        stoppedEarly: Boolean,
+        content: String,
+        failedAtPart: Int?
+    ): Boolean = onlineUsed && stoppedEarly && content.isNotBlank() && failedAtPart != null
+
     /** Demande de continuation pour la passe suivante du modèle local. */
     fun continuationPrompt(
         styleInstruction: String,

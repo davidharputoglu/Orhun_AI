@@ -153,6 +153,9 @@
     <string name="writer_incomplete_save_anyway">Save anyway</string>
     <string name="writer_incomplete_do_not_save">Do not save</string>
     <string name="writer_incomplete_not_saved">Incomplete document not saved.</string>
+    <string name="writer_retry_title">Retry this part?</string>
+    <string name="writer_retry_note">An online writing part failed after some text was written. Retry just this part or save the document as it is.</string>
+    <string name="writer_retry_part">Retry this part</string>
     <string name="writer_small_model_warning">The local model (%1$s) is too small for a %2$d-page report. Local writing is limited to about %3$d pages. Turn on online AI or choose a larger model for a longer text.</string>
     <string name="writer_small_model_facts">Facts, numbers and dates written by a small local model may be wrong. Check them before using the document.</string>
     <string name="writer_pages_limit">Limit: up to %1$d pages.</string>

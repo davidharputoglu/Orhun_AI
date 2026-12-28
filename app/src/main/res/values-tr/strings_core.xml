@@ -153,6 +153,9 @@
     <string name="writer_incomplete_save_anyway">Yine de kaydet</string>
     <string name="writer_incomplete_do_not_save">Kaydetme</string>
     <string name="writer_incomplete_not_saved">Eksik belge kaydedilmedi.</string>
+    <string name="writer_retry_title">Bu bölüm yeniden denensin mi?</string>
+    <string name="writer_retry_note">Çevrimiçi yazmanın bir bölümü metin başladıktan sonra başarısız oldu. Yalnızca bu bölümü yeniden deneyin veya belgeyi olduğu gibi kaydedin.</string>
+    <string name="writer_retry_part">Bu bölümü yeniden dene</string>
     <string name="writer_small_model_warning">Yerel model (%1$s) %2$d sayfalık bir rapor için çok küçük. Yerel yazma yaklaşık %3$d sayfayla sınırlıdır. Daha uzun bir metin için çevrimiçi yapay zekayı açın veya daha büyük bir model seçin.</string>
     <string name="writer_small_model_facts">Küçük bir yerel modelin yazdığı olgular, sayılar ve tarihler yanlış olabilir. Belgeyi kullanmadan önce bunları kontrol edin.</string>
     <string name="writer_pages_limit">Üst sınır: en fazla %1$d sayfa.</string>

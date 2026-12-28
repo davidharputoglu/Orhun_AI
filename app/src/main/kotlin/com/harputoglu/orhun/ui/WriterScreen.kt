@@ -70,6 +70,7 @@ import com.harputoglu.orhun.util.OrkhonRunes
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VersionCompare
 import com.harputoglu.orhun.util.WriterPlan
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -80,6 +81,10 @@ import kotlinx.coroutines.withContext
 private data class TemplateOption(val id: String, val name: String, val content: String)
 
 private data class PendingDraft(val entity: DocumentEntity, val notice: String?)
+
+private enum class RetryChoice { RETRY, SAVE, DISCARD }
+
+private data class PendingRetry(val notice: String?, val decision: CompletableDeferred<RetryChoice>)
 
 @Composable
 fun WriterScreen() {
@@ -356,6 +361,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
     var onlineJob by remember { mutableStateOf<Job?>(null) }
     var targetChars by remember { mutableStateOf(0) }
     var pendingDraft by remember { mutableStateOf<PendingDraft?>(null) }
+    var pendingRetry by remember { mutableStateOf<PendingRetry?>(null) }
 
     // Si la fenêtre se ferme (changement d'écran, retour, destruction) pendant une
     // génération, annuler la génération locale et la requête en ligne.
@@ -367,7 +373,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
     }
 
     AlertDialog(
-        onDismissRequest = { if (!busy && pendingDraft == null) onDismiss() },
+        onDismissRequest = { if (!busy && pendingDraft == null && pendingRetry == null) onDismiss() },
         title = { Text(stringResource(R.string.writer_ai_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -463,7 +469,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
             }
         },
         confirmButton = {
-            Button(enabled = prompt.isNotBlank() && !busy, onClick = {
+            Button(enabled = prompt.isNotBlank() && !busy && pendingRetry == null, onClick = {
                 if (prompt.isBlank()) {
                     error = context.getString(R.string.writer_ai_need_prompt)
                     return@Button
@@ -479,6 +485,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                 error = null
                 warning = null
                 pendingDraft = null
+                pendingRetry = null
                 partial = ""
                 stopRequested = false
                 localGenerationId = null
@@ -525,12 +532,14 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                     var onlineTried = false
                     var onlineUsed = false
                     var onlineStoppedEarly = false
+                    var onlineFailedAtPart: Int? = null
                     var localUsed = false
                     var localWarning: String? = null
-                    suspend fun runOnlineWriter(): String {
+                    suspend fun runOnlineWriter(resumeFrom: String = "", resumePass: Int = 0): String {
                         onlineTried = true
                         if (stopRequested) return ""
-                        partial = ""
+                        onlineFailedAtPart = null
+                        partial = resumeFrom
                         val system = PromptBuilder.systemPrompt(
                             prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
                         ) + " Réponds uniquement par le document demandé, sans commentaire."
@@ -562,9 +571,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             if (stopRequested || job.isCancelled) return null
                             return online
                         }
-                        var written = ""
+                        var written = resumeFrom
                         var onlineTokens = WriterPlan.onlinePassTokens(targetTokens)
-                        var pass = 0
+                        var pass = resumePass
                         val totalOnlineParts = if (longRequest) {
                             WriterPlan.onlineMaxPasses(targetTokens, onlineTokens)
                         } else 1
@@ -642,6 +651,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             if (stopRequested) return ""
                             if (piece.isEmpty()) {
                                 onlineFailure = failure ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                                onlineFailedAtPart = pass
                                 break
                             }
                             written = if (written.isBlank()) {
@@ -811,51 +821,106 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         }
                         return@launch
                     }
-                    val now = System.currentTimeMillis()
-                    val completeness = WriterPlan.completeness(
-                        content = content,
-                        prompt = userPrompt,
-                        onlineStoppedEarly = onlineStoppedEarly && onlineUsed
-                    )
-                    val notice = buildList {
-                        if (onlineUsed && completeness.stoppedEarly) {
-                            add(context.getString(R.string.writer_incomplete_failed))
-                        }
-                        if (WriterPlan.exceedsPageLimit(userPrompt)) {
-                            add(context.getString(R.string.writer_pages_limit_reached, WriterPlan.MAX_REQUEST_PAGES))
-                        } else if (WriterPlan.atMaxPageLimit(userPrompt)) {
-                            add(context.getString(R.string.writer_max_length_reached, WriterPlan.MAX_REQUEST_PAGES))
-                        }
-                        if ((onlineUsed || localUsed) && completeness.shorterThanRequested) {
-                            add(
-                                context.getString(
-                                    R.string.writer_incomplete_short,
-                                    completeness.words,
-                                    completeness.requestedWords ?: 0
+                    while (true) {
+                        val now = System.currentTimeMillis()
+                        val completeness = WriterPlan.completeness(
+                            content = content,
+                            prompt = userPrompt,
+                            onlineStoppedEarly = onlineStoppedEarly && onlineUsed
+                        )
+                        val notice = buildList {
+                            if (onlineUsed && completeness.stoppedEarly) {
+                                add(context.getString(R.string.writer_incomplete_failed))
+                            }
+                            if (WriterPlan.exceedsPageLimit(userPrompt)) {
+                                add(context.getString(R.string.writer_pages_limit_reached, WriterPlan.MAX_REQUEST_PAGES))
+                            } else if (WriterPlan.atMaxPageLimit(userPrompt)) {
+                                add(context.getString(R.string.writer_max_length_reached, WriterPlan.MAX_REQUEST_PAGES))
+                            }
+                            if ((onlineUsed || localUsed) && completeness.shorterThanRequested) {
+                                add(
+                                    context.getString(
+                                        R.string.writer_incomplete_short,
+                                        completeness.words,
+                                        completeness.requestedWords ?: 0
+                                    )
                                 )
+                            }
+                            if (localUsed) localWarning?.let { add(it) }
+                        }.joinToString("\n").takeIf { it.isNotEmpty() }
+                        val entity = DocumentEntity(
+                            title = userPrompt.take(60),
+                            content = content,
+                            templateId = "ai",
+                            createdAt = now,
+                            updatedAt = now,
+                            profileId = prefs.activeProfileId,
+                            writerNotice = notice.orEmpty()
+                        )
+                        if (WriterPlan.canRetryOnlinePart(
+                                onlineUsed = onlineUsed,
+                                stoppedEarly = onlineStoppedEarly && onlineUsed,
+                                content = content,
+                                failedAtPart = onlineFailedAtPart
                             )
+                        ) {
+                            val decision = CompletableDeferred<RetryChoice>()
+                            busy = false
+                            partial = content
+                            pendingRetry = PendingRetry(notice, decision)
+                            val choice = decision.await()
+                            pendingRetry = null
+                            when (choice) {
+                                RetryChoice.RETRY -> {
+                                    val resumePass = onlineFailedAtPart ?: continue
+                                    busy = true
+                                    error = null
+                                    warning = null
+                                    onlineFailure = null
+                                    onlineStoppedEarly = false
+                                    partial = content
+                                    content = runOnlineWriter(
+                                        resumeFrom = content,
+                                        resumePass = resumePass
+                                    )
+                                    if (content.isNotBlank()) {
+                                        onlineUsed = true
+                                        onlineStoppedEarly = onlineFailure != null
+                                    }
+                                    partial = content
+                                    continue
+                                }
+                                RetryChoice.SAVE -> {
+                                    busy = true
+                                    val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
+                                    busy = false
+                                    partial = ""
+                                    targetChars = 0
+                                    onCreated(entity.copy(id = id), notice)
+                                    return@launch
+                                }
+                                RetryChoice.DISCARD -> {
+                                    busy = false
+                                    partial = ""
+                                    targetChars = 0
+                                    warning = notice
+                                    error = context.getString(R.string.writer_incomplete_not_saved)
+                                    return@launch
+                                }
+                            }
                         }
-                        if (localUsed) localWarning?.let { add(it) }
-                    }.joinToString("\n").takeIf { it.isNotEmpty() }
-                    val entity = DocumentEntity(
-                        title = userPrompt.take(60),
-                        content = content,
-                        templateId = "ai",
-                        createdAt = now,
-                        updatedAt = now,
-                        profileId = prefs.activeProfileId,
-                        writerNotice = notice.orEmpty()
-                    )
-                    if (WriterPlan.requiresSaveConfirmation(onlineUsed, completeness)) {
+                        if (WriterPlan.requiresSaveConfirmation(onlineUsed, completeness)) {
+                            busy = false
+                            pendingDraft = PendingDraft(entity, notice)
+                            return@launch
+                        }
+                        val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
                         busy = false
-                        pendingDraft = PendingDraft(entity, notice)
+                        partial = ""
+                        targetChars = 0
+                        onCreated(entity.copy(id = id), notice)
                         return@launch
                     }
-                    val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
-                    busy = false
-                    partial = ""
-                    targetChars = 0
-                    onCreated(entity.copy(id = id), notice)
                 }
             }) {
                 Text(stringResource(if (busy) R.string.ai_thinking else R.string.writer_ai_generate))
@@ -863,7 +928,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
         },
         dismissButton = {
             TextButton(onClick = {
-                if (busy) {
+                if (pendingRetry != null) {
+                    pendingRetry?.decision?.complete(RetryChoice.DISCARD)
+                } else if (busy) {
                     stopRequested = true
                     onlineJob?.cancel()
                     localGenerationId?.let { LlmEngine.cancelGeneration(it) }
@@ -875,6 +942,48 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
             }
         }
     )
+
+    pendingRetry?.let { retry ->
+        AlertDialog(
+            onDismissRequest = { retry.decision.complete(RetryChoice.DISCARD) },
+            title = { Text(stringResource(R.string.writer_retry_title)) },
+            text = {
+                Column {
+                    retry.notice?.takeIf { it.isNotBlank() }?.let { text ->
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    Text(
+                        text = stringResource(R.string.writer_retry_note),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = { retry.decision.complete(RetryChoice.SAVE) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.writer_incomplete_save_anyway))
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { retry.decision.complete(RetryChoice.DISCARD) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.writer_incomplete_do_not_save))
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { retry.decision.complete(RetryChoice.RETRY) }) {
+                    Text(stringResource(R.string.writer_retry_part))
+                }
+            }
+        )
+    }
 
     pendingDraft?.let { draft ->
         fun discardDraft() {

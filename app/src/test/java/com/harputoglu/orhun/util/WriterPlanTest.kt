@@ -139,6 +139,15 @@ class WriterPlanTest {
     }
 
     @Test
+    fun failedOnlinePartAfterSomeTextCanBeRetried() {
+        assertTrue(WriterPlan.canRetryOnlinePart(true, true, "Un début de texte", 1))
+        assertFalse(WriterPlan.canRetryOnlinePart(false, true, "Un début de texte", 1))
+        assertFalse(WriterPlan.canRetryOnlinePart(true, true, "", 0))
+        assertFalse(WriterPlan.canRetryOnlinePart(true, true, "Un début", null))
+        assertFalse(WriterPlan.canRetryOnlinePart(true, false, "Un début", 1))
+    }
+
+    @Test
     fun requestBeyondTenPagesUsesMorePartsOnlineAndLocal() {
         val prompt = "Rédige un rapport de 15 à 20 pages"
         assertEquals(20, WriterPlan.requestedPages(prompt))
