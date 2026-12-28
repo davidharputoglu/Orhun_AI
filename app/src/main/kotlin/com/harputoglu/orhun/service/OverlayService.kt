@@ -37,6 +37,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.AiErrors
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.GenerateResult
@@ -478,15 +479,14 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     ModelAdvisor.isSlowOnDevice(profile, model)
                 val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
                 var localTimedOut = false
-                var result = GenerateResult("", errorCode = if (model == null) -20 else -1)
 
-                suspend fun runOnline() {
+                suspend fun runOnline(): GenerateResult {
                     if (onlineFirst || localTimedOut) {
                         RobotState.statusMessage = localizedString(R.string.ai_thinking)
                         RobotState.writtenChars = Int.MAX_VALUE
                         composeView?.postDelayed({ clampPanel() }, 120)
                     }
-                    val online = withContext(Dispatchers.IO) {
+                    return withContext(Dispatchers.IO) {
                         runCatching {
                             val system = buildOnlineSystemPrompt(incognito)
                             val service = OnlineLlm.chooseServiceId(this@OverlayService, OnlineLlm.AUTO_ID, text)
@@ -499,14 +499,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                                 }
                             }
                         }.getOrNull()
-                    }
-                    if (online?.text?.isNotBlank() == true) {
-                        result = online
-                        localTimedOut = false
-                    }
+                    } ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
                 }
 
-                suspend fun runLocal() {
+                suspend fun runLocal(): GenerateResult {
                     val sb = StringBuilder()
                     val localLimit = if (onlineAllowed && !onlineFirst) ROBOT_ONLINE_FALLBACK_MS else ROBOT_LOCAL_TIMEOUT_MS
                     val generationId = LlmEngine.newGenerationId()
@@ -518,8 +514,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                             LlmEngine.cancelGeneration(generationId)
                         }
                     }
-                    try {
-                        result = withContext(Dispatchers.IO) {
+                    val local = try {
+                        withContext(Dispatchers.IO) {
                             runCatching {
                                 LlmEngine.generate(this@OverlayService, history, generationId = generationId) { piece ->
                                     sb.append(piece)
@@ -530,45 +526,48 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                                         }
                                     }
                                 }
-                            }.getOrNull() ?: GenerateResult("", errorCode = -1)
+                            }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
                         }
                     } finally {
                         timeoutJob.cancel()
                         if (activeLocalGenerationId == generationId) activeLocalGenerationId = null
                     }
+                    return if (localTimedOut && local.cancelled) {
+                        GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
+                    } else local
                 }
 
                 if (!isActive || answerSeq != seq) return@launch
                 // IA en ligne d'abord si l'utilisateur l'a demandé (ou si le modèle local est
                 // lent sur cet appareil, ex. Qwen 1.5B sur 4 Go), puis modèle local en secours.
                 // Sinon : modèle local d'abord, puis IA en ligne si le local échoue ou est trop lent.
-                if (onlineFirst) {
-                    runOnline()
+                val result: GenerateResult = if (onlineFirst) {
+                    val online = runOnline()
                     if (!isActive || answerSeq != seq) return@launch
-                    if (result.text.isBlank() && model != null) {
-                        runLocal()
+                    if (online.text.isNotBlank() || model == null) {
+                        online
+                    } else {
+                        val local = runLocal()
+                        if (local.text.isNotBlank()) local else AiErrors.preferredFailure(online, local)
                     }
                 } else if (model != null) {
-                    runLocal()
+                    val local = runLocal()
                     if (!isActive || answerSeq != seq) return@launch
-                    val stoppedByTimeout = localTimedOut && result.cancelled
-                    if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
-                        runOnline()
+                    if (!local.cancelled && local.text.isBlank() && onlineAllowed) {
+                        val online = runOnline()
+                        if (!isActive || answerSeq != seq) return@launch
+                        if (online.text.isNotBlank()) online else AiErrors.preferredFailure(online, local)
+                    } else {
+                        local
                     }
-                }
-                if (localTimedOut && result.cancelled) {
-                    result = GenerateResult("", errorCode = -1)
+                } else {
+                    val online = runOnline()
+                    if (!isActive || answerSeq != seq) return@launch
+                    online
                 }
                 if (!isActive || answerSeq != seq) return@launch
                 generatedText = result.text.isNotBlank()
-                when {
-                    result.text.isNotBlank() -> result.text
-                    localTimedOut -> localizedString(R.string.ai_error_generic)
-                    result.cancelled -> localizedString(R.string.ai_cancelled)
-                    result.errorCode == -2 -> localizedString(R.string.ai_error_context)
-                    result.errorCode == -20 -> localizedString(R.string.ai_not_installed)
-                    else -> localizedString(R.string.ai_error_generic)
-                }
+                if (result.text.isNotBlank()) result.text else localizedString(AiErrors.messageRes(result))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

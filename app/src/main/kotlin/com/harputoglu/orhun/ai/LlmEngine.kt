@@ -2,6 +2,7 @@ package com.harputoglu.orhun.ai
 
 import android.content.Context
 import android.util.Log
+import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.ChildFilter
 import com.harputoglu.orhun.util.HabitStore
@@ -41,6 +42,86 @@ data class GenerateResult(
     val cancelled: Boolean = false
 ) {
     val isSuccess: Boolean get() = errorCode == 0 && !cancelled && text.isNotBlank()
+
+    companion object {
+        /** Échec local sans détail. */
+        const val ERROR_LOCAL = -1
+        /** Demande trop longue pour le contexte du modèle. */
+        const val ERROR_CONTEXT = -2
+        /** Aucun modèle local installé. */
+        const val ERROR_LOCAL_MISSING = -20
+        /** Chargement du modèle local impossible. */
+        const val ERROR_LOCAL_LOAD = -21
+        /** Invite système vide pour le modèle local. */
+        const val ERROR_LOCAL_PROMPT = -22
+        /** IA en ligne désactivée ou non autorisée. */
+        const val ERROR_ONLINE_DISABLED = -30
+        /** Échec en ligne sans détail. */
+        const val ERROR_ONLINE = -31
+        /** Délai dépassé (modèle local ou service en ligne). */
+        const val ERROR_TIMEOUT = -32
+        /** Clé API refusée par le service en ligne. */
+        const val ERROR_ONLINE_KEY = -33
+        /** Quota atteint (données internet ou service en ligne). */
+        const val ERROR_ONLINE_QUOTA = -34
+        /** Réseau indisponible ou service en ligne injoignable. */
+        const val ERROR_ONLINE_NETWORK = -35
+        /** Modèle ou adresse refusé par le service en ligne. */
+        const val ERROR_ONLINE_CONFIG = -36
+        /** Erreur temporaire du service en ligne. */
+        const val ERROR_ONLINE_SERVER = -37
+        /** Réponse vide du service en ligne. */
+        const val ERROR_ONLINE_EMPTY = -38
+    }
+}
+
+/** Messages lisibles et choix de la cause à afficher pour les erreurs d'IA. */
+object AiErrors {
+    /** Vrai si le résultat porte une cause en ligne précise (clé, quota, réseau, etc.). */
+    fun hasOnlineCause(result: GenerateResult): Boolean = when (result.errorCode) {
+        GenerateResult.ERROR_ONLINE_DISABLED,
+        GenerateResult.ERROR_ONLINE_KEY,
+        GenerateResult.ERROR_ONLINE_QUOTA,
+        GenerateResult.ERROR_ONLINE_NETWORK,
+        GenerateResult.ERROR_ONLINE_CONFIG,
+        GenerateResult.ERROR_ONLINE_SERVER,
+        GenerateResult.ERROR_ONLINE_EMPTY -> true
+        else -> false
+    }
+
+    /** Choisit la cause la plus utile entre un échec en ligne et un échec local. */
+    fun preferredFailure(online: GenerateResult?, local: GenerateResult?): GenerateResult {
+        val o = online?.takeIf { it.text.isBlank() && it.errorCode != 0 }
+        val l = local?.takeIf { it.text.isBlank() && it.errorCode != 0 }
+        if (o == null) return l ?: GenerateResult("", GenerateResult.ERROR_LOCAL)
+        if (l == null) return o
+        val localWeak = l.errorCode == GenerateResult.ERROR_LOCAL || l.errorCode == GenerateResult.ERROR_TIMEOUT
+        return when {
+            hasOnlineCause(o) && (localWeak || l.cancelled) -> o
+            localWeak && o.errorCode != GenerateResult.ERROR_ONLINE -> o
+            else -> l
+        }
+    }
+
+    /** Ressource texte du message à afficher pour ce résultat. */
+    fun messageRes(result: GenerateResult): Int = when {
+        result.cancelled -> R.string.ai_cancelled
+        result.errorCode == GenerateResult.ERROR_LOCAL_MISSING -> R.string.ai_not_installed
+        result.errorCode == GenerateResult.ERROR_LOCAL_LOAD -> R.string.ai_error_load
+        result.errorCode == GenerateResult.ERROR_CONTEXT -> R.string.ai_error_context
+        result.errorCode == GenerateResult.ERROR_TIMEOUT -> R.string.ai_error_timeout
+        result.errorCode == GenerateResult.ERROR_ONLINE_DISABLED -> R.string.ai_error_online_disabled
+        result.errorCode == GenerateResult.ERROR_ONLINE_KEY -> R.string.ai_error_online_key
+        result.errorCode == GenerateResult.ERROR_ONLINE_QUOTA -> R.string.ai_error_online_quota
+        result.errorCode == GenerateResult.ERROR_ONLINE_NETWORK -> R.string.ai_error_online_network
+        result.errorCode == GenerateResult.ERROR_ONLINE_CONFIG -> R.string.ai_error_online_config
+        result.errorCode == GenerateResult.ERROR_ONLINE_SERVER -> R.string.ai_error_online_server
+        result.errorCode == GenerateResult.ERROR_ONLINE_EMPTY -> R.string.ai_error_online_empty
+        result.errorCode == GenerateResult.ERROR_ONLINE -> R.string.finsearch_online_failed
+        else -> R.string.ai_error_generic
+    }
+
+    fun message(context: Context, result: GenerateResult): String = context.getString(messageRes(result))
 }
 
 /**

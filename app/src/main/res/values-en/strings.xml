@@ -265,6 +265,14 @@
     <string name="ai_error_generic">The model could not answer.</string>
     <string name="ai_error_context">Your request is too long for the model.</string>
     <string name="ai_cancelled">Answer stopped.</string>
+    <string name="ai_error_timeout">Time limit reached: the model did not answer in time.</string>
+    <string name="ai_error_online_disabled">Online AI is disabled or not allowed. Check the option and internet access.</string>
+    <string name="ai_error_online_key">API key refused. Check the online account key.</string>
+    <string name="ai_error_online_quota">Quota reached: internet data limit or online service quota.</string>
+    <string name="ai_error_online_network">Online service unreachable. Check the internet connection.</string>
+    <string name="ai_error_online_config">The online service refused the model or address. Check the model name.</string>
+    <string name="ai_error_online_server">The online service has a temporary error. Try again later.</string>
+    <string name="ai_error_online_empty">The online service returned an empty answer.</string>
     <string name="voice_offline">Offline</string>
     <string name="voice_offline_title">Offline voice (Vosk)</string>
     <string name="voice_models_note">Speech recognition without internet. Vosk models (Apache-2.0 license), about 40 MB per language.</string>

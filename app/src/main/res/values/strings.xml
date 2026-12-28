@@ -265,6 +265,14 @@
     <string name="ai_error_generic">Le modèle n’a pas pu répondre.</string>
     <string name="ai_error_context">Votre demande est trop longue pour le modèle.</string>
     <string name="ai_cancelled">Réponse arrêtée.</string>
+    <string name="ai_error_timeout">Délai dépassé : le modèle n’a pas répondu à temps.</string>
+    <string name="ai_error_online_disabled">L’IA en ligne est désactivée ou non autorisée. Vérifiez l’option et l’accès internet.</string>
+    <string name="ai_error_online_key">Clé API refusée. Vérifiez la clé du compte en ligne.</string>
+    <string name="ai_error_online_quota">Quota atteint : limite de données internet ou quota du service en ligne.</string>
+    <string name="ai_error_online_network">Service en ligne injoignable. Vérifiez la connexion internet.</string>
+    <string name="ai_error_online_config">Le service en ligne a refusé le modèle ou l’adresse. Vérifiez le nom du modèle.</string>
+    <string name="ai_error_online_server">Le service en ligne a une erreur temporaire. Réessayez plus tard.</string>
+    <string name="ai_error_online_empty">Le service en ligne a renvoyé une réponse vide.</string>
     <string name="voice_offline">Hors ligne</string>
     <string name="voice_offline_title">Voix hors ligne (Vosk)</string>
     <string name="voice_models_note">Reconnaissance vocale sans internet. Modèles Vosk (licence Apache-2.0), environ 40 Mo par langue.</string>

@@ -18,9 +18,13 @@ import kotlin.coroutines.coroutineContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -825,8 +829,29 @@ object OnlineLlm {
     }.getOrNull()
 
     /**
+     * Traduit une réponse HTTP en cause d'erreur lisible (fonction pure, testable).
+     * 401/403 : clé refusée ; 402/429 ou message de quota : quota ; 400/404/405/409/422 :
+     * modèle ou adresse refusé ; 5xx : erreur temporaire du service ; autre : échec générique.
+     */
+    fun httpErrorCode(code: Int, body: String = ""): Int {
+        val detail = body.lowercase(Locale.ROOT)
+        val quotaHint = "quota" in detail || "rate limit" in detail || "rate_limit" in detail ||
+            "billing" in detail || "insufficient" in detail || "too many requests" in detail
+        return when {
+            code == 401 -> GenerateResult.ERROR_ONLINE_KEY
+            code == 403 -> if (quotaHint) GenerateResult.ERROR_ONLINE_QUOTA else GenerateResult.ERROR_ONLINE_KEY
+            code == 402 || code == 429 -> GenerateResult.ERROR_ONLINE_QUOTA
+            code == 400 || code == 404 || code == 405 || code == 409 || code == 422 ->
+                GenerateResult.ERROR_ONLINE_CONFIG
+            code in 500..599 -> GenerateResult.ERROR_ONLINE_SERVER
+            else -> GenerateResult.ERROR_ONLINE
+        }
+    }
+
+    /**
      * Envoie la conversation au service choisi ([serviceId]) ou au service sélectionné.
-     * Retourne un GenerateResult avec errorCode -30 (non autorisé), -31 (réponse vide/erreur réseau).
+     * Retourne un GenerateResult avec une cause précise : délai, clé refusée, quota, réseau,
+     * configuration, serveur, réponse vide, IA désactivée ou échec générique.
      */
     suspend fun generate(
         context: Context,
@@ -839,15 +864,15 @@ object OnlineLlm {
         onToken: (String) -> Unit = {}
     ): GenerateResult = withContext(Dispatchers.IO) {
         if (!isEnabled(context) || !canUseInternet(context, prefs)) {
-            return@withContext GenerateResult("", errorCode = -30)
+            return@withContext GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
         }
         val service = findService(context, serviceId)
         if (service == null || !isServiceUsable(service) ||
             !isUrlAllowed(service.endpoint, isLocalHttpAllowed(context))
         ) {
-            return@withContext GenerateResult("", errorCode = -30)
+            return@withContext GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_CONFIG)
         }
-        if (Http.quotaExceeded()) return@withContext GenerateResult("", errorCode = -31)
+        if (Http.quotaExceeded()) return@withContext GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_QUOTA)
         var conn: HttpURLConnection? = null
         var cancelHandle: DisposableHandle? = null
         try {
@@ -870,9 +895,13 @@ object OnlineLlm {
             c.outputStream.use { it.write(bytes) }
             val code = c.responseCode
             if (code !in 200..299) {
-                runCatching { c.errorStream?.close() }
+                val detail = runCatching {
+                    c.errorStream?.use { input ->
+                        BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
+                    }
+                }.getOrNull().orEmpty()
                 AppLog.log(TAG, "réponse HTTP $code")
-                return@withContext GenerateResult("", errorCode = -31)
+                return@withContext GenerateResult("", errorCode = httpErrorCode(code, detail))
             }
             val charset = runCatching {
                 c.contentType?.substringAfter("charset=", "")?.substringBefore(';')?.trim()?.trim('"')
@@ -881,7 +910,7 @@ object OnlineLlm {
                 BufferedReader(InputStreamReader(input, charset)).use { it.readText() }
             }
             val answer = parseResponse(text)
-            if (answer.isNullOrBlank()) return@withContext GenerateResult("", errorCode = -31)
+            if (answer.isNullOrBlank()) return@withContext GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_EMPTY)
             // Compteur de données internet et journal (notification internet incluse).
             runCatching {
                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -892,9 +921,21 @@ object OnlineLlm {
             runCatching { ActionLogger.log(context, prefs, ActionLogger.TYPE_INTERNET, "IA en ligne (${service.label} · ${service.model})") }
             runCatching { onToken(answer) }
             GenerateResult(answer)
+        } catch (e: SocketTimeoutException) {
+            AppLog.log(TAG, "délai dépassé")
+            GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
+        } catch (e: UnknownHostException) {
+            AppLog.log(TAG, "réseau: hôte inconnu")
+            GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_NETWORK)
+        } catch (e: ConnectException) {
+            AppLog.log(TAG, "réseau: connexion refusée")
+            GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_NETWORK)
+        } catch (e: IOException) {
+            AppLog.log(TAG, "réseau: ${e.javaClass.simpleName}")
+            GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_NETWORK)
         } catch (e: Exception) {
             AppLog.log(TAG, "échec: ${e.javaClass.simpleName}")
-            GenerateResult("", errorCode = -31)
+            GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
         } finally {
             cancelHandle?.dispose()
             runCatching { conn?.disconnect() }
