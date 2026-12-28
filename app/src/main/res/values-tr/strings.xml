@@ -361,6 +361,8 @@
     <string name="online_simple_custom">Diğer</string>
     <string name="online_simple_key_hint">Bu hizmetin API anahtarını yapıştırın. Bu telefonda kalır. Birkaç hizmet kaydedebilirsiniz.</string>
     <string name="online_choose_model">Bir model seçin</string>
+    <string name="online_test_key">Anahtarı test et</string>
+    <string name="online_key_valid">API anahtarı geçerli.</string>
     <string name="online_service_key_needed">Bu hizmet için API anahtarını girin.</string>
     <string name="online_choice_label">Çevrimiçi YZ:</string>
     <string name="online_auto">Otomatik</string>

@@ -361,6 +361,8 @@
     <string name="online_simple_custom">Other</string>
     <string name="online_simple_key_hint">Paste the API key for this service. It stays on this phone. You can save several services.</string>
     <string name="online_choose_model">Choose a model</string>
+    <string name="online_test_key">Test key</string>
+    <string name="online_key_valid">API key is valid.</string>
     <string name="online_service_key_needed">Enter the API key for this service.</string>
     <string name="online_choice_label">Online AI:</string>
     <string name="online_auto">Automatic</string>

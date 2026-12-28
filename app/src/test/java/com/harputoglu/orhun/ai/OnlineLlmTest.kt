@@ -2,6 +2,11 @@ package com.harputoglu.orhun.ai
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import java.io.IOException
+import java.net.ConnectException
+import java.net.MalformedURLException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -48,6 +53,25 @@ class OnlineLlmTest {
         assertEquals(GenerateResult.ERROR_ONLINE_CONFIG, OnlineLlm.httpErrorCode(404))
         assertEquals(GenerateResult.ERROR_ONLINE_SERVER, OnlineLlm.httpErrorCode(503))
         assertEquals(GenerateResult.ERROR_ONLINE, OnlineLlm.httpErrorCode(418))
+    }
+
+    @Test
+    fun requestFailureCodeMapsRealCauses() {
+        assertEquals(GenerateResult.ERROR_ONLINE_KEY, OnlineLlm.failureCode(OnlineRequestException(OnlineLlm.httpErrorCode(401))))
+        assertEquals(
+            GenerateResult.ERROR_ONLINE_QUOTA,
+            OnlineLlm.failureCode(OnlineRequestException(OnlineLlm.httpErrorCode(403, "insufficient quota")))
+        )
+        assertEquals(GenerateResult.ERROR_ONLINE_QUOTA, OnlineLlm.failureCode(OnlineRequestException(OnlineLlm.httpErrorCode(429))))
+        assertEquals(GenerateResult.ERROR_ONLINE_SERVER, OnlineLlm.failureCode(OnlineRequestException(OnlineLlm.httpErrorCode(503))))
+        assertEquals(GenerateResult.ERROR_TIMEOUT, OnlineLlm.failureCode(SocketTimeoutException()))
+        assertEquals(GenerateResult.ERROR_ONLINE_NETWORK, OnlineLlm.failureCode(UnknownHostException()))
+        assertEquals(GenerateResult.ERROR_ONLINE_NETWORK, OnlineLlm.failureCode(ConnectException()))
+        assertEquals(GenerateResult.ERROR_ONLINE_NETWORK, OnlineLlm.failureCode(IOException()))
+        assertEquals(GenerateResult.ERROR_ONLINE_CONFIG, OnlineLlm.failureCode(MalformedURLException()))
+        assertEquals(GenerateResult.ERROR_MEMORY, OnlineLlm.failureCode(OutOfMemoryError()))
+        assertEquals(GenerateResult.ERROR_ONLINE, OnlineLlm.failureCode(IllegalStateException()))
+        assertEquals(GenerateResult.ERROR_ONLINE_EMPTY, OnlineLlm.failureCode(OnlineRequestException(GenerateResult.ERROR_ONLINE_EMPTY)))
     }
 
     @Test

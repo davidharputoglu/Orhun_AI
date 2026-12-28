@@ -361,6 +361,8 @@
     <string name="online_simple_custom">Autre</string>
     <string name="online_simple_key_hint">Collez la clé API de ce service. Elle reste sur ce téléphone. Vous pouvez enregistrer plusieurs services.</string>
     <string name="online_choose_model">Choisir un modèle</string>
+    <string name="online_test_key">Tester la clé</string>
+    <string name="online_key_valid">Clé API valide.</string>
     <string name="online_service_key_needed">Entrez la clé API pour ce service.</string>
     <string name="online_choice_label">IA en ligne :</string>
     <string name="online_auto">Automatique</string>
