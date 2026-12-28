@@ -555,9 +555,12 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         var written = ""
                         var onlineTokens = targetTokens
                         var pass = 0
+                        val totalOnlineParts = if (longRequest) {
+                            WriterPlan.onlineMaxPasses(targetTokens, onlineTokens)
+                        } else 1
                         while (!stopRequested &&
                             written.length < (if (longRequest) desiredChars else Int.MAX_VALUE) &&
-                            pass < (if (longRequest) WriterPlan.onlineMaxPasses(targetTokens, onlineTokens) else 1)
+                            pass < totalOnlineParts
                         ) {
                             val usedTokens = if (written.isBlank()) {
                                 0
@@ -572,7 +575,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                                     styleInstruction = styleInstruction,
                                     userPrompt = userPrompt,
                                     written = written,
-                                    targetWords = WriterPlan.targetWords(userPrompt)
+                                    targetWords = WriterPlan.targetWords(userPrompt),
+                                    part = pass + 1,
+                                    totalParts = totalOnlineParts
                                 )
                             }
                             var requestTokens = minOf(onlineTokens, remainingTokens).coerceAtLeast(256)
@@ -584,10 +589,19 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                                 val result = callOnline(passAsk, requestTokens) ?: return ""
                                 val text = result.text.trim()
                                 if (text.isNotEmpty()) {
-                                    piece = text
-                                    onlineTokens = requestTokens
-                                    onlineFailure = null
-                                    break
+                                    val cleaned = WriterPlan.cleanOnlinePiece(
+                                        piece = text,
+                                        written = written,
+                                        styleInstruction = styleInstruction,
+                                        userPrompt = userPrompt
+                                    )
+                                    if (cleaned.isNotEmpty()) {
+                                        piece = cleaned
+                                        onlineTokens = requestTokens
+                                        onlineFailure = null
+                                        break
+                                    }
+                                    failure = GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_EMPTY)
                                 }
                                 failure = result
                                 val rejectedLimit = result.errorCode == GenerateResult.ERROR_ONLINE_CONFIG &&

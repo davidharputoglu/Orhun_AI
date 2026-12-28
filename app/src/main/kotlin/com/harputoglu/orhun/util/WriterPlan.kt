@@ -253,6 +253,102 @@ object WriterPlan {
         return text.replace(Regex("\\n{3,}"), "\n\n").trim()
     }
 
+    /** Titre de section reconnu dans une ligne (Markdown, gras, numérotation romaine ou chiffrée). */
+    private fun titleFromLine(raw: String): String? {
+        val line = raw.trim()
+        if (line.isEmpty()) return null
+        val extracted = when {
+            line.startsWith("#") -> line.replaceFirst(Regex("^#+\\s*"), "")
+            line.startsWith("**") && line.endsWith("**") && line.length > 4 -> line.trim('*')
+            line.startsWith("__") && line.endsWith("__") && line.length > 4 -> line.trim('_')
+            Regex("^(?:\\d{1,2}[.)]|[IVXLC]+[.)])\\s+.+").matches(line) ->
+                line.replaceFirst(Regex("^(?:\\d{1,2}[.)]|[IVXLC]+[.)])\\s+"), "")
+            else -> return null
+        }.trim().trim('*', '_', ':', ' ').trim()
+        if (extracted.length !in 2..100) return null
+        if (extracted.split(Regex("\\s+")).size > 14) return null
+        return extracted
+    }
+
+    /** Liste des titres de sections déjà écrits, dans l'ordre d'apparition. */
+    fun extractSectionTitles(text: String): List<String> {
+        val titles = LinkedHashSet<String>()
+        for (line in text.lines()) {
+            val title = titleFromLine(line) ?: continue
+            if (titles.none { normalizeTitle(it) == normalizeTitle(title) }) titles.add(title)
+        }
+        return titles.toList().takeLast(24)
+    }
+
+    private val titleStopWords = setOf(
+        "le", "la", "les", "l", "un", "une", "des", "de", "du", "d", "et", "ou",
+        "en", "au", "aux", "pour", "dans", "sur", "par", "avec", "sans", "ce", "cette",
+        "son", "sa", "ses", "leur", "leurs", "the", "of", "and", "a", "an", "to", "for", "in"
+    )
+
+    private fun normalizeTitle(text: String): String =
+        java.text.Normalizer.normalize(text.lowercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .trim()
+
+    private fun titleWords(text: String): Set<String> =
+        normalizeTitle(text).split(' ').filter { it.length >= 3 && it !in titleStopWords }.toSet()
+
+    private fun sameTitle(a: String, b: String): Boolean {
+        val na = normalizeTitle(a)
+        val nb = normalizeTitle(b)
+        if (na == nb) return true
+        val wa = titleWords(a)
+        val wb = titleWords(b)
+        if (wa.isEmpty() || wb.isEmpty()) return false
+        val common = wa.intersect(wb).size
+        val minSize = minOf(wa.size, wb.size)
+        if (common >= minSize) return true
+        return minSize >= 3 && common >= minSize - 1 && common * 2 >= maxOf(wa.size, wb.size)
+    }
+
+    /**
+     * Nettoie une partie en ligne : retire les consignes recopiées, les titres
+     * déjà écrits au début et les paragraphes déjà présents mot pour mot.
+     */
+    fun cleanOnlinePiece(
+        piece: String,
+        written: String,
+        styleInstruction: String = "",
+        userPrompt: String = ""
+    ): String {
+        var lines = cleanLocalPiece(piece, written, styleInstruction, userPrompt)
+            .lines().toMutableList()
+        val existingTitles = extractSectionTitles(written)
+        while (lines.isNotEmpty()) {
+            val first = lines.first().trim()
+            if (first.isEmpty()) {
+                lines.removeAt(0)
+                continue
+            }
+            val title = titleFromLine(first) ?: break
+            if (existingTitles.any { sameTitle(it, title) }) {
+                lines.removeAt(0)
+            } else break
+        }
+        var text = lines.joinToString("\n").trim()
+        val existingParagraphs = written.split(Regex("\\n\\s*\\n"))
+            .map { normalSpace(it) }
+            .filter { it.length >= 40 }
+            .toSet()
+        if (existingParagraphs.isNotEmpty()) {
+            text = text.split(Regex("\\n\\s*\\n"))
+                .filterNot { p -> normalSpace(p).let { it.length >= 40 && it in existingParagraphs } }
+                .joinToString("\n\n")
+                .trim()
+        }
+        return text
+    }
+
+    private fun normalSpace(text: String): String =
+        text.lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ").trim()
+
     /** Nombre de mots simples d'un texte (séparés par des espaces). */
     fun wordCount(text: String): Int {
         val clean = text.trim()
@@ -279,17 +375,31 @@ object WriterPlan {
         styleInstruction: String,
         userPrompt: String,
         written: String,
-        targetWords: Int?
+        targetWords: Int?,
+        part: Int = 0,
+        totalParts: Int = 0
     ): String {
         val tail = written.takeLast(1200)
+        val opening = written.trim().take(700)
+        val titles = extractSectionTitles(written)
         val goal = targetWords?.takeIf { it > 0 }
             ?.let { " Objectif total : environ $it mots." }
             .orEmpty()
+        val partText = if (part > 0 && totalParts > 0) "Partie $part sur $totalParts.\n" else ""
+        val titlesBlock = if (titles.isEmpty()) "" else
+            "Sections déjà écrites (ne recrée pas ces titres, ne répète pas ces thèmes) : " +
+                titles.joinToString(" ; ") + ".\n"
+        val openingBlock = if (opening.isNotEmpty()) "Début du document (pour garder le fil) :\n$opening\n\n" else ""
         return "$styleInstruction\n\n" +
+            partText +
             "Continue exactement le document demandé : ${userPrompt.take(600)}.$goal\n" +
-            "Ne recopie jamais ces consignes. Ne répète pas le début, ne mets pas de titre, " +
-            "de numérotation ni de commentaire. N'invente aucun chiffre, date, nom ni statistique précise. " +
-            "Écris uniquement la suite du texte, sans phrase d'introduction ni de conclusion.\n\n" +
+            titlesBlock +
+            "Ne recopie jamais ces consignes. Ne répète pas le début, ne recrée pas un titre déjà écrit, " +
+            "ne rouvre pas un thème déjà traité, ne mets pas de titre, de numérotation ni de commentaire. " +
+            "N'invente aucun chiffre, date, nom ni statistique précise. " +
+            "Enchaîne directement après la dernière phrase du texte déjà écrit avec la partie suivante, " +
+            "sans phrase d'introduction ni de conclusion.\n\n" +
+            openingBlock +
             "Fin du texte déjà écrit :\n$tail\n\nSuite :"
     }
 }

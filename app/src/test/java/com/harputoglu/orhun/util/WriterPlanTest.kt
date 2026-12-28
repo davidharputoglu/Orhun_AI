@@ -162,6 +162,58 @@ class WriterPlanTest {
     }
 
     @Test
+    fun extractsSectionTitlesFromMarkdownBoldAndNumbering() {
+        val written = """
+            # Rapport sur les énergies
+
+            ## Énergie éolienne
+            Texte sur l'éolien.
+
+            **Énergie hydraulique**
+            Texte sur l'hydraulique.
+
+            3. Biomasse
+            Texte sur la biomasse.
+            Une phrase normale qui continue le paragraphe.
+        """.trimIndent()
+        assertEquals(
+            listOf("Rapport sur les énergies", "Énergie éolienne", "Énergie hydraulique", "Biomasse"),
+            WriterPlan.extractSectionTitles(written)
+        )
+    }
+
+    @Test
+    fun continuationPromptListsWrittenTitlesAndForbidsRepeats() {
+        val written = "## Éolien\nTexte éolien.\n\n## Hydraulique\nTexte hydraulique."
+        val prompt = WriterPlan.continuationPrompt(
+            styleInstruction = "Style formel.",
+            userPrompt = "Rapport de 9 pages",
+            written = written,
+            targetWords = 4050,
+            part = 2,
+            totalParts = 5
+        )
+        assertTrue(prompt.contains("Partie 2 sur 5"))
+        assertTrue(prompt.contains("Sections déjà écrites"))
+        assertTrue(prompt.contains("Éolien"))
+        assertTrue(prompt.contains("Hydraulique"))
+        assertTrue(prompt.contains("ne recrée pas un titre déjà écrit"))
+        assertTrue(prompt.contains("ne rouvre pas un thème déjà traité"))
+        assertTrue(prompt.contains("Enchaîne directement après la dernière phrase"))
+    }
+
+    @Test
+    fun cleanOnlinePieceRemovesDuplicateHeadingsAndParagraphs() {
+        val written = "## Énergie éolienne\n\nLes éoliennes transforment le vent en électricité."
+        val repeatedParagraph = "Les éoliennes transforment le vent en électricité."
+        val piece = "## Énergie éolienne\n\n$repeatedParagraph\n\n## Énergie hydraulique\n\nLes barrages stockent l'eau."
+        val cleaned = WriterPlan.cleanOnlinePiece(piece, written)
+        assertEquals("## Énergie hydraulique\n\nLes barrages stockent l'eau.", cleaned)
+        val similarTitle = "## L'énergie éolienne en France\n\nNouveau contenu utile."
+        assertEquals("Nouveau contenu utile.", WriterPlan.cleanOnlinePiece(similarTitle, written))
+    }
+
+    @Test
     fun cleanLocalPieceRemovesRepeatedTailAndParasitePhrases() {
         val written = "Le début du rapport est déjà écrit."
         val piece = "Bien sûr ! Voici la suite :\nLe début du rapport est déjà écrit. La suite utile.\n" +
