@@ -141,6 +141,7 @@ fun SettingsScreen(
     var notifyAppControl by remember { mutableStateOf(prefs.notifyAppControl) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var showAccounts by remember { mutableStateOf(false) }
+    var showVoiceDiagnostic by remember { mutableStateOf(false) }
     var accountsVersion by remember { mutableIntStateOf(0) }
     val accounts = remember(accountsVersion) { OnlineLlm.loadServices(context) }
     val selectedAccount = remember(accountsVersion) { OnlineLlm.selectedServiceId(context) }
@@ -679,6 +680,10 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(onClick = { showVoiceDiagnostic = true }) {
+                Text(stringResource(R.string.voice_diag_title))
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -836,6 +841,15 @@ fun SettingsScreen(
                 },
                 onChanged = { accountsVersion++ }
             )
+        }
+    }
+
+    if (showVoiceDiagnostic) {
+        Dialog(
+            onDismissRequest = { showVoiceDiagnostic = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            VoiceDiagnosticScreen(onClose = { showVoiceDiagnostic = false })
         }
     }
 }

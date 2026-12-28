@@ -54,6 +54,8 @@ import com.harputoglu.orhun.service.TranscriptionService
 import com.harputoglu.orhun.service.WakeWordService
 import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.PermissionUtil
+import com.harputoglu.orhun.util.VoiceDiagnostics
+import com.harputoglu.orhun.util.VoiceLanguage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,6 +77,9 @@ class VoiceInputActivity : ComponentActivity() {
     private var offlineRecognizer: OfflineSpeechRecognizer? = null
     private var finished = false
     private var triedSystemFallback = false
+    private var diagnosticEngine = VoiceDiagnostics.ENGINE_ANDROID
+    private var diagnosticLanguage = ""
+    private var diagnosticModel = ""
     private val offline = mutableStateOf(false)
     private val partialText = mutableStateOf("")
     private val listening = mutableStateOf(false)
@@ -118,7 +123,8 @@ class VoiceInputActivity : ComponentActivity() {
         }
         val initialText = intent?.getStringExtra(EXTRA_INITIAL_TEXT)?.trim().orEmpty()
         if (initialText.isNotEmpty()) {
-            deliver(initialText)
+            // Le mot d'activation a déjà été enregistré avec sa phrase brute complète.
+            deliver(initialText, record = false)
         } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             == PackageManager.PERMISSION_GRANTED
         ) {
@@ -151,6 +157,9 @@ class VoiceInputActivity : ComponentActivity() {
         val prefs = UserPreferences(this)
         val model = VoskEngine.installedForLanguage(this, prefs.uiLanguage)
         if (model != null) {
+            diagnosticEngine = VoiceDiagnostics.ENGINE_VOSK
+            diagnosticLanguage = model.lang
+            diagnosticModel = model.folderName
             offline.value = true
             listening.value = true
             offlineRecognizer = OfflineSpeechRecognizer(
@@ -168,6 +177,7 @@ class VoiceInputActivity : ComponentActivity() {
                                     150
                                 )
                             } else {
+                                recordDiagnosticError(partialText.value, getString(R.string.voice_input_unavailable))
                                 showError(getString(R.string.voice_input_unavailable), modelHelp = true)
                             }
                         }
@@ -187,6 +197,7 @@ class VoiceInputActivity : ComponentActivity() {
                                         150
                                     )
                                 } else {
+                                    recordDiagnosticError(partialText.value, getString(R.string.voice_input_error_no_match))
                                     showError(getString(R.string.voice_input_error_no_match))
                                 }
                             }
@@ -200,6 +211,10 @@ class VoiceInputActivity : ComponentActivity() {
 
     private fun startSystemRecognizer() {
         if (finished) return
+        val prefs = UserPreferences(this)
+        diagnosticEngine = VoiceDiagnostics.ENGINE_ANDROID
+        diagnosticLanguage = VoiceLanguage.bcp47(prefs.uiLanguage)
+        diagnosticModel = VoiceDiagnostics.systemEngineLabel(this)
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             showError(getString(R.string.voice_input_unavailable), modelHelp = true)
             return
@@ -210,7 +225,7 @@ class VoiceInputActivity : ComponentActivity() {
         transcription?.let { runCatching { it.destroy() } }
         transcription = TranscriptionService(
             context = this,
-            language = UserPreferences(this).uiLanguage,
+            language = prefs.uiLanguage,
             onPartial = { text -> runOnUiThread { if (!finished) partialText.value = text } },
             onResult = { text -> runOnUiThread { deliver(text) } },
             onError = { code ->
@@ -221,10 +236,9 @@ class VoiceInputActivity : ComponentActivity() {
                         // Pour une panne du service de reconnaissance, proposer le modèle hors ligne.
                         val offerModel = code != SpeechRecognizer.ERROR_NO_MATCH &&
                             code != SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                        showError(
-                            getString(R.string.voice_input_error, errorLabel(code)),
-                            modelHelp = offerModel
-                        )
+                        val error = getString(R.string.voice_input_error, errorLabel(code))
+                        recordDiagnosticError(partialText.value, error)
+                        showError(error, modelHelp = offerModel)
                     }
                 }
             }
@@ -296,23 +310,51 @@ class VoiceInputActivity : ComponentActivity() {
         transcription = null
     }
 
-    private fun deliver(text: String) {
+    private fun deliver(text: String, record: Boolean = true) {
         if (finished) return
         if (text.isBlank()) {
-            showError(getString(R.string.voice_input_error_no_match))
+            val error = getString(R.string.voice_input_error_no_match)
+            if (record) recordDiagnosticError("", error)
+            showError(error)
             return
         }
         if (!OverlayService.isRunning && !PermissionUtil.hasOverlay(this)) {
-            showError(getString(R.string.voice_input_overlay_needed))
+            val error = getString(R.string.voice_input_overlay_needed)
+            if (record) recordDiagnosticError(text, error)
+            showError(error)
             return
         }
         if (!sendToOverlay(text)) {
-            showError(getString(R.string.voice_input_unavailable))
+            val error = getString(R.string.voice_input_unavailable)
+            if (record) recordDiagnosticError(text, error)
+            showError(error)
             return
+        }
+        if (record) {
+            VoiceDiagnostics.record(
+                this,
+                rawText = text,
+                engine = diagnosticEngine,
+                modelLanguage = diagnosticLanguage,
+                modelName = diagnosticModel,
+                source = VoiceDiagnostics.SOURCE_QUICK
+            )
         }
         finished = true
         listening.value = false
         finish()
+    }
+
+    private fun recordDiagnosticError(rawText: String, error: String) {
+        VoiceDiagnostics.record(
+            this,
+            rawText = rawText,
+            engine = diagnosticEngine,
+            modelLanguage = diagnosticLanguage,
+            modelName = diagnosticModel,
+            source = VoiceDiagnostics.SOURCE_QUICK,
+            error = error
+        )
     }
 
     private fun sendToOverlay(text: String): Boolean {

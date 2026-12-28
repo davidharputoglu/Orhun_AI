@@ -27,6 +27,7 @@ import com.harputoglu.orhun.util.ScenarioEngine
 import com.harputoglu.orhun.util.ScenarioExecutor
 import com.harputoglu.orhun.util.VoiceAccumulator
 import com.harputoglu.orhun.util.VoiceAnalyzer
+import com.harputoglu.orhun.util.VoiceDiagnostics
 import com.harputoglu.orhun.util.VoiceProfileStore
 import com.harputoglu.orhun.util.VoiceSignature
 import com.harputoglu.orhun.util.WakeWordMatcher
@@ -121,7 +122,7 @@ class WakeWordService : Service() {
         if (job?.isActive != true) {
             val modelPath = VoskEngine.modelDir(this, model).absolutePath
             AppLog.log("wake", "écoute démarrée (${model.displayName})")
-            job = scope.launch { listenLoop(modelPath) }
+            job = scope.launch { listenLoop(modelPath, model.lang, model.folderName) }
         }
         return START_STICKY
     }
@@ -161,7 +162,7 @@ class WakeWordService : Service() {
         )
         .build()
 
-    private suspend fun listenLoop(modelPath: String) {
+    private suspend fun listenLoop(modelPath: String, modelLang: String, modelName: String) {
         val prefs = UserPreferences(applicationContext)
         while (currentCoroutineContext().isActive) {
             if (capturePaused) {
@@ -184,7 +185,7 @@ class WakeWordService : Service() {
             val speakerThreshold = runCatching {
                 VoiceProfileStore.speakerThreshold(applicationContext)
             }.getOrDefault(VoiceProfileStore.DEFAULT_SPEAKER_THRESHOLD)
-            val command = listenOnce(modelPath, wake, sensitivity, gain, speakerRef, speakerThreshold)
+            val command = listenOnce(modelPath, wake, sensitivity, gain, speakerRef, speakerThreshold, modelLang, modelName)
             if (command != null) {
                 AppLog.log("wake", "mot d'activation détecté")
                 if (prefs.wakeHaptic) vibrate()
@@ -216,8 +217,20 @@ class WakeWordService : Service() {
         sensitivity: Float,
         gain: Float,
         speakerRef: VoiceSignature? = null,
-        speakerThreshold: Float = VoiceProfileStore.DEFAULT_SPEAKER_THRESHOLD
+        speakerThreshold: Float = VoiceProfileStore.DEFAULT_SPEAKER_THRESHOLD,
+        modelLang: String = "",
+        modelName: String = ""
     ): String? {
+        fun recordHeard(text: String) {
+            VoiceDiagnostics.record(
+                applicationContext,
+                rawText = text,
+                engine = VoiceDiagnostics.ENGINE_VOSK,
+                modelLanguage = modelLang,
+                modelName = modelName,
+                source = VoiceDiagnostics.SOURCE_WAKE
+            )
+        }
         var matched = false
         var wakeAt = 0L
         var detectedCommand = ""
@@ -239,6 +252,7 @@ class WakeWordService : Service() {
                 }
                 matched = true
                 wakeAt = SystemClock.elapsedRealtime()
+                recordHeard(text)
                 detectedCommand = WakeWordMatcher.commandAfterWake(text, wake, sensitivity)
                 if (detectedCommand.isNotBlank()) {
                     runCatching { current?.cancel() }
@@ -252,6 +266,7 @@ class WakeWordService : Service() {
                 val rest = WakeWordMatcher.commandAfterWake(text, wake, sensitivity)
                 if (rest.isNotBlank()) {
                     detectedCommand = rest
+                    recordHeard(text)
                     runCatching { current?.cancel() }
                     finished.complete(true)
                 }
