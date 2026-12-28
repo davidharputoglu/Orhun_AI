@@ -29,6 +29,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -68,34 +69,13 @@ import com.harputoglu.orhun.util.DiffLine
 import com.harputoglu.orhun.util.OrkhonRunes
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VersionCompare
+import com.harputoglu.orhun.util.WriterPlan
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** Délai maximal de la rédaction IA locale avant de rendre la main (ou le repli en ligne). */
-private const val WRITER_LOCAL_TIMEOUT_MS = 600_000L
-
-/** Nombre maximal de tokens demandés au modèle pour une rédaction longue. */
-private const val WRITER_MAX_TOKENS = 4096
-
-/** Plafond de tokens laissé au modèle local pour son contexte et sa consigne. */
-private const val WRITER_LOCAL_PROMPT_MARGIN = 512
-
-/** Vrai si la demande porte sur un document long (plusieurs pages ou beaucoup de mots). */
-private fun writerWantsLongText(prompt: String): Boolean {
-    val pages = Regex("""(\d{1,2})\s*(?:pages?|sayfalar?)\b""", RegexOption.IGNORE_CASE)
-        .findAll(prompt)
-        .mapNotNull { it.groupValues[1].toIntOrNull() }
-        .maxOrNull()
-    if (pages != null && pages >= 2) return true
-    val words = Regex("""(\d{3,5})\s*(?:mots|words|kelime)\b""", RegexOption.IGNORE_CASE)
-        .findAll(prompt)
-        .mapNotNull { it.groupValues[1].toIntOrNull() }
-        .maxOrNull()
-    return words != null && words >= 500
-}
 
 private data class TemplateOption(val id: String, val name: String, val content: String)
 
@@ -363,12 +343,15 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
     var partial by remember { mutableStateOf("") }
     var stopRequested by remember { mutableStateOf(false) }
     var localGenerationId by remember { mutableStateOf<Long?>(null) }
+    var onlineJob by remember { mutableStateOf<Job?>(null) }
+    var targetChars by remember { mutableStateOf(0) }
 
     // Si la fenêtre se ferme (changement d'écran, retour, destruction) pendant une
-    // génération locale, annuler cette génération précise.
+    // génération, annuler la génération locale et la requête en ligne.
     DisposableEffect(Unit) {
         onDispose {
             localGenerationId?.let { LlmEngine.cancelGeneration(it) }
+            onlineJob?.cancel()
         }
     }
 
@@ -427,6 +410,23 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                 }
                 if (busy) {
                     Spacer(modifier = Modifier.height(8.dp))
+                    val target = targetChars
+                    if (target > 0 && partial.isNotEmpty()) {
+                        val progress = (partial.length.toFloat() / target).coerceIn(0f, 1f)
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${(progress * 100).toInt()} %",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = partial.takeLast(600).ifBlank { stringResource(R.string.ai_thinking) },
                         style = MaterialTheme.typography.bodySmall,
@@ -459,6 +459,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                 partial = ""
                 stopRequested = false
                 localGenerationId = null
+                onlineJob?.cancel()
+                onlineJob = null
+                targetChars = 0
                 scope.launch {
                     val onlineAllowed = withContext(Dispatchers.IO) {
                         runCatching { OnlineLlm.isFallbackAllowed(context, prefs) }.getOrDefault(false)
@@ -488,12 +491,12 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     val preferOnline = onlineAllowed && runCatching {
                         OnlineLlm.isOnlineFirst(context)
                     }.getOrDefault(false)
-                    val longRequest = writerWantsLongText(userPrompt)
-                    val localMaxTokens = if (model != null) {
-                        (model.nCtx - WRITER_LOCAL_PROMPT_MARGIN).coerceIn(512, WRITER_MAX_TOKENS)
-                    } else {
-                        WRITER_MAX_TOKENS
-                    }
+                    val longRequest = WriterPlan.wantsLongText(userPrompt)
+                    val targetTokens = WriterPlan.targetTokens(userPrompt)
+                    val desiredChars = WriterPlan.targetChars(targetTokens)
+                    if (longRequest) targetChars = desiredChars
+                    val onlineReadTimeout = WriterPlan.onlineReadTimeoutMs(targetTokens)
+                    val localMaxTokens = model?.let { WriterPlan.localMaxTokens(it.nCtx) } ?: WriterPlan.MAX_TOKENS
                     var content = ""
                     var onlineFailure: GenerateResult? = null
                     var localFailure: GenerateResult? = null
@@ -508,20 +511,28 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         val service = withContext(Dispatchers.IO) {
                             runCatching { OnlineLlm.chooseServiceId(context, OnlineLlm.AUTO_ID, userPrompt) }.getOrNull()
                         }
-                        val online = withContext(Dispatchers.IO) {
-                            runCatching {
+                        var online = GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                        val job = scope.launch(Dispatchers.IO) {
+                            online = runCatching {
                                 OnlineLlm.generate(
                                     context = context,
                                     prefs = prefs,
                                     systemPrompt = system,
                                     history = listOf(ChatTurn("user", ask)),
                                     serviceId = service,
-                                    maxTokens = WRITER_MAX_TOKENS,
-                                    temperature = 0.7f
+                                    maxTokens = targetTokens,
+                                    temperature = 0.7f,
+                                    readTimeoutMs = onlineReadTimeout
                                 )
-                            }.getOrNull()
-                        } ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
-                        if (stopRequested) return ""
+                            }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                        }
+                        onlineJob = job
+                        try {
+                            job.join()
+                        } finally {
+                            if (onlineJob === job) onlineJob = null
+                        }
+                        if (stopRequested || job.isCancelled) return ""
                         val text = online.text.trim()
                         if (text.isEmpty()) onlineFailure = online
                         return text
@@ -532,55 +543,96 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         content = runOnlineWriter()
                     }
                     if (content.isEmpty() && !stopRequested && model != null) {
-                        // Le texte s'affiche au fur et à mesure. Un délai maximal et le bouton
+                        // Le texte s'affiche au fur et à mesure. Un délai par partie et le bouton
                         // Arrêter évitent une attente sans fin sur un modèle local trop lent.
-                        val sb = StringBuilder()
-                        var lastPost = 0L
-                        var timedOut = false
-                        val generationId = LlmEngine.newGenerationId()
-                        localGenerationId = generationId
-                        val timeoutJob = launch {
-                            delay(WRITER_LOCAL_TIMEOUT_MS)
-                            if (!stopRequested) {
-                                timedOut = true
-                                LlmEngine.cancelGeneration(generationId)
-                            }
+                        val maxPasses = if (longRequest) {
+                            WriterPlan.maxPasses(targetTokens, localMaxTokens)
+                        } else {
+                            1
                         }
-                        val result = try {
-                            withContext(Dispatchers.IO) {
-                                runCatching {
-                                    LlmEngine.generate(
-                                        context = context,
-                                        history = listOf(ChatTurn("user", ask)),
-                                        maxTokens = localMaxTokens,
-                                        temperature = 0.7f,
-                                        generationId = generationId
-                                    ) { piece ->
-                                        sb.append(piece)
-                                        val now = android.os.SystemClock.uptimeMillis()
-                                        if (now - lastPost >= 100) {
-                                            lastPost = now
-                                            val snapshot = sb.toString()
-                                            scope.launch {
-                                                if (busy) partial = snapshot
+                        var pass = 0
+                        while (pass < maxPasses && !stopRequested &&
+                            content.length < (if (longRequest) desiredChars else Int.MAX_VALUE)
+                        ) {
+                            val usedTokens = if (content.isBlank()) {
+                                0
+                            } else {
+                                (content.length / WriterPlan.CHARS_PER_TOKEN).toInt()
+                            }
+                            val remainingTokens = (targetTokens - usedTokens).coerceAtLeast(256)
+                            val passTokens = minOf(localMaxTokens, remainingTokens)
+                            val passAsk = if (pass == 0) {
+                                ask
+                            } else {
+                                WriterPlan.continuationPrompt(
+                                    styleInstruction = styleInstruction,
+                                    userPrompt = userPrompt,
+                                    written = content,
+                                    targetWords = WriterPlan.targetWords(userPrompt)
+                                )
+                            }
+                            partial = content
+                            val prefix = content
+                            val sb = StringBuilder()
+                            var lastPost = 0L
+                            var timedOut = false
+                            val generationId = LlmEngine.newGenerationId()
+                            localGenerationId = generationId
+                            val timeoutJob = launch {
+                                delay(WriterPlan.localPassTimeoutMs(passTokens))
+                                if (!stopRequested) {
+                                    timedOut = true
+                                    LlmEngine.cancelGeneration(generationId)
+                                }
+                            }
+                            val result = try {
+                                withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        LlmEngine.generate(
+                                            context = context,
+                                            history = listOf(ChatTurn("user", passAsk)),
+                                            maxTokens = passTokens,
+                                            temperature = 0.7f,
+                                            generationId = generationId
+                                        ) { piece ->
+                                            sb.append(piece)
+                                            val now = android.os.SystemClock.uptimeMillis()
+                                            if (now - lastPost >= 100) {
+                                                lastPost = now
+                                                val snapshot = prefix + sb.toString()
+                                                scope.launch {
+                                                    if (busy) partial = snapshot
+                                                }
                                             }
                                         }
-                                    }
-                                }.getOrNull()
+                                    }.getOrNull()
+                                }
+                            } finally {
+                                timeoutJob.cancel()
+                                if (localGenerationId == generationId) localGenerationId = null
                             }
-                        } finally {
-                            timeoutJob.cancel()
-                            if (localGenerationId == generationId) localGenerationId = null
-                        }
-                        if (!stopRequested) {
-                            if (timedOut && (result == null || result.cancelled)) {
+                            if (stopRequested) break
+                            if (timedOut) {
                                 localFailure = GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
-                            } else if (result != null) {
-                                localFailure = result
-                                if (!timedOut) content = result.text.trim()
-                            } else {
-                                localFailure = GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
+                                break
                             }
+                            val piece = result?.text?.trim().orEmpty()
+                            if (piece.isEmpty()) {
+                                localFailure = result?.takeIf { it.errorCode != 0 }
+                                    ?: GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
+                                break
+                            }
+                            content = if (content.isBlank()) {
+                                piece
+                            } else {
+                                content.trimEnd() + "\n\n" + piece.trimStart()
+                            }
+                            localFailure = null
+                            partial = content
+                            pass++
+                            if (!longRequest) break
+                            if (result != null && result.errorCode != 0) break
+                            if (content.length >= desiredChars) break
                         }
                     }
                     if (content.isEmpty() && !stopRequested && onlineAllowed && !onlineTried) {
@@ -589,6 +641,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     if (stopRequested || content.isEmpty()) {
                         busy = false
                         partial = ""
+                        targetChars = 0
                         error = if (stopRequested) {
                             context.getString(R.string.ai_cancelled)
                         } else {
@@ -610,6 +663,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     val id = withContext(Dispatchers.IO) { dao.insertDocument(entity) }
                     busy = false
                     partial = ""
+                    targetChars = 0
                     onCreated(entity.copy(id = id))
                 }
             }) {
@@ -620,6 +674,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
             TextButton(onClick = {
                 if (busy) {
                     stopRequested = true
+                    onlineJob?.cancel()
                     localGenerationId?.let { LlmEngine.cancelGeneration(it) }
                 } else {
                     onDismiss()
