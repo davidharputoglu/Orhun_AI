@@ -31,4 +31,44 @@ object InstalledApps {
             .distinctBy { it.packageName }
             .sortedWith(compareBy(collator) { it.label.lowercase(Locale.getDefault()) })
     }
+
+    /**
+     * Retrouve l'application la plus proche du nom demandé (nom exact, début, partie du nom,
+     * mots dans un autre ordre ou petite faute). Fonction pure, sans accès Android.
+     */
+    fun match(query: String, apps: List<App>): App? {
+        val qNorm = PhoneticMatcher.normalize(query)
+        if (qNorm.isEmpty()) return null
+        val qFlat = qNorm.replace(" ", "")
+        if (qFlat.length < 2) return null
+        val qTokens = qNorm.split(' ').filter { it.length >= 2 }
+        return apps.mapNotNull { app ->
+            val norm = PhoneticMatcher.normalize(app.label)
+            if (norm.isEmpty()) return@mapNotNull null
+            val flat = norm.replace(" ", "")
+            val score: Int? = when {
+                norm == qNorm || flat == qFlat -> 0
+                qFlat.length >= 2 && flat.startsWith(qFlat) -> 1
+                qFlat.length >= 2 && flat.contains(qFlat) ->
+                    2 + (flat.length - qFlat.length).coerceAtMost(8)
+                else -> {
+                    val labelTokens = norm.split(' ').filter { it.isNotBlank() }
+                    val allTokens = qTokens.isNotEmpty() && qTokens.all { qt ->
+                        labelTokens.any { lt -> lt == qt || lt.startsWith(qt) }
+                    }
+                    if (allTokens) 12
+                    else {
+                        val fuzzy = PhoneticMatcher.matchScore(qNorm, app.label)
+                            ?: PhoneticMatcher.matchScore(qFlat, flat)
+                        if (fuzzy != null && fuzzy <= 15) fuzzy else null
+                    }
+                }
+            }
+            score?.let { app to it }
+        }.minWithOrNull(
+            compareBy<Pair<App, Int>> { it.second }
+                .thenBy { it.first.label.length }
+                .thenBy { it.first.label.lowercase(Locale.ROOT) }
+        )?.first
+    }
 }

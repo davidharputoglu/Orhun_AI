@@ -12,19 +12,6 @@ import com.harputoglu.orhun.service.OrhunNotificationListener
  */
 object SystemController {
 
-    private val packageAliases = mapOf(
-        "youtube" to "com.google.android.youtube",
-        "whatsapp" to "com.whatsapp",
-        "spotify" to "com.spotify.music",
-        "gmail" to "com.google.android.gm",
-        "mail" to "com.google.android.gm",
-        "maps" to "com.google.android.apps.maps",
-        "google maps" to "com.google.android.apps.maps",
-        "chrome" to "com.android.chrome",
-        "youtube music" to "com.google.android.apps.youtube.music",
-        "play store" to "com.android.vending"
-    )
-
     fun volumeUp(context: Context): Boolean = adjustVolume(context, AudioManager.ADJUST_RAISE)
 
     fun volumeDown(context: Context): Boolean = adjustVolume(context, AudioManager.ADJUST_LOWER)
@@ -59,24 +46,10 @@ object SystemController {
             android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
         ) == true
 
-    /** Ouvre une application par son nom courant, son libellé ou son identifiant de paquet. */
+    /** Ouvre n'importe quelle application lancable par son nom, un alias ou son identifiant de paquet. */
     fun openApp(context: Context, query: String): Boolean {
-        val pm = context.packageManager
-        val q = query.lowercase().trim()
-        val candidates = ArrayList<String>()
-        packageAliases[q]?.let { candidates.add(it) }
-        if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) candidates.add(q)
-        for (pkg in candidates) {
-            val intent = pm.getLaunchIntentForPackage(pkg) ?: continue
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (runCatching { context.startActivity(intent) }.isSuccess) return true
-        }
-        val apps = runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())
-        val match = apps.firstOrNull { info ->
-            pm.getApplicationLabel(info).toString().lowercase().contains(q) &&
-                pm.getLaunchIntentForPackage(info.packageName) != null
-        } ?: return false
-        val intent = pm.getLaunchIntentForPackage(match.packageName) ?: return false
+        val resolved = CommandRouter.resolveApp(context, query) ?: return false
+        val intent = context.packageManager.getLaunchIntentForPackage(resolved.first) ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { context.startActivity(intent) }.isSuccess
     }
