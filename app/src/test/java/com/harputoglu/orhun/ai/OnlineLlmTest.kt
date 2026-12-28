@@ -75,6 +75,18 @@ class OnlineLlmTest {
     }
 
     @Test
+    fun retryAfterReadsHeaderAndBody() {
+        assertEquals(45_000L, OnlineLlm.retryAfterMs("", "45"))
+        assertEquals(
+            13_000L,
+            OnlineLlm.retryAfterMs(
+                """{"error":{"code":"FREE_LIMIT","message":"Retry after 13s, or get a key"}}"""
+            )
+        )
+        assertEquals(0L, OnlineLlm.retryAfterMs("""{"error":{"message":"quota"}}"""))
+    }
+
+    @Test
     fun normalizeServiceFixesWrongEndpointAndKeepsCustomAddress() {
         val wrong = OnlineService("huggingface", "Hugging Face", "https://api.mistral.ai/v1", "mistral-small-latest", "hf_x")
         val fixed = OnlineLlm.normalizeService(wrong)
