@@ -101,7 +101,11 @@
     <string name="voice_diag_listening">Listening…</string>
     <string name="voice_diag_partial">Current text</string>
     <string name="voice_diag_copy">Copy text</string>
+    <string name="voice_diag_copy_all">Copy all</string>
     <string name="voice_diag_copied">Text copied.</string>
+    <string name="voice_diag_all_copied">Full diagnostic copied.</string>
+    <string name="voice_diag_share">Share</string>
+    <string name="voice_diag_share_title">Share voice diagnostics</string>
     <string name="voice_diag_clear">Clear diagnostics</string>
     <string name="voice_diag_cleared">Diagnostics cleared.</string>
     <string name="voice_diag_no_engine">No recognition engine available. Install a Vosk model or enable Android recognition.</string>

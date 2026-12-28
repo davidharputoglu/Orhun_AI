@@ -1,9 +1,11 @@
 package com.harputoglu.orhun.ui
 
 import android.Manifest
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -395,10 +397,11 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("voice_diag_engine")
                     )
+                    val languageText = languageLabel(rec.modelLanguage)
                     Text(
                         text = stringResource(
                             R.string.voice_diag_model_language,
-                            languageLabel(rec.modelLanguage)
+                            languageText
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("voice_diag_language")
@@ -417,6 +420,13 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                         SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
                             .format(Date(rec.timestamp))
                     }
+                    val reportText = VoiceDiagnostics.formatReport(
+                        record = rec,
+                        engineLabel = engineText,
+                        languageLabel = languageText,
+                        sourceLabel = sourceLabel,
+                        dateLabel = stamp
+                    )
                     Text(
                         text = stringResource(R.string.voice_diag_when, stamp),
                         style = MaterialTheme.typography.bodySmall,
@@ -454,6 +464,45 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                             }
                         ) {
                             Text(stringResource(R.string.voice_diag_clear))
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row {
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    clipboard?.setPrimaryClip(
+                                        ClipData.newPlainText("Orhun diagnostic vocal", reportText)
+                                    )
+                                }
+                                message = context.getString(R.string.voice_diag_all_copied)
+                            }
+                        ) {
+                            Text(stringResource(R.string.voice_diag_copy_all))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(
+                                        Intent.EXTRA_SUBJECT,
+                                        context.getString(R.string.voice_diag_share_title)
+                                    )
+                                    putExtra(Intent.EXTRA_TEXT, reportText)
+                                }
+                                val chooser = Intent.createChooser(
+                                    share,
+                                    context.getString(R.string.voice_diag_share_title)
+                                )
+                                if (context !is Activity) {
+                                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                runCatching { context.startActivity(chooser) }
+                            }
+                        ) {
+                            Text(stringResource(R.string.voice_diag_share))
                         }
                     }
                 }

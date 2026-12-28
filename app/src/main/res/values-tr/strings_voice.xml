@@ -101,7 +101,11 @@
     <string name="voice_diag_listening">Dinleniyor…</string>
     <string name="voice_diag_partial">Geçerli metin</string>
     <string name="voice_diag_copy">Metni kopyala</string>
+    <string name="voice_diag_copy_all">Tümünü kopyala</string>
     <string name="voice_diag_copied">Metin kopyalandı.</string>
+    <string name="voice_diag_all_copied">Tüm tanılama kopyalandı.</string>
+    <string name="voice_diag_share">Paylaş</string>
+    <string name="voice_diag_share_title">Ses tanılamayı paylaş</string>
     <string name="voice_diag_clear">Tanılamayı temizle</string>
     <string name="voice_diag_cleared">Tanılama temizlendi.</string>
     <string name="voice_diag_no_engine">Kullanılabilir tanıma motoru yok. Bir Vosk modeli kurun veya Android tanımayı etkinleştirin.</string>

@@ -101,7 +101,11 @@
     <string name="voice_diag_listening">Écoute en cours…</string>
     <string name="voice_diag_partial">Texte en cours</string>
     <string name="voice_diag_copy">Copier le texte</string>
+    <string name="voice_diag_copy_all">Copier tout</string>
     <string name="voice_diag_copied">Texte copié.</string>
+    <string name="voice_diag_all_copied">Tout le diagnostic est copié.</string>
+    <string name="voice_diag_share">Partager</string>
+    <string name="voice_diag_share_title">Partager le diagnostic vocal</string>
     <string name="voice_diag_clear">Effacer le diagnostic</string>
     <string name="voice_diag_cleared">Diagnostic effacé.</string>
     <string name="voice_diag_no_engine">Aucun moteur de reconnaissance disponible. Installez un modèle Vosk ou activez la reconnaissance Android.</string>
