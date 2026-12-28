@@ -8,16 +8,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -48,6 +54,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.OnlineOAuth
@@ -87,6 +95,7 @@ fun OnlineAccountsScreen(
     var formModel by remember { mutableStateOf("") }
     var formAdvanced by remember { mutableStateOf(false) }
     var formMessage by remember { mutableStateOf("") }
+    var formMessageIsError by remember { mutableStateOf(false) }
     var providerMenu by remember { mutableStateOf(false) }
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
     var modelsMenu by remember { mutableStateOf(false) }
@@ -98,6 +107,21 @@ fun OnlineAccountsScreen(
         oauthJob?.cancel()
         oauthJob = null
         oauthBusy = false
+    }
+
+    fun showFormError(text: String) {
+        formMessage = text
+        formMessageIsError = true
+    }
+
+    fun showFormStatus(text: String) {
+        formMessage = text
+        formMessageIsError = false
+    }
+
+    fun clearFormMessage() {
+        formMessage = ""
+        formMessageIsError = false
     }
 
     fun openAdd() {
@@ -113,7 +137,7 @@ fun OnlineAccountsScreen(
         models = emptyList()
         modelsMenu = false
         modelsBusy = false
-        formMessage = ""
+        clearFormMessage()
         editingId = null
         adding = true
         message = ""
@@ -133,7 +157,7 @@ fun OnlineAccountsScreen(
         models = emptyList()
         modelsMenu = false
         modelsBusy = false
-        formMessage = ""
+        clearFormMessage()
         editingId = account.id
         adding = false
         message = ""
@@ -146,7 +170,7 @@ fun OnlineAccountsScreen(
         providerMenu = false
         modelsMenu = false
         models = emptyList()
-        formMessage = ""
+        clearFormMessage()
     }
 
     fun formService(): OnlineService {
@@ -164,15 +188,15 @@ fun OnlineAccountsScreen(
 
     fun startOAuth() {
         if (prefs.incognito) {
-            formMessage = context.getString(R.string.finsearch_blocked)
+            showFormError(context.getString(R.string.finsearch_blocked))
             return
         }
         if (oauthBusy) return
         if (!OnlineLlm.canUseInternet(context, prefs) || Http.quotaExceeded()) {
-            formMessage = context.getString(R.string.online_oauth_failed)
+            showFormError(context.getString(R.string.online_oauth_failed))
             return
         }
-        formMessage = ""
+        clearFormMessage()
         oauthBusy = true
         oauthJob = scope.launch {
             try {
@@ -189,10 +213,10 @@ fun OnlineAccountsScreen(
                 }
                 result.onSuccess { key ->
                     formKey = key
-                    formMessage = context.getString(R.string.online_oauth_done)
+                    showFormStatus(context.getString(R.string.online_oauth_done))
                 }.onFailure { error ->
                     if (error is kotlinx.coroutines.CancellationException) throw error
-                    formMessage = context.getString(R.string.online_oauth_failed)
+                    showFormError(context.getString(R.string.online_oauth_failed))
                 }
             } finally {
                 oauthBusy = false
@@ -214,22 +238,22 @@ fun OnlineAccountsScreen(
 
     fun saveForm() {
         if (prefs.incognito) {
-            formMessage = context.getString(R.string.finsearch_blocked)
+            showFormError(context.getString(R.string.finsearch_blocked))
             return
         }
         val preset = OnlineLlm.preset(formProvider)
         val current = OnlineLlm.normalizeService(formService())
         when {
             preset?.requiresKey == true && current.apiKey.isBlank() -> {
-                formMessage = context.getString(R.string.online_service_key_needed)
+                showFormError(context.getString(R.string.online_service_key_needed))
                 return
             }
             OnlineLlm.endpointUrl(current.endpoint).isEmpty() || current.model.isBlank() -> {
-                formMessage = context.getString(R.string.finsearch_online_unconfigured)
+                showFormError(context.getString(R.string.finsearch_online_unconfigured))
                 return
             }
             !OnlineLlm.isUrlAllowed(current.endpoint, allowLocalHttp) -> {
-                formMessage = context.getString(R.string.online_http_blocked)
+                showFormError(context.getString(R.string.online_http_blocked))
                 return
             }
         }
@@ -253,7 +277,7 @@ fun OnlineAccountsScreen(
             nextSelection = OnlineLlm.AUTO_ID
         }
         if (!OnlineLlm.saveServices(context, nextList, nextSelection)) {
-            formMessage = context.getString(R.string.finsearch_save_failed)
+            showFormError(context.getString(R.string.finsearch_save_failed))
             return
         }
         closeForm()
@@ -417,214 +441,299 @@ fun OnlineAccountsScreen(
                 }
             }
 
-            if (adding || editingId != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+
+    if (adding || editingId != null) {
+        Dialog(
+            onDismissRequest = { if (!oauthBusy && !modelsBusy) closeForm() },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.92f),
+                    shape = RoundedCornerShape(24.dp),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 8.dp,
+                    color = MaterialTheme.colorScheme.surface
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = stringResource(
-                                if (editingId != null) R.string.online_accounts_edit_title
-                                else R.string.online_accounts_add
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.online_simple_provider),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Box {
-                            TextButton(onClick = { providerMenu = true }, enabled = !prefs.incognito) {
-                                Text(
-                                    OnlineLlm.preset(formProvider)?.label
-                                        ?: stringResource(R.string.online_simple_custom)
-                                )
-                            }
-                            DropdownMenu(expanded = providerMenu, onDismissRequest = { providerMenu = false }) {
-                                OnlineLlm.PRESETS.forEach { provider ->
-                                    DropdownMenuItem(
-                                        text = { Text(provider.label) },
-                                        onClick = {
-                                            providerMenu = false
-                                            cancelOAuth()
-                                            formProvider = provider.id
-                                            val def = OnlineLlm.defaultService(provider.id)
-                                            formEndpoint = def.endpoint
-                                            formModel = def.model
-                                            formAdvanced = false
-                                            models = emptyList()
-                                            modelsMenu = false
-                                            formMessage = ""
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                        OutlinedTextField(
-                            value = formName,
-                            onValueChange = { formName = it.take(40) },
-                            label = { Text(stringResource(R.string.online_accounts_name)) },
-                            singleLine = true,
-                            enabled = !prefs.incognito,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.online_simple_key_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        OutlinedTextField(
-                            value = formKey,
-                            onValueChange = {
-                                formKey = it.trim().take(300)
-                                if (formMessage.isNotBlank()) formMessage = ""
-                            },
-                            label = { Text(stringResource(R.string.online_simple_key)) },
-                            singleLine = true,
-                            enabled = !prefs.incognito,
-                            visualTransformation = PasswordVisualTransformation(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (OnlineLlm.preset(formProvider)?.oauth == true) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = stringResource(R.string.online_oauth_note),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            OutlinedButton(
-                                onClick = { startOAuth() },
-                                enabled = !prefs.incognito && !oauthBusy,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                if (oauthBusy) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                }
-                                Text(stringResource(R.string.online_oauth_signin))
-                            }
-                            if (oauthBusy) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = stringResource(R.string.online_oauth_wait),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(onClick = { cancelOAuth() }) {
-                                        Text(stringResource(R.string.action_cancel))
-                                    }
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        OutlinedTextField(
-                            value = formEndpoint,
-                            onValueChange = { formEndpoint = it.take(200) },
-                            label = { Text(stringResource(R.string.finsearch_online_url)) },
-                            singleLine = true,
-                            enabled = !prefs.incognito && (formAdvanced || formProvider == "custom"),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = formModel,
-                                onValueChange = { formModel = it.take(120) },
-                                label = { Text(stringResource(R.string.finsearch_online_model)) },
-                                singleLine = true,
-                                enabled = !prefs.incognito,
+                                text = stringResource(
+                                    if (editingId != null) R.string.online_accounts_edit_title
+                                    else R.string.online_accounts_add
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            IconButton(onClick = { if (!oauthBusy && !modelsBusy) closeForm() }) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.action_cancel)
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.online_simple_provider),
+                                style = MaterialTheme.typography.labelMedium
+                            )
                             Box {
-                                TextButton(
-                                    onClick = {
-                                        when {
-                                            prefs.incognito -> formMessage = context.getString(R.string.finsearch_blocked)
-                                            OnlineLlm.preset(formProvider)?.requiresKey == true && formKey.isBlank() ->
-                                                formMessage = context.getString(R.string.online_service_key_needed)
-                                            !OnlineLlm.isUrlAllowed(formEndpoint, allowLocalHttp) ->
-                                                formMessage = context.getString(R.string.online_http_blocked)
-                                            !OnlineLlm.canUseInternet(context, prefs) ->
-                                                formMessage = context.getString(R.string.online_oauth_failed)
-                                            else -> {
-                                                modelsBusy = true
-                                                formMessage = ""
-                                                scope.launch {
-                                                    val res = OnlineLlm.listModels(context, formService())
-                                                    modelsBusy = false
-                                                    res.onSuccess { list ->
-                                                        models = list
-                                                        modelsMenu = true
-                                                    }.onFailure {
-                                                        models = emptyList()
-                                                        formMessage = context.getString(R.string.finsearch_online_failed)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    },
-                                    enabled = !prefs.incognito && !modelsBusy
-                                ) {
-                                    if (modelsBusy) {
-                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                    } else {
-                                        Text(stringResource(R.string.online_choose_model))
-                                    }
+                                TextButton(onClick = { providerMenu = true }, enabled = !prefs.incognito) {
+                                    Text(
+                                        OnlineLlm.preset(formProvider)?.label
+                                            ?: stringResource(R.string.online_simple_custom)
+                                    )
                                 }
-                                DropdownMenu(expanded = modelsMenu, onDismissRequest = { modelsMenu = false }) {
-                                    models.forEach { modelId ->
+                                DropdownMenu(expanded = providerMenu, onDismissRequest = { providerMenu = false }) {
+                                    OnlineLlm.PRESETS.forEach { provider ->
                                         DropdownMenuItem(
-                                            text = { Text(modelId) },
+                                            text = { Text(provider.label) },
                                             onClick = {
-                                                formModel = modelId
+                                                providerMenu = false
+                                                cancelOAuth()
+                                                formProvider = provider.id
+                                                val def = OnlineLlm.defaultService(provider.id)
+                                                formEndpoint = def.endpoint
+                                                formModel = def.model
+                                                formAdvanced = false
+                                                models = emptyList()
                                                 modelsMenu = false
-                                                formMessage = ""
+                                                clearFormMessage()
                                             }
                                         )
                                     }
                                 }
                             }
-                        }
-                        if (formMessage.isNotBlank()) {
+                            OutlinedTextField(
+                                value = formName,
+                                onValueChange = { formName = it.take(40) },
+                                label = { Text(stringResource(R.string.online_accounts_name)) },
+                                singleLine = true,
+                                enabled = !prefs.incognito,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = formMessage,
+                                text = stringResource(R.string.online_simple_key_hint),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (formProvider != "custom") {
-                                TextButton(onClick = { formAdvanced = !formAdvanced }, enabled = !prefs.incognito) {
-                                    Text(
-                                        if (formAdvanced) stringResource(R.string.online_simple_advanced_hide)
-                                        else stringResource(R.string.online_simple_advanced)
-                                    )
+                            OutlinedTextField(
+                                value = formKey,
+                                onValueChange = {
+                                    formKey = it.trim().take(300)
+                                    if (formMessage.isNotBlank()) clearFormMessage()
+                                },
+                                label = { Text(stringResource(R.string.online_simple_key)) },
+                                singleLine = true,
+                                enabled = !prefs.incognito,
+                                visualTransformation = PasswordVisualTransformation(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (OnlineLlm.preset(formProvider)?.oauth == true) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = stringResource(R.string.online_oauth_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                OutlinedButton(
+                                    onClick = { startOAuth() },
+                                    enabled = !prefs.incognito && !oauthBusy,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    if (oauthBusy) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                    }
+                                    Text(stringResource(R.string.online_oauth_signin))
+                                }
+                                if (oauthBusy) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = stringResource(R.string.online_oauth_wait),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(onClick = { cancelOAuth() }) {
+                                            Text(stringResource(R.string.action_cancel))
+                                        }
+                                    }
                                 }
                             }
-                            Spacer(modifier = Modifier.weight(1f))
-                            TextButton(onClick = { closeForm() }, enabled = !prefs.incognito) {
-                                Text(stringResource(R.string.action_cancel))
+                            Spacer(modifier = Modifier.height(4.dp))
+                            OutlinedTextField(
+                                value = formEndpoint,
+                                onValueChange = { formEndpoint = it.take(200) },
+                                label = { Text(stringResource(R.string.finsearch_online_url)) },
+                                singleLine = true,
+                                enabled = !prefs.incognito && (formAdvanced || formProvider == "custom"),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = formModel,
+                                    onValueChange = { formModel = it.take(120) },
+                                    label = { Text(stringResource(R.string.finsearch_online_model)) },
+                                    singleLine = true,
+                                    enabled = !prefs.incognito,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Box {
+                                    TextButton(
+                                        onClick = {
+                                            when {
+                                                prefs.incognito -> showFormError(context.getString(R.string.finsearch_blocked))
+                                                OnlineLlm.preset(formProvider)?.requiresKey == true && formKey.isBlank() ->
+                                                    showFormError(context.getString(R.string.online_service_key_needed))
+                                                !OnlineLlm.isUrlAllowed(formEndpoint, allowLocalHttp) ->
+                                                    showFormError(context.getString(R.string.online_http_blocked))
+                                                !OnlineLlm.canUseInternet(context, prefs) ->
+                                                    showFormError(context.getString(R.string.online_oauth_failed))
+                                                else -> {
+                                                    modelsBusy = true
+                                                    clearFormMessage()
+                                                    scope.launch {
+                                                        val res = OnlineLlm.listModels(context, formService())
+                                                        modelsBusy = false
+                                                        res.onSuccess { list ->
+                                                            models = list
+                                                            modelsMenu = true
+                                                        }.onFailure {
+                                                            models = emptyList()
+                                                            showFormError(context.getString(R.string.finsearch_online_failed))
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        enabled = !prefs.incognito && !modelsBusy
+                                    ) {
+                                        if (modelsBusy) {
+                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                        } else {
+                                            Text(stringResource(R.string.online_choose_model))
+                                        }
+                                    }
+                                    DropdownMenu(expanded = modelsMenu, onDismissRequest = { modelsMenu = false }) {
+                                        models.forEach { modelId ->
+                                            DropdownMenuItem(
+                                                text = { Text(modelId) },
+                                                onClick = {
+                                                    formModel = modelId
+                                                    modelsMenu = false
+                                                    clearFormMessage()
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            Button(onClick = { saveForm() }, enabled = !prefs.incognito) {
-                                Text(stringResource(R.string.finsearch_save))
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 3.dp,
+                            shadowElevation = 6.dp
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                            ) {
+                                if (formMessage.isNotBlank()) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (formMessageIsError) {
+                                            MaterialTheme.colorScheme.errorContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        },
+                                        contentColor = if (formMessageIsError) {
+                                            MaterialTheme.colorScheme.onErrorContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        }
+                                    ) {
+                                        Text(
+                                            text = formMessage,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                }
+                                if (formProvider != "custom") {
+                                    Row(modifier = Modifier.fillMaxWidth()) {
+                                        TextButton(
+                                            onClick = { formAdvanced = !formAdvanced },
+                                            enabled = !prefs.incognito
+                                        ) {
+                                            Text(
+                                                if (formAdvanced) stringResource(R.string.online_simple_advanced_hide)
+                                                else stringResource(R.string.online_simple_advanced)
+                                            )
+                                        }
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { closeForm() },
+                                        enabled = !prefs.incognito,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(stringResource(R.string.action_cancel))
+                                    }
+                                    Button(
+                                        onClick = { saveForm() },
+                                        enabled = !prefs.incognito,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(stringResource(R.string.finsearch_save), maxLines = 1)
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
