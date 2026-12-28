@@ -164,6 +164,10 @@ class WriterPlanTest {
         assertEquals(WriterPlan.MAX_REQUEST_PAGES * WriterPlan.WORDS_PER_PAGE, WriterPlan.targetWords(prompt))
         assertEquals(WriterPlan.MAX_TARGET_TOKENS, WriterPlan.targetTokens(prompt))
         assertFalse(WriterPlan.exceedsPageLimit("Rédige un rapport de 20 pages"))
+        assertTrue(WriterPlan.atMaxPageLimit(prompt))
+        assertTrue(WriterPlan.atMaxPageLimit("Rédige un rapport de 30 pages"))
+        assertTrue(WriterPlan.atMaxPageLimit("Écris 13500 mots"))
+        assertFalse(WriterPlan.atMaxPageLimit("Rédige un rapport de 20 pages"))
     }
 
     @Test

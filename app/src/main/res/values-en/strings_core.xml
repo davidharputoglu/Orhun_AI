@@ -157,6 +157,7 @@
     <string name="writer_small_model_facts">Facts, numbers and dates written by a small local model may be wrong. Check them before using the document.</string>
     <string name="writer_pages_limit">Limit: up to %1$d pages.</string>
     <string name="writer_pages_limit_reached">The request exceeds the limit: the document is limited to %1$d pages maximum.</string>
+    <string name="writer_max_length_reached">Maximum length reached: %1$d pages maximum.</string>
 
     <!-- Contacts: permissions -->
     <string name="contacts_incognito_blocked">Action disabled in incognito mode or Child profile.</string>

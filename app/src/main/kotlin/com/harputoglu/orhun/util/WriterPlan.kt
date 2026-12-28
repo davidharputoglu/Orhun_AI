@@ -120,6 +120,11 @@ object WriterPlan {
     fun exceedsPageLimit(prompt: String): Boolean =
         (requestedPages(prompt) ?: 0) > MAX_REQUEST_PAGES
 
+    /** Vrai si la demande atteint la longueur maximale du document (plafond de pages). */
+    fun atMaxPageLimit(prompt: String): Boolean =
+        (requestedPages(prompt) ?: 0) >= MAX_REQUEST_PAGES ||
+            (targetWords(prompt) ?: 0) >= MAX_REQUEST_PAGES * WORDS_PER_PAGE
+
     /** Vrai si la demande porte sur un document long (plusieurs pages ou beaucoup de mots). */
     fun wantsLongText(prompt: String): Boolean =
         (requestedPages(prompt) ?: 0) >= 2 || (requestedWords(prompt) ?: 0) >= 500

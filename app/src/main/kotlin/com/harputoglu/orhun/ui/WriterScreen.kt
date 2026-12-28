@@ -681,7 +681,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             desiredChars
                         }
                         val localLong = longRequest || smallTooLong
-                        localWarning = when {
+                        val smallWarning = when {
                             smallTooLong -> context.getString(
                                 R.string.writer_small_model_warning,
                                 model.displayName,
@@ -691,6 +691,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             smallModel -> context.getString(R.string.writer_small_model_facts)
                             else -> null
                         }
+                        localWarning = smallWarning
                         localWarning?.let { warning = it }
                         // Le texte s'affiche au fur et à mesure. Un délai par partie et le bouton
                         // Arrêter évitent une attente sans fin sur un modèle local trop lent.
@@ -822,6 +823,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         }
                         if (WriterPlan.exceedsPageLimit(userPrompt)) {
                             add(context.getString(R.string.writer_pages_limit_reached, WriterPlan.MAX_REQUEST_PAGES))
+                        } else if (WriterPlan.atMaxPageLimit(userPrompt)) {
+                            add(context.getString(R.string.writer_max_length_reached, WriterPlan.MAX_REQUEST_PAGES))
                         }
                         if ((onlineUsed || localUsed) && completeness.shorterThanRequested) {
                             add(

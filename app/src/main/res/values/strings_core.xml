@@ -157,6 +157,7 @@
     <string name="writer_small_model_facts">Les faits, chiffres et dates écrits par un petit modèle local peuvent être faux. Vérifiez-les avant d’utiliser le document.</string>
     <string name="writer_pages_limit">Plafond : %1$d pages maximum.</string>
     <string name="writer_pages_limit_reached">La demande dépasse le plafond : le document est limité à %1$d pages maximum.</string>
+    <string name="writer_max_length_reached">Longueur maximale atteinte : %1$d pages maximum.</string>
 
     <!-- Contacts : permissions -->
     <string name="contacts_incognito_blocked">Action désactivée en mode incognito ou profil Enfant.</string>
