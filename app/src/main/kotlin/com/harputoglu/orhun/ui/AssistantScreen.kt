@@ -84,6 +84,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.AiErrors
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.DeviceProfile
 import com.harputoglu.orhun.ai.DeviceProfiles
@@ -321,7 +322,6 @@ fun AssistantScreen() {
             val slowLocal = model != null && ModelAdvisor.isSlowOnDevice(profile, model)
             val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
             var localTimedOut = false
-            var result = GenerateResult("", errorCode = if (model == null) -31 else -1)
             suspend fun runLocal(): GenerateResult {
                 streaming = ""
                 val sb = StringBuilder()
@@ -350,46 +350,41 @@ fun AssistantScreen() {
             }
             // IA en ligne d'abord si l'utilisateur l'a demandé ou si le modèle local est lent
             // sur cet appareil ; sinon modèle local d'abord, puis IA en ligne en secours.
-            if (onlineFirst) {
+            val result: GenerateResult = if (onlineFirst) {
                 val online = generateOnline()
                 when {
-                    stopRequested -> result = GenerateResult("", cancelled = true)
-                    online.text.isNotBlank() -> result = online
-                    model != null -> result = runLocal()
+                    stopRequested -> GenerateResult("", cancelled = true)
+                    online.text.isNotBlank() -> online
+                    model != null -> {
+                        val local = runLocal()
+                        val localNorm = if (localTimedOut && local.cancelled) {
+                            GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
+                        } else local
+                        if (localNorm.text.isNotBlank()) localNorm
+                        else AiErrors.preferredFailure(online, localNorm)
+                    }
+                    else -> online
                 }
             } else if (model != null) {
-                result = runLocal()
-                if (!stopRequested) {
-                    val stoppedByTimeout = localTimedOut && result.cancelled
-                    // Repli en ligne si le modèle local a expiré ou échoue, comme le robot.
-                    if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
-                        val online = generateOnline()
-                        when {
-                            stopRequested -> result = GenerateResult("", cancelled = true)
-                            online.text.isNotBlank() -> {
-                                result = online
-                                localTimedOut = false
-                            }
-                            stoppedByTimeout -> {
-                                result = GenerateResult("", errorCode = -1)
-                                localTimedOut = false
-                            }
-                        }
+                val local = runLocal()
+                val localNorm = if (localTimedOut && local.cancelled) {
+                    GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
+                } else local
+                if (!stopRequested && !localNorm.cancelled && onlineAllowed && localNorm.text.isBlank()) {
+                    val online = generateOnline()
+                    when {
+                        stopRequested -> GenerateResult("", cancelled = true)
+                        online.text.isNotBlank() -> online
+                        else -> AiErrors.preferredFailure(online, localNorm)
                     }
+                } else {
+                    localNorm
                 }
+            } else {
+                val online = generateOnline()
+                if (stopRequested) GenerateResult("", cancelled = true) else online
             }
-            if (localTimedOut && result.cancelled) {
-                result = GenerateResult("", errorCode = -1)
-            }
-            val rawAnswer = result.text.ifBlank {
-                when {
-                    result.cancelled -> context.getString(R.string.ai_cancelled)
-                    result.errorCode == -20 -> context.getString(R.string.ai_not_installed)
-                    result.errorCode == -2 -> context.getString(R.string.ai_error_context)
-                    result.errorCode == -30 || result.errorCode == -31 -> context.getString(R.string.finsearch_online_failed)
-                    else -> context.getString(R.string.ai_error_generic)
-                }
-            }
+            val rawAnswer = result.text.ifBlank { AiErrors.message(context, result) }
             val answer = childSafe(rawAnswer)
             streaming = null
             keep("orhun", answer)

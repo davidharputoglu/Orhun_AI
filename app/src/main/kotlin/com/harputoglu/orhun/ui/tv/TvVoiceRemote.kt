@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.AiErrors
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.GenerateResult
@@ -163,7 +164,6 @@ object TvVoiceRemote {
         val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
         val history = listOf(ChatTurn("user", clean))
         var localTimedOut = false
-        var result = GenerateResult("", errorCode = if (model == null) -31 else -1)
 
         suspend fun runLocal(): GenerateResult {
             val generationId = LlmEngine.newGenerationId()
@@ -179,7 +179,7 @@ object TvVoiceRemote {
                         }
                     }
                     try {
-                        withContext(Dispatchers.IO) {
+                        val local = withContext(Dispatchers.IO) {
                             runCatching {
                                 LlmEngine.generate(
                                     context = app,
@@ -188,8 +188,11 @@ object TvVoiceRemote {
                                     temperature = prefs.aiTemperature,
                                     generationId = generationId
                                 )
-                            }.getOrNull() ?: GenerateResult("", errorCode = -1)
+                            }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
                         }
+                        if (localTimedOut && local.cancelled) {
+                            GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
+                        } else local
                     } finally {
                         timeoutJob.cancel()
                     }
@@ -224,43 +227,41 @@ object TvVoiceRemote {
         }
 
         if (session.stopped) return app.getString(R.string.ai_cancelled)
-        if (onlineFirst) {
-            val online = runOnline()
+        val result: GenerateResult = if (onlineFirst) {
+            val online = runOnline() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
             if (session.stopped) return app.getString(R.string.ai_cancelled)
-            if (online?.text?.isNotBlank() == true) {
-                result = online
-            } else if (model != null) {
-                result = runLocal()
+            if (online.text.isNotBlank() || model == null) {
+                online
+            } else {
+                val local = runLocal()
+                if (local.text.isNotBlank()) local else AiErrors.preferredFailure(online, local)
             }
         } else if (model != null) {
-            result = runLocal()
+            val local = runLocal()
             if (session.stopped) return app.getString(R.string.ai_cancelled)
-            val stoppedByTimeout = localTimedOut && result.cancelled
             // Repli en ligne si le modèle local est en erreur ou trop lent.
-            if (onlineAllowed && (stoppedByTimeout || (result.text.isBlank() && !result.cancelled))) {
-                val online = runOnline()
+            if (!local.cancelled && local.text.isBlank() && onlineAllowed) {
+                val online = runOnline() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
                 if (session.stopped) return app.getString(R.string.ai_cancelled)
-                if (online?.text?.isNotBlank() == true) {
-                    result = online
-                    localTimedOut = false
-                } else if (stoppedByTimeout) {
-                    result = GenerateResult("", errorCode = -1)
-                    localTimedOut = false
-                }
+                if (online.text.isNotBlank()) online else AiErrors.preferredFailure(online, local)
+            } else {
+                local
             }
-        }
-        if (localTimedOut && result.cancelled) {
-            result = GenerateResult("", errorCode = -1)
+        } else {
+            val online = runOnline() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+            if (session.stopped) return app.getString(R.string.ai_cancelled)
+            online
         }
         if (session.stopped) return app.getString(R.string.ai_cancelled)
         val reply = result.text.trim()
         if (reply.isNotEmpty()) return reply
         return when {
             result.cancelled -> app.getString(R.string.ai_cancelled)
-            result.errorCode == -2 -> app.getString(R.string.tvx_error_context)
-            result.errorCode == -20 || result.errorCode == -21 || result.errorCode == -22 ->
-                app.getString(R.string.tvx_error_no_model)
-            else -> app.getString(R.string.tvx_error_generic)
+            result.errorCode == GenerateResult.ERROR_CONTEXT -> app.getString(R.string.tvx_error_context)
+            result.errorCode == GenerateResult.ERROR_LOCAL_MISSING ||
+                result.errorCode == GenerateResult.ERROR_LOCAL_LOAD ||
+                result.errorCode == GenerateResult.ERROR_LOCAL_PROMPT -> app.getString(R.string.tvx_error_no_model)
+            else -> app.getString(AiErrors.messageRes(result))
         }
     }
 

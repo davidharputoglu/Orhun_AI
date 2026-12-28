@@ -54,7 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.AiErrors
 import com.harputoglu.orhun.ai.ChatTurn
+import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
@@ -493,7 +495,11 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         WRITER_MAX_TOKENS
                     }
                     var content = ""
+                    var onlineFailure: GenerateResult? = null
+                    var localFailure: GenerateResult? = null
+                    var onlineTried = false
                     suspend fun runOnlineWriter(): String {
+                        onlineTried = true
                         if (stopRequested) return ""
                         partial = ""
                         val system = PromptBuilder.systemPrompt(
@@ -514,8 +520,11 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                                     temperature = 0.7f
                                 )
                             }.getOrNull()
-                        }
-                        return if (stopRequested) "" else online?.text?.trim().orEmpty()
+                        } ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                        if (stopRequested) return ""
+                        val text = online.text.trim()
+                        if (text.isEmpty()) onlineFailure = online
+                        return text
                     }
                     // IA en ligne d'abord si l'utilisateur l'a demandé ou pour un document long
                     // (plusieurs pages) ; sinon modèle local d'abord, puis IA en ligne en secours.
@@ -563,19 +572,30 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                             timeoutJob.cancel()
                             if (localGenerationId == generationId) localGenerationId = null
                         }
-                        if (!stopRequested && !timedOut) {
-                            content = result?.text?.trim().orEmpty()
+                        if (!stopRequested) {
+                            if (timedOut && (result == null || result.cancelled)) {
+                                localFailure = GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
+                            } else if (result != null) {
+                                localFailure = result
+                                if (!timedOut) content = result.text.trim()
+                            } else {
+                                localFailure = GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
+                            }
                         }
                     }
-                    if (content.isEmpty() && !stopRequested && onlineAllowed && !preferOnline) {
+                    if (content.isEmpty() && !stopRequested && onlineAllowed && !onlineTried) {
                         content = runOnlineWriter()
                     }
                     if (stopRequested || content.isEmpty()) {
                         busy = false
                         partial = ""
-                        error = context.getString(
-                            if (stopRequested) R.string.ai_cancelled else R.string.writer_ai_error
-                        )
+                        error = if (stopRequested) {
+                            context.getString(R.string.ai_cancelled)
+                        } else {
+                            context.getString(
+                                AiErrors.messageRes(AiErrors.preferredFailure(onlineFailure, localFailure))
+                            )
+                        }
                         return@launch
                     }
                     val now = System.currentTimeMillis()

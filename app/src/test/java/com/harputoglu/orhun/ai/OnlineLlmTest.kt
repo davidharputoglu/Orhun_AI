@@ -39,6 +39,18 @@ class OnlineLlmTest {
     }
 
     @Test
+    fun httpErrorCodeMapsProviderFailures() {
+        assertEquals(GenerateResult.ERROR_ONLINE_KEY, OnlineLlm.httpErrorCode(401))
+        assertEquals(GenerateResult.ERROR_ONLINE_KEY, OnlineLlm.httpErrorCode(403, "invalid api key"))
+        assertEquals(GenerateResult.ERROR_ONLINE_QUOTA, OnlineLlm.httpErrorCode(403, "insufficient quota"))
+        assertEquals(GenerateResult.ERROR_ONLINE_QUOTA, OnlineLlm.httpErrorCode(402))
+        assertEquals(GenerateResult.ERROR_ONLINE_QUOTA, OnlineLlm.httpErrorCode(429))
+        assertEquals(GenerateResult.ERROR_ONLINE_CONFIG, OnlineLlm.httpErrorCode(404))
+        assertEquals(GenerateResult.ERROR_ONLINE_SERVER, OnlineLlm.httpErrorCode(503))
+        assertEquals(GenerateResult.ERROR_ONLINE, OnlineLlm.httpErrorCode(418))
+    }
+
+    @Test
     fun normalizeServiceFixesWrongEndpointAndKeepsCustomAddress() {
         val wrong = OnlineService("huggingface", "Hugging Face", "https://api.mistral.ai/v1", "mistral-small-latest", "hf_x")
         val fixed = OnlineLlm.normalizeService(wrong)
