@@ -416,7 +416,7 @@ object OnlineLlm {
                 c.connectTimeout = 15_000
                 c.readTimeout = 25_000
                 c.instanceFollowRedirects = true
-                c.setRequestProperty("User-Agent", "Orhun/0.2.6 (Android)")
+                c.setRequestProperty("User-Agent", "Orhun/0.2.7 (Android)")
                 c.setRequestProperty("Accept", "application/json")
                 if (service.apiKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${service.apiKey.trim()}")
                 val code = c.responseCode
@@ -864,7 +864,7 @@ object OnlineLlm {
             c.readTimeout = 60_000
             c.doOutput = true
             c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", "Orhun/0.2.6 (Android)")
+            c.setRequestProperty("User-Agent", "Orhun/0.2.7 (Android)")
             c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (service.apiKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${service.apiKey.trim()}")
             c.outputStream.use { it.write(bytes) }

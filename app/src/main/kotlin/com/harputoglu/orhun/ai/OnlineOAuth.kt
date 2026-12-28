@@ -43,7 +43,7 @@ object OnlineOAuth {
     const val KEYS_URL = "https://openrouter.ai/api/v1/auth/keys"
     const val CALLBACK_PATH = "/callback"
     private const val TIMEOUT_MS = 180_000L
-    private const val USER_AGENT = "Orhun/0.2.6 (Android)"
+    private const val USER_AGENT = "Orhun/0.2.7 (Android)"
 
     // ---------- Fonctions pures (PKCE, URL, réponse du navigateur) ----------
 

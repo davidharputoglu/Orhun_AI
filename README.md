@@ -5,7 +5,7 @@
 
   [![Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml/badge.svg)](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml)
   [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-  [![Version](https://img.shields.io/badge/version-0.2.6-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
+  [![Version](https://img.shields.io/badge/version-0.2.7-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
   [![Android](https://img.shields.io/badge/Android-11%2B-brightgreen.svg)](https://developer.android.com/about/versions/11)
   [![F-Droid ready](https://img.shields.io/badge/F--Droid-ready-brightgreen.svg)](metadata/com.harputoglu.orhun.yml)
 
@@ -33,7 +33,14 @@
 - **Robot de bureau** : avatar « runes tournantes », tailles prédéfinies et curseur de taille libre (36 à 160 dp), accrochage aux bords et opacité réglable.
 - **Mises à jour** : vérification des versions sur GitHub Releases et mise à jour automatique optionnelle (silencieuse avec root, confirmation Android sinon).
 
-### 🆕 Version 0.2.6 (versionCode 8)
+### 🆕 Version 0.2.7 (versionCode 9)
+
+- **Mes comptes** : nouvel écran dans Réglages et dans la carte IA en ligne. Enregistre plusieurs comptes et plusieurs clés API chez le même fournisseur, donne un nom à chaque compte, choisis le compte utilisé par défaut (ou Automatique), modifie ou supprime un compte. Les clés restent chiffrées sur le téléphone.
+- **Connexion avec Google ou GitHub** : pour OpenRouter, un bouton « Se connecter avec Google ou GitHub » crée la clé API automatiquement, en plus de la saisie manuelle d’une clé.
+- **Assistant et TV** : limite de 3 minutes pour le modèle local, repli automatique sur l’IA en ligne si elle est activée, bouton Arrêter et mêmes réglages que le robot. La TV applique aussi ces limites et le repli en ligne.
+- **Choix de l’IA en ligne** : option « Utiliser l’IA en ligne d’abord » avant le modèle local, choix du modèle en ligne et liste des modèles Hugging Face avec leurs variantes en couleur.
+
+#### Version 0.2.6 (versionCode 8)
 
 - **Mot d'activation** : « Orhun » est reconnu même avec des mots coupés. Le mot d'activation est mis en pause pendant la saisie vocale. « Désactive-toi » coupe aussi le mot d'activation. Nouveau bouton « Masquer le robot » dans Paramètres.
 - **Saisie vocale** : le délai de silence (2,5 s) et la durée maximale (20 s) s'appliquent aussi quand Vosk renvoie un résultat vide, pas seulement avec un texte partiel.
@@ -69,8 +76,8 @@
 
 - **Guide détaillé pour téléphone** : voir la page [Installation du wiki](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-français) (méthodes, permissions, Play Protect, erreur « Application non installée »).
 - **Android 11 ou plus** (minSdk 30).
-- APK d'essai : téléchargez [Orhun-v0.2.6-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.6/Orhun-v0.2.6-debug.apk) depuis la [release v0.2.6](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.6), ou suivez la section [Télécharger l'APK depuis GitHub Actions](#apk-fr). L'artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l'installation depuis une source inconnue, puis ouvrez le fichier.
-- Pour une version release signée, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
+- APK release signé : téléchargez [Orhun-v0.2.7.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk) depuis la [release v0.2.7](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7). APK d’essai (debug) : [Orhun-v0.2.7-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk), ou suivez la section [Télécharger l’APK depuis GitHub Actions](#apk-fr). L’artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l’installation depuis une source inconnue, puis ouvrez le fichier.
+- Pour signer vous-même une version release, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
 - **F-Droid** : les métadonnées sont prêtes dans [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml). Les bibliothèques natives `llama.cpp` sont précompilées ; F-Droid demande de les reconstruire depuis leurs sources.
 
 <a id="apk-fr"></a>
@@ -145,7 +152,14 @@
 - **Desktop robot**: “spinning runes” avatar, preset sizes and free size slider (36 to 160 dp), edge snapping and adjustable opacity.
 - **Updates**: GitHub Releases version checks and optional automatic update (silent with root, Android confirmation otherwise).
 
-### 🆕 Version 0.2.6 (versionCode 8)
+### 🆕 Version 0.2.7 (versionCode 9)
+
+- **My accounts**: new screen in Settings and in the Online AI card. Save several accounts and API keys for the same provider, name each account, choose the account used by default (or Automatic), edit or delete an account. Keys stay encrypted on the phone.
+- **Google or GitHub sign-in**: for OpenRouter, a “Sign in with Google or GitHub” button creates the API key automatically, in addition to pasting a key by hand.
+- **Assistant and TV**: 3-minute limit for the local model, automatic online AI fallback when enabled, Stop button and the same settings as the robot. TV also applies these limits and online fallback.
+- **Online AI choice**: “Use online AI first” option before the local model, online model choice and the Hugging Face model list with colour-coded variants.
+
+#### Version 0.2.6 (versionCode 8)
 
 - **Wake word**: “Orhun” is recognised even when words are split. The wake word pauses while you use voice input. “Désactive-toi” also turns off the wake word. New “Hide the robot” button in Settings.
 - **Voice input**: the silence delay (2.5 s) and maximum duration (20 s) also apply when Vosk returns an empty result, not only when there is partial text.
@@ -176,7 +190,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 ### Install & build
 
 - **Detailed phone guide**: see the [wiki Installation page](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-english) (methods, permissions, Play Protect, “App not installed” error).
-- Android 11+ (API 30). Test APK: download [Orhun-v0.2.6-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.6/Orhun-v0.2.6-debug.apk) from the [v0.2.6 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.6), or follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
+- Android 11+ (API 30). Signed release APK: download [Orhun-v0.2.7.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk) from the [v0.2.7 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7). Test APK (debug): [Orhun-v0.2.7-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk), or follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
 - Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
 - CI: `.github/workflows/android.yml` (unit tests, language packs, debug APK, instrumented tests on an emulator).
@@ -213,7 +227,14 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - **Masaüstü robotu**: « dönen runeler » avatarı, hazır boyutlar ve serbest boyut kaydırıcısı (36–160 dp), kenarlara yapışma ve saydamlık ayarı.
 - **Güncellemeler**: GitHub Releases sürüm kontrolü ve isteğe bağlı otomatik güncelleme (root ile sessiz, aksi halde Android onayı).
 
-### 🆕 Sürüm 0.2.6 (versionCode 8)
+### 🆕 Sürüm 0.2.7 (versionCode 9)
+
+- **Hesaplarım**: Ayarlar'da ve Çevrimiçi YZ kartında yeni ekran. Aynı sağlayıcıda birden fazla hesap ve API anahtarı kaydedin, her hesaba ad verin, varsayılan olarak kullanılan hesabı (veya Otomatik) seçin, hesabı düzenleyin veya silin. Anahtarlar telefonda şifreli kalır.
+- **Google veya GitHub ile giriş**: OpenRouter için « Google veya GitHub ile giriş yap » düğmesi API anahtarını otomatik oluşturur; anahtarı elle yapıştırmak da mümkündür.
+- **Asistan ve TV**: yerel model için 3 dakikalık sınır, etkinse çevrimiçi YZ'ye otomatik geçiş, Durdur düğmesi ve robotla aynı ayarlar. TV de bu sınırları ve çevrimiçi geçişi uygular.
+- **Çevrimiçi YZ seçimi**: yerel modelden önce « Önce çevrimiçi YZ'yi kullan » seçeneği, çevrimiçi model seçimi ve renk kodlu varyantlarla Hugging Face model listesi.
+
+#### Sürüm 0.2.6 (versionCode 8)
 
 - **Uyandırma kelimesi**: « Orhun » kelimeler bölünse bile tanınır. Sesli giriş sırasında uyandırma kelimesi duraklatılır. « Désactive-toi » uyandırma kelimesini de kapatır. Ayarlar'da yeni « Robotu gizle » düğmesi.
 - **Sesli giriş**: sessizlik süresi (2,5 sn) ve en fazla süre (20 sn), yalnızca kısmi metin olduğunda değil, Vosk boş sonuç döndürdüğünde de uygulanır.
@@ -244,7 +265,7 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 ### Kurulum ve derleme
 
 - **Ayrıntılı telefon kılavuzu**: [wiki Kurulum sayfasına](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-türkçe) bakın (yöntemler, izinler, Play Protect, « Uygulama yüklenemedi » hatası).
-- Android 11+ (API 30). Deneme APK'sı: [v0.2.6 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.6) sayfasından [Orhun-v0.2.6-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.6/Orhun-v0.2.6-debug.apk) dosyasını indirin veya [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
+- Android 11+ (API 30). İmzalı release APK'sı: [v0.2.7 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7) sayfasından [Orhun-v0.2.7.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk) dosyasını indirin. Deneme APK'sı (debug): [Orhun-v0.2.7-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk) veya [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
 - Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
 - CI: `.github/workflows/android.yml` (birim testleri, dil paketleri, debug APK, emülatörde araçsal testler).
