@@ -152,6 +152,8 @@
     <string name="writer_incomplete_short">Le document est plus court que demandé : %1$d mots sur %2$d demandés.</string>
     <string name="writer_small_model_warning">Le modèle local (%1$s) est trop petit pour un rapport de %2$d pages. La rédaction locale est limitée à environ %3$d pages. Activez l’IA en ligne ou choisissez un modèle plus grand pour un texte plus long.</string>
     <string name="writer_small_model_facts">Les faits, chiffres et dates écrits par un petit modèle local peuvent être faux. Vérifiez-les avant d’utiliser le document.</string>
+    <string name="writer_pages_limit">Plafond : %1$d pages maximum.</string>
+    <string name="writer_pages_limit_reached">La demande dépasse le plafond : le document est limité à %1$d pages maximum.</string>
 
     <!-- Contacts : permissions -->
     <string name="contacts_incognito_blocked">Action désactivée en mode incognito ou profil Enfant.</string>

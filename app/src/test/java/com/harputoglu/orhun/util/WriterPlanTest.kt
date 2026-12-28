@@ -126,6 +126,34 @@ class WriterPlanTest {
     }
 
     @Test
+    fun requestBeyondTenPagesUsesMorePartsOnlineAndLocal() {
+        val prompt = "Rédige un rapport de 15 à 20 pages"
+        assertEquals(20, WriterPlan.requestedPages(prompt))
+        assertEquals(20 * WriterPlan.WORDS_PER_PAGE, WriterPlan.targetWords(prompt))
+        val tokens = WriterPlan.targetTokens(prompt)
+        assertEquals(20 * WriterPlan.TOKENS_PER_PAGE, tokens)
+        assertTrue(tokens > WriterPlan.MAX_TOKENS)
+        val onlinePassTokens = WriterPlan.onlinePassTokens(tokens)
+        assertEquals(WriterPlan.MAX_TOKENS, onlinePassTokens)
+        val onlineParts = WriterPlan.onlineMaxPasses(tokens, onlinePassTokens)
+        assertTrue(onlineParts >= 6)
+        assertTrue(onlineParts <= WriterPlan.MAX_ONLINE_PASSES)
+        val localParts = WriterPlan.maxPasses(tokens, WriterPlan.localMaxTokens(4096))
+        assertTrue(localParts >= 8)
+        assertTrue(localParts <= WriterPlan.MAX_PASSES)
+    }
+
+    @Test
+    fun pagesAboveCapAreLimitedAndFlagged() {
+        val prompt = "Rédige un rapport de 50 pages"
+        assertEquals(50, WriterPlan.requestedPages(prompt))
+        assertTrue(WriterPlan.exceedsPageLimit(prompt))
+        assertEquals(WriterPlan.MAX_REQUEST_PAGES * WriterPlan.WORDS_PER_PAGE, WriterPlan.targetWords(prompt))
+        assertEquals(WriterPlan.MAX_TARGET_TOKENS, WriterPlan.targetTokens(prompt))
+        assertFalse(WriterPlan.exceedsPageLimit("Rédige un rapport de 20 pages"))
+    }
+
+    @Test
     fun smallModelDetectedBySizeOrName() {
         assertTrue(WriterPlan.isSmallLocalModel("qwen2.5-0.5b", "Qwen2.5 0.5B Instruct", 397_808_192L))
         assertFalse(WriterPlan.isSmallLocalModel("qwen2.5-1.5b", "Qwen2.5 1.5B Instruct", 986_048_768L))

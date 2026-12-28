@@ -38,10 +38,16 @@ object WriterPlan {
     const val CHARS_PER_TOKEN = 3.5f
 
     /** Nombre maximal de passes locales pour un document long. */
-    const val MAX_PASSES = 8
+    const val MAX_PASSES = 24
 
     /** Nombre maximal de parties en ligne pour un document long. */
-    const val MAX_ONLINE_PASSES = 12
+    const val MAX_ONLINE_PASSES = 24
+
+    /** Plafond de pages demandées pour un document (affiché dans la rédaction). */
+    const val MAX_REQUEST_PAGES = 30
+
+    /** Tokens totaux visés au maximum pour un document long. */
+    const val MAX_TARGET_TOKENS = MAX_REQUEST_PAGES * TOKENS_PER_PAGE
 
     /** Limite minimale réessayée quand le fournisseur refuse une limite de tokens. */
     const val MIN_RETRY_TOKENS = 1024
@@ -57,11 +63,11 @@ object WriterPlan {
     const val SMALL_MODEL_MAX_TOKENS = SMALL_MODEL_MAX_PAGES * TOKENS_PER_PAGE
 
     private val PAGES_RANGE = Regex(
-        """(\d{1,2})\s*(?:à|a|-|–|—|to|et|and|ila|ve)\s*(\d{1,2})\s*(?:pages?|sayfa(?:lar)?)\b""",
+        """(\d{1,3})\s*(?:à|a|-|–|—|to|et|and|ila|ve)\s*(\d{1,3})\s*(?:pages?|sayfa(?:lar)?)\b""",
         RegexOption.IGNORE_CASE
     )
     private val PAGES_SINGLE = Regex(
-        """(\d{1,2})\s*(?:pages?|sayfa(?:lar)?)\b""",
+        """(\d{1,3})\s*(?:pages?|sayfa(?:lar)?)\b""",
         RegexOption.IGNORE_CASE
     )
     private val WORDS_RANGE = Regex(
@@ -101,24 +107,35 @@ object WriterPlan {
         return listOfNotNull(range, single).filter { it > 0 }.maxOrNull()
     }
 
-    /** Nombre de mots visé (demande explicite ou pages × mots par page). */
+    /** Nombre de mots visé (demande explicite ou pages × mots par page), plafonné au maximum. */
     fun targetWords(prompt: String): Int? {
-        val pages = requestedPages(prompt)?.let { it * WORDS_PER_PAGE }
+        val pages = requestedPages(prompt)
+            ?.coerceAtMost(MAX_REQUEST_PAGES)
+            ?.let { it * WORDS_PER_PAGE }
         val words = requestedWords(prompt)
-        return listOfNotNull(pages, words).maxOrNull()
+        return listOfNotNull(pages, words).maxOrNull()?.coerceAtMost(MAX_REQUEST_PAGES * WORDS_PER_PAGE)
     }
+
+    /** Vrai si la demande dépasse le plafond de pages affiché. */
+    fun exceedsPageLimit(prompt: String): Boolean =
+        (requestedPages(prompt) ?: 0) > MAX_REQUEST_PAGES
 
     /** Vrai si la demande porte sur un document long (plusieurs pages ou beaucoup de mots). */
     fun wantsLongText(prompt: String): Boolean =
         (requestedPages(prompt) ?: 0) >= 2 || (requestedWords(prompt) ?: 0) >= 500
 
-    /** Limite de tokens de sortie adaptée à la longueur demandée. */
+    /** Limite totale de tokens adaptée à la longueur demandée (plafonnée à MAX_REQUEST_PAGES). */
     fun targetTokens(prompt: String): Int {
-        val byPages = requestedPages(prompt)?.let { it * TOKENS_PER_PAGE }
+        val byPages = requestedPages(prompt)
+            ?.coerceAtMost(MAX_REQUEST_PAGES)
+            ?.let { it * TOKENS_PER_PAGE }
         val byWords = requestedWords(prompt)?.let { (it * TOKENS_PER_WORD).toInt() + 200 }
         val explicit = listOfNotNull(byPages, byWords).maxOrNull()
-        return (explicit ?: DEFAULT_TOKENS).coerceIn(512, MAX_TOKENS)
+        return (explicit ?: DEFAULT_TOKENS).coerceIn(512, MAX_TARGET_TOKENS)
     }
+
+    /** Tokens demandés pour une partie en ligne (limite par requête). */
+    fun onlinePassTokens(targetTokens: Int): Int = targetTokens.coerceAtMost(MAX_TOKENS)
 
     /** Nombre de caractères attendu pour suivre la progression. */
     fun targetChars(tokens: Int): Int = (tokens * CHARS_PER_TOKEN).toInt().coerceAtLeast(1)
@@ -138,7 +155,7 @@ object WriterPlan {
     /** Nombre de passes locales, avec une marge si le modèle s'arrête tôt. */
     fun maxPasses(targetTokens: Int, passTokens: Int): Int {
         val needed = (targetTokens + passTokens - 1) / passTokens
-        return (needed + 2).coerceIn(1, MAX_PASSES)
+        return (needed + 3).coerceIn(1, MAX_PASSES)
     }
 
     /** Limite plus basse à réessayer après un refus HTTP 400 (null si déjà au minimum). */
@@ -155,7 +172,7 @@ object WriterPlan {
     fun onlineMaxPasses(targetTokens: Int, passTokens: Int): Int {
         val perPass = passTokens.coerceAtLeast(256)
         val needed = (targetTokens + perPass - 1) / perPass
-        return (needed + 3).coerceIn(1, MAX_ONLINE_PASSES)
+        return (needed * 2 + 2).coerceIn(1, MAX_ONLINE_PASSES)
     }
 
     /** Vrai si le modèle local est considéré trop petit pour de longs rapports. */

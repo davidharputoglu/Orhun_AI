@@ -376,6 +376,12 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                     minLines = 3,
                     enabled = !busy
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.writer_pages_limit, WriterPlan.MAX_REQUEST_PAGES),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(stringResource(R.string.writer_ai_style), style = MaterialTheme.typography.labelLarge)
                 val styles = listOf(
@@ -553,7 +559,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             return online
                         }
                         var written = ""
-                        var onlineTokens = targetTokens
+                        var onlineTokens = WriterPlan.onlinePassTokens(targetTokens)
                         var pass = 0
                         val totalOnlineParts = if (longRequest) {
                             WriterPlan.onlineMaxPasses(targetTokens, onlineTokens)
@@ -809,6 +815,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                     val notice = buildList {
                         if (onlineUsed && completeness.stoppedEarly) {
                             add(context.getString(R.string.writer_incomplete_failed))
+                        }
+                        if (WriterPlan.exceedsPageLimit(userPrompt)) {
+                            add(context.getString(R.string.writer_pages_limit_reached, WriterPlan.MAX_REQUEST_PAGES))
                         }
                         if ((onlineUsed || localUsed) && completeness.shorterThanRequested) {
                             add(

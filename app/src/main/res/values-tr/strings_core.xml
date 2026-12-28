@@ -152,6 +152,8 @@
     <string name="writer_incomplete_short">Belge istenenden kısa: %1$d / %2$d kelime.</string>
     <string name="writer_small_model_warning">Yerel model (%1$s) %2$d sayfalık bir rapor için çok küçük. Yerel yazma yaklaşık %3$d sayfayla sınırlıdır. Daha uzun bir metin için çevrimiçi yapay zekayı açın veya daha büyük bir model seçin.</string>
     <string name="writer_small_model_facts">Küçük bir yerel modelin yazdığı olgular, sayılar ve tarihler yanlış olabilir. Belgeyi kullanmadan önce bunları kontrol edin.</string>
+    <string name="writer_pages_limit">Üst sınır: en fazla %1$d sayfa.</string>
+    <string name="writer_pages_limit_reached">İstek üst sınırı aşıyor: belge en fazla %1$d sayfayla sınırlı.</string>
 
     <!-- Kişiler: izinler -->
     <string name="contacts_incognito_blocked">Gizli modda veya Çocuk profilinde bu eylem kapalıdır.</string>
