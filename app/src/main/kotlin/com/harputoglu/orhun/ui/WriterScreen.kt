@@ -677,7 +677,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                     }
                     if (content.isEmpty() && !stopRequested && model != null) {
                         val smallModel = WriterPlan.isSmallLocalModel(
-                            model.id, model.displayName, model.sizeBytes
+                            model.id, model.displayName, model.sizeBytes, model.parameterCount
                         )
                         val smallTooLong = smallModel && WriterPlan.exceedsSmallModelLimit(userPrompt)
                         val localTargetTokens = if (smallTooLong) {

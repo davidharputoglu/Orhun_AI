@@ -233,7 +233,8 @@ object LlmEngine {
                     sizeBytes = o.optLong("sizeBytes", 0L),
                     nCtx = o.optInt("nCtx", 4096).coerceIn(1024, 16384),
                     recommended = false,
-                    license = o.optString("license", "")
+                    license = o.optString("license", ""),
+                    parameterCount = o.optLong("parameterCount", 0L).coerceAtLeast(0L)
                 )
             }
         }.getOrDefault(emptyList())
@@ -260,6 +261,7 @@ object LlmEngine {
             put("sizeBytes", model.sizeBytes)
             put("nCtx", model.nCtx)
             put("license", model.license)
+            put("parameterCount", model.parameterCount)
         })
         runCatching {
             val arr = JSONArray()

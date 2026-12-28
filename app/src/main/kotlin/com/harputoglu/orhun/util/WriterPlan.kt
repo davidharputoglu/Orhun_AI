@@ -55,6 +55,13 @@ object WriterPlan {
     /** Taille maximale d'un petit modèle local (Qwen2.5 0.5B : environ 398 Mo). */
     const val SMALL_MODEL_MAX_BYTES = 700_000_000L
 
+    /** Nombre maximal de paramètres d'un petit modèle local. */
+    const val SMALL_MODEL_MAX_PARAMS = 1_000_000_000L
+
+    private val PARAM_COUNT = Regex(
+        """(?<![0-9.])(\d+(?:[.,]\d+)?)\s*([bm])(?![a-z0-9])"""
+    )
+
     /** Nombre de pages au-delà duquel un petit modèle local n'est plus fiable. */
     const val SMALL_MODEL_WARN_PAGES = 5
 
@@ -180,10 +187,35 @@ object WriterPlan {
         return (needed * 2 + 2).coerceIn(1, MAX_ONLINE_PASSES)
     }
 
-    /** Vrai si le modèle local est considéré trop petit pour de longs rapports. */
-    fun isSmallLocalModel(modelId: String?, modelName: String?, sizeBytes: Long): Boolean {
-        val text = listOfNotNull(modelId, modelName).joinToString(" ").lowercase(java.util.Locale.ROOT)
-        if (Regex("(^|[^0-9])0[.,]?5\\s*b([^a-z]|$)").containsMatchIn(text)) return true
+    /**
+     * Extrait le nombre de paramètres depuis un texte comme « qwen2.5-0.5b »,
+     * « 500M » ou « 1.5B ». Retourne 0 si aucune taille n'est trouvée.
+     */
+    fun parameterCountFromText(text: String?): Long {
+        if (text.isNullOrBlank()) return 0L
+        val match = PARAM_COUNT.find(text.lowercase(java.util.Locale.ROOT)) ?: return 0L
+        val value = match.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return 0L
+        val unit = if (match.groupValues[2] == "b") 1_000_000_000.0 else 1_000_000.0
+        if (value <= 0.0) return 0L
+        return (value * unit).toLong()
+    }
+
+    /**
+     * Vrai si le modèle local est considéré trop petit pour de longs rapports.
+     * Le nombre de paramètres connu est prioritaire, puis l'identifiant et le nom,
+     * puis la taille du fichier en dernier recours.
+     */
+    fun isSmallLocalModel(
+        modelId: String?,
+        modelName: String?,
+        sizeBytes: Long,
+        parameterCount: Long = 0L
+    ): Boolean {
+        if (parameterCount > 0L) return parameterCount <= SMALL_MODEL_MAX_PARAMS
+        val fromId = parameterCountFromText(modelId)
+        if (fromId > 0L) return fromId <= SMALL_MODEL_MAX_PARAMS
+        val fromName = parameterCountFromText(modelName)
+        if (fromName > 0L) return fromName <= SMALL_MODEL_MAX_PARAMS
         return sizeBytes in 1..SMALL_MODEL_MAX_BYTES
     }
 

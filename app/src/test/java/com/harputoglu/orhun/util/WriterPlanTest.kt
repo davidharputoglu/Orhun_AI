@@ -189,6 +189,35 @@ class WriterPlanTest {
     }
 
     @Test
+    fun smallModelDetectedWithoutSizeByIdentifierAndParameters() {
+        // Identifiant seul, sans nom ni taille dans le registre.
+        assertTrue(
+            WriterPlan.isSmallLocalModel(
+                "hf:Qwen/Qwen2.5-0.5B-Instruct-GGUF#Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
+                "",
+                0L
+            )
+        )
+        assertFalse(
+            WriterPlan.isSmallLocalModel(
+                "hf:Qwen/Qwen2.5-1.5B-Instruct-GGUF#Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
+                "",
+                0L
+            )
+        )
+        // Nombre de paramètres prioritaire, même avec un identifiant opaque et aucune taille.
+        assertTrue(WriterPlan.isSmallLocalModel("opaque", "", 0L, parameterCount = 494_000_000L))
+        assertFalse(WriterPlan.isSmallLocalModel("opaque", "", 0L, parameterCount = 1_540_000_000L))
+        assertFalse(
+            WriterPlan.isSmallLocalModel("opaque", "Petit", 500_000_000L, parameterCount = 1_540_000_000L)
+        )
+        assertEquals(500_000_000L, WriterPlan.parameterCountFromText("qwen2.5-0.5b"))
+        assertEquals(360_000_000L, WriterPlan.parameterCountFromText("SmolLM2-360M-Instruct"))
+        assertEquals(7_000_000_000L, WriterPlan.parameterCountFromText("Qwen2.5-7B-Instruct-Q4_K_M.gguf"))
+        assertEquals(0L, WriterPlan.parameterCountFromText("Q4_K_M"))
+    }
+
+    @Test
     fun fivePageReportExceedsSmallModelLimitAndIsCapped() {
         val prompt = "Rédige un rapport de 5 à 9 pages"
         assertTrue(WriterPlan.exceedsSmallModelLimit(prompt))

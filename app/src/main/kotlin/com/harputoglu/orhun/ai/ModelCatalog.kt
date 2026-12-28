@@ -12,7 +12,9 @@ data class ModelInfo(
     val sizeBytes: Long,
     val nCtx: Int,
     val recommended: Boolean,
-    val license: String
+    val license: String,
+    /** Nombre de paramètres (0 si inconnu). */
+    val parameterCount: Long = 0L
 ) {
     val sizeLabel: String
         get() = if (sizeBytes >= 1_000_000_000L) {
@@ -32,7 +34,8 @@ object ModelCatalog {
             sizeBytes = 397_808_192L,
             nCtx = 4096,
             recommended = true,
-            license = "Apache-2.0"
+            license = "Apache-2.0",
+            parameterCount = 494_000_000L
         ),
         ModelInfo(
             id = "qwen2.5-1.5b",
@@ -42,7 +45,8 @@ object ModelCatalog {
             sizeBytes = 986_048_768L,
             nCtx = 4096,
             recommended = false,
-            license = "Apache-2.0"
+            license = "Apache-2.0",
+            parameterCount = 1_540_000_000L
         ),
         ModelInfo(
             id = "mistral-7b",
@@ -52,7 +56,8 @@ object ModelCatalog {
             sizeBytes = 4_372_812_000L,
             nCtx = 4096,
             recommended = false,
-            license = "Apache-2.0"
+            license = "Apache-2.0",
+            parameterCount = 7_240_000_000L
         )
     )
 

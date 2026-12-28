@@ -195,7 +195,10 @@ object HfSearch {
                 sizeBytes = file.sizeBytes,
                 nCtx = 4096,
                 recommended = false,
-                license = license
+                license = license,
+                parameterCount = com.harputoglu.orhun.util.WriterPlan.parameterCountFromText(
+                    "$repoId ${file.name}"
+                )
             )
             HfModelVariant(
                 file = file,
