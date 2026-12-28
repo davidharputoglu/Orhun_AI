@@ -634,6 +634,11 @@ fun SettingsScreen(
                 )
             }
             Text(
+                stringResource(R.string.voice_speak_replies_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
                 stringResource(R.string.voice_rate, (voiceRate * 100).toInt()),
                 style = MaterialTheme.typography.titleSmall
             )

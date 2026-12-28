@@ -315,6 +315,7 @@
     <!-- Voix -->
     <string name="settings_section_voice">Voix</string>
     <string name="voice_speak_replies">Lire les réponses à voix haute</string>
+    <string name="voice_speak_replies_note">Les commandes vocales sont toujours lues à voix haute, même quand cette option est désactivée.</string>
     <string name="voice_rate">Vitesse : %1$d %%</string>
     <string name="voice_pitch">Hauteur : %1$d %%</string>
     <string name="voice_note">Utilise la voix du système Android. La vitesse et la hauteur personnalisent la voix ; le clonage vocal n’est pas disponible.</string>

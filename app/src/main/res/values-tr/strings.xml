@@ -315,6 +315,7 @@
     <!-- Ses -->
     <string name="settings_section_voice">Ses</string>
     <string name="voice_speak_replies">Yanıtları yüksek sesle oku</string>
+    <string name="voice_speak_replies_note">Sesli komutlar bu seçenek kapalı olsa bile her zaman yüksek sesle okunur.</string>
     <string name="voice_rate">Hız: %1$d %%</string>
     <string name="voice_pitch">Perde: %1$d %%</string>
     <string name="voice_note">Android sistem sesini kullanır. Hız ve perde sesi kişiselleştirir; ses klonlama kullanılamaz.</string>
