@@ -74,8 +74,7 @@ object AiActionPlanner {
         "prends", "prendre", "rappelle", "rappeler", "programme", "programmer", "recherche",
         "rechercher", "traduis", "traduire", "passe", "passer", "eteins", "eteindre", "allume",
         "allumer", "coupe", "couper", "augmente", "augmenter", "baisse", "baisser", "cree",
-        "creer", "ajoute", "ajouter", "note", "noter", "fais", "faire", "va", "aller", "dis",
-        "dire", "donne", "mets",
+        "creer", "ajoute", "ajouter", "note", "noter", "va", "aller",
         // Anglais
         "open", "launch", "start", "enable", "disable", "turn", "send", "text", "write", "call",
         "play", "pause", "set", "show", "search", "find", "translate", "remind", "create", "add",
@@ -90,6 +89,34 @@ object AiActionPlanner {
         "youtube", "spotify", "gmail", "chrome", "maps", "calculatrice", "galerie", "camera",
         "appareil photo", "horloge", "alarme", "parametres", "reglages", "bluetooth", "wifi"
     )
+
+    /** Demandes de conversation à ne pas envoyer au planificateur d'actions. */
+    private val conversationalRequests = Regex(
+        "^(?:(?:s il te plait|s il vous plait|stp|svp|please)\\s+)?" +
+            "(?:" +
+            "(?:dis|dites|donne|donnez)\\s+moi\\b|" +
+            "fais(?:\\s+moi)?\\b|" +
+            "faites(?:\\s+moi)?\\b|" +
+            "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+(?:me\\s+)?(?:dire|donner|faire)\\b|" +
+            "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+me\\s+(?:raconter|expliquer)\\b|" +
+            "tell me\\b|give me\\b|make me\\b|" +
+            "show me\\s+(?:how|why|what|an example|a joke|a summary)\\b" +
+            ")"
+    )
+
+    /** Exceptions utiles : « fais-moi un message », « donne-moi un rappel » restent des actions. */
+    private val actionableObjectRequests = Regex(
+        "^(?:(?:s il te plait|s il vous plait|stp|svp|please)\\s+)?" +
+            "(?:(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+me\\s+)?" +
+            "(?:fais|faites|donne|donnez)(?:\\s+moi)?\\s+(?:un\\s+|une\\s+)?" +
+            "(?:message|rappel|alarme|note|appel|recherche|traduction)\\b"
+    )
+
+    private fun withBoundary(text: String, word: String): Boolean =
+        Regex("(^|\\s)" + Regex.escape(word) + "(\\s|$|[,.!?])").containsMatchIn(text)
+
+    private fun isActionableObjectRequest(text: String): Boolean =
+        actionableObjectRequests.containsMatchIn(text)
 
     private fun fold(text: String): String =
         Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
@@ -110,8 +137,14 @@ object AiActionPlanner {
     fun looksLikeActionRequest(raw: String): Boolean {
         val text = fold(raw)
         if (text.isEmpty() || text.length > 500) return false
-        if (appWords.any { Regex("(^|\\s)" + Regex.escape(it) + "(\\s|$|[,.!?])").containsMatchIn(text) }) return true
-        return actionVerbs.any { Regex("(^|\\s)" + Regex.escape(it) + "(\\s|$|[,.!?])").containsMatchIn(text) }
+        // Une demande de conversation n'est jamais planifiée, sauf un vrai objet d'action
+        // comme « fais-moi un message » ou « donne-moi un rappel ».
+        if (!isActionableObjectRequest(text) && conversationalRequests.containsMatchIn(text)) {
+            return false
+        }
+        if (appWords.any { withBoundary(text, it) }) return true
+        if (actionVerbs.any { withBoundary(text, it) }) return true
+        return isActionableObjectRequest(text)
     }
 
     /** Lit « 8h30 », « 08:30 », « 8 heures 30 », « 7h » … */

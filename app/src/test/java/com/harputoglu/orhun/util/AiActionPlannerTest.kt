@@ -17,9 +17,36 @@ class AiActionPlannerTest {
         assertTrue(AiActionPlanner.looksLikeActionRequest("open Spotify"))
         assertTrue(AiActionPlanner.looksLikeActionRequest("WhatsApp"))
         assertTrue(AiActionPlanner.looksLikeActionRequest("WhatsApp uygulamasını açar mısın"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("fais-moi un rappel pour 8h"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("donne-moi un rappel pour 8h"))
         assertFalse(AiActionPlanner.looksLikeActionRequest("bonjour"))
         assertFalse(AiActionPlanner.looksLikeActionRequest("raconte-moi une histoire drôle"))
         assertFalse(AiActionPlanner.looksLikeActionRequest(""))
+    }
+
+    @Test
+    fun conversationalRequestsDoNotTriggerActionPlanning() {
+        assertFalse(AiActionPlanner.looksLikeActionRequest("dis-moi une blague"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("dis-moi l'heure"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("donne-moi la météo"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("donne-moi une idée de recette"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("fais-moi un résumé"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("fais-moi un résumé de WhatsApp"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("fais un résumé"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("peux-tu me dire comment ouvrir WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("tell me a joke"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("give me a summary"))
+    }
+
+    @Test
+    fun realActionVerbsAndAppNamesStillTriggerPlanning() {
+        assertTrue(AiActionPlanner.looksLikeActionRequest("ouvre WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("lance Spotify"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("appelle Maman"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("recherche une recette de couscous"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("fais-moi une recherche sur WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("donne-moi un message pour Emre : salut"))
     }
 
     @Test
