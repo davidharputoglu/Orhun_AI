@@ -2,6 +2,7 @@ package com.harputoglu.orhun.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,6 +42,16 @@ class PhoneticMatcherTest {
         assertTrue(PhoneticMatcher.isMatch("Cagla", "Çağla"))
         assertTrue(PhoneticMatcher.isMatch("Chagla", "Çağla"))
         assertTrue(PhoneticMatcher.isMatch("Işık", "Isik"))
+    }
+
+    @Test
+    fun match_applicationNameTypos() {
+        assertTrue(PhoneticMatcher.isMatch("whatapps", "WhatsApp"))
+        assertTrue(PhoneticMatcher.isMatch("watsap", "WhatsApp"))
+        assertFalse(PhoneticMatcher.isMatch("zzzz", "WhatsApp"))
+        assertEquals("whatsapp", PhoneticMatcher.bestMatch("whatapps", listOf("youtube", "whatsapp", "spotify")))
+        assertEquals("whatsapp", PhoneticMatcher.bestMatch("whatsap", listOf("youtube", "whatsapp", "spotify")))
+        assertNull(PhoneticMatcher.bestMatch("zzzz", listOf("whatsapp", "youtube")))
     }
 
     @Test

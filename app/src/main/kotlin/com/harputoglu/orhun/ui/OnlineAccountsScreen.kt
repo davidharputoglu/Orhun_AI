@@ -86,6 +86,7 @@ fun OnlineAccountsScreen(
     var formEndpoint by remember { mutableStateOf("") }
     var formModel by remember { mutableStateOf("") }
     var formAdvanced by remember { mutableStateOf(false) }
+    var formMessage by remember { mutableStateOf("") }
     var providerMenu by remember { mutableStateOf(false) }
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
     var modelsMenu by remember { mutableStateOf(false) }
@@ -112,6 +113,7 @@ fun OnlineAccountsScreen(
         models = emptyList()
         modelsMenu = false
         modelsBusy = false
+        formMessage = ""
         editingId = null
         adding = true
         message = ""
@@ -131,6 +133,7 @@ fun OnlineAccountsScreen(
         models = emptyList()
         modelsMenu = false
         modelsBusy = false
+        formMessage = ""
         editingId = account.id
         adding = false
         message = ""
@@ -143,6 +146,7 @@ fun OnlineAccountsScreen(
         providerMenu = false
         modelsMenu = false
         models = emptyList()
+        formMessage = ""
     }
 
     fun formService(): OnlineService {
@@ -160,15 +164,15 @@ fun OnlineAccountsScreen(
 
     fun startOAuth() {
         if (prefs.incognito) {
-            message = context.getString(R.string.finsearch_blocked)
+            formMessage = context.getString(R.string.finsearch_blocked)
             return
         }
         if (oauthBusy) return
         if (!OnlineLlm.canUseInternet(context, prefs) || Http.quotaExceeded()) {
-            message = context.getString(R.string.online_oauth_failed)
+            formMessage = context.getString(R.string.online_oauth_failed)
             return
         }
-        message = ""
+        formMessage = ""
         oauthBusy = true
         oauthJob = scope.launch {
             try {
@@ -185,10 +189,10 @@ fun OnlineAccountsScreen(
                 }
                 result.onSuccess { key ->
                     formKey = key
-                    message = context.getString(R.string.online_oauth_done)
+                    formMessage = context.getString(R.string.online_oauth_done)
                 }.onFailure { error ->
                     if (error is kotlinx.coroutines.CancellationException) throw error
-                    message = context.getString(R.string.online_oauth_failed)
+                    formMessage = context.getString(R.string.online_oauth_failed)
                 }
             } finally {
                 oauthBusy = false
@@ -210,22 +214,22 @@ fun OnlineAccountsScreen(
 
     fun saveForm() {
         if (prefs.incognito) {
-            message = context.getString(R.string.finsearch_blocked)
+            formMessage = context.getString(R.string.finsearch_blocked)
             return
         }
         val preset = OnlineLlm.preset(formProvider)
         val current = OnlineLlm.normalizeService(formService())
         when {
             preset?.requiresKey == true && current.apiKey.isBlank() -> {
-                message = context.getString(R.string.online_service_key_needed)
+                formMessage = context.getString(R.string.online_service_key_needed)
                 return
             }
             OnlineLlm.endpointUrl(current.endpoint).isEmpty() || current.model.isBlank() -> {
-                message = context.getString(R.string.finsearch_online_unconfigured)
+                formMessage = context.getString(R.string.finsearch_online_unconfigured)
                 return
             }
             !OnlineLlm.isUrlAllowed(current.endpoint, allowLocalHttp) -> {
-                message = context.getString(R.string.online_http_blocked)
+                formMessage = context.getString(R.string.online_http_blocked)
                 return
             }
         }
@@ -249,7 +253,7 @@ fun OnlineAccountsScreen(
             nextSelection = OnlineLlm.AUTO_ID
         }
         if (!OnlineLlm.saveServices(context, nextList, nextSelection)) {
-            message = context.getString(R.string.finsearch_save_failed)
+            formMessage = context.getString(R.string.finsearch_save_failed)
             return
         }
         closeForm()
@@ -282,7 +286,7 @@ fun OnlineAccountsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 48.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) {
@@ -454,7 +458,7 @@ fun OnlineAccountsScreen(
                                             formAdvanced = false
                                             models = emptyList()
                                             modelsMenu = false
-                                            message = ""
+                                            formMessage = ""
                                         }
                                     )
                                 }
@@ -476,7 +480,10 @@ fun OnlineAccountsScreen(
                         )
                         OutlinedTextField(
                             value = formKey,
-                            onValueChange = { formKey = it.trim().take(300) },
+                            onValueChange = {
+                                formKey = it.trim().take(300)
+                                if (formMessage.isNotBlank()) formMessage = ""
+                            },
                             label = { Text(stringResource(R.string.online_simple_key)) },
                             singleLine = true,
                             enabled = !prefs.incognito,
@@ -543,16 +550,16 @@ fun OnlineAccountsScreen(
                                 TextButton(
                                     onClick = {
                                         when {
-                                            prefs.incognito -> message = context.getString(R.string.finsearch_blocked)
+                                            prefs.incognito -> formMessage = context.getString(R.string.finsearch_blocked)
                                             OnlineLlm.preset(formProvider)?.requiresKey == true && formKey.isBlank() ->
-                                                message = context.getString(R.string.online_service_key_needed)
+                                                formMessage = context.getString(R.string.online_service_key_needed)
                                             !OnlineLlm.isUrlAllowed(formEndpoint, allowLocalHttp) ->
-                                                message = context.getString(R.string.online_http_blocked)
+                                                formMessage = context.getString(R.string.online_http_blocked)
                                             !OnlineLlm.canUseInternet(context, prefs) ->
-                                                message = context.getString(R.string.finsearch_online_failed)
+                                                formMessage = context.getString(R.string.online_oauth_failed)
                                             else -> {
                                                 modelsBusy = true
-                                                message = ""
+                                                formMessage = ""
                                                 scope.launch {
                                                     val res = OnlineLlm.listModels(context, formService())
                                                     modelsBusy = false
@@ -561,7 +568,7 @@ fun OnlineAccountsScreen(
                                                         modelsMenu = true
                                                     }.onFailure {
                                                         models = emptyList()
-                                                        message = context.getString(R.string.finsearch_online_failed)
+                                                        formMessage = context.getString(R.string.finsearch_online_failed)
                                                     }
                                                 }
                                             }
@@ -582,12 +589,20 @@ fun OnlineAccountsScreen(
                                             onClick = {
                                                 formModel = modelId
                                                 modelsMenu = false
-                                                message = ""
+                                                formMessage = ""
                                             }
                                         )
                                     }
                                 }
                             }
+                        }
+                        if (formMessage.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = formMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (formProvider != "custom") {
