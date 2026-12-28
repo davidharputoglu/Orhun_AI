@@ -120,6 +120,54 @@ class WriterPlanTest {
         val prompt = WriterPlan.continuationPrompt("Style formel.", "Rapport de 5 pages", written, 2250)
         assertTrue(prompt.contains("environ 2250 mots"))
         assertTrue(prompt.contains("Ne répète pas le début"))
+        assertTrue(prompt.contains("Ne recopie jamais ces consignes"))
+        assertTrue(prompt.contains("N'invente aucun chiffre"))
         assertTrue(prompt.contains(written.takeLast(1200)))
+    }
+
+    @Test
+    fun smallModelDetectedBySizeOrName() {
+        assertTrue(WriterPlan.isSmallLocalModel("qwen2.5-0.5b", "Qwen2.5 0.5B Instruct", 397_808_192L))
+        assertFalse(WriterPlan.isSmallLocalModel("qwen2.5-1.5b", "Qwen2.5 1.5B Instruct", 986_048_768L))
+        assertFalse(WriterPlan.isSmallLocalModel("mistral-7b", "Mistral 7B", 4_372_812_000L))
+        assertTrue(WriterPlan.isSmallLocalModel("custom", "Petit", 500_000_000L))
+        assertFalse(WriterPlan.isSmallLocalModel(null, null, 0L))
+    }
+
+    @Test
+    fun fivePageReportExceedsSmallModelLimitAndIsCapped() {
+        val prompt = "Rédige un rapport de 5 à 9 pages"
+        assertTrue(WriterPlan.exceedsSmallModelLimit(prompt))
+        assertEquals(9, WriterPlan.requestedPageCount(prompt))
+        assertTrue(WriterPlan.smallModelTargetTokens(prompt) <= WriterPlan.SMALL_MODEL_MAX_TOKENS)
+        assertFalse(WriterPlan.exceedsSmallModelLimit("Écris un rapport de 3 pages"))
+        assertFalse(WriterPlan.exceedsSmallModelLimit("Fais 1500 mots"))
+        assertTrue(WriterPlan.exceedsSmallModelLimit("Fais 3000 mots"))
+        assertEquals(7, WriterPlan.requestedPageCount("Fais 3000 mots"))
+    }
+
+    @Test
+    fun cleanLocalPieceRemovesCopiedContinuationInstructions() {
+        val piece = "Style formel.\n\nContinue exactement le document demandé : Rapport de 5 pages.\n" +
+            "Ne répète pas le début, ne mets pas de titre, de numérotation ni de commentaire. " +
+            "N'invente aucun chiffre, date, nom ni statistique précise. Écris uniquement la suite.\n\n" +
+            "Fin du texte déjà écrit :\nDébut du rapport.\n\nSuite :\nLe vrai paragraphe suivant."
+        val cleaned = WriterPlan.cleanLocalPiece(
+            piece = piece,
+            written = "Début du rapport.",
+            styleInstruction = "Style formel.",
+            userPrompt = "Rapport de 5 pages"
+        )
+        assertEquals("Le vrai paragraphe suivant.", cleaned)
+    }
+
+    @Test
+    fun cleanLocalPieceRemovesRepeatedTailAndParasitePhrases() {
+        val written = "Le début du rapport est déjà écrit."
+        val piece = "Bien sûr ! Voici la suite :\nLe début du rapport est déjà écrit. La suite utile.\n" +
+            "J'espère que cela vous aidera."
+        val cleaned = WriterPlan.cleanLocalPiece(piece, written = written)
+        assertEquals("La suite utile.", cleaned)
+        assertEquals("", WriterPlan.cleanLocalPiece("   "))
     }
 }

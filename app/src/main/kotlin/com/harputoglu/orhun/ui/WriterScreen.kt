@@ -347,6 +347,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
     var customStyle by remember { mutableStateOf(prefs.writerCustomStyle) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var warning by remember { mutableStateOf<String?>(null) }
     var partial by remember { mutableStateOf("") }
     var stopRequested by remember { mutableStateOf(false) }
     var localGenerationId by remember { mutableStateOf<Long?>(null) }
@@ -442,6 +443,10 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                warning?.let {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
                 error?.let {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -463,6 +468,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                 val chosenCustomStyle = customStyle
                 busy = true
                 error = null
+                warning = null
                 partial = ""
                 stopRequested = false
                 localGenerationId = null
@@ -494,7 +500,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             .ifBlank { "Écris comme l’utilisateur." }
                         else -> "Écris dans un style clair et naturel."
                     }
-                    val ask = "$styleInstruction\n\nRédige : $userPrompt\nRéponds uniquement par le document, sans commentaire."
+                    val ask = "$styleInstruction\n\nRédige : $userPrompt\nRéponds uniquement par le document, sans commentaire ni phrase d'introduction. N'invente aucun chiffre, date, nom ni statistique précise. Ne recopie jamais ces consignes."
                     val preferOnline = onlineAllowed && runCatching {
                         OnlineLlm.isOnlineFirst(context)
                     }.getOrDefault(false)
@@ -509,6 +515,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                     var onlineTried = false
                     var onlineUsed = false
                     var onlineStoppedEarly = false
+                    var localUsed = false
+                    var localWarning: String? = null
                     suspend fun runOnlineWriter(): String {
                         onlineTried = true
                         if (stopRequested) return ""
@@ -634,23 +642,49 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         }
                     }
                     if (content.isEmpty() && !stopRequested && model != null) {
+                        val smallModel = WriterPlan.isSmallLocalModel(
+                            model.id, model.displayName, model.sizeBytes
+                        )
+                        val smallTooLong = smallModel && WriterPlan.exceedsSmallModelLimit(userPrompt)
+                        val localTargetTokens = if (smallTooLong) {
+                            WriterPlan.smallModelTargetTokens(userPrompt)
+                        } else {
+                            targetTokens
+                        }
+                        val localDesiredChars = if (smallTooLong) {
+                            WriterPlan.targetChars(localTargetTokens)
+                        } else {
+                            desiredChars
+                        }
+                        val localLong = longRequest || smallTooLong
+                        localWarning = when {
+                            smallTooLong -> context.getString(
+                                R.string.writer_small_model_warning,
+                                model.displayName,
+                                WriterPlan.requestedPageCount(userPrompt),
+                                WriterPlan.SMALL_MODEL_MAX_PAGES
+                            ) + "\n" + context.getString(R.string.writer_small_model_facts)
+                            smallModel -> context.getString(R.string.writer_small_model_facts)
+                            else -> null
+                        }
+                        localWarning?.let { warning = it }
                         // Le texte s'affiche au fur et à mesure. Un délai par partie et le bouton
                         // Arrêter évitent une attente sans fin sur un modèle local trop lent.
-                        val maxPasses = if (longRequest) {
-                            WriterPlan.maxPasses(targetTokens, localMaxTokens)
+                        val maxPasses = if (localLong) {
+                            WriterPlan.maxPasses(localTargetTokens, localMaxTokens)
                         } else {
                             1
                         }
                         var pass = 0
                         while (pass < maxPasses && !stopRequested &&
-                            content.length < (if (longRequest) desiredChars else Int.MAX_VALUE)
+                            content.length < (if (localLong) localDesiredChars else Int.MAX_VALUE)
                         ) {
                             val usedTokens = if (content.isBlank()) {
                                 0
                             } else {
                                 (content.length / WriterPlan.CHARS_PER_TOKEN).toInt()
                             }
-                            val remainingTokens = (targetTokens - usedTokens).coerceAtLeast(256)
+                            val remainingTokens = (localTargetTokens - usedTokens).coerceAtLeast(256)
                             val passTokens = minOf(localMaxTokens, remainingTokens)
                             val passAsk = if (pass == 0) {
                                 ask
@@ -707,7 +741,12 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                                 localFailure = GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
                                 break
                             }
-                            val piece = result?.text?.trim().orEmpty()
+                            val piece = WriterPlan.cleanLocalPiece(
+                                piece = result?.text.orEmpty(),
+                                written = content,
+                                styleInstruction = styleInstruction,
+                                userPrompt = userPrompt
+                            )
                             if (piece.isEmpty()) {
                                 localFailure = result?.takeIf { it.errorCode != 0 }
                                     ?: GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
@@ -718,12 +757,13 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             } else {
                                 content.trimEnd() + "\n\n" + piece.trimStart()
                             }
+                            localUsed = true
                             localFailure = null
                             partial = content
                             pass++
-                            if (!longRequest) break
+                            if (!localLong) break
                             if (result != null && result.errorCode != 0) break
-                            if (content.length >= desiredChars) break
+                            if (content.length >= localDesiredChars) break
                         }
                     }
                     if (content.isEmpty() && !stopRequested && onlineAllowed && !onlineTried) {
@@ -752,22 +792,21 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         prompt = userPrompt,
                         onlineStoppedEarly = onlineStoppedEarly && onlineUsed
                     )
-                    val notice = if (onlineUsed && completeness.incomplete) {
-                        buildList {
-                            if (completeness.stoppedEarly) {
-                                add(context.getString(R.string.writer_incomplete_failed))
-                            }
-                            if (completeness.shorterThanRequested) {
-                                add(
-                                    context.getString(
-                                        R.string.writer_incomplete_short,
-                                        completeness.words,
-                                        completeness.requestedWords ?: 0
-                                    )
+                    val notice = buildList {
+                        if (onlineUsed && completeness.stoppedEarly) {
+                            add(context.getString(R.string.writer_incomplete_failed))
+                        }
+                        if ((onlineUsed || localUsed) && completeness.shorterThanRequested) {
+                            add(
+                                context.getString(
+                                    R.string.writer_incomplete_short,
+                                    completeness.words,
+                                    completeness.requestedWords ?: 0
                                 )
-                            }
-                        }.joinToString("\n")
-                    } else null
+                            )
+                        }
+                        if (localUsed) localWarning?.let { add(it) }
+                    }.joinToString("\n").takeIf { it.isNotEmpty() }
                     val entity = DocumentEntity(
                         title = userPrompt.take(60),
                         content = content,

@@ -150,6 +150,8 @@
     <string name="writer_incomplete_title">Incomplete document</string>
     <string name="writer_incomplete_failed">Online writing stopped before the end. The document is incomplete.</string>
     <string name="writer_incomplete_short">The document is shorter than requested: %1$d words out of %2$d requested.</string>
+    <string name="writer_small_model_warning">The local model (%1$s) is too small for a %2$d-page report. Local writing is limited to about %3$d pages. Turn on online AI or choose a larger model for a longer text.</string>
+    <string name="writer_small_model_facts">Facts, numbers and dates written by a small local model may be wrong. Check them before using the document.</string>
 
     <!-- Contacts: permissions -->
     <string name="contacts_incognito_blocked">Action disabled in incognito mode or Child profile.</string>

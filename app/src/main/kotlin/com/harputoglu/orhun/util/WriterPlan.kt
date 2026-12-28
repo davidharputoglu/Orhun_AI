@@ -46,6 +46,16 @@ object WriterPlan {
     /** Limite minimale réessayée quand le fournisseur refuse une limite de tokens. */
     const val MIN_RETRY_TOKENS = 1024
 
+    /** Taille maximale d'un petit modèle local (Qwen2.5 0.5B : environ 398 Mo). */
+    const val SMALL_MODEL_MAX_BYTES = 700_000_000L
+
+    /** Nombre de pages au-delà duquel un petit modèle local n'est plus fiable. */
+    const val SMALL_MODEL_WARN_PAGES = 5
+
+    /** Longueur maximale demandée à un petit modèle local (environ 2 pages). */
+    const val SMALL_MODEL_MAX_PAGES = 2
+    const val SMALL_MODEL_MAX_TOKENS = SMALL_MODEL_MAX_PAGES * TOKENS_PER_PAGE
+
     private val PAGES_RANGE = Regex(
         """(\d{1,2})\s*(?:à|a|-|–|—|to|et|and|ila|ve)\s*(\d{1,2})\s*(?:pages?|sayfa(?:lar)?)\b""",
         RegexOption.IGNORE_CASE
@@ -148,6 +158,101 @@ object WriterPlan {
         return (needed + 3).coerceIn(1, MAX_ONLINE_PASSES)
     }
 
+    /** Vrai si le modèle local est considéré trop petit pour de longs rapports. */
+    fun isSmallLocalModel(modelId: String?, modelName: String?, sizeBytes: Long): Boolean {
+        val text = listOfNotNull(modelId, modelName).joinToString(" ").lowercase(java.util.Locale.ROOT)
+        if (Regex("(^|[^0-9])0[.,]?5\\s*b([^a-z]|$)").containsMatchIn(text)) return true
+        return sizeBytes in 1..SMALL_MODEL_MAX_BYTES
+    }
+
+    /** Vrai pour un rapport très long (5 pages ou plus, ou environ 2250 mots et plus). */
+    fun exceedsSmallModelLimit(prompt: String): Boolean {
+        val pages = requestedPages(prompt) ?: 0
+        val words = requestedWords(prompt) ?: 0
+        return pages >= SMALL_MODEL_WARN_PAGES || words >= 2250
+    }
+
+    /** Nombre de pages demandé, ou estimation d'après le nombre de mots. */
+    fun requestedPageCount(prompt: String): Int {
+        requestedPages(prompt)?.let { return it }
+        val words = targetWords(prompt) ?: return 0
+        return (words + WORDS_PER_PAGE - 1) / WORDS_PER_PAGE
+    }
+
+    /** Valeur de tokens locale limitée pour un petit modèle. */
+    fun smallModelTargetTokens(prompt: String): Int =
+        minOf(targetTokens(prompt), SMALL_MODEL_MAX_TOKENS)
+
+    /**
+     * Nettoie un morceau produit par le modèle local : retire les consignes recopiées,
+     * les étiquettes « Suite : » et les formules parasites, et enlève un début déjà écrit.
+     */
+    fun cleanLocalPiece(
+        piece: String,
+        written: String = "",
+        styleInstruction: String = "",
+        userPrompt: String = ""
+    ): String {
+        if (piece.isBlank()) return ""
+        var text = piece.replace("\r\n", "\n").trim()
+        val suiteMarker = Regex(
+            "(?im)^\\s*(?:suite|continuation|réponse|reponse|voici\\s+la\\s+suite)\\s*:\\s*$"
+        )
+        suiteMarker.findAll(text).lastOrNull()?.let { match ->
+            text = text.substring(match.range.last + 1).trim()
+        }
+        val hints = listOf(
+            "continue exactement le document demandé",
+            "ne répète pas le début",
+            "ne repete pas le debut",
+            "écris uniquement la suite",
+            "ecris uniquement la suite",
+            "fin du texte déjà écrit",
+            "fin du texte deja ecrit",
+            "objectif total :",
+            "réponds uniquement par le document",
+            "ne recopie jamais ces consignes",
+            "n'invente aucun chiffre"
+        )
+        val styleTrim = styleInstruction.trim().lowercase(java.util.Locale.ROOT)
+        val promptTrim = userPrompt.trim().lowercase(java.util.Locale.ROOT)
+        text = text.lines().filterNot { raw ->
+            val clean = raw.trim()
+            if (clean.isEmpty()) return@filterNot false
+            val low = clean.lowercase(java.util.Locale.ROOT)
+            hints.any { low.contains(it) } ||
+                (styleTrim.isNotEmpty() && low == styleTrim) ||
+                (promptTrim.isNotEmpty() && low == promptTrim)
+        }.joinToString("\n").trim()
+        val prefixMeta = Regex(
+            "(?i)^(bien\\s+sûr|bien\\s+sur|avec\\s+plaisir|voici\\s+(?:la\\s+)?suite(?:\\s+du\\s+(?:document|texte))?|voici\\s+le\\s+(?:texte|document)\\s+demandé|suite|continuation|réponse|reponse)\\b\\s*[!:.\\-—]*\\s*"
+        )
+        val trailingMeta = Regex(
+            "(?is)\\b(j['’]espère que cela (?:vous )?aidera|n['’]hésitez pas à (?:me demander|demander)).*$"
+        )
+        repeat(3) {
+            val next = prefixMeta.replace(text, "").trim()
+            if (next == text) return@repeat
+            text = next
+        }
+        text = trailingMeta.replace(text, "").trim()
+        val previous = written.trimEnd().takeLast(1200)
+        if (previous.isNotEmpty() && text.isNotEmpty()) {
+            val max = minOf(previous.length, text.length, 1200)
+            var overlap = 0
+            for (len in max downTo 30) {
+                if (previous.endsWith(text.take(len))) {
+                    overlap = len
+                    break
+                }
+            }
+            if (overlap > 0) {
+                text = text.drop(overlap).trimStart(' ', '\n', ':', '-', '—')
+            }
+        }
+        return text.replace(Regex("\\n{3,}"), "\n\n").trim()
+    }
+
     /** Nombre de mots simples d'un texte (séparés par des espaces). */
     fun wordCount(text: String): Int {
         val clean = text.trim()
@@ -182,8 +287,9 @@ object WriterPlan {
             .orEmpty()
         return "$styleInstruction\n\n" +
             "Continue exactement le document demandé : ${userPrompt.take(600)}.$goal\n" +
-            "Ne répète pas le début, ne mets pas de titre, de numérotation ni de commentaire. " +
-            "Écris uniquement la suite.\n\n" +
+            "Ne recopie jamais ces consignes. Ne répète pas le début, ne mets pas de titre, " +
+            "de numérotation ni de commentaire. N'invente aucun chiffre, date, nom ni statistique précise. " +
+            "Écris uniquement la suite du texte, sans phrase d'introduction ni de conclusion.\n\n" +
             "Fin du texte déjà écrit :\n$tail\n\nSuite :"
     }
 }
