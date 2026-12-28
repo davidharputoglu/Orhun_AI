@@ -495,7 +495,6 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                     val targetTokens = WriterPlan.targetTokens(userPrompt)
                     val desiredChars = WriterPlan.targetChars(targetTokens)
                     if (longRequest) targetChars = desiredChars
-                    val onlineReadTimeout = WriterPlan.onlineReadTimeoutMs(targetTokens)
                     val localMaxTokens = model?.let { WriterPlan.localMaxTokens(it.nCtx) } ?: WriterPlan.MAX_TOKENS
                     var content = ""
                     var onlineFailure: GenerateResult? = null
@@ -511,31 +510,94 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                         val service = withContext(Dispatchers.IO) {
                             runCatching { OnlineLlm.chooseServiceId(context, OnlineLlm.AUTO_ID, userPrompt) }.getOrNull()
                         }
-                        var online = GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
-                        val job = scope.launch(Dispatchers.IO) {
-                            online = runCatching {
-                                OnlineLlm.generate(
-                                    context = context,
-                                    prefs = prefs,
-                                    systemPrompt = system,
-                                    history = listOf(ChatTurn("user", ask)),
-                                    serviceId = service,
-                                    maxTokens = targetTokens,
-                                    temperature = 0.7f,
-                                    readTimeoutMs = onlineReadTimeout
+                        suspend fun callOnline(passAsk: String, tokens: Int): GenerateResult? {
+                            var online = GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                            val job = scope.launch(Dispatchers.IO) {
+                                online = runCatching {
+                                    OnlineLlm.generate(
+                                        context = context,
+                                        prefs = prefs,
+                                        systemPrompt = system,
+                                        history = listOf(ChatTurn("user", passAsk)),
+                                        serviceId = service,
+                                        maxTokens = tokens,
+                                        temperature = 0.7f,
+                                        readTimeoutMs = WriterPlan.onlineReadTimeoutMs(tokens)
+                                    )
+                                }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                            }
+                            onlineJob = job
+                            try {
+                                job.join()
+                            } finally {
+                                if (onlineJob === job) onlineJob = null
+                            }
+                            if (stopRequested || job.isCancelled) return null
+                            return online
+                        }
+                        var written = ""
+                        var onlineTokens = targetTokens
+                        var pass = 0
+                        while (!stopRequested &&
+                            written.length < (if (longRequest) desiredChars else Int.MAX_VALUE) &&
+                            pass < (if (longRequest) WriterPlan.onlineMaxPasses(targetTokens, onlineTokens) else 1)
+                        ) {
+                            val usedTokens = if (written.isBlank()) {
+                                0
+                            } else {
+                                (written.length / WriterPlan.CHARS_PER_TOKEN).toInt()
+                            }
+                            val remainingTokens = (targetTokens - usedTokens).coerceAtLeast(256)
+                            val passAsk = if (pass == 0) {
+                                ask
+                            } else {
+                                WriterPlan.continuationPrompt(
+                                    styleInstruction = styleInstruction,
+                                    userPrompt = userPrompt,
+                                    written = written,
+                                    targetWords = WriterPlan.targetWords(userPrompt)
                                 )
-                            }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                            }
+                            var requestTokens = minOf(onlineTokens, remainingTokens).coerceAtLeast(256)
+                            var piece = ""
+                            var failure: GenerateResult? = null
+                            while (!stopRequested) {
+                                partial = written
+                                val result = callOnline(passAsk, requestTokens) ?: return ""
+                                val text = result.text.trim()
+                                if (text.isNotEmpty()) {
+                                    piece = text
+                                    onlineTokens = requestTokens
+                                    onlineFailure = null
+                                    break
+                                }
+                                failure = result
+                                val rejectedLimit = result.errorCode == GenerateResult.ERROR_ONLINE_CONFIG &&
+                                    (result.httpStatus == 0 || result.httpStatus == 400 || result.httpStatus == 422)
+                                val lower = if (rejectedLimit) WriterPlan.retryTokens(requestTokens) else null
+                                if (lower != null && lower < requestTokens) {
+                                    requestTokens = lower
+                                    onlineTokens = minOf(onlineTokens, lower)
+                                    continue
+                                }
+                                break
+                            }
+                            if (stopRequested) return ""
+                            if (piece.isEmpty()) {
+                                onlineFailure = failure ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
+                                break
+                            }
+                            written = if (written.isBlank()) {
+                                piece
+                            } else {
+                                written.trimEnd() + "\n\n" + piece.trimStart()
+                            }
+                            partial = written
+                            pass++
+                            if (!longRequest) break
+                            if (written.length >= desiredChars) break
                         }
-                        onlineJob = job
-                        try {
-                            job.join()
-                        } finally {
-                            if (onlineJob === job) onlineJob = null
-                        }
-                        if (stopRequested || job.isCancelled) return ""
-                        val text = online.text.trim()
-                        if (text.isEmpty()) onlineFailure = online
-                        return text
+                        return written
                     }
                     // IA en ligne d'abord si l'utilisateur l'a demandé ou pour un document long
                     // (plusieurs pages) ; sinon modèle local d'abord, puis IA en ligne en secours.

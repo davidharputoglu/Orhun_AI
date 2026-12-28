@@ -40,7 +40,9 @@ sealed interface EngineState {
 data class GenerateResult(
     val text: String,
     val errorCode: Int = 0,
-    val cancelled: Boolean = false
+    val cancelled: Boolean = false,
+    /** Code HTTP de la réponse en ligne, ou 0 si la requête n’a pas abouti à une réponse HTTP. */
+    val httpStatus: Int = 0
 ) {
     val isSuccess: Boolean get() = errorCode == 0 && !cancelled && text.isNotBlank()
 

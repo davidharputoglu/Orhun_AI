@@ -953,7 +953,7 @@ object OnlineLlm {
                     }
                 }.getOrNull().orEmpty()
                 AppLog.log(TAG, "réponse HTTP $code")
-                return@withContext GenerateResult("", errorCode = httpErrorCode(code, detail))
+                return@withContext GenerateResult("", errorCode = httpErrorCode(code, detail), httpStatus = code)
             }
             val charset = runCatching {
                 c.contentType?.substringAfter("charset=", "")?.substringBefore(';')?.trim()?.trim('"')
