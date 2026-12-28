@@ -97,10 +97,13 @@ object AiActionPlanner {
             "(?:dis|dites|donne|donnez)\\s+moi\\b|" +
             "fais(?:\\s+moi)?\\b|" +
             "faites(?:\\s+moi)?\\b|" +
-            "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+(?:me\\s+)?(?:dire|donner|faire)\\b|" +
-            "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+me\\s+(?:raconter|expliquer)\\b|" +
-            "tell me\\b|give me\\b|make me\\b|" +
-            "show me\\s+(?:how|why|what|an example|a joke|a summary)\\b" +
+            "(?:explique|expliquez|apprends|apprenez)(?:\\s+(?:moi|nous))?\\b|" +
+            "(?:montre|montrez)(?:\\s+(?:moi|nous))?\\s+(?:comment|pourquoi|ce que|ou|quand)\\b|" +
+            "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+(?:me\\s+|m\\s+)?(?:dire|donner|faire)\\b|" +
+            "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+(?:me|m)\\s+(?:raconter|expliquer|apprendre|montrer)\\b|" +
+            "tell me\\b|give me\\b|make me\\b|explain\\b|teach me\\b|" +
+            "show me\\s+(?:how|why|what|an example|a joke|a summary)\\b|" +
+            "comment\\b|how\\b|nasil\\b" +
             ")"
     )
 

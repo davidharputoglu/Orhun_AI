@@ -39,6 +39,25 @@ class AiActionPlannerTest {
     }
 
     @Test
+    fun nearbyHowToAndExplanationPhrasesDoNotTriggerActionPlanning() {
+        assertFalse(AiActionPlanner.looksLikeActionRequest("montre-moi comment ouvrir WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("montre-moi comment envoyer un message sur WhatsApp"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("montrez-moi comment appeler avec Spotify"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("explique-moi comment ouvrir WhatsApp"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("explique-moi la différence entre WhatsApp et Telegram"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("expliquez-moi comment fonctionne Spotify"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("apprends-moi à utiliser WhatsApp"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("peux-tu m'expliquer comment ouvrir WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("comment ouvrir WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("explain to me how to open WhatsApp"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("teach me how to use Spotify"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("how to open WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("ouvre WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("montre-moi WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("envoie un message à Maman pour lui expliquer"))
+    }
+
+    @Test
     fun realActionVerbsAndAppNamesStillTriggerPlanning() {
         assertTrue(AiActionPlanner.looksLikeActionRequest("ouvre WhatsApp"))
         assertTrue(AiActionPlanner.looksLikeActionRequest("lance Spotify"))
