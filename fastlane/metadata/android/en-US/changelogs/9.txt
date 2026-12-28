@@ -1,3 +1,5 @@
-Orhun 0.7.2
-- Comic-style speech bubbles for Orhun and the user in the assistant screen.
-- Orhun replies in the floating robot also appear in a speech bubble with a tail pointing to the robot.
+Orhun 0.2.7 (code 9)
+- New "My accounts" screen in Settings: several accounts and API keys for the same provider, account name, choose the account to use or Automatic, edit and delete.
+- "Sign in with Google or GitHub" for OpenRouter, in addition to the API key.
+- Assistant and TV: 3-minute limit for the local model, automatic online fallback and Stop button.
+- "Use online AI first" option, online model choice and colour-coded Hugging Face variants.

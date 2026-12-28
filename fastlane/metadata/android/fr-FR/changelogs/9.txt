@@ -1,3 +1,5 @@
-Orhun 0.7.2
-- Bulles de dialogue style bande dessinée entre Orhun et l’utilisateur dans l’écran Assistant.
-- Les réponses du robot flottant s’affichent aussi dans une bulle à pointe.
+Orhun 0.2.7 (code 9)
+- Nouvel écran « Mes comptes » dans Réglages : plusieurs comptes et clés API chez un même fournisseur, nom du compte, choix du compte utilisé ou Automatique, modification et suppression.
+- Connexion « Se connecter avec Google ou GitHub » pour OpenRouter, en plus de la clé API.
+- Assistant et TV : limite de 3 minutes pour le modèle local, repli en ligne automatique et bouton Arrêter.
+- Option « Utiliser l’IA en ligne d’abord », choix du modèle en ligne et variantes Hugging Face en couleur.

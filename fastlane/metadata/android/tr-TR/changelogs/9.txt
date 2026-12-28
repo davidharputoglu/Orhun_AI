@@ -1,3 +1,5 @@
-Orhun 0.7.2
-- Asistan ekranında Orhun ile kullanıcı arasında çizgi roman tarzı konuşma balonları.
-- Yüzen robotun yanıtları da uca doğru sivrilen bir konuşma balonunda görünür.
+Orhun 0.2.7 (kod 9)
+- Ayarlar'da yeni « Hesaplarım » ekranı: aynı sağlayıcıda birden fazla hesap ve API anahtarı, hesap adı, kullanılacak hesabı veya Otomatik'i seçme, düzenleme ve silme.
+- OpenRouter için API anahtarına ek olarak « Google veya GitHub ile giriş yap ».
+- Asistan ve TV: yerel model için 3 dakikalık sınır, otomatik çevrimiçi geçiş ve Durdur düğmesi.
+- « Önce çevrimiçi YZ'yi kullan » seçeneği, çevrimiçi model seçimi ve renk kodlu Hugging Face varyantları.
