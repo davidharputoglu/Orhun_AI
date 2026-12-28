@@ -12,5 +12,6 @@ data class DocumentEntity(
     val templateId: String = "blank",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    @ColumnInfo(defaultValue = "0") val profileId: Long = 0
+    @ColumnInfo(defaultValue = "0") val profileId: Long = 0,
+    @ColumnInfo(defaultValue = "''") val writerNotice: String = ""
 )

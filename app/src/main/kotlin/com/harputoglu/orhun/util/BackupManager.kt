@@ -135,6 +135,7 @@ object BackupManager {
             docsJson.put(
                 JSONObject().put("title", d.title).put("content", d.content)
                     .put("templateId", d.templateId).put("createdAt", d.createdAt).put("updatedAt", d.updatedAt)
+                    .put("writerNotice", d.writerNotice)
             )
         }
         val commandsJson = JSONArray()
@@ -421,7 +422,8 @@ object BackupManager {
                         content = o.optString("content"),
                         templateId = o.optString("templateId", "blank"),
                         createdAt = o.optLong("createdAt", updated),
-                        updatedAt = updated
+                        updatedAt = updated,
+                        writerNotice = o.optString("writerNotice", "")
                     )
                 )
                 docsAdded++

@@ -843,7 +843,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         templateId = "ai",
                         createdAt = now,
                         updatedAt = now,
-                        profileId = prefs.activeProfileId
+                        profileId = prefs.activeProfileId,
+                        writerNotice = notice.orEmpty()
                     )
                     if (WriterPlan.requiresSaveConfirmation(onlineUsed, completeness)) {
                         busy = false
@@ -924,6 +925,8 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, notice: S
     val scope = rememberCoroutineScope()
     val isNew = document == null || document.id == 0L
     val docFont = com.harputoglu.orhun.util.Fonts.resolveFontFamily(prefs.fontChoice, prefs.customFontPath)
+    val displayedNotice = notice?.takeIf { it.isNotBlank() }
+        ?: document?.writerNotice?.takeIf { it.isNotBlank() }
 
     var title by remember(document?.id) { mutableStateOf(document?.title ?: "") }
     var content by remember(document?.id) { mutableStateOf(document?.content ?: "") }
@@ -992,7 +995,7 @@ private fun DocumentEditor(document: DocumentEntity?, profileId: Long, notice: S
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        notice?.let { warning ->
+        displayedNotice?.let { warning ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(

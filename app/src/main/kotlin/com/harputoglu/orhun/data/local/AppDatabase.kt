@@ -56,7 +56,7 @@ import com.harputoglu.orhun.data.local.dao.TranslationHistoryDao
         TranslationHistoryEntity::class,
         NotificationReplyEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -209,6 +209,13 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `notes` ADD COLUMN `youtubeUrls` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** v11 : avertissement de document incomplet conservé avec le document. */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `documents` ADD COLUMN `writerNotice` TEXT NOT NULL DEFAULT ''")
             }
         }
     }
