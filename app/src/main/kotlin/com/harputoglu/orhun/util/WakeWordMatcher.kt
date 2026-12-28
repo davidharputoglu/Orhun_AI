@@ -88,9 +88,9 @@ object WakeWordMatcher {
      */
     fun commandAfterWake(text: String, wakeWords: String, sensitivity: Float = 0.5f): String {
         val variants = phraseVariants(wakeWords)
-        val norm = normalize(text)
-        if (variants.isEmpty() || norm.isEmpty()) return ""
-        val words = norm.split(' ').filter { it.isNotEmpty() }
+        val tokens = rawTokens(text)
+        if (variants.isEmpty() || tokens.isEmpty()) return ""
+        val words = tokens.map { it.norm }
         val level = sensitivity.coerceIn(0f, 1f)
         val maxDistance = when {
             level < 0.35f -> 0
@@ -147,7 +147,66 @@ object WakeWordMatcher {
             }
         }
         if (bestEnd < 0 || bestEnd >= words.lastIndex) return ""
-        return words.subList(bestEnd + 1, words.size).joinToString(" ")
+        // On renvoie le texte reconnu d'origine après le mot d'activation :
+        // accents, majuscules et ponctuation interne sont conservés.
+        return text.substring(tokens[bestEnd].end).trim { !it.isLetterOrDigit() }
+    }
+
+    /** Mot reconnu avec sa position de fin dans le texte brut et sa forme normalisée. */
+    private data class RawToken(val norm: String, val end: Int)
+
+    private fun foldUnit(unit: String): String {
+        val lower = unit.lowercase(Locale.ROOT).replace('ı', 'i')
+        return Normalizer.normalize(lower, Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace('ß', 's')
+    }
+
+    /**
+     * Découpe le texte brut en mots avec les mêmes frontières que [normalize],
+     * pour retrouver la position réelle de chaque mot reconnu.
+     */
+    private fun rawTokens(text: String): List<RawToken> {
+        val tokens = mutableListOf<RawToken>()
+        var index = 0
+        var tokenStart = -1
+        var tokenEnd = -1
+        val norm = StringBuilder()
+        fun flush() {
+            if (tokenStart >= 0 && norm.isNotEmpty()) {
+                tokens.add(RawToken(norm.toString(), tokenEnd))
+            }
+            tokenStart = -1
+            tokenEnd = -1
+            norm.setLength(0)
+        }
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            val length = Character.charCount(codePoint)
+            val folded = foldUnit(String(Character.toChars(codePoint)))
+            val ascii = buildString {
+                folded.forEach { c -> if (c in 'a'..'z' || c in '0'..'9') append(c) }
+            }
+            if (ascii.isNotEmpty()) {
+                if (tokenStart < 0) tokenStart = index
+                norm.append(ascii)
+                tokenEnd = index + length
+            } else if (isCombiningMark(codePoint) && tokenStart >= 0) {
+                tokenEnd = index + length
+            } else {
+                flush()
+            }
+            index += length
+        }
+        flush()
+        return tokens
+    }
+
+    private fun isCombiningMark(codePoint: Int): Boolean {
+        val type = Character.getType(codePoint)
+        return type == Character.NON_SPACING_MARK.toInt() ||
+            type == Character.COMBINING_SPACING_MARK.toInt() ||
+            type == Character.ENCLOSING_MARK.toInt()
     }
 
     /**

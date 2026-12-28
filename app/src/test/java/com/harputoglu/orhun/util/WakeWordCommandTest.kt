@@ -7,11 +7,31 @@ class WakeWordCommandTest {
 
     @Test
     fun commandAfterWakeKeepsTheSpokenRequest() {
-        assertEquals("ouvre whatsapp", WakeWordMatcher.commandAfterWake("Orhun ouvre WhatsApp", "orhun"))
+        assertEquals("ouvre WhatsApp", WakeWordMatcher.commandAfterWake("Orhun ouvre WhatsApp", "orhun"))
         assertEquals("ouvre les notes", WakeWordMatcher.commandAfterWake("orun ouvre les notes", "orhun"))
-        assertEquals("envoie un message a maman", WakeWordMatcher.commandAfterWake("Orhun, envoie un message à Maman", "orhun"))
-        assertEquals("ouvre youtube", WakeWordMatcher.commandAfterWake("hey orhun ouvre YouTube", "hey orhun"))
+        assertEquals("envoie un message à Maman", WakeWordMatcher.commandAfterWake("Orhun, envoie un message à Maman", "orhun"))
+        assertEquals("ouvre YouTube", WakeWordMatcher.commandAfterWake("hey orhun ouvre YouTube", "hey orhun"))
         assertEquals("ouvre", WakeWordMatcher.commandAfterWake("dis orhun ouvre", "orhun"))
+    }
+
+    @Test
+    fun commandAfterWakeKeepsAccentsCapitalsAndInnerPunctuation() {
+        assertEquals(
+            "OUVRE l'application Éducation",
+            WakeWordMatcher.commandAfterWake("Orhun, OUVRE l'application Éducation", "orhun")
+        )
+        assertEquals(
+            "ouvre Ça",
+            WakeWordMatcher.commandAfterWake("Hé ORHUN, ouvre Ça !", "hé orhun")
+        )
+        assertEquals(
+            "ouvre WhatsApp",
+            WakeWordMatcher.commandAfterWake("Orhun ouvre WhatsApp !", "orhun")
+        )
+        assertEquals(
+            "Éteins la lumière",
+            WakeWordMatcher.commandAfterWake("ORHUN — Éteins la lumière", "orhun")
+        )
     }
 
     @Test
