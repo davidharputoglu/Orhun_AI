@@ -1,0 +1,134 @@
+package com.harputoglu.orhun.util
+
+/**
+ * Plan de rédaction IA : estime la longueur demandée (pages ou mots) et découpe
+ * les longs documents en plusieurs passes pour le modèle local. Fonctions pures.
+ */
+object WriterPlan {
+    /** Limite de tokens de sortie pour une rédaction longue (5 à 9 pages et plus). */
+    const val MAX_TOKENS = 8192
+
+    /** Limite par défaut quand la demande ne précise pas de longueur. */
+    const val DEFAULT_TOKENS = 4096
+
+    /** Tokens estimés pour une page A4 de texte français. */
+    const val TOKENS_PER_PAGE = 800
+
+    /** Mots estimés pour une page A4 de texte français. */
+    const val WORDS_PER_PAGE = 450
+
+    /** Tokens estimés par mot (français, avec marge). */
+    const val TOKENS_PER_WORD = 1.7f
+
+    /** Place laissée au contexte et à la consigne dans le modèle local. */
+    const val CONTEXT_RESERVE_TOKENS = 1280
+
+    /** Caractères estimés par token, pour suivre la progression. */
+    const val CHARS_PER_TOKEN = 3.5f
+
+    /** Nombre maximal de passes locales pour un document long. */
+    const val MAX_PASSES = 8
+
+    private val PAGES_RANGE = Regex(
+        """(\d{1,2})\s*(?:à|a|-|–|—|to|et|and|ila|ve)\s*(\d{1,2})\s*(?:pages?|sayfa(?:lar)?)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val PAGES_SINGLE = Regex(
+        """(\d{1,2})\s*(?:pages?|sayfa(?:lar)?)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val WORDS_RANGE = Regex(
+        """(\d{2,5})\s*(?:à|a|-|–|—|to|et|and|ila|ve)\s*(\d{2,5})\s*(?:mots?|words?|kelime(?:ler)?)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val WORDS_SINGLE = Regex(
+        """(\d{2,5})\s*(?:mots?|words?|kelime(?:ler)?)\b""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** Nombre de pages demandé (« 9 pages », « 5 à 9 pages »), ou null. */
+    fun requestedPages(prompt: String): Int? {
+        val range = PAGES_RANGE.find(prompt)?.let { match ->
+            maxOf(
+                match.groupValues[1].toIntOrNull() ?: 0,
+                match.groupValues[2].toIntOrNull() ?: 0
+            )
+        }
+        val single = PAGES_SINGLE.findAll(prompt)
+            .mapNotNull { it.groupValues[1].toIntOrNull() }
+            .maxOrNull()
+        return listOfNotNull(range, single).filter { it > 0 }.maxOrNull()
+    }
+
+    /** Nombre de mots demandé (« 1500 mots », « 1000 à 1500 mots »), ou null. */
+    fun requestedWords(prompt: String): Int? {
+        val range = WORDS_RANGE.find(prompt)?.let { match ->
+            maxOf(
+                match.groupValues[1].toIntOrNull() ?: 0,
+                match.groupValues[2].toIntOrNull() ?: 0
+            )
+        }
+        val single = WORDS_SINGLE.findAll(prompt)
+            .mapNotNull { it.groupValues[1].toIntOrNull() }
+            .maxOrNull()
+        return listOfNotNull(range, single).filter { it > 0 }.maxOrNull()
+    }
+
+    /** Nombre de mots visé (demande explicite ou pages × mots par page). */
+    fun targetWords(prompt: String): Int? {
+        val pages = requestedPages(prompt)?.let { it * WORDS_PER_PAGE }
+        val words = requestedWords(prompt)
+        return listOfNotNull(pages, words).maxOrNull()
+    }
+
+    /** Vrai si la demande porte sur un document long (plusieurs pages ou beaucoup de mots). */
+    fun wantsLongText(prompt: String): Boolean =
+        (requestedPages(prompt) ?: 0) >= 2 || (requestedWords(prompt) ?: 0) >= 500
+
+    /** Limite de tokens de sortie adaptée à la longueur demandée. */
+    fun targetTokens(prompt: String): Int {
+        val byPages = requestedPages(prompt)?.let { it * TOKENS_PER_PAGE }
+        val byWords = requestedWords(prompt)?.let { (it * TOKENS_PER_WORD).toInt() + 200 }
+        val explicit = listOfNotNull(byPages, byWords).maxOrNull()
+        return (explicit ?: DEFAULT_TOKENS).coerceIn(512, MAX_TOKENS)
+    }
+
+    /** Nombre de caractères attendu pour suivre la progression. */
+    fun targetChars(tokens: Int): Int = (tokens * CHARS_PER_TOKEN).toInt().coerceAtLeast(1)
+
+    /** Tokens de sortie par passe pour un modèle local de contexte [nCtx]. */
+    fun localMaxTokens(nCtx: Int): Int =
+        (nCtx - CONTEXT_RESERVE_TOKENS).coerceIn(512, MAX_TOKENS)
+
+    /** Délai maximal d'une passe locale, adapté au nombre de tokens demandés. */
+    fun localPassTimeoutMs(passTokens: Int): Long =
+        (180_000L + passTokens * 180L).coerceIn(180_000L, 900_000L)
+
+    /** Délai de lecture réseau pour une rédaction en ligne (réponse non diffusée en direct). */
+    fun onlineReadTimeoutMs(targetTokens: Int): Int =
+        (120_000L + targetTokens * 90L).coerceIn(120_000L, 900_000L).toInt()
+
+    /** Nombre de passes locales, avec une marge si le modèle s'arrête tôt. */
+    fun maxPasses(targetTokens: Int, passTokens: Int): Int {
+        val needed = (targetTokens + passTokens - 1) / passTokens
+        return (needed + 2).coerceIn(1, MAX_PASSES)
+    }
+
+    /** Demande de continuation pour la passe suivante du modèle local. */
+    fun continuationPrompt(
+        styleInstruction: String,
+        userPrompt: String,
+        written: String,
+        targetWords: Int?
+    ): String {
+        val tail = written.takeLast(1200)
+        val goal = targetWords?.takeIf { it > 0 }
+            ?.let { " Objectif total : environ $it mots." }
+            .orEmpty()
+        return "$styleInstruction\n\n" +
+            "Continue exactement le document demandé : ${userPrompt.take(600)}.$goal\n" +
+            "Ne répète pas le début, ne mets pas de titre, de numérotation ni de commentaire. " +
+            "Écris uniquement la suite.\n\n" +
+            "Fin du texte déjà écrit :\n$tail\n\nSuite :"
+    }
+}

@@ -787,6 +787,9 @@ object OnlineLlm {
         return InternetGate.check(prefs.incognito, prefs.internetMode, prefs.internetConsent, false) == InternetDecision.ALLOWED
     }
 
+    /** Limite de tokens de sortie acceptée pour une rédaction longue. */
+    const val MAX_OUTPUT_TOKENS = 8192
+
     /** Construit le corps JSON de la requête chat/completions (fonction pure). */
     fun buildRequestBody(
         model: String,
@@ -811,7 +814,7 @@ object OnlineLlm {
         return JSONObject()
             .put("model", model)
             .put("messages", messages)
-            .put("max_tokens", maxTokens.coerceIn(32, 4096))
+            .put("max_tokens", maxTokens.coerceIn(32, MAX_OUTPUT_TOKENS))
             .put("temperature", temperature.coerceIn(0f, 2f).toDouble())
             .put("stream", false)
             .toString()
@@ -861,6 +864,7 @@ object OnlineLlm {
         serviceId: String? = null,
         maxTokens: Int = prefs.aiMaxTokens,
         temperature: Float = prefs.aiTemperature,
+        readTimeoutMs: Int = 60_000,
         onToken: (String) -> Unit = {}
     ): GenerateResult = withContext(Dispatchers.IO) {
         if (!isEnabled(context) || !canUseInternet(context, prefs)) {
@@ -886,7 +890,7 @@ object OnlineLlm {
             cancelHandle = coroutineContext[Job]?.invokeOnCompletion { runCatching { c.disconnect() } }
             c.requestMethod = "POST"
             c.connectTimeout = 20_000
-            c.readTimeout = 60_000
+            c.readTimeout = readTimeoutMs.coerceAtLeast(10_000)
             c.doOutput = true
             c.instanceFollowRedirects = true
             c.setRequestProperty("User-Agent", "Orhun/0.2.7 (Android)")
