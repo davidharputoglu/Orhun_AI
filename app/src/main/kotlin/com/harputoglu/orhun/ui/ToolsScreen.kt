@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
+import com.harputoglu.orhun.util.VoiceLanguage
 import com.harputoglu.orhun.net.NewsClient
 import com.harputoglu.orhun.net.WeatherClient
 import com.harputoglu.orhun.net.WeatherInfo
@@ -727,7 +728,7 @@ private fun TranslateSection() {
                             RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                             RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
                         )
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, VoiceLanguage.bcp47(prefs.uiLanguage))
                         putExtra(
                             RecognizerIntent.EXTRA_PROMPT,
                             context.getString(R.string.tools_tr_voice_prompt)

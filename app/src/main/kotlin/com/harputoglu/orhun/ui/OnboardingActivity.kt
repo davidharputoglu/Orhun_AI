@@ -388,7 +388,6 @@ private fun OnboardingScreen(onFinished: () -> Unit) {
                                         prefs.wakeWordEnabled = true
                                         if (VoskEngine.installedForLanguage(context, language) == null) {
                                             val model = VoskCatalog.forLanguage(language)
-                                                ?: VoskCatalog.forLanguage("en")
                                             if (model != null) VoskEngine.download(context, model)
                                         }
                                     } else {

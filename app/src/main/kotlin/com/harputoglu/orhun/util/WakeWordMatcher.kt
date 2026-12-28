@@ -81,6 +81,75 @@ object WakeWordMatcher {
         return false
     }
 
+    /**
+     * Retourne les mots reconnus après le mot d'activation, ou "" si la phrase
+     * ne contient que le mot d'activation. Sert à ne pas perdre la commande
+     * prononcée dans la même phrase (« Orhun, ouvre WhatsApp »).
+     */
+    fun commandAfterWake(text: String, wakeWords: String, sensitivity: Float = 0.5f): String {
+        val variants = phraseVariants(wakeWords)
+        val norm = normalize(text)
+        if (variants.isEmpty() || norm.isEmpty()) return ""
+        val words = norm.split(' ').filter { it.isNotEmpty() }
+        val level = sensitivity.coerceIn(0f, 1f)
+        val maxDistance = when {
+            level < 0.35f -> 0
+            level <= 0.7f -> 1
+            else -> 2
+        }
+        var bestEnd = -1
+        fun keepEnd(end: Int) {
+            if (bestEnd < 0 || end < bestEnd) bestEnd = end
+        }
+        for (v in variants) {
+            val variantWords = v.split(' ').filter { it.isNotEmpty() }
+            // Phrase d'activation en plusieurs mots : correspondance exacte de la suite.
+            if (variantWords.size > 1) {
+                for (start in words.indices) {
+                    val end = start + variantWords.size - 1
+                    if (end < words.size && words.subList(start, end + 1) == variantWords) {
+                        keepEnd(end)
+                    }
+                }
+            }
+            if (v.length < 4) continue
+            val compactVariant = v.replace(" ", "")
+            // Mot unique : exact, proche, ou texte partiel (variante sans son dernier caractère).
+            if (variantWords.size == 1) {
+                val target = variantWords[0]
+                for (i in words.indices) {
+                    val w = words[i]
+                    val exact = w == target
+                    val shortened = target.dropLast(1).let { it.length >= 3 && w == it }
+                    val minWord = if (maxDistance >= 2) maxOf(3, target.length - 3) else 3
+                    val maxWord = target.length + maxDistance + 1
+                    val minVariant = if (maxDistance >= 2) 5 else 4
+                    val close = maxDistance > 0 && target.length >= minVariant &&
+                        w.length in minWord..maxWord && levenshtein(w, target) <= maxDistance
+                    if (exact || shortened || close) keepEnd(i)
+                }
+            }
+            // Nom coupé en plusieurs mots (« or hun » pour « orhun »).
+            for (start in words.indices) {
+                val joined = StringBuilder()
+                val maxEnd = minOf(words.size - 1, start + 3)
+                for (end in start..maxEnd) {
+                    joined.append(words[end])
+                    if (end == start) continue
+                    val candidate = joined.toString()
+                    if (candidate.length < 4) continue
+                    if (candidate == compactVariant) keepEnd(end)
+                    else if (maxDistance > 0 &&
+                        kotlin.math.abs(candidate.length - compactVariant.length) <= maxDistance + 1 &&
+                        levenshtein(candidate, compactVariant) <= maxDistance
+                    ) keepEnd(end)
+                }
+            }
+        }
+        if (bestEnd < 0 || bestEnd >= words.lastIndex) return ""
+        return words.subList(bestEnd + 1, words.size).joinToString(" ")
+    }
+
     /** Distance d'édition de Levenshtein (insensible à la casse). */
     fun levenshtein(a: String, b: String): Int {
         val s = a.lowercase(Locale.ROOT)

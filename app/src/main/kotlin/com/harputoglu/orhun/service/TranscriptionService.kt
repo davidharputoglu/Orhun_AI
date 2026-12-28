@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import java.util.Locale
+import com.harputoglu.orhun.util.VoiceLanguage
 
 class TranscriptionService(
     context: Context,
@@ -22,7 +22,7 @@ class TranscriptionService(
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         if (language.isNotBlank()) {
-            val tag = bcp47(language)
+            val tag = VoiceLanguage.bcp47(language)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, tag)
         }
@@ -71,10 +71,4 @@ class TranscriptionService(
         onError(error)
     }
 
-    private fun bcp47(language: String): String = when (language.lowercase(Locale.ROOT)) {
-        "fr" -> "fr-FR"
-        "en" -> "en-US"
-        "tr" -> "tr-TR"
-        else -> Locale.forLanguageTag(language).toLanguageTag().ifBlank { "fr-FR" }
-    }
 }

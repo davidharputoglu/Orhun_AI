@@ -66,9 +66,15 @@ import kotlinx.coroutines.launch
  */
 class VoiceInputActivity : ComponentActivity() {
 
+    companion object {
+        /** Texte déjà reconnu après le mot d'activation, à exécuter directement. */
+        const val EXTRA_INITIAL_TEXT = "INITIAL_TEXT"
+    }
+
     private var transcription: TranscriptionService? = null
     private var offlineRecognizer: OfflineSpeechRecognizer? = null
     private var finished = false
+    private var triedSystemFallback = false
     private val offline = mutableStateOf(false)
     private val partialText = mutableStateOf("")
     private val listening = mutableStateOf(false)
@@ -110,7 +116,10 @@ class VoiceInputActivity : ComponentActivity() {
                 )
             }
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+        val initialText = intent?.getStringExtra(EXTRA_INITIAL_TEXT)?.trim().orEmpty()
+        if (initialText.isNotEmpty()) {
+            deliver(initialText)
+        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             == PackageManager.PERMISSION_GRANTED
         ) {
             startListening()
@@ -123,6 +132,7 @@ class VoiceInputActivity : ComponentActivity() {
         errorText.value = null
         needsModel.value = false
         partialText.value = ""
+        triedSystemFallback = false
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -136,6 +146,7 @@ class VoiceInputActivity : ComponentActivity() {
         if (finished) return
         errorText.value = null
         partialText.value = ""
+        triedSystemFallback = false
         stopCurrent()
         val prefs = UserPreferences(this)
         val model = VoskEngine.installedForLanguage(this, prefs.uiLanguage)
@@ -146,23 +157,38 @@ class VoiceInputActivity : ComponentActivity() {
                 modelPath = VoskEngine.modelDir(this, model).absolutePath,
                 onPartial = { text -> runOnUiThread { if (!finished) partialText.value = text } },
                 onResult = { text -> runOnUiThread { deliver(text) } },
-                                    onError = {
+                    onError = {
                         runOnUiThread {
                             if (finished) return@runOnUiThread
                             offlineRecognizer = null
                             if (SpeechRecognizer.isRecognitionAvailable(this)) {
-                                startSystemRecognizer()
+                                triedSystemFallback = true
+                                Handler(Looper.getMainLooper()).postDelayed(
+                                    { if (!finished) startSystemRecognizer() },
+                                    150
+                                )
                             } else {
                                 showError(getString(R.string.voice_input_unavailable), modelHelp = true)
                             }
                         }
                     },
-                    silenceTimeoutMs = 2_500L,
-                    maxDurationMs = 20_000L,
+                    silenceTimeoutMs = 3_000L,
+                    maxDurationMs = 25_000L,
                     onEmpty = {
                         runOnUiThread {
                             if (!finished && listening.value) {
-                                showError(getString(R.string.voice_input_error_no_match))
+                                // Vosk n'a rien rendu : essayer une fois le moteur Android.
+                                if (!triedSystemFallback && SpeechRecognizer.isRecognitionAvailable(this)) {
+                                    triedSystemFallback = true
+                                    offlineRecognizer = null
+                                    stopCurrent()
+                                    Handler(Looper.getMainLooper()).postDelayed(
+                                        { if (!finished) startSystemRecognizer() },
+                                        150
+                                    )
+                                } else {
+                                    showError(getString(R.string.voice_input_error_no_match))
+                                }
                             }
                         }
                     }
@@ -233,9 +259,10 @@ class VoiceInputActivity : ComponentActivity() {
             return
         }
         val model = VoskCatalog.forLanguage(prefs.uiLanguage)
-            ?: VoskCatalog.forLanguage("en")
-            ?: VoskCatalog.models.firstOrNull()
-            ?: return
+        if (model == null) {
+            showError(getString(R.string.voice_input_unavailable))
+            return
+        }
         needsModel.value = false
         errorText.value = getString(R.string.voice_input_downloading)
         if (!VoskEngine.download(this, model)) {
@@ -279,27 +306,27 @@ class VoiceInputActivity : ComponentActivity() {
             showError(getString(R.string.voice_input_overlay_needed))
             return
         }
+        if (!sendToOverlay(text)) {
+            showError(getString(R.string.voice_input_unavailable))
+            return
+        }
         finished = true
         listening.value = false
-        sendToOverlay(text)
         finish()
     }
 
-    private fun sendToOverlay(text: String) {
-        val intent = Intent(OverlayService.ACTION_QUICK_INPUT)
-            .setPackage(packageName)
-            .putExtra(OverlayService.EXTRA_TEXT, text)
-            .putExtra(OverlayService.EXTRA_FROM_VOICE, true)
-        if (OverlayService.isRunning) {
-            sendBroadcast(intent)
-        } else {
-            // Le robot n'était pas encore lancé (raccourci ou widget) : on le démarre puis on envoie le texte.
-            runCatching { startForegroundService(Intent(this, OverlayService::class.java)) }
-            Handler(Looper.getMainLooper()).postDelayed(
-                { runCatching { sendBroadcast(intent) } },
-                800
-            )
+    private fun sendToOverlay(text: String): Boolean {
+        // Intent explicite vers le service : Android le livre après onCreate, sans délai fixe.
+        val intent = Intent(this, OverlayService::class.java).apply {
+            action = OverlayService.ACTION_QUICK_INPUT
+            putExtra(OverlayService.EXTRA_TEXT, text)
+            putExtra(OverlayService.EXTRA_FROM_VOICE, true)
         }
+        return runCatching {
+            if (OverlayService.isRunning) startService(intent)
+            else ContextCompat.startForegroundService(this, intent)
+            true
+        }.getOrDefault(false)
     }
 
     override fun onDestroy() {

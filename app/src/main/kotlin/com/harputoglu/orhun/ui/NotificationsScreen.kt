@@ -393,11 +393,7 @@ fun NotificationsScreen() {
                                         )
                                         putExtra(
                                             RecognizerIntent.EXTRA_LANGUAGE,
-                                            when (prefs.uiLanguage) {
-                                                "en" -> "en-US"
-                                                "tr" -> "tr-TR"
-                                                else -> "fr-FR"
-                                            }
+                                            com.harputoglu.orhun.util.VoiceLanguage.bcp47(prefs.uiLanguage)
                                         )
                                     }
                                     if (intent.resolveActivity(context.packageManager) != null) {
