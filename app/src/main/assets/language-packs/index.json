@@ -81,9 +81,9 @@
     {
       "code": "es",
       "name": "Español",
-      "version": 1,
+      "version": 2,
       "file": "es.json",
-      "sizeBytes": 110984
+      "sizeBytes": 111063
     },
     {
       "code": "gag",
@@ -130,9 +130,9 @@
     {
       "code": "kk",
       "name": "Қазақша",
-      "version": 1,
+      "version": 2,
       "file": "kk.json",
-      "sizeBytes": 155707
+      "sizeBytes": 155807
     },
     {
       "code": "klj",

@@ -10,6 +10,7 @@ import com.harputoglu.orhun.util.AppLog
 import com.harputoglu.orhun.util.InternetDecision
 import com.harputoglu.orhun.util.InternetGate
 import com.harputoglu.orhun.util.ProfileStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,6 +23,7 @@ import java.io.IOException
 import java.io.InputStreamReader
 import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.MalformedURLException
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
@@ -75,6 +77,9 @@ data class OnlineSettings(
 )
 
 enum class OnlineTask { CODE, DOCUMENT, GENERAL }
+
+/** Échec d'une requête de compte en ligne, avec la cause précise ([GenerateResult] ERROR_*). */
+class OnlineRequestException(val errorCode: Int) : Exception()
 
 object OnlineLlm {
     /** Choix spécial : Orhun choisit le service selon la demande. */
@@ -404,39 +409,82 @@ object OnlineLlm {
         return ids.sorted()
     }
 
+    /** Traduit une erreur de requête en cause lisible (fonction pure, testable). */
+    fun failureCode(error: Throwable?): Int = when (error) {
+        is OnlineRequestException -> error.errorCode
+        is MalformedURLException -> GenerateResult.ERROR_ONLINE_CONFIG
+        is SocketTimeoutException -> GenerateResult.ERROR_TIMEOUT
+        is OutOfMemoryError -> GenerateResult.ERROR_MEMORY
+        is IOException -> GenerateResult.ERROR_ONLINE_NETWORK
+        else -> GenerateResult.ERROR_ONLINE
+    }
+
+    private fun <T> ioRequest(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: OutOfMemoryError) {
+        AppLog.log(TAG, "mémoire insuffisante pour une requête de compte en ligne")
+        Result.failure(e)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** Requête GET /models : valide le compte et renvoie le corps de la réponse. */
+    private fun fetchModelsBody(context: Context, service: OnlineService): String {
+        if (service.apiKey.isBlank() && preset(providerOf(service))?.requiresKey == true) {
+            throw OnlineRequestException(GenerateResult.ERROR_ONLINE_KEY)
+        }
+        if (!isUrlAllowed(service.endpoint, isLocalHttpAllowed(context))) {
+            throw OnlineRequestException(GenerateResult.ERROR_ONLINE_CONFIG)
+        }
+        if (Http.quotaExceeded()) throw OnlineRequestException(GenerateResult.ERROR_ONLINE_QUOTA)
+        val url = modelsUrl(service.endpoint)
+        if (url.isEmpty()) throw OnlineRequestException(GenerateResult.ERROR_ONLINE_CONFIG)
+        var conn: HttpURLConnection? = null
+        try {
+            val c = URL(url).openConnection() as HttpURLConnection
+            conn = c
+            c.requestMethod = "GET"
+            c.connectTimeout = 15_000
+            c.readTimeout = 25_000
+            c.instanceFollowRedirects = true
+            c.setRequestProperty("User-Agent", "Orhun/0.2.8 (Android)")
+            c.setRequestProperty("Accept", "application/json")
+            if (service.apiKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${service.apiKey.trim()}")
+            val code = c.responseCode
+            if (code !in 200..299) {
+                val detail = runCatching {
+                    c.errorStream?.use { input ->
+                        BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
+                    }
+                }.getOrNull().orEmpty().take(4000)
+                AppLog.log(TAG, "liste des modèles: réponse HTTP $code")
+                throw OnlineRequestException(httpErrorCode(code, detail))
+            }
+            return c.inputStream.use { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
+            }
+        } finally {
+            runCatching { conn?.disconnect() }
+        }
+    }
+
     /** Récupère la liste des modèles proposés par le service avec sa clé API (GET /models). */
     suspend fun listModels(context: Context, service: OnlineService): Result<List<String>> = withContext(Dispatchers.IO) {
-        runCatching {
-            if (service.apiKey.isBlank() && preset(providerOf(service))?.requiresKey == true) error("key")
-            if (!isUrlAllowed(service.endpoint, isLocalHttpAllowed(context))) error("url")
-            if (Http.quotaExceeded()) error("quota")
-            val url = modelsUrl(service.endpoint)
-            if (url.isEmpty()) error("url")
-            var conn: HttpURLConnection? = null
-            try {
-                val c = URL(url).openConnection() as HttpURLConnection
-                conn = c
-                c.requestMethod = "GET"
-                c.connectTimeout = 15_000
-                c.readTimeout = 25_000
-                c.instanceFollowRedirects = true
-                c.setRequestProperty("User-Agent", "Orhun/0.2.8 (Android)")
-                c.setRequestProperty("Accept", "application/json")
-                if (service.apiKey.isNotBlank()) c.setRequestProperty("Authorization", "Bearer ${service.apiKey.trim()}")
-                val code = c.responseCode
-                if (code !in 200..299) {
-                    runCatching { c.errorStream?.close() }
-                    error("HTTP $code")
-                }
-                val text = c.inputStream.use { input ->
-                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
-                }
-                val models = parseModelIds(text)
-                if (models.isEmpty()) error("empty")
-                models.take(300)
-            } finally {
-                runCatching { conn?.disconnect() }
-            }
+        ioRequest {
+            val text = fetchModelsBody(context, service)
+            val models = parseModelIds(text)
+            if (models.isEmpty()) throw OnlineRequestException(GenerateResult.ERROR_ONLINE_EMPTY)
+            models.take(300)
+        }
+    }
+
+    /** Teste la clé API et l’adresse du compte (GET /models). Réussit si le service répond 2xx. */
+    suspend fun testKey(context: Context, service: OnlineService): Result<Unit> = withContext(Dispatchers.IO) {
+        ioRequest {
+            fetchModelsBody(context, service)
+            Unit
         }
     }
 

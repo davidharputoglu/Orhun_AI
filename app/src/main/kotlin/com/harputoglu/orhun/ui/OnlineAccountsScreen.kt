@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.AiErrors
+import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.OnlineOAuth
 import com.harputoglu.orhun.ai.OnlineService
@@ -100,6 +102,7 @@ fun OnlineAccountsScreen(
     var models by remember { mutableStateOf<List<String>>(emptyList()) }
     var modelsMenu by remember { mutableStateOf(false) }
     var modelsBusy by remember { mutableStateOf(false) }
+    var keyBusy by remember { mutableStateOf(false) }
     var oauthBusy by remember { mutableStateOf(false) }
     var oauthJob by remember { mutableStateOf<Job?>(null) }
 
@@ -124,6 +127,9 @@ fun OnlineAccountsScreen(
         formMessageIsError = false
     }
 
+    fun onlineErrorText(error: Throwable?): String =
+        context.getString(AiErrors.messageRes(GenerateResult("", errorCode = OnlineLlm.failureCode(error))))
+
     fun openAdd() {
         cancelOAuth()
         val def = OnlineLlm.defaultService("qwen")
@@ -137,6 +143,7 @@ fun OnlineAccountsScreen(
         models = emptyList()
         modelsMenu = false
         modelsBusy = false
+        keyBusy = false
         clearFormMessage()
         editingId = null
         adding = true
@@ -157,6 +164,7 @@ fun OnlineAccountsScreen(
         models = emptyList()
         modelsMenu = false
         modelsBusy = false
+        keyBusy = false
         clearFormMessage()
         editingId = account.id
         adding = false
@@ -170,6 +178,7 @@ fun OnlineAccountsScreen(
         providerMenu = false
         modelsMenu = false
         models = emptyList()
+        keyBusy = false
         clearFormMessage()
     }
 
@@ -186,14 +195,46 @@ fun OnlineAccountsScreen(
         )
     }
 
+    fun startKeyTest() {
+        when {
+            prefs.incognito -> showFormError(context.getString(R.string.finsearch_blocked))
+            OnlineLlm.preset(formProvider)?.requiresKey == true && formKey.isBlank() ->
+                showFormError(context.getString(R.string.online_service_key_needed))
+            !OnlineLlm.isUrlAllowed(formEndpoint, allowLocalHttp) ->
+                showFormError(context.getString(R.string.online_http_blocked))
+            !OnlineLlm.canUseInternet(context, prefs) ->
+                showFormError(context.getString(R.string.ai_error_online_disabled))
+            else -> {
+                keyBusy = true
+                clearFormMessage()
+                scope.launch {
+                    try {
+                        val res = OnlineLlm.testKey(context, formService())
+                        res.onSuccess {
+                            showFormStatus(context.getString(R.string.online_key_valid))
+                        }.onFailure { error ->
+                            showFormError(onlineErrorText(error))
+                        }
+                    } finally {
+                        keyBusy = false
+                    }
+                }
+            }
+        }
+    }
+
     fun startOAuth() {
         if (prefs.incognito) {
             showFormError(context.getString(R.string.finsearch_blocked))
             return
         }
         if (oauthBusy) return
-        if (!OnlineLlm.canUseInternet(context, prefs) || Http.quotaExceeded()) {
-            showFormError(context.getString(R.string.online_oauth_failed))
+        if (!OnlineLlm.canUseInternet(context, prefs)) {
+            showFormError(context.getString(R.string.ai_error_online_disabled))
+            return
+        }
+        if (Http.quotaExceeded()) {
+            showFormError(context.getString(R.string.ai_error_online_quota))
             return
         }
         clearFormMessage()
@@ -447,7 +488,7 @@ fun OnlineAccountsScreen(
 
     if (adding || editingId != null) {
         Dialog(
-            onDismissRequest = { if (!oauthBusy && !modelsBusy) closeForm() },
+            onDismissRequest = { if (!oauthBusy && !modelsBusy && !keyBusy) closeForm() },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Box(
@@ -484,7 +525,7 @@ fun OnlineAccountsScreen(
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(onClick = { if (!oauthBusy && !modelsBusy) closeForm() }) {
+                            IconButton(onClick = { if (!oauthBusy && !modelsBusy && !keyBusy) closeForm() }) {
                                 Icon(
                                     Icons.Default.Close,
                                     contentDescription = stringResource(R.string.action_cancel)
@@ -555,6 +596,23 @@ fun OnlineAccountsScreen(
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            if (OnlineLlm.preset(formProvider)?.requiresKey != false || formKey.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                OutlinedButton(
+                                    onClick = { startKeyTest() },
+                                    enabled = !prefs.incognito && !keyBusy && !modelsBusy && !oauthBusy,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    if (keyBusy) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                    }
+                                    Text(stringResource(R.string.online_test_key))
+                                }
+                            }
                             if (OnlineLlm.preset(formProvider)?.oauth == true) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
@@ -621,25 +679,28 @@ fun OnlineAccountsScreen(
                                                 !OnlineLlm.isUrlAllowed(formEndpoint, allowLocalHttp) ->
                                                     showFormError(context.getString(R.string.online_http_blocked))
                                                 !OnlineLlm.canUseInternet(context, prefs) ->
-                                                    showFormError(context.getString(R.string.online_oauth_failed))
+                                                    showFormError(context.getString(R.string.ai_error_online_disabled))
                                                 else -> {
                                                     modelsBusy = true
                                                     clearFormMessage()
                                                     scope.launch {
-                                                        val res = OnlineLlm.listModels(context, formService())
-                                                        modelsBusy = false
-                                                        res.onSuccess { list ->
-                                                            models = list
-                                                            modelsMenu = true
-                                                        }.onFailure {
-                                                            models = emptyList()
-                                                            showFormError(context.getString(R.string.finsearch_online_failed))
+                                                        try {
+                                                            val res = OnlineLlm.listModels(context, formService())
+                                                            res.onSuccess { list ->
+                                                                models = list
+                                                                modelsMenu = true
+                                                            }.onFailure { error ->
+                                                                models = emptyList()
+                                                                showFormError(onlineErrorText(error))
+                                                            }
+                                                        } finally {
+                                                            modelsBusy = false
                                                         }
                                                     }
                                                 }
                                             }
                                         },
-                                        enabled = !prefs.incognito && !modelsBusy
+                                        enabled = !prefs.incognito && !modelsBusy && !keyBusy && !oauthBusy
                                     ) {
                                         if (modelsBusy) {
                                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
