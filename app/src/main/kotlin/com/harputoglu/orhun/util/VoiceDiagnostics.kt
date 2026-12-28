@@ -58,13 +58,30 @@ object VoiceDiagnostics {
             error = error.trim(),
             timestamp = timestamp
         )
-        runCatching {
-            context.applicationContext
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit()
-                .putString(KEY_LAST, encode(record))
-                .apply()
+        return saveRecordIfAllowed(
+            incognito = IncognitoWriteGate.isIncognito(context),
+            record = record
+        ) {
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_LAST, encode(record))
+                    .apply()
+            }
         }
+    }
+
+    /**
+     * Retourne toujours le diagnostic pour l'affichage, mais n'écrit dans les
+     * préférences que hors incognito.
+     */
+    internal fun saveRecordIfAllowed(
+        incognito: Boolean,
+        record: VoiceDiagnosticRecord,
+        save: () -> Unit
+    ): VoiceDiagnosticRecord {
+        if (!incognito) save()
         return record
     }
 
@@ -78,6 +95,7 @@ object VoiceDiagnostics {
     }
 
     fun clear(context: Context) {
+        if (IncognitoWriteGate.isIncognito(context)) return
         runCatching {
             context.applicationContext
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -97,14 +115,37 @@ object VoiceDiagnostics {
     ): List<WakePartial> {
         val clean = text.trim()
         if (clean.isEmpty()) return wakePartials(context)
-        val updated = appendWakePartial(wakePartials(context), clean, matched, timestamp)
-        runCatching {
-            context.applicationContext
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit()
-                .putString(KEY_WAKE_PARTIALS, encodeWakePartials(updated))
-                .apply()
+        return saveWakePartialsIfAllowed(
+            incognito = IncognitoWriteGate.isIncognito(context),
+            current = wakePartials(context),
+            text = clean,
+            matched = matched,
+            timestamp = timestamp
+        ) { updated ->
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_WAKE_PARTIALS, encodeWakePartials(updated))
+                    .apply()
+            }
         }
+    }
+
+    /**
+     * Met à jour les partiels en mémoire sans écrire dans les préférences
+     * pendant le mode incognito.
+     */
+    internal fun saveWakePartialsIfAllowed(
+        incognito: Boolean,
+        current: List<WakePartial>,
+        text: String,
+        matched: Boolean,
+        timestamp: Long,
+        save: (List<WakePartial>) -> Unit
+    ): List<WakePartial> {
+        val updated = appendWakePartial(current, text, matched, timestamp)
+        if (!incognito) save(updated)
         return updated
     }
 

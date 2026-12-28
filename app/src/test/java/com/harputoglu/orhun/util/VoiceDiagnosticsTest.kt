@@ -1,6 +1,7 @@
 package com.harputoglu.orhun.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -153,6 +154,52 @@ class VoiceDiagnosticsTest {
         assertTrue(report.contains("Texte brut reconnu : (vide)"))
         assertTrue(report.contains("Erreur : aucune"))
         assertTrue(report.contains("- bonjour"))
+    }
+
+    @Test
+    fun recordIsReturnedForDisplayButNotSavedInIncognito() {
+        val record = VoiceDiagnosticRecord(
+            rawText = "secret",
+            engine = VoiceDiagnostics.ENGINE_VOSK,
+            modelLanguage = "fr",
+            modelName = "model",
+            source = VoiceDiagnostics.SOURCE_TEST,
+            error = "",
+            timestamp = 42L
+        )
+        var saved = false
+        val returned = VoiceDiagnostics.saveRecordIfAllowed(incognito = true, record = record) {
+            saved = true
+        }
+        assertFalse(saved)
+        assertEquals(record, returned)
+        VoiceDiagnostics.saveRecordIfAllowed(incognito = false, record = record) {
+            saved = true
+        }
+        assertTrue(saved)
+    }
+
+    @Test
+    fun wakePartialsStayInMemoryButAreNotSavedInIncognito() {
+        val current = listOf(WakePartial("bonjour", matched = false, timestamp = 1L))
+        var saved: List<WakePartial>? = null
+        val updated = VoiceDiagnostics.saveWakePartialsIfAllowed(
+            incognito = true,
+            current = current,
+            text = "secret",
+            matched = false,
+            timestamp = 2L
+        ) { saved = it }
+        assertNull(saved)
+        assertEquals(listOf("bonjour", "secret"), updated.map { it.text })
+        VoiceDiagnostics.saveWakePartialsIfAllowed(
+            incognito = false,
+            current = current,
+            text = "secret",
+            matched = false,
+            timestamp = 2L
+        ) { saved = it }
+        assertEquals(updated, saved)
     }
 
     @Test
