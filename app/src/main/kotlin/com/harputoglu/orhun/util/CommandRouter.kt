@@ -827,12 +827,11 @@ object CommandRouter {
         return fuzzyAlias?.let { appAliases[it] }
     }
 
-    private fun resolveApp(context: Context, query: String): Pair<String, String>? {
+    internal fun resolveApp(context: Context, query: String): Pair<String, String>? {
         val pm = context.packageManager
         val q = cleanAppQuery(query).lowercase(Locale.ROOT)
         if (q.isEmpty()) return null
-        val qNorm = PhoneticMatcher.normalize(q)
-        if (qNorm.isEmpty()) return null
+        if (PhoneticMatcher.normalize(q).isEmpty()) return null
         val apps = runCatching { pm.getInstalledApplications(0) }.getOrDefault(emptyList())
         fun appForPackage(pkg: String): Pair<String, String>? {
             val info = apps.firstOrNull { it.packageName == pkg }
@@ -848,27 +847,10 @@ object CommandRouter {
         // 1. Alias exact ou proche (« whatapps », « ouate sape » → WhatsApp).
         aliasPackage(q)?.let { pkg -> appForPackage(pkg)?.let { return it } }
         if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) appForPackage(q)?.let { return it }
-        // 2. Nom exact ou partiel d'une application installée.
-        val launchable = apps.mapNotNull { info ->
-            if (pm.getLaunchIntentForPackage(info.packageName) == null) return@mapNotNull null
-            val label = runCatching { pm.getApplicationLabel(info).toString() }.getOrDefault("")
-            if (label.isBlank()) return@mapNotNull null
-            info.packageName to label
-        }
-        val qFlat = qNorm.replace(" ", "")
-        launchable.firstOrNull { (_, label) ->
-            val norm = PhoneticMatcher.normalize(label)
-            val flat = norm.replace(" ", "")
-            norm == qNorm || norm.contains(qNorm) || flat == qFlat || flat.contains(qFlat)
-        }?.let { return it }
-        // 3. Nom proche (faute de frappe ou de reconnaissance vocale).
-        return launchable.mapNotNull { (pkg, label) ->
-            val norm = PhoneticMatcher.normalize(label)
-            val score = PhoneticMatcher.matchScore(qNorm, label)
-                ?: PhoneticMatcher.matchScore(qFlat, norm.replace(" ", ""))
-                ?: return@mapNotNull null
-            if (score <= 15) Triple(pkg, label, score) else null
-        }.minByOrNull { it.third }?.let { it.first to it.second }
+        // 2. N'importe quelle application lancable : nom exact, début, partie du nom,
+        //    mots dans un autre ordre ou petite faute de frappe / reconnaissance vocale.
+        return InstalledApps.match(q, InstalledApps.launchable(context))
+            ?.let { it.packageName to it.label }
     }
 
     /** Ouvre une application avec les mêmes contrôles que « ouvre <application> ». */
