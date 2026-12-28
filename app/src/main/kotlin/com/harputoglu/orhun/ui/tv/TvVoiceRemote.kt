@@ -17,6 +17,7 @@ import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
+import com.harputoglu.orhun.util.AiActionRouter
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.HabitStore
 import com.harputoglu.orhun.util.StyleStore
@@ -142,7 +143,10 @@ object TvVoiceRemote {
         val clean = text.trim()
         if (clean.isEmpty()) return ""
         val app = context.applicationContext
-        val routed = runCatching { CommandRouter.handle(app, prefs, clean) }.getOrNull()
+        var routed = runCatching { CommandRouter.handle(app, prefs, clean) }.getOrNull()
+        if (routed.isNullOrBlank()) {
+            routed = runCatching { AiActionRouter.handle(app, prefs, clean) }.getOrNull()
+        }
         if (!routed.isNullOrBlank()) return routed
         if (session.stopped) return app.getString(R.string.ai_cancelled)
 

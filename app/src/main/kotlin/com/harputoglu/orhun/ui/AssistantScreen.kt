@@ -108,6 +108,7 @@ import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.entity.ChatEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
+import com.harputoglu.orhun.util.AiActionRouter
 import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.ChildFilter
 import com.harputoglu.orhun.util.CommandRouter
@@ -269,9 +270,14 @@ fun AssistantScreen() {
                 busy = false
                 return@launch
             }
-            val routed = withContext(Dispatchers.IO) {
+            var routed = withContext(Dispatchers.IO) {
                 runCatching { com.harputoglu.orhun.util.ScenarioExecutor.runForAiNameMentioned(context.applicationContext, prefs, text) }
                 runCatching { CommandRouter.handle(context, prefs, text) }.getOrNull()
+            }
+            if (routed == null) {
+                routed = withContext(Dispatchers.IO) {
+                    runCatching { AiActionRouter.handle(context, prefs, text) }.getOrNull()
+                }
             }
             if (routed != null) {
                 val safe = childSafe(routed)

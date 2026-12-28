@@ -53,6 +53,7 @@ import com.harputoglu.orhun.ui.VoiceInputActivity
 import com.harputoglu.orhun.ui.overlay.RobotOverlay
 import com.harputoglu.orhun.ui.overlay.RobotState
 import com.harputoglu.orhun.ui.theme.OrhunTheme
+import com.harputoglu.orhun.util.AiActionRouter
 import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.HabitStore
@@ -429,8 +430,13 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     runCatching { chatDao.insertChat(ChatEntity(sender = sender, message = message)) }
                 }
             }
-            val routed = withContext(Dispatchers.IO) {
+            var routed = withContext(Dispatchers.IO) {
                 runCatching { CommandRouter.handle(this@OverlayService, prefs, text) }.getOrNull()
+            }
+            if (routed == null) {
+                routed = withContext(Dispatchers.IO) {
+                    runCatching { AiActionRouter.handle(this@OverlayService, prefs, text) }.getOrNull()
+                }
             }
             if (routed != null) {
                 withContext(Dispatchers.IO) {

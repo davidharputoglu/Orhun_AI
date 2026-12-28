@@ -1,0 +1,112 @@
+package com.harputoglu.orhun.util
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AiActionPlannerTest {
+
+    @Test
+    fun actionRequestsAreDetectedInSeveralWays() {
+        assertTrue(AiActionPlanner.looksLikeActionRequest("Peux-tu ouvrir WhatsApp s'il te plaît ?"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("envoie un message à Maman"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("fais-moi un message pour Emre : salut"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("open Spotify"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("WhatsApp uygulamasını açar mısın"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("bonjour"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("raconte-moi une histoire drôle"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest(""))
+    }
+
+    @Test
+    fun openAppAndMessageJsonAreParsed() {
+        val open = AiActionPlanner.parse("""{"action":"open_app","app":"whatsapp"}""")
+        assertNotNull(open)
+        assertEquals(AiActionPlanner.ACTION_OPEN_APP, open!!.action)
+        assertEquals("whatsapp", open.app)
+
+        val msg = AiActionPlanner.parse(
+            """{"action":"envoyer_message","app":"whatsapp","target":"Maman","message":"Salut"}"""
+        )
+        assertNotNull(msg)
+        assertEquals(AiActionPlanner.ACTION_MESSAGE, msg!!.action)
+        assertEquals("whatsapp", msg.app)
+        assertEquals("Maman", msg.target)
+        assertEquals("Salut", msg.message)
+
+        val emptyMsg = AiActionPlanner.parse("""{"action":"message","target":"+33612345678","message":""}""")
+        assertNotNull(emptyMsg)
+        assertEquals("+33612345678", emptyMsg!!.target)
+        assertEquals("", emptyMsg.message)
+    }
+
+    @Test
+    fun commonActionsAreParsed() {
+        val call = AiActionPlanner.parse("""{"action":"call","app":"whatsapp","target":"Emre"}""")
+        assertEquals("Emre", call!!.target)
+
+        val search = AiActionPlanner.parse("""{"action":"search","query":"recette couscous"}""")
+        assertEquals("recette couscous", search!!.query)
+
+        val url = AiActionPlanner.parse("""{"action":"open_url","url":"https://example.com"}""")
+        assertEquals("https://example.com", url!!.url)
+
+        val note = AiActionPlanner.parse("""{"action":"note","text":"acheter du pain"}""")
+        assertEquals("acheter du pain", note!!.text)
+
+        val reminder = AiActionPlanner.parse("""{"action":"reminder","text":"appeler le médecin","time":"8h30"}""")
+        assertEquals("appeler le médecin", reminder!!.text)
+        assertEquals("8h30", reminder.time)
+
+        val alarm = AiActionPlanner.parse("""{"action":"alarm","time":"07:00"}""")
+        assertEquals("07:00", alarm!!.time)
+
+        val media = AiActionPlanner.parse("""{"action":"media","command":"pause"}""")
+        assertEquals("pause", media!!.value)
+
+        val theme = AiActionPlanner.parse("""{"action":"theme","value":"dark"}""")
+        assertEquals("dark", theme!!.value)
+
+        val settings = AiActionPlanner.parse("""{"action":"settings","value":"wifi"}""")
+        assertEquals("wifi", settings!!.value)
+    }
+
+    @Test
+    fun plainConversationOrBrokenAnswerDoesNotBecomeAction() {
+        assertNull(AiActionPlanner.parse("""{"action":"none"}"""))
+        assertNull(AiActionPlanner.parse("Je ne peux pas faire cela."))
+        assertNull(AiActionPlanner.parse("""{"action":"open_app"}"""))
+        assertNull(AiActionPlanner.parse("""{"action":"message","app":"whatsapp"}"""))
+        assertNull(AiActionPlanner.parse("""{"action":"reminder","text":"appeler","time":"25:99"}"""))
+    }
+
+    @Test
+    fun fencedAndLooseAnswersAreAccepted() {
+        val fenced = AiActionPlanner.parse(
+            "Voici l'action :\n```json\n{\"action\":\"open_app\",\"app\":\"WhatsApp\"}\n```"
+        )
+        assertNotNull(fenced)
+        assertEquals("WhatsApp", fenced!!.app)
+
+        val loose = AiActionPlanner.parse("action=open_app, app=telegram")
+        assertNotNull(loose)
+        assertEquals(AiActionPlanner.ACTION_OPEN_APP, loose!!.action)
+        assertEquals("telegram", loose.app)
+    }
+
+    @Test
+    fun timesAreParsedInSeveralFormats() {
+        assertEquals(8 to 30, AiActionPlanner.parseTime("8h30"))
+        assertEquals(8 to 30, AiActionPlanner.parseTime("08:30"))
+        assertEquals(8 to 0, AiActionPlanner.parseTime("8 heures"))
+        assertEquals(7 to 0, AiActionPlanner.parseTime("7h"))
+        assertEquals(20 to 0, AiActionPlanner.parseTime("20"))
+        assertEquals(20 to 15, AiActionPlanner.parseTime("20:15"))
+        assertNull(AiActionPlanner.parseTime("25:00"))
+        assertNull(AiActionPlanner.parseTime(""))
+    }
+}
