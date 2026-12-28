@@ -93,6 +93,12 @@ object CommandRouter {
             return pick(lang, "Mode Panic : historique et journal effacés, incognito arrêté.", "Panic mode: history and log erased, incognito stopped.", "Panik modu: geçmiş ve günlük silindi, gizli mod kapandı.")
         }
 
+        // Nom d'application seul (« WhatsApp », « what's app », « ouate sape ») :
+        // même traitement que « ouvre WhatsApp ».
+        if (isBareAppQuery(text) && resolveApp(app, text) != null) {
+            return openWithGate(app, prefs, text)
+        }
+
         // ----- Fermer Orhun (robot flottant et écoute du mot d'activation) -----
         if (FinishAppsVoice.isSelfCloseCommand(text)) {
             if (!prefs.incognito) prefs.wakeWordEnabled = false
@@ -380,11 +386,6 @@ object CommandRouter {
                     }
                 }
             }
-        }
-
-        // Nom d'application seul (« WhatsApp », « whatapps ») : ouvre l'application.
-        if (text.length <= 40 && text.split(Regex("\\s+")).size <= 3 && resolveApp(app, text) != null) {
-            return openWithGate(app, prefs, text)
         }
 
         // ----- Calcul et conversions -----
@@ -843,14 +844,23 @@ object CommandRouter {
     private val appAliases = mapOf(
         "youtube" to "com.google.android.youtube",
         "whatsapp" to "com.whatsapp",
+        "whats app" to "com.whatsapp",
+        "what s app" to "com.whatsapp",
+        "what's app" to "com.whatsapp",
+        "what'sapp" to "com.whatsapp",
+        "what sapp" to "com.whatsapp",
         "whatsap" to "com.whatsapp",
         "watsap" to "com.whatsapp",
+        "wats app" to "com.whatsapp",
         "watsapp" to "com.whatsapp",
         "whatapp" to "com.whatsapp",
         "whatapps" to "com.whatsapp",
         "ouate sape" to "com.whatsapp",
         "ouate-sape" to "com.whatsapp",
         "ouatesape" to "com.whatsapp",
+        "ouatsape" to "com.whatsapp",
+        "ouat sap" to "com.whatsapp",
+        "ouate sap" to "com.whatsapp",
         "oua te sape" to "com.whatsapp",
         "whats up" to "com.whatsapp",
         "what's up" to "com.whatsapp",
@@ -879,10 +889,42 @@ object CommandRouter {
         "appareil photo" to "com.google.android.GoogleCamera"
     )
 
+    /** Nettoie un nom d'application dicté ou tapé (guillemets et ponctuation autour). */
+    private fun cleanAppQuery(raw: String): String =
+        raw.trim().trim('?', '!', '.', ',', ';', ':', '"', '\'', '«', '»', '“', '”').trim()
+
+    private val openAppVerbs = setOf(
+        "ouvre", "ouvrir", "lance", "lancer", "open", "launch", "start",
+        "aç", "açar", "başlat", "autorise", "autoriser", "allow", "refuse", "refuser", "deny"
+    )
+
+    /** Vrai si [raw] est court et ressemble à un nom d'application seul (1 à 3 mots). */
+    internal fun isBareAppQuery(raw: String): Boolean {
+        val clean = cleanAppQuery(raw)
+        if (clean.isEmpty() || clean.length > 40) return false
+        val words = clean.lowercase(Locale.ROOT).split(Regex("\\s+"))
+        if (words.size > 3) return false
+        return words.first() !in openAppVerbs
+    }
+
+    /** Paquet correspondant à un alias connu d'application, ou null si aucun ne correspond. */
+    internal fun aliasPackage(raw: String): String? {
+        val q = cleanAppQuery(raw).lowercase(Locale.ROOT)
+        if (q.isEmpty()) return null
+        val qNorm = PhoneticMatcher.normalize(q)
+        if (qNorm.isEmpty()) return null
+        appAliases.entries.firstOrNull { PhoneticMatcher.normalize(it.key) == qNorm }?.let { return it.value }
+        val fuzzyAlias = PhoneticMatcher.bestMatch(
+            qNorm,
+            appAliases.keys.filter { PhoneticMatcher.normalize(it).length >= 5 },
+            15
+        )
+        return fuzzyAlias?.let { appAliases[it] }
+    }
+
     private fun resolveApp(context: Context, query: String): Pair<String, String>? {
         val pm = context.packageManager
-        val raw = query.trim().trim('?', '!', '.', ',', ';').trim()
-        val q = raw.lowercase(Locale.ROOT)
+        val q = cleanAppQuery(query).lowercase(Locale.ROOT)
         if (q.isEmpty()) return null
         val qNorm = PhoneticMatcher.normalize(q)
         if (qNorm.isEmpty()) return null
@@ -899,15 +941,7 @@ object CommandRouter {
             return null
         }
         // 1. Alias exact ou proche (« whatapps », « ouate sape » → WhatsApp).
-        val exactAlias = appAliases.entries
-            .firstOrNull { PhoneticMatcher.normalize(it.key) == qNorm }?.value
-        if (exactAlias != null) appForPackage(exactAlias)?.let { return it }
-        val fuzzyAlias = PhoneticMatcher.bestMatch(
-            qNorm,
-            appAliases.keys.filter { PhoneticMatcher.normalize(it).length >= 5 },
-            15
-        )
-        if (fuzzyAlias != null) appAliases[fuzzyAlias]?.let { pkg -> appForPackage(pkg)?.let { return it } }
+        aliasPackage(q)?.let { pkg -> appForPackage(pkg)?.let { return it } }
         if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) appForPackage(q)?.let { return it }
         // 2. Nom exact ou partiel d'une application installée.
         val launchable = apps.mapNotNull { info ->
