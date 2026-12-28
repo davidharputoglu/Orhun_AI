@@ -240,7 +240,20 @@ class WakeWordService : Service() {
         var detectedCommand = ""
         val finished = CompletableDeferred<Boolean>()
         var lastRecorded = ""
+        var lastWakePartial = ""
         val accumulator = if (speakerRef != null) VoiceAccumulator(16000) else null
+        fun saveWakePartial(text: String) {
+            val clean = text.trim()
+            if (clean == lastWakePartial) return
+            lastWakePartial = clean
+            if (clean.isNotEmpty()) {
+                VoiceDiagnostics.recordWakePartial(
+                    context = applicationContext,
+                    text = clean,
+                    matched = matched
+                )
+            }
+        }
         fun handle(text: String) {
             if (!matched) {
                 if (!WakeWordMatcher.matches(text, wake, sensitivity)) return
@@ -278,9 +291,13 @@ class WakeWordService : Service() {
         }
         val recognizer = OfflineSpeechRecognizer(
             modelPath = modelPath,
-            onPartial = { partial -> handle(partial) },
+            onPartial = { partial ->
+                handle(partial)
+                saveWakePartial(partial)
+            },
             onResult = { result ->
                 handle(result)
+                saveWakePartial(result)
                 if (!finished.isCompleted) finished.complete(matched)
             },
             onError = { error ->

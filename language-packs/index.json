@@ -46,9 +46,9 @@
     {
       "code": "es",
       "name": "Español",
-      "version": 5,
+      "version": 6,
       "file": "es.json",
-      "sizeBytes": 113488
+      "sizeBytes": 113769
     },
     {
       "code": "hi",
@@ -74,9 +74,9 @@
     {
       "code": "kk",
       "name": "Қазақша",
-      "version": 5,
+      "version": 6,
       "file": "kk.json",
-      "sizeBytes": 158839
+      "sizeBytes": 159191
     },
     {
       "code": "ko",

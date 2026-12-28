@@ -106,6 +106,9 @@
     <string name="voice_diag_all_copied">Full diagnostic copied.</string>
     <string name="voice_diag_share">Share</string>
     <string name="voice_diag_share_title">Share voice diagnostics</string>
+    <string name="voice_diag_wake_partials">Wake word partial results</string>
+    <string name="voice_diag_wake_partials_note">Last texts heard while listening for the wake word, even when it is not recognized.</string>
+    <string name="voice_diag_wake_partials_empty">No partial text heard yet.</string>
     <string name="voice_diag_clear">Clear diagnostics</string>
     <string name="voice_diag_cleared">Diagnostics cleared.</string>
     <string name="voice_diag_no_engine">No recognition engine available. Install a Vosk model or enable Android recognition.</string>

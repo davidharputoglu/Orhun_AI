@@ -2,6 +2,7 @@ package com.harputoglu.orhun.util
 
 import android.content.Context
 import android.provider.Settings
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Dernière reconnaissance vocale observée, conservée localement pour le diagnostic. */
@@ -12,6 +13,13 @@ data class VoiceDiagnosticRecord(
     val modelName: String,
     val source: String,
     val error: String,
+    val timestamp: Long
+)
+
+/** Partiel entendu pendant l'écoute du mot d'activation, même sans reconnaissance du mot. */
+data class WakePartial(
+    val text: String,
+    val matched: Boolean,
     val timestamp: Long
 )
 
@@ -28,6 +36,8 @@ object VoiceDiagnostics {
 
     private const val PREFS = "orhun_voice_diagnostic"
     private const val KEY_LAST = "last"
+    private const val KEY_WAKE_PARTIALS = "wake_partials"
+    internal const val MAX_WAKE_PARTIALS = 12
 
     fun record(
         context: Context,
@@ -73,9 +83,84 @@ object VoiceDiagnostics {
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .remove(KEY_LAST)
+                .remove(KEY_WAKE_PARTIALS)
                 .apply()
         }
     }
+
+    /** Ajoute un partiel du mot d'activation (dédupliqué, limité aux derniers). */
+    fun recordWakePartial(
+        context: Context,
+        text: String,
+        matched: Boolean = false,
+        timestamp: Long = System.currentTimeMillis()
+    ): List<WakePartial> {
+        val clean = text.trim()
+        if (clean.isEmpty()) return wakePartials(context)
+        val updated = appendWakePartial(wakePartials(context), clean, matched, timestamp)
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_WAKE_PARTIALS, encodeWakePartials(updated))
+                .apply()
+        }
+        return updated
+    }
+
+    fun wakePartials(context: Context): List<WakePartial> {
+        val raw = runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_WAKE_PARTIALS, null)
+        }.getOrNull() ?: return emptyList()
+        return decodeWakePartials(raw)
+    }
+
+    internal fun appendWakePartial(
+        current: List<WakePartial>,
+        text: String,
+        matched: Boolean,
+        timestamp: Long,
+        max: Int = MAX_WAKE_PARTIALS
+    ): List<WakePartial> {
+        val clean = text.trim()
+        if (clean.isEmpty()) return current
+        val last = current.lastOrNull()
+        if (last != null && last.text == clean) {
+            if (last.matched == matched) return current
+            return current.dropLast(1) + last.copy(matched = matched, timestamp = timestamp)
+        }
+        return (current + WakePartial(clean, matched, timestamp)).takeLast(max.coerceAtLeast(1))
+    }
+
+    internal fun encodeWakePartials(entries: List<WakePartial>): String = JSONArray().apply {
+        entries.forEach { entry ->
+            put(JSONObject().apply {
+                put("text", entry.text)
+                put("matched", entry.matched)
+                put("timestamp", entry.timestamp)
+            })
+        }
+    }.toString()
+
+    internal fun decodeWakePartials(json: String): List<WakePartial> = runCatching {
+        val array = JSONArray(json)
+        buildList {
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val text = obj.optString("text", "").trim()
+                if (text.isEmpty()) continue
+                add(
+                    WakePartial(
+                        text = text,
+                        matched = obj.optBoolean("matched", false),
+                        timestamp = obj.optLong("timestamp", 0L)
+                    )
+                )
+            }
+        }
+    }.getOrDefault(emptyList())
 
     /** Service de reconnaissance Android sélectionné par le système, s'il est connu. */
     fun systemServiceComponent(context: Context): String = runCatching {
@@ -93,29 +178,44 @@ object VoiceDiagnostics {
      * Les libellés sont déjà traduits par l'écran ; le rapport reste lisible en français.
      */
     fun formatReport(
-        record: VoiceDiagnosticRecord,
+        record: VoiceDiagnosticRecord?,
         engineLabel: String = "",
         languageLabel: String = "",
         sourceLabel: String = "",
-        dateLabel: String = ""
+        dateLabel: String = "",
+        wakePartials: List<WakePartial> = emptyList()
     ): String = buildString {
         val engine = engineLabel.trim().ifBlank {
-            listOf(record.engine, record.modelName)
+            if (record == null) "" else listOf(record.engine, record.modelName)
                 .filter { it.isNotBlank() }
                 .joinToString(" (")
                 .let { if (record.modelName.isNotBlank() && record.engine.isNotBlank()) "$it)" else it }
         }.ifBlank { "—" }
-        val language = languageLabel.trim().ifBlank { record.modelLanguage.ifBlank { "—" } }
-        val source = sourceLabel.trim().ifBlank { record.source.ifBlank { "—" } }
-        val date = dateLabel.trim().ifBlank { record.timestamp.toString() }
-        val error = record.error.trim().ifBlank { "aucune" }
+        val language = languageLabel.trim().ifBlank {
+            record?.modelLanguage?.ifBlank { "—" } ?: "—"
+        }
+        val source = sourceLabel.trim().ifBlank {
+            record?.source?.ifBlank { "—" } ?: "—"
+        }
+        val date = dateLabel.trim().ifBlank { record?.timestamp?.toString() ?: "—" }
+        val error = record?.error.orEmpty().trim().ifBlank { "aucune" }
         appendLine("Diagnostic vocal Orhun")
-        appendLine("Texte brut reconnu : ${record.rawText.ifBlank { "(vide)" }}")
+        appendLine("Texte brut reconnu : ${record?.rawText.orEmpty().ifBlank { "(vide)" }}")
         appendLine("Moteur utilisé : $engine")
         appendLine("Langue du modèle : $language")
         appendLine("Origine : $source")
         appendLine("Date : $date")
         appendLine("Erreur : $error")
+        appendLine()
+        appendLine("Partiels du mot d'activation :")
+        if (wakePartials.isEmpty()) {
+            appendLine("- aucun")
+        } else {
+            wakePartials.forEach { entry ->
+                val suffix = if (entry.matched) " (mot reconnu)" else ""
+                appendLine("- ${entry.text}$suffix")
+            }
+        }
     }.trimEnd()
 
     internal fun encode(record: VoiceDiagnosticRecord): String = JSONObject().apply {

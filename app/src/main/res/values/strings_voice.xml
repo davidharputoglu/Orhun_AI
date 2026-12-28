@@ -106,6 +106,9 @@
     <string name="voice_diag_all_copied">Tout le diagnostic est copié.</string>
     <string name="voice_diag_share">Partager</string>
     <string name="voice_diag_share_title">Partager le diagnostic vocal</string>
+    <string name="voice_diag_wake_partials">Partiels du mot d’activation</string>
+    <string name="voice_diag_wake_partials_note">Derniers textes entendus pendant l’écoute du mot d’activation, même quand il n’est pas reconnu.</string>
+    <string name="voice_diag_wake_partials_empty">Aucun partiel entendu pour le moment.</string>
     <string name="voice_diag_clear">Effacer le diagnostic</string>
     <string name="voice_diag_cleared">Diagnostic effacé.</string>
     <string name="voice_diag_no_engine">Aucun moteur de reconnaissance disponible. Installez un modèle Vosk ou activez la reconnaissance Android.</string>

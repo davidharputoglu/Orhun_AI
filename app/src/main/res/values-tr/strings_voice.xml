@@ -106,6 +106,9 @@
     <string name="voice_diag_all_copied">Tüm tanılama kopyalandı.</string>
     <string name="voice_diag_share">Paylaş</string>
     <string name="voice_diag_share_title">Ses tanılamayı paylaş</string>
+    <string name="voice_diag_wake_partials">Uyandırma kelimesi kısmi sonuçları</string>
+    <string name="voice_diag_wake_partials_note">Uyandırma kelimesi dinlenirken duyulan son metinler, kelime tanınmasa bile.</string>
+    <string name="voice_diag_wake_partials_empty">Henüz duyulan kısmi metin yok.</string>
     <string name="voice_diag_clear">Tanılamayı temizle</string>
     <string name="voice_diag_cleared">Tanılama temizlendi.</string>
     <string name="voice_diag_no_engine">Kullanılabilir tanıma motoru yok. Bir Vosk modeli kurun veya Android tanımayı etkinleştirin.</string>

@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +59,7 @@ import com.harputoglu.orhun.service.OfflineSpeechRecognizer
 import com.harputoglu.orhun.service.TranscriptionService
 import com.harputoglu.orhun.util.VoiceDiagnostics
 import com.harputoglu.orhun.util.VoiceLanguage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -77,6 +79,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
     val session = remember { DiagnosticTestSession() }
 
     var lastRecord by remember { mutableStateOf(VoiceDiagnostics.last(context)) }
+    var wakePartials by remember { mutableStateOf(VoiceDiagnostics.wakePartials(context)) }
     var message by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
     var partial by remember { mutableStateOf("") }
@@ -87,6 +90,19 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
         )
+    }
+
+    fun shareDiagnostic(text: String) {
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.voice_diag_share_title))
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        val chooser = Intent.createChooser(share, context.getString(R.string.voice_diag_share_title))
+        if (context !is Activity) {
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(chooser) }
     }
 
     fun stopTest() {
@@ -260,6 +276,13 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
         onDispose { session.cancel() }
     }
 
+    LaunchedEffect(Unit) {
+        while (true) {
+            wakePartials = VoiceDiagnostics.wakePartials(context)
+            delay(1_000L)
+        }
+    }
+
     val closeScreen: () -> Unit = {
         stopTest()
         onClose()
@@ -425,7 +448,8 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                         engineLabel = engineText,
                         languageLabel = languageText,
                         sourceLabel = sourceLabel,
-                        dateLabel = stamp
+                        dateLabel = stamp,
+                        wakePartials = wakePartials
                     )
                     Text(
                         text = stringResource(R.string.voice_diag_when, stamp),
@@ -460,6 +484,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                             onClick = {
                                 VoiceDiagnostics.clear(context)
                                 lastRecord = null
+                                wakePartials = emptyList()
                                 message = context.getString(R.string.voice_diag_cleared)
                             }
                         ) {
@@ -504,6 +529,67 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                         ) {
                             Text(stringResource(R.string.voice_diag_share))
                         }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            DiagnosticCard(title = stringResource(R.string.voice_diag_wake_partials)) {
+                val partialsReport = VoiceDiagnostics.formatReport(
+                    record = lastRecord,
+                    wakePartials = wakePartials
+                )
+                Text(
+                    text = stringResource(R.string.voice_diag_wake_partials_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                if (wakePartials.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.voice_diag_wake_partials_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    wakePartials.forEach { entry ->
+                        val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+                            .format(Date(entry.timestamp))
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text(
+                                text = "$time",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = entry.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(
+                                    ClipData.newPlainText("Orhun diagnostic vocal", partialsReport)
+                                )
+                            }
+                            message = context.getString(R.string.voice_diag_all_copied)
+                        }
+                    ) {
+                        Text(stringResource(R.string.voice_diag_copy_all))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = { shareDiagnostic(partialsReport) }) {
+                        Text(stringResource(R.string.voice_diag_share))
                     }
                 }
             }

@@ -88,4 +88,85 @@ class VoiceDiagnosticsTest {
         assertTrue(report.contains("Erreur : aucune"))
         assertTrue(report.contains("Langue du modèle : fr-FR"))
     }
+
+    @Test
+    fun wakePartialsEncodeDecodeRoundTrip() {
+        val original = listOf(
+            WakePartial("bonjour", matched = false, timestamp = 100L),
+            WakePartial("or un", matched = true, timestamp = 200L)
+        )
+        assertEquals(original, VoiceDiagnostics.decodeWakePartials(VoiceDiagnostics.encodeWakePartials(original)))
+        assertTrue(VoiceDiagnostics.decodeWakePartials("not json").isEmpty())
+    }
+
+    @Test
+    fun appendWakePartialDeduplicatesCapsAndUpdatesMatch() {
+        var list = emptyList<WakePartial>()
+        list = VoiceDiagnostics.appendWakePartial(list, "bonjour", matched = false, timestamp = 1L, max = 3)
+        assertEquals(1, list.size)
+        // Même texte non reconnu répété : pas de doublon.
+        list = VoiceDiagnostics.appendWakePartial(list, "bonjour", matched = false, timestamp = 2L, max = 3)
+        assertEquals(1, list.size)
+        assertEquals(1L, list.first().timestamp)
+        // Même texte reconnu ensuite : le statut se met à jour.
+        list = VoiceDiagnostics.appendWakePartial(list, "bonjour", matched = true, timestamp = 3L, max = 3)
+        assertEquals(1, list.size)
+        assertTrue(list.first().matched)
+        // La liste garde seulement les derniers partiels.
+        list = VoiceDiagnostics.appendWakePartial(list, "deux", matched = false, timestamp = 4L, max = 3)
+        list = VoiceDiagnostics.appendWakePartial(list, "trois", matched = false, timestamp = 5L, max = 3)
+        list = VoiceDiagnostics.appendWakePartial(list, "quatre", matched = false, timestamp = 6L, max = 3)
+        assertEquals(listOf("deux", "trois", "quatre"), list.map { it.text })
+        list = VoiceDiagnostics.appendWakePartial(list, "   ", matched = false, timestamp = 7L, max = 3)
+        assertEquals(3, list.size)
+    }
+
+    @Test
+    fun reportIncludesWakePartialsEvenWhenNotMatched() {
+        val record = VoiceDiagnosticRecord(
+            rawText = "",
+            engine = VoiceDiagnostics.ENGINE_VOSK,
+            modelLanguage = "fr",
+            modelName = "vosk-model-small-fr-0.22",
+            source = VoiceDiagnostics.SOURCE_WAKE,
+            error = "",
+            timestamp = 42L
+        )
+        val report = VoiceDiagnostics.formatReport(
+            record = record,
+            wakePartials = listOf(
+                WakePartial("bonjour orhun", matched = false, timestamp = 1L),
+                WakePartial("or un", matched = true, timestamp = 2L)
+            )
+        )
+        assertTrue(report.contains("Partiels du mot d'activation :"))
+        assertTrue(report.contains("- bonjour orhun"))
+        assertTrue(report.contains("- or un (mot reconnu)"))
+    }
+
+    @Test
+    fun reportWorksWithoutLastRecordForWakePartials() {
+        val report = VoiceDiagnostics.formatReport(
+            record = null,
+            wakePartials = listOf(WakePartial("bonjour", matched = false, timestamp = 1L))
+        )
+        assertTrue(report.contains("Texte brut reconnu : (vide)"))
+        assertTrue(report.contains("Erreur : aucune"))
+        assertTrue(report.contains("- bonjour"))
+    }
+
+    @Test
+    fun reportShowsNoWakePartialsWhenEmpty() {
+        val record = VoiceDiagnosticRecord(
+            rawText = "test",
+            engine = VoiceDiagnostics.ENGINE_VOSK,
+            modelLanguage = "fr",
+            modelName = "model",
+            source = VoiceDiagnostics.SOURCE_TEST,
+            error = "",
+            timestamp = 42L
+        )
+        val report = VoiceDiagnostics.formatReport(record)
+        assertTrue(report.contains("Partiels du mot d'activation :\n- aucun"))
+    }
 }
