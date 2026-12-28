@@ -880,6 +880,25 @@ object OnlineLlm {
     }.getOrNull()
 
     /**
+     * Délai avant nouvel essai indiqué par un service (en-tête « Retry-After » ou
+     * message « Retry after 13s »). Retourne 0 si aucun délai fiable n'est indiqué.
+     */
+    fun retryAfterMs(body: String, retryAfterHeader: String? = null): Long {
+        val headerSec = retryAfterHeader?.trim()?.toLongOrNull()
+        val headerMs = headerSec?.takeIf { it > 0 }?.let { it * 1000L }
+        val bodySec = Regex("retry after (\\d+)\\s*s", RegexOption.IGNORE_CASE)
+            .find(body)?.groupValues?.getOrNull(1)?.toLongOrNull()
+            ?.let { it * 1000L }
+        val jsonSec = runCatching {
+            val err = JSONObject(body).optJSONObject("error")
+            err?.optLong("retry_after", 0L)?.takeIf { it > 0 }?.let { it * 1000L }
+                ?: err?.optLong("retry_after_ms", 0L)?.takeIf { it > 0 }
+        }.getOrNull()
+        val ms = listOfNotNull(headerMs, bodySec, jsonSec).maxOrNull() ?: return 0L
+        return ms.coerceIn(1000L, 120_000L)
+    }
+
+    /**
      * Traduit une réponse HTTP en cause d'erreur lisible (fonction pure, testable).
      * 401/403 : clé refusée ; 402/429 ou message de quota : quota ; 400/404/405/409/422 :
      * modèle ou adresse refusé ; 5xx : erreur temporaire du service ; autre : échec générique.
@@ -953,7 +972,12 @@ object OnlineLlm {
                     }
                 }.getOrNull().orEmpty()
                 AppLog.log(TAG, "réponse HTTP $code")
-                return@withContext GenerateResult("", errorCode = httpErrorCode(code, detail), httpStatus = code)
+                return@withContext GenerateResult(
+                    "",
+                    errorCode = httpErrorCode(code, detail),
+                    httpStatus = code,
+                    retryAfterMs = retryAfterMs(detail, runCatching { c.getHeaderField("Retry-After") }.getOrNull())
+                )
             }
             val charset = runCatching {
                 c.contentType?.substringAfter("charset=", "")?.substringBefore(';')?.trim()?.trim('"')

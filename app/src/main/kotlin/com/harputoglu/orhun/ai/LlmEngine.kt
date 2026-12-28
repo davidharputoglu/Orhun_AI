@@ -42,7 +42,9 @@ data class GenerateResult(
     val errorCode: Int = 0,
     val cancelled: Boolean = false,
     /** Code HTTP de la réponse en ligne, ou 0 si la requête n’a pas abouti à une réponse HTTP. */
-    val httpStatus: Int = 0
+    val httpStatus: Int = 0,
+    /** Délai conseillé par le service avant de réessayer (0 si inconnu). */
+    val retryAfterMs: Long = 0L
 ) {
     val isSuccess: Boolean get() = errorCode == 0 && !cancelled && text.isNotBlank()
 

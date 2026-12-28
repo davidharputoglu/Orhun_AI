@@ -561,6 +561,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                             var requestTokens = minOf(onlineTokens, remainingTokens).coerceAtLeast(256)
                             var piece = ""
                             var failure: GenerateResult? = null
+                            var rateLimitRetries = 0
                             while (!stopRequested) {
                                 partial = written
                                 val result = callOnline(passAsk, requestTokens) ?: return ""
@@ -578,6 +579,21 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity) ->
                                 if (lower != null && lower < requestTokens) {
                                     requestTokens = lower
                                     onlineTokens = minOf(onlineTokens, lower)
+                                    continue
+                                }
+                                val waitMs = result.retryAfterMs
+                                if (result.errorCode == GenerateResult.ERROR_ONLINE_QUOTA &&
+                                    waitMs > 0 && rateLimitRetries < 3
+                                ) {
+                                    rateLimitRetries++
+                                    val until = waitMs + 1500L
+                                    var waited = 0L
+                                    while (waited < until && !stopRequested) {
+                                        val step = minOf(250L, until - waited)
+                                        delay(step)
+                                        waited += step
+                                    }
+                                    if (stopRequested) return ""
                                     continue
                                 }
                                 break
