@@ -20,6 +20,7 @@ import com.harputoglu.orhun.service.SpeechService
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.HabitStore
 import com.harputoglu.orhun.util.StyleStore
+import com.harputoglu.orhun.util.VoiceReplyPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -282,9 +283,18 @@ object TvVoiceRemote {
         return system
     }
 
-    /** Lit la réponse à voix haute si l'option est activée (sans stockage). */
-    fun speak(context: Context, prefs: UserPreferences, text: String) {
-        if (!prefs.speakReplies || text.isBlank()) return
+    /**
+     * Lit la réponse à voix haute si l'option est activée ou si la demande vient de la
+     * voix ([force] vrai, sans stockage). [onUnavailable] prévient si la voix Android manque.
+     */
+    fun speak(
+        context: Context,
+        prefs: UserPreferences,
+        text: String,
+        force: Boolean = false,
+        onUnavailable: (() -> Unit)? = null
+    ) {
+        if (!VoiceReplyPolicy.shouldSpeak(force, prefs.speakReplies) || text.isBlank()) return
         runCatching {
             val main = Handler(Looper.getMainLooper())
             main.post {
@@ -294,7 +304,8 @@ object TvVoiceRemote {
                         prefs.uiLanguage,
                         prefs.voiceRate,
                         prefs.voicePitch,
-                        voiceKey = prefs.ttsVoiceKey
+                        voiceKey = prefs.ttsVoiceKey,
+                        onUnavailable = onUnavailable
                     )
                     tts.speak(text)
                     main.postDelayed({ runCatching { tts.shutdown() } }, 15_000)

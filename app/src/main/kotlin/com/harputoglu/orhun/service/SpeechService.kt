@@ -35,24 +35,30 @@ class SpeechService(
 
     private val appContext: Context = context.applicationContext
     private val enginePackage: String? = TtsVoices.parseKey(voiceKey)?.first?.takeIf { it.isNotBlank() }
-    private var tts: TextToSpeech? = createTts(enginePackage)
     private val main = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = createTts(enginePackage)
     private var ready = false
     private var released = false
     private var retriedDefaultEngine = false
+    private var unavailableNotified = false
+
+    init {
+        if (tts == null) main.post { notifyUnavailable() }
+    }
     private var pendingText: String? = null
     private var pendingRange: ((Int) -> Unit)? = null
     private var pendingDone: (() -> Unit)? = null
     private var onRange: ((Int) -> Unit)? = null
     private var onDone: (() -> Unit)? = null
 
-    private fun createTts(engine: String?): TextToSpeech =
+    private fun createTts(engine: String?): TextToSpeech? = runCatching {
         if (engine.isNullOrBlank()) {
             TextToSpeech(appContext, this)
         } else {
             runCatching { TextToSpeech(appContext, this, engine) }
                 .getOrElse { TextToSpeech(appContext, this) }
         }
+    }.getOrNull()
 
     override fun onInit(status: Int) {
         if (released) return
@@ -62,6 +68,7 @@ class SpeechService(
                 retriedDefaultEngine = true
                 runCatching { tts?.shutdown() }
                 tts = createTts(null)
+                if (tts == null) notifyUnavailable()
                 return
             }
             ready = false
@@ -73,8 +80,9 @@ class SpeechService(
         }
         ready = true
         val engine = tts ?: return
+        val languageOk = runCatching { applyLanguageAndVoice(engine) }.getOrDefault(false)
+        if (!languageOk) notifyUnavailable()
         runCatching {
-            applyLanguageAndVoice(engine)
             engine.setSpeechRate(effectiveRate())
             engine.setPitch(effectivePitch())
         }
@@ -106,7 +114,7 @@ class SpeechService(
         }
     }
 
-    private fun applyLanguageAndVoice(engine: TextToSpeech) {
+    private fun applyLanguageAndVoice(engine: TextToSpeech): Boolean {
         val wanted = localeFor(language)
         var result = runCatching { engine.setLanguage(wanted) }
             .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
@@ -114,13 +122,15 @@ class SpeechService(
             result = runCatching { engine.setLanguage(Locale.getDefault()) }
                 .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                runCatching { engine.setLanguage(Locale.US) }
+                result = runCatching { engine.setLanguage(Locale.US) }
+                    .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
             }
         }
         val selected = selectedVoice(engine)
         if (selected != null) {
             runCatching { engine.voice = selected }
         }
+        return result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
     }
 
     private fun selectedVoice(engine: TextToSpeech): Voice? {
@@ -131,7 +141,12 @@ class SpeechService(
 
     private fun notifyUnavailable() {
         val callback = onUnavailable ?: return
-        main.post { runCatching { callback() } }
+        main.post {
+            if (!unavailableNotified) {
+                unavailableNotified = true
+                runCatching { callback() }
+            }
+        }
     }
 
     private fun effectiveRate(): Float =
@@ -154,11 +169,16 @@ class SpeechService(
         this.onDone = onDone
         val engine = tts
         if (ready && engine != null) {
-            runCatching { engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID) }
-        } else if (!released) {
+            val result = runCatching {
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
+            }.getOrDefault(TextToSpeech.ERROR)
+            if (result == TextToSpeech.ERROR) notifyUnavailable()
+        } else if (!released && tts != null) {
             pendingText = text
             pendingRange = onRange
             pendingDone = onDone
+        } else if (!released) {
+            notifyUnavailable()
         }
     }
 
