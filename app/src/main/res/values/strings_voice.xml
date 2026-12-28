@@ -124,6 +124,9 @@
     <string name="voice_diag_no_email_app">Aucune application e-mail trouvée.</string>
     <string name="voice_diag_no_message_app">Aucune application de messages trouvée.</string>
     <string name="voice_diag_wake_partials">Partiels du mot d’activation</string>
+    <string name="voice_diag_wake_stats_none">Aucune écoute du mot d’activation enregistrée.</string>
+    <string name="voice_diag_wake_attempts">Tentatives d’écoute : %1$d</string>
+    <string name="voice_diag_wake_last_duration">Dernière durée d’écoute : %1$s</string>
     <string name="voice_diag_wake_last_heard">Dernier texte entendu par le mot d’activation</string>
     <string name="voice_diag_wake_last_heard_none">Aucun texte entendu pour le moment.</string>
     <string name="voice_diag_wake_last_heard_matched">Mot d’activation reconnu</string>

@@ -84,6 +84,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
     var lastRecord by remember { mutableStateOf(VoiceDiagnostics.last(context)) }
     var wakePartials by remember { mutableStateOf(VoiceDiagnostics.wakePartials(context)) }
     var gateSnapshot by remember { mutableStateOf(VoiceDiagnostics.gateReading(context)) }
+    var wakeListen by remember { mutableStateOf(VoiceDiagnostics.wakeListenStats(context)) }
     var message by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
     var partial by remember { mutableStateOf("") }
@@ -334,6 +335,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
         while (true) {
             wakePartials = VoiceDiagnostics.wakePartials(context)
             gateSnapshot = VoiceDiagnostics.gateReading(context)
+            wakeListen = VoiceDiagnostics.wakeListenStats(context)
             delay(1_000L)
         }
     }
@@ -611,6 +613,8 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                                 VoiceDiagnostics.clear(context)
                                 lastRecord = null
                                 wakePartials = emptyList()
+                                wakeListen = null
+                                gateSnapshot = null
                                 message = context.getString(R.string.voice_diag_cleared)
                             }
                         ) {
@@ -639,6 +643,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                     }.orEmpty(),
                     wakePartials = wakePartials,
                     gateSnapshot = gateSnapshot,
+                    wakeListen = wakeListen,
                     gateSourceLabel = gateSnapshot?.let { snap ->
                         when (snap.source) {
                             VoiceDiagnostics.SOURCE_QUICK -> stringResource(R.string.voice_diag_source_quick)
@@ -697,6 +702,29 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
 
             DiagnosticCard(title = stringResource(R.string.voice_diag_wake_partials)) {
+                val stats = wakeListen
+                if (stats == null) {
+                    Text(
+                        text = stringResource(R.string.voice_diag_wake_stats_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.voice_diag_wake_attempts, stats.attempts),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("voice_diag_wake_attempts")
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.voice_diag_wake_last_duration,
+                            VoiceDiagnostics.formatDurationMs(stats.lastDurationMs)
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("voice_diag_wake_last_duration")
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 val latestHeard = wakePartials.lastOrNull()
                 Text(
                     text = stringResource(R.string.voice_diag_wake_last_heard),

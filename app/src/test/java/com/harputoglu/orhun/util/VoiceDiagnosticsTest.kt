@@ -128,6 +128,29 @@ class VoiceDiagnosticsTest {
     }
 
     @Test
+    fun wakeListenAttemptsAndLastDurationAreCountedAndReported() {
+        val first = VoiceDiagnostics.nextWakeListenStats(null, 500L, false, 1L)
+        assertEquals(1, first.attempts)
+        assertEquals(500L, first.lastDurationMs)
+        val second = VoiceDiagnostics.nextWakeListenStats(first, 2_400L, true, 2L)
+        assertEquals(2, second.attempts)
+        assertEquals(2_400L, second.lastDurationMs)
+        assertTrue(second.lastMatched)
+        assertEquals(second, VoiceDiagnostics.decodeWakeListenStats(VoiceDiagnostics.encodeWakeListenStats(second)))
+        assertNull(VoiceDiagnostics.decodeWakeListenStats("not json"))
+        assertEquals("500 ms", VoiceDiagnostics.formatDurationMs(500L))
+        assertEquals("2.4 s", VoiceDiagnostics.formatDurationMs(2_400L))
+        val report = VoiceDiagnostics.formatReport(record = null, wakeListen = second)
+        assertTrue(report.contains("Tentatives d'écoute : 2"))
+        assertTrue(report.contains("Dernière durée d'écoute : 2.4 s"))
+        var saved = false
+        VoiceDiagnostics.saveWakeListenIfAllowed(incognito = true, stats = second) { saved = true }
+        assertFalse(saved)
+        VoiceDiagnostics.saveWakeListenIfAllowed(incognito = false, stats = second) { saved = true }
+        assertTrue(saved)
+    }
+
+    @Test
     fun wakePartialsEncodeDecodeRoundTrip() {
         val original = listOf(
             WakePartial("bonjour", matched = false, timestamp = 100L),

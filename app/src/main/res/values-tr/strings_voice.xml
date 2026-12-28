@@ -124,6 +124,9 @@
     <string name="voice_diag_no_email_app">E-posta uygulaması bulunamadı.</string>
     <string name="voice_diag_no_message_app">Mesajlar uygulaması bulunamadı.</string>
     <string name="voice_diag_wake_partials">Uyandırma kelimesi kısmi sonuçları</string>
+    <string name="voice_diag_wake_stats_none">Henüz kayıtlı uyandırma kelimesi dinlemesi yok.</string>
+    <string name="voice_diag_wake_attempts">Dinleme denemeleri: %1$d</string>
+    <string name="voice_diag_wake_last_duration">Son dinleme süresi: %1$s</string>
     <string name="voice_diag_wake_last_heard">Uyandırma kelimesinin duyduğu son metin</string>
     <string name="voice_diag_wake_last_heard_none">Henüz metin duyulmadı.</string>
     <string name="voice_diag_wake_last_heard_matched">Uyandırma kelimesi tanındı</string>

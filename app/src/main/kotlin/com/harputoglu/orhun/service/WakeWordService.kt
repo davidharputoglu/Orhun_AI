@@ -190,7 +190,16 @@ class WakeWordService : Service() {
             val speakerThreshold = runCatching {
                 VoiceProfileStore.speakerThreshold(applicationContext)
             }.getOrDefault(VoiceProfileStore.DEFAULT_SPEAKER_THRESHOLD)
+            val listenStartedAt = SystemClock.elapsedRealtime()
             val command = listenOnce(modelPath, wake, sensitivity, gain, speakerRef, speakerThreshold, modelLang, modelName)
+            val listenDurationMs = (SystemClock.elapsedRealtime() - listenStartedAt).coerceAtLeast(0L)
+            runCatching {
+                VoiceDiagnostics.recordWakeListen(
+                    context = applicationContext,
+                    durationMs = listenDurationMs,
+                    matched = command != null
+                )
+            }
             if (command != null) {
                 AppLog.log("wake", "mot d'activation détecté")
                 if (prefs.wakeHaptic) vibrate()

@@ -124,6 +124,9 @@
     <string name="voice_diag_no_email_app">No email app found.</string>
     <string name="voice_diag_no_message_app">No messages app found.</string>
     <string name="voice_diag_wake_partials">Wake word partial results</string>
+    <string name="voice_diag_wake_stats_none">No wake word listening saved yet.</string>
+    <string name="voice_diag_wake_attempts">Listening attempts: %1$d</string>
+    <string name="voice_diag_wake_last_duration">Last listening duration: %1$s</string>
     <string name="voice_diag_wake_last_heard">Last text heard by the wake word</string>
     <string name="voice_diag_wake_last_heard_none">No text heard yet.</string>
     <string name="voice_diag_wake_last_heard_matched">Wake word recognized</string>

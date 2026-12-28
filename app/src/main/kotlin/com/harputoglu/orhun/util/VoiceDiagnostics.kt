@@ -4,6 +4,7 @@ import android.content.Context
 import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 /** Dernière reconnaissance vocale observée, conservée localement pour le diagnostic. */
 data class VoiceDiagnosticRecord(
@@ -30,6 +31,14 @@ data class VoiceGateSnapshot(
     val timestamp: Long
 )
 
+/** Statistiques des écoutes du mot d'activation : nombre de tentatives et dernière durée. */
+data class WakeListenStats(
+    val attempts: Int,
+    val lastDurationMs: Long,
+    val lastMatched: Boolean,
+    val timestamp: Long
+)
+
 /**
  * Stocke uniquement le dernier diagnostic vocal dans les préférences locales.
  * Aucun texte n'est envoyé ni journalisé ailleurs.
@@ -45,6 +54,7 @@ object VoiceDiagnostics {
     private const val KEY_LAST = "last"
     private const val KEY_WAKE_PARTIALS = "wake_partials"
     private const val KEY_GATE = "gate_reading"
+    private const val KEY_WAKE_STATS = "wake_listen_stats"
     internal const val MAX_WAKE_PARTIALS = 12
 
     fun record(
@@ -111,6 +121,7 @@ object VoiceDiagnostics {
                                     .remove(KEY_LAST)
                     .remove(KEY_WAKE_PARTIALS)
                     .remove(KEY_GATE)
+                    .remove(KEY_WAKE_STATS)
                 .apply()
         }
     }
@@ -225,6 +236,85 @@ object VoiceDiagnostics {
         )
     }.getOrNull()
 
+    internal fun nextWakeListenStats(
+        previous: WakeListenStats?,
+        durationMs: Long,
+        matched: Boolean,
+        timestamp: Long
+    ): WakeListenStats = WakeListenStats(
+        attempts = (previous?.attempts ?: 0) + 1,
+        lastDurationMs = durationMs.coerceAtLeast(0L),
+        lastMatched = matched,
+        timestamp = timestamp
+    )
+
+    /** Enregistre une tentative d'écoute du mot d'activation (sauf en mode incognito). */
+    fun recordWakeListen(
+        context: Context,
+        durationMs: Long,
+        matched: Boolean,
+        timestamp: Long = System.currentTimeMillis()
+    ): WakeListenStats {
+        val stats = nextWakeListenStats(
+            previous = wakeListenStats(context),
+            durationMs = durationMs,
+            matched = matched,
+            timestamp = timestamp
+        )
+        return saveWakeListenIfAllowed(
+            incognito = IncognitoWriteGate.isIncognito(context),
+            stats = stats
+        ) {
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_WAKE_STATS, encodeWakeListenStats(stats))
+                    .apply()
+            }
+        }
+    }
+
+    internal fun saveWakeListenIfAllowed(
+        incognito: Boolean,
+        stats: WakeListenStats,
+        save: () -> Unit
+    ): WakeListenStats {
+        if (!incognito) save()
+        return stats
+    }
+
+    fun wakeListenStats(context: Context): WakeListenStats? {
+        val raw = runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_WAKE_STATS, null)
+        }.getOrNull() ?: return null
+        return decodeWakeListenStats(raw)
+    }
+
+    internal fun encodeWakeListenStats(stats: WakeListenStats): String = JSONObject().apply {
+        put("attempts", stats.attempts)
+        put("lastDurationMs", stats.lastDurationMs)
+        put("lastMatched", stats.lastMatched)
+        put("timestamp", stats.timestamp)
+    }.toString()
+
+    internal fun decodeWakeListenStats(json: String): WakeListenStats? = runCatching {
+        val obj = JSONObject(json)
+        WakeListenStats(
+            attempts = obj.optInt("attempts", 0).coerceAtLeast(0),
+            lastDurationMs = obj.optLong("lastDurationMs", 0L).coerceAtLeast(0L),
+            lastMatched = obj.optBoolean("lastMatched", false),
+            timestamp = obj.optLong("timestamp", 0L)
+        )
+    }.getOrNull()
+
+    fun formatDurationMs(durationMs: Long): String {
+        val safe = durationMs.coerceAtLeast(0L)
+        return if (safe < 1_000L) "$safe ms" else String.format(Locale.US, "%.1f s", safe / 1000.0)
+    }
+
     fun wakePartials(context: Context): List<WakePartial> {
         val raw = runCatching {
             context.applicationContext
@@ -302,7 +392,8 @@ object VoiceDiagnostics {
         dateLabel: String = "",
         wakePartials: List<WakePartial> = emptyList(),
         gateSnapshot: VoiceGateSnapshot? = null,
-        gateSourceLabel: String = ""
+        gateSourceLabel: String = "",
+        wakeListen: WakeListenStats? = null
     ): String = buildString {
         val engine = engineLabel.trim().ifBlank {
             if (record == null) "" else listOf(record.engine, record.modelName)
@@ -348,6 +439,12 @@ object VoiceDiagnostics {
             if (!reading.voice) {
                 appendLine("- Sous le seuil : une voix faible n'est pas détectée.")
             }
+        }
+        if (wakeListen != null) {
+            appendLine()
+            appendLine("Écoute du mot d'activation :")
+            appendLine("- Tentatives d'écoute : ${wakeListen.attempts}")
+            appendLine("- Dernière durée d'écoute : ${formatDurationMs(wakeListen.lastDurationMs)}")
         }
         appendLine()
         appendLine("Partiels du mot d'activation :")
