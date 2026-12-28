@@ -1,3 +1,6 @@
-Orhun 0.7.3
-- Yüzen robotla konuşma artık balonlu bir diyalog gösterir: sizin mesajınız, ardından Orhun’un adım adım yazılan yanıtı.
-- Sesli yanıt açıkken yanıt, konuşma balonunda sesin hızına uyarak yazılır.
+Orhun 0.2.8 (kod 10)
+- Serbest istekler: asistan « WhatsApp'ı aç », « Maman'a mesaj gönder » ve anladığı diğer eylemleri uygular (arama, web araması, bağlantı, not, hatırlatma, alarm, medya, tema, ayarlar).
+- Konuşma tanıma: Vosk modeli bellekte kalır, kayıt daha erken başlar, dinleme cümlenin ilk parçasından sonra sürer, 3 sn gerçek sessizlik ve en fazla 25 sn.
+- Uyandırma kelimesi: « Orhun, WhatsApp'ı aç » cümlenin devamını korur ve uygular. Yalnızca seçilen dilin modeli kullanılır.
+- Vosk hiçbir şey tanımazsa Android motoruna otomatik geçiş; Araçlar, Bildirimler ve TV'de seçilen dile uyum.
+- Tanınan metin sabit gecikme olmadan ve kaybolmadan doğrudan robota gider.

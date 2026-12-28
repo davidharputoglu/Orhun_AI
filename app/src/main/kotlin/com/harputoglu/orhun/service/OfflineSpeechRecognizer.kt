@@ -8,10 +8,15 @@ import android.os.SystemClock
 import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Reconnaissance vocale hors ligne (Vosk). Capture le micro en 16 kHz mono,
  * puis renvoie le texte reconnu. Aucune donnée ne quitte l'appareil.
+ *
+ * Le modèle est chargé une fois puis réutilisé. La capture démarre avant le
+ * chargement du modèle et l'écoute continue après le premier segment reconnu,
+ * jusqu'à un vrai silence ou la durée maximale.
  */
 class OfflineSpeechRecognizer(
     private val modelPath: String,
@@ -29,8 +34,22 @@ class OfflineSpeechRecognizer(
     /** Appelé quand l'écoute se termine sans aucun texte reconnu. */
     private val onEmpty: () -> Unit = {}
 ) {
-    private companion object {
+    companion object {
         const val SAMPLE_RATE = 16000
+        private const val VOICE_RMS = 250.0
+        private val modelCache = ConcurrentHashMap<String, Model>()
+
+        /** Charge le modèle une seule fois et le garde en mémoire pour les écoutes suivantes. */
+        @Synchronized
+        internal fun modelFor(path: String): Model =
+            modelCache[path] ?: Model(path).also { modelCache[path] = it }
+
+        /** Libère les modèles en cache (avant suppression ou remplacement d'un modèle). */
+        @Synchronized
+        fun clearModelCache() {
+            modelCache.values.forEach { runCatching { it.close() } }
+            modelCache.clear()
+        }
     }
 
     @Volatile
@@ -56,19 +75,27 @@ class OfflineSpeechRecognizer(
         runCatching { recorder?.stop() }
     }
 
+    private fun joinSpace(first: String, second: String): String {
+        val a = first.trim()
+        val b = second.trim()
+        return when {
+            a.isEmpty() -> b
+            b.isEmpty() -> a
+            else -> "$a $b"
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private fun loop() {
-        var model: Model? = null
         var recognizer: Recognizer? = null
         try {
-            model = Model(modelPath)
-            recognizer = Recognizer(model, SAMPLE_RATE.toFloat())
             val minBuf = AudioRecord.getMinBufferSize(
                 SAMPLE_RATE,
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT
             )
-            val bufBytes = maxOf(minBuf, 8192)
+            // Tampon plus grand pour garder les premiers mots pendant le chargement du modèle.
+            val bufBytes = maxOf(minBuf, 32_000)
             val rec = AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 SAMPLE_RATE,
@@ -82,11 +109,17 @@ class OfflineSpeechRecognizer(
             }
             recorder = rec
             rec.startRecording()
+            val model = modelFor(modelPath)
+            val activeRecognizer = Recognizer(model, SAMPLE_RATE.toFloat())
+            recognizer = activeRecognizer
             val buffer = ShortArray(2048)
             var lastPartial = 0L
             val startedAt = SystemClock.elapsedRealtime()
             var lastVoiceAt = startedAt
             var partialText = ""
+            var lastSegmentPartial = ""
+            var accumulated = ""
+            var heardSpeech = false
             var done = false
             while (running && !done) {
                 val n = rec.read(buffer, 0, buffer.size)
@@ -110,31 +143,49 @@ class OfflineSpeechRecognizer(
                         sum += s * s
                     }
                     val rms = kotlin.math.sqrt(sum / n)
-                    if (rms >= 450.0) lastVoiceAt = now
+                    if (rms >= VOICE_RMS) {
+                        lastVoiceAt = now
+                        heardSpeech = true
+                    }
                 }
                 runCatching { onPcm?.invoke(buffer, n) }
-                if (recognizer.acceptWaveForm(buffer, n)) {
-                    val text = JSONObject(recognizer.result).optString("text").trim()
+                if (activeRecognizer.acceptWaveForm(buffer, n)) {
+                    val text = JSONObject(activeRecognizer.result).optString("text").trim()
                     if (text.isNotEmpty()) {
-                        onResult(text)
-                        done = true
+                        // Segment terminé : on garde le texte et on continue la phrase.
+                        accumulated = joinSpace(accumulated, text)
+                        partialText = accumulated
+                        lastSegmentPartial = ""
+                        lastPartial = now
+                        lastVoiceAt = now
+                        heardSpeech = true
+                        onPartial(accumulated)
                     }
                 } else {
                     if (now - lastPartial >= 250) {
                         lastPartial = now
-                        partialText = JSONObject(recognizer.partialResult).optString("partial").trim()
+                        val partial = JSONObject(activeRecognizer.partialResult).optString("partial").trim()
+                        partialText = joinSpace(accumulated, partial)
+                        if (partial.isNotEmpty()) {
+                            heardSpeech = true
+                            if (partial != lastSegmentPartial) {
+                                lastSegmentPartial = partial
+                                lastVoiceAt = now
+                            }
+                        }
                         onPartial(partialText)
                     }
                 }
                 // Les délais s'appliquent aussi quand Vosk renvoie un résultat vide
                 // (acceptWaveForm vrai sans texte), pas seulement dans la branche partielle.
                 if (!done) {
-                    if (silenceTimeoutMs > 0 && partialText.isNotEmpty() && now - lastVoiceAt >= silenceTimeoutMs) break
+                    if (silenceTimeoutMs > 0 && heardSpeech && now - lastVoiceAt >= silenceTimeoutMs) break
                     if (maxDurationMs > 0 && now - startedAt >= maxDurationMs) break
                 }
             }
             if (running && !done) {
-                val text = JSONObject(recognizer.finalResult).optString("text").trim()
+                val tail = JSONObject(activeRecognizer.finalResult).optString("text").trim()
+                val text = joinSpace(accumulated, tail)
                 if (text.isNotEmpty()) {
                     onResult(text)
                 } else {
@@ -150,7 +201,6 @@ class OfflineSpeechRecognizer(
             runCatching { recorder?.release() }
             recorder = null
             runCatching { recognizer?.close() }
-            runCatching { model?.close() }
         }
     }
 }

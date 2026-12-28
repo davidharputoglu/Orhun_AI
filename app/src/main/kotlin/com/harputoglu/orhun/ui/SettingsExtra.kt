@@ -164,10 +164,8 @@ fun SettingsExtraSections(onOpenProfiles: () -> Unit = {}) {
             WakeWordService.start(context)
             return
         }
-        // Pas encore de modèle vocal : on télécharge celui de la langue choisie.
+        // Pas encore de modèle vocal : on télécharge uniquement celui de la langue choisie.
         val model = VoskCatalog.forLanguage(prefs.uiLanguage)
-            ?: VoskCatalog.forLanguage("en")
-            ?: VoskCatalog.models.firstOrNull()
         if (model != null) {
             VoskEngine.download(context, model)
             toast(context, context.getString(R.string.se_wake_downloading_model))

@@ -60,10 +60,10 @@ object VoskEngine {
         return hasAcoustic && hasConfig && hasGraph
     }
 
-    /** Modèle dans la langue demandée, sinon le premier modèle installé. */
+    /** Modèle installé pour la langue demandée uniquement (jamais un modèle d'une autre langue). */
     fun installedForLanguage(context: Context, lang: String): SttModel? {
-        VoskCatalog.forLanguage(lang)?.let { if (isInstalled(context, it)) return it }
-        return VoskCatalog.models.firstOrNull { isInstalled(context, it) }
+        val model = VoskCatalog.forLanguage(lang) ?: return null
+        return model.takeIf { isInstalled(context, it) }
     }
 
     fun isDownloading(): Boolean = job?.isActive == true
@@ -126,6 +126,7 @@ object VoskEngine {
                 if (zipFile.length() < model.sizeBytes - MIN_VALID_SIZE_MARGIN) error("Téléchargement incomplet")
 
                 // Décompression sécurisée (pas de sortie du dossier prévu).
+                com.harputoglu.orhun.service.OfflineSpeechRecognizer.clearModelCache()
                 if (targetDir.exists()) targetDir.deleteRecursively()
                 targetDir.mkdirs()
                 val rootPath = dir.canonicalPath + File.separator
@@ -183,6 +184,7 @@ object VoskEngine {
             return
         }
         job?.cancel()
+        com.harputoglu.orhun.service.OfflineSpeechRecognizer.clearModelCache()
         modelDir(context, model).deleteRecursively()
         File(rootDir(context), model.folderName + ".zip.part").delete()
         _state.value = SttState.Idle

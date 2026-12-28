@@ -12,7 +12,7 @@ Cette page explique comment installer Orhun sur un **téléphone Android**. Pour
 
 - **Système** : Android 11 ou plus (API 30). Android 10 et les versions antérieures ne sont pas pris en charge.
 - **Espace libre** : l'APK d'essai pèse environ 160 Mo. Prévoyez plusieurs Go libres si vous ajoutez un modèle d'IA.
-- **APK release signé** : la version 0.2.7 est disponible en APK release signé (`Orhun-v0.2.7.apk`). L'APK d'essai (`Orhun-v0.2.7-debug.apk`) est signé avec une clé debug et sert aux tests.
+- **APK release signé** : la version 0.2.8 est disponible en APK release signé (`Orhun-v0.2.8.apk`). L'APK d'essai (`Orhun-v0.2.8-debug.apk`) est signé avec une clé debug et sert aux tests.
 - **F-Droid** : Orhun n'est pas encore disponible sur F-Droid.
 
 ### Méthode 1 — Télécharger l'APK d'essai depuis GitHub Actions (recommandé)
@@ -28,11 +28,11 @@ Cette page explique comment installer Orhun sur un **téléphone Android**. Pour
 
 ### Méthode 2 — Télécharger l'APK de la release GitHub
 
-1. Ouvrez la [dernière release (v0.2.7)](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7).
-2. Dans **Assets**, téléchargez `Orhun-v0.2.7.apk` ([lien direct](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk)) pour la version release signée, ou `Orhun-v0.2.7-debug.apk` ([lien direct](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk)) pour la version d'essai.
+1. Ouvrez la [dernière release (v0.2.8)](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8).
+2. Dans **Assets**, téléchargez `Orhun-v0.2.8.apk` ([lien direct](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk)) pour la version release signée, ou `Orhun-v0.2.8-debug.apk` ([lien direct](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk)) pour la version d'essai.
 3. Ouvrez le fichier sur le téléphone et autorisez l'installation depuis une source inconnue, comme à la méthode 1.
 
-> La release v0.2.7 contient l'APK release signé `Orhun-v0.2.7.apk` et l'APK debug `Orhun-v0.2.7-debug.apk`. Si une version debug plus ancienne est installée, désinstallez-la avant d'installer l'APK release signé (signatures différentes).
+> La release v0.2.8 contient l'APK release signé `Orhun-v0.2.8.apk` et l'APK debug `Orhun-v0.2.8-debug.apk`. Si une version debug plus ancienne est installée, désinstallez-la avant d'installer l'APK release signé (signatures différentes).
 
 ### Méthode 3 — Installer par USB avec adb (développeurs)
 
@@ -96,7 +96,7 @@ This page explains how to install Orhun on an **Android phone**. For Android TV,
 
 - **System**: Android 11 or later (API 30). Android 10 and older versions are not supported.
 - **Free space**: the test APK is about 160 MB. Keep several GB free if you add an AI model.
-- **Signed release APK**: version 0.2.7 is available as a signed release APK (`Orhun-v0.2.7.apk`). The test APK (`Orhun-v0.2.7-debug.apk`) is signed with a debug key and is for testing.
+- **Signed release APK**: version 0.2.8 is available as a signed release APK (`Orhun-v0.2.8.apk`). The test APK (`Orhun-v0.2.8-debug.apk`) is signed with a debug key and is for testing.
 - **F-Droid**: Orhun is not on F-Droid yet.
 
 ### Method 1 — Download the test APK from GitHub Actions (recommended)
@@ -112,11 +112,11 @@ This page explains how to install Orhun on an **Android phone**. For Android TV,
 
 ### Method 2 — Download the APK from the GitHub release
 
-1. Open the [latest release (v0.2.7)](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7).
-2. In **Assets**, download `Orhun-v0.2.7.apk` ([direct link](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk)) for the signed release build, or `Orhun-v0.2.7-debug.apk` ([direct link](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk)) for the test build.
+1. Open the [latest release (v0.2.8)](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8).
+2. In **Assets**, download `Orhun-v0.2.8.apk` ([direct link](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk)) for the signed release build, or `Orhun-v0.2.8-debug.apk` ([direct link](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk)) for the test build.
 3. Open the file on the phone and allow installation from an unknown source, as in method 1.
 
-> The v0.2.7 release contains the signed release APK `Orhun-v0.2.7.apk` and the debug APK `Orhun-v0.2.7-debug.apk`. If an older debug build is installed, uninstall it before installing the signed release APK (different signatures).
+> The v0.2.8 release contains the signed release APK `Orhun-v0.2.8.apk` and the debug APK `Orhun-v0.2.8-debug.apk`. If an older debug build is installed, uninstall it before installing the signed release APK (different signatures).
 
 ### Method 3 — Install over USB with adb (developers)
 
@@ -180,7 +180,7 @@ Bu sayfa Orhun'u bir **Android telefona** nasıl kuracağınızı anlatır. Andr
 
 - **Sistem**: Android 11 veya üstü (API 30). Android 10 ve önceki sürümler desteklenmez.
 - **Boş alan**: deneme APK'sı yaklaşık 160 MB'dır. Bir YZ modeli eklerseniz birkaç GB boş alan ayırın.
-- **İmzalı release APK'sı**: 0.2.7 sürümü imzalı release APK'sı olarak (`Orhun-v0.2.7.apk`) mevcuttur. Deneme APK'sı (`Orhun-v0.2.7-debug.apk`) debug anahtarıyla imzalanmıştır ve test içindir.
+- **İmzalı release APK'sı**: 0.2.8 sürümü imzalı release APK'sı olarak (`Orhun-v0.2.8.apk`) mevcuttur. Deneme APK'sı (`Orhun-v0.2.8-debug.apk`) debug anahtarıyla imzalanmıştır ve test içindir.
 - **F-Droid**: Orhun henüz F-Droid'de yok.
 
 ### Yöntem 1 — Deneme APK'sını GitHub Actions'tan indirme (önerilen)
@@ -196,11 +196,11 @@ Bu sayfa Orhun'u bir **Android telefona** nasıl kuracağınızı anlatır. Andr
 
 ### Yöntem 2 — GitHub release APK'sını indirme
 
-1. [Son release (v0.2.7)](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7) sayfasını açın.
-2. **Assets** bölümünden imzalı release sürümü için `Orhun-v0.2.7.apk` ([doğrudan bağlantı](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk)), deneme sürümü için `Orhun-v0.2.7-debug.apk` ([doğrudan bağlantı](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk)) dosyasını indirin.
+1. [Son release (v0.2.8)](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8) sayfasını açın.
+2. **Assets** bölümünden imzalı release sürümü için `Orhun-v0.2.8.apk` ([doğrudan bağlantı](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk)), deneme sürümü için `Orhun-v0.2.8-debug.apk` ([doğrudan bağlantı](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk)) dosyasını indirin.
 3. Dosyayı telefonda açın ve yöntem 1'deki gibi bilinmeyen kaynaklardan kuruluma izin verin.
 
-> v0.2.7 release'i imzalı release APK'sı `Orhun-v0.2.7.apk` ve debug APK'sı `Orhun-v0.2.7-debug.apk` dosyalarını içerir. Daha eski bir debug sürümü kuruluysa, imzalı release APK'sını kurmadan önce onu kaldırın (imzalar farklıdır).
+> v0.2.8 release'i imzalı release APK'sı `Orhun-v0.2.8.apk` ve debug APK'sı `Orhun-v0.2.8-debug.apk` dosyalarını içerir. Daha eski bir debug sürümü kuruluysa, imzalı release APK'sını kurmadan önce onu kaldırın (imzalar farklıdır).
 
 ### Yöntem 3 — USB ile adb kullanarak kurma (geliştiriciler)
 

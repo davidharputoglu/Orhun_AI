@@ -121,15 +121,18 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         composeView?.postDelayed({ clampPanel() }, 120)
     }
 
+    private fun handleQuickInput(intent: Intent?) {
+        if (intent?.action != ACTION_QUICK_INPUT) return
+        val text = intent.getStringExtra(EXTRA_TEXT).orEmpty().trim()
+        if (text.isNotEmpty()) {
+            // Discussion vocale : pas de champ de saisie, la question et la réponse s'écrivent en bulles.
+            submitText(text, fromVoice = intent.getBooleanExtra(EXTRA_FROM_VOICE, false))
+        }
+    }
+
     private val quickInputReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == ACTION_QUICK_INPUT) {
-                val text = intent.getStringExtra(EXTRA_TEXT).orEmpty().trim()
-                if (text.isNotEmpty()) {
-                    // Discussion vocale : pas de champ de saisie, la question et la réponse s'écrivent en bulles.
-                    submitText(text, fromVoice = intent.getBooleanExtra(EXTRA_FROM_VOICE, false))
-                }
-            }
+            handleQuickInput(intent)
         }
     }
 
@@ -171,7 +174,10 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         isRunning = true
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (isRunning && intent?.action == ACTION_QUICK_INPUT) handleQuickInput(intent)
+        return START_STICKY
+    }
 
     private fun buildParams(): WindowManager.LayoutParams {
         val bounds = windowManager.currentWindowMetrics.bounds

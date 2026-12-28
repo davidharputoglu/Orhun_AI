@@ -1,3 +1,6 @@
-Orhun 0.7.3
-- Talking with the floating robot now shows a bubble dialogue: your message, then Orhun’s answer written progressively.
-- With spoken replies on, the answer is written in its bubble in step with the voice.
+Orhun 0.2.8 (code 10)
+- Free-form requests: the assistant runs “open WhatsApp”, “send a message to Mum” and other understood actions (call, search, link, note, reminder, alarm, media, theme, settings).
+- Speech recognition: Vosk model kept in memory, earlier capture, listening continues after the first part of a sentence, 3 s of real silence and 25 s maximum.
+- Wake word: “Orhun, open WhatsApp” keeps and runs the rest of the sentence. Only the chosen language model is used.
+- Automatic fallback to the Android engine when Vosk recognises nothing, and chosen language respected in Tools, Notifications and TV.
+- Recognised text sent straight to the robot, with no fixed delay and no lost text.

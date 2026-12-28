@@ -21,6 +21,7 @@ import com.harputoglu.orhun.util.AiActionRouter
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.HabitStore
 import com.harputoglu.orhun.util.StyleStore
+import com.harputoglu.orhun.util.VoiceLanguage
 import com.harputoglu.orhun.util.VoiceReplyPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 /** Permet au bouton Arrêter de l'assistant TV d'annuler la génération locale en cours. */
 class TvAskSession {
@@ -120,7 +120,7 @@ object TvVoiceRemote {
             putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, bcp47(language))
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, VoiceLanguage.bcp47(language))
         }
 
     /** Texte reconnu retourné par l'activité système de reconnaissance vocale. */
@@ -318,10 +318,4 @@ object TvVoiceRemote {
         }
     }
 
-    private fun bcp47(language: String): String = when (language.lowercase(Locale.ROOT)) {
-        "fr" -> "fr-FR"
-        "en" -> "en-US"
-        "tr" -> "tr-TR"
-        else -> Locale.forLanguageTag(language).toLanguageTag().ifBlank { "fr-FR" }
-    }
 }

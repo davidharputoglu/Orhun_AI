@@ -1,3 +1,6 @@
-Orhun 0.7.3
-- La discussion avec le robot flottant s’affiche en bulles : votre message, puis la réponse d’Orhun écrite progressivement.
-- Avec la lecture vocale, la réponse s’écrit dans sa bulle au rythme de la voix.
+Orhun 0.2.8 (code 10)
+- Demandes libres : l’assistant exécute « ouvre WhatsApp », « envoie un message à Maman » et d’autres actions comprises (appel, recherche, lien, note, rappel, alarme, médias, thème, réglages).
+- Reconnaissance vocale : modèle Vosk gardé en mémoire, capture plus tôt, écoute continuée après le premier morceau de phrase, 3 s de silence réel et 25 s maximum.
+- Mot d’activation : « Orhun, ouvre WhatsApp » garde et exécute la suite de la phrase. Seul le modèle de la langue choisie est utilisé.
+- Repli automatique sur le moteur Android si Vosk ne reconnaît rien, et langue choisie respectée dans Outils, Notifications et TV.
+- Texte reconnu transmis directement au robot, sans délai fixe ni perte.

@@ -5,7 +5,7 @@
 
   [![Android CI](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml/badge.svg)](https://github.com/davidharputoglu/Orhun_AI/actions/workflows/android.yml)
   [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-  [![Version](https://img.shields.io/badge/version-0.2.7-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
+  [![Version](https://img.shields.io/badge/version-0.2.8-green.svg)](https://github.com/davidharputoglu/Orhun_AI)
   [![Android](https://img.shields.io/badge/Android-11%2B-brightgreen.svg)](https://developer.android.com/about/versions/11)
   [![F-Droid ready](https://img.shields.io/badge/F--Droid-ready-brightgreen.svg)](metadata/com.harputoglu.orhun.yml)
 
@@ -33,7 +33,15 @@
 - **Robot de bureau** : avatar « runes tournantes », tailles prédéfinies et curseur de taille libre (36 à 160 dp), accrochage aux bords et opacité réglable.
 - **Mises à jour** : vérification des versions sur GitHub Releases et mise à jour automatique optionnelle (silencieuse avec root, confirmation Android sinon).
 
-### 🆕 Version 0.2.7 (versionCode 9)
+### 🆕 Version 0.2.8 (versionCode 10)
+
+- **Demandes libres** : l’assistant comprend et exécute les demandes comme « ouvre WhatsApp » ou « envoie un message à Maman » grâce à un planificateur d’actions (application, message, appel, recherche, lien, note, rappel, alarme, médias, thème, réglages), avec les contrôles de permission, incognito et profil enfant.
+- **Reconnaissance vocale** : le modèle Vosk reste en mémoire, la capture démarre plus tôt, l’écoute continue après le premier morceau de phrase et s’arrête après 3 s de silence réel (25 s maximum). Les voix faibles sont mieux prises en compte.
+- **Mot d’activation** : « Orhun, ouvre WhatsApp » garde la suite de la phrase et l’exécute directement. Le service n’utilise que le modèle de la langue choisie.
+- **Moteur de secours et langues** : si Vosk ne reconnaît rien, Orhun essaie une fois le moteur Android. Les commandes vocales des Outils, des Notifications et de la TV utilisent la langue choisie.
+- **Fiabilité** : le texte reconnu est transmis directement au service du robot, sans délai fixe ni perte.
+
+#### Version 0.2.7 (versionCode 9)
 
 - **Mes comptes** : nouvel écran dans Réglages et dans la carte IA en ligne. Enregistre plusieurs comptes et plusieurs clés API chez le même fournisseur, donne un nom à chaque compte, choisis le compte utilisé par défaut (ou Automatique), modifie ou supprime un compte. Les clés restent chiffrées sur le téléphone.
 - **Connexion avec Google ou GitHub** : pour OpenRouter, un bouton « Se connecter avec Google ou GitHub » crée la clé API automatiquement, en plus de la saisie manuelle d’une clé.
@@ -76,7 +84,7 @@
 
 - **Guide détaillé pour téléphone** : voir la page [Installation du wiki](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-français) (méthodes, permissions, Play Protect, erreur « Application non installée »).
 - **Android 11 ou plus** (minSdk 30).
-- APK release signé : téléchargez [Orhun-v0.2.7.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk) depuis la [release v0.2.7](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7). APK d’essai (debug) : [Orhun-v0.2.7-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk), ou suivez la section [Télécharger l’APK depuis GitHub Actions](#apk-fr). L’artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l’installation depuis une source inconnue, puis ouvrez le fichier.
+- APK release signé : téléchargez [Orhun-v0.2.8.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk) depuis la [release v0.2.8](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8). APK d’essai (debug) : [Orhun-v0.2.8-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk), ou suivez la section [Télécharger l’APK depuis GitHub Actions](#apk-fr). L’artefact `orhun-debug-apk` est un ZIP qui contient `app-debug.apk`. Il est signé avec la clé debug : autorisez l’installation depuis une source inconnue, puis ouvrez le fichier.
 - Pour signer vous-même une version release, fournissez votre clé via `keystore.properties` ou les variables `ORHUN_*` (voir plus bas).
 - **F-Droid** : les métadonnées sont prêtes dans [metadata/com.harputoglu.orhun.yml](metadata/com.harputoglu.orhun.yml). Les bibliothèques natives `llama.cpp` sont précompilées ; F-Droid demande de les reconstruire depuis leurs sources.
 
@@ -152,7 +160,15 @@
 - **Desktop robot**: “spinning runes” avatar, preset sizes and free size slider (36 to 160 dp), edge snapping and adjustable opacity.
 - **Updates**: GitHub Releases version checks and optional automatic update (silent with root, Android confirmation otherwise).
 
-### 🆕 Version 0.2.7 (versionCode 9)
+### 🆕 Version 0.2.8 (versionCode 10)
+
+- **Free-form requests**: the assistant understands and runs requests such as “open WhatsApp” or “send a message to Mum” through an action planner (app, message, call, search, link, note, reminder, alarm, media, theme, settings), with the existing permission, incognito and child-profile checks.
+- **Speech recognition**: the Vosk model stays in memory, capture starts earlier, listening continues after the first part of a sentence and stops after 3 seconds of real silence (25 seconds maximum). Quiet voices are better detected.
+- **Wake word**: “Orhun, open WhatsApp” keeps the rest of the sentence and runs it directly. The service uses only the model for the chosen language.
+- **Fallback and languages**: if Vosk recognises nothing, Orhun tries the Android engine once. Voice commands in Tools, Notifications and TV use the chosen language.
+- **Reliability**: recognised text goes straight to the robot service, with no fixed delay and no lost text.
+
+#### Version 0.2.7 (versionCode 9)
 
 - **My accounts**: new screen in Settings and in the Online AI card. Save several accounts and API keys for the same provider, name each account, choose the account used by default (or Automatic), edit or delete an account. Keys stay encrypted on the phone.
 - **Google or GitHub sign-in**: for OpenRouter, a “Sign in with Google or GitHub” button creates the API key automatically, in addition to pasting a key by hand.
@@ -190,7 +206,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 ### Install & build
 
 - **Detailed phone guide**: see the [wiki Installation page](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-english) (methods, permissions, Play Protect, “App not installed” error).
-- Android 11+ (API 30). Signed release APK: download [Orhun-v0.2.7.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk) from the [v0.2.7 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7). Test APK (debug): [Orhun-v0.2.7-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk), or follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
+- Android 11+ (API 30). Signed release APK: download [Orhun-v0.2.8.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk) from the [v0.2.8 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8). Test APK (debug): [Orhun-v0.2.8-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk), or follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
 - Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
 - CI: `.github/workflows/android.yml` (unit tests, language packs, debug APK, instrumented tests on an emulator).
@@ -227,7 +243,15 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 - **Masaüstü robotu**: « dönen runeler » avatarı, hazır boyutlar ve serbest boyut kaydırıcısı (36–160 dp), kenarlara yapışma ve saydamlık ayarı.
 - **Güncellemeler**: GitHub Releases sürüm kontrolü ve isteğe bağlı otomatik güncelleme (root ile sessiz, aksi halde Android onayı).
 
-### 🆕 Sürüm 0.2.7 (versionCode 9)
+### 🆕 Sürüm 0.2.8 (versionCode 10)
+
+- **Serbest istekler**: asistan « WhatsApp'ı aç » veya « Maman'a mesaj gönder » gibi istekleri bir eylem planlayıcıyla anlar ve uygular (uygulama, mesaj, arama, arama yapma, bağlantı, not, hatırlatma, alarm, medya, tema, ayarlar); mevcut izin, gizli mod ve çocuk profili denetimleri korunur.
+- **Konuşma tanıma**: Vosk modeli bellekte kalır, kayıt daha erken başlar, dinleme cümlenin ilk parçasından sonra da sürer ve 3 saniyelik gerçek sessizlikten sonra durur (en fazla 25 saniye). Kısık sesler daha iyi algılanır.
+- **Uyandırma kelimesi**: « Orhun, WhatsApp'ı aç » cümlenin devamını korur ve doğrudan uygular. Hizmet yalnızca seçilen dilin modelini kullanır.
+- **Yedek motor ve diller**: Vosk hiçbir şey tanımazsa Orhun Android motorunu bir kez dener. Araçlar, Bildirimler ve TV'deki sesli komutlar seçilen dili kullanır.
+- **Güvenilirlik**: tanınan metin sabit bir gecikme olmadan ve kaybolmadan doğrudan robot hizmetine gider.
+
+#### Sürüm 0.2.7 (versionCode 9)
 
 - **Hesaplarım**: Ayarlar'da ve Çevrimiçi YZ kartında yeni ekran. Aynı sağlayıcıda birden fazla hesap ve API anahtarı kaydedin, her hesaba ad verin, varsayılan olarak kullanılan hesabı (veya Otomatik) seçin, hesabı düzenleyin veya silin. Anahtarlar telefonda şifreli kalır.
 - **Google veya GitHub ile giriş**: OpenRouter için « Google veya GitHub ile giriş yap » düğmesi API anahtarını otomatik oluşturur; anahtarı elle yapıştırmak da mümkündür.
@@ -265,7 +289,7 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 ### Kurulum ve derleme
 
 - **Ayrıntılı telefon kılavuzu**: [wiki Kurulum sayfasına](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-türkçe) bakın (yöntemler, izinler, Play Protect, « Uygulama yüklenemedi » hatası).
-- Android 11+ (API 30). İmzalı release APK'sı: [v0.2.7 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.7) sayfasından [Orhun-v0.2.7.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7.apk) dosyasını indirin. Deneme APK'sı (debug): [Orhun-v0.2.7-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.7/Orhun-v0.2.7-debug.apk) veya [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
+- Android 11+ (API 30). İmzalı release APK'sı: [v0.2.8 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8) sayfasından [Orhun-v0.2.8.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk) dosyasını indirin. Deneme APK'sı (debug): [Orhun-v0.2.8-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk) veya [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
 - Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
 - CI: `.github/workflows/android.yml` (birim testleri, dil paketleri, debug APK, emülatörde araçsal testler).
