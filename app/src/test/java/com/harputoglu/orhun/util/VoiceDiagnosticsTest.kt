@@ -91,6 +91,43 @@ class VoiceDiagnosticsTest {
     }
 
     @Test
+    fun reportIncludesNoiseLevelAndAdaptiveThreshold() {
+        val reading = VoiceGateReading(
+            level = 45.0,
+            noiseFloor = 20.0,
+            threshold = 60.0,
+            voice = false
+        )
+        val report = VoiceDiagnostics.formatReport(
+            record = null,
+            gateSnapshot = VoiceGateSnapshot(reading, VoiceDiagnostics.SOURCE_TEST, 42L),
+            gateSourceLabel = "Test du diagnostic"
+        )
+        assertTrue(report.contains("Niveau mesuré : 45"))
+        assertTrue(report.contains("Bruit de fond estimé : 20"))
+        assertTrue(report.contains("Seuil adaptatif : 60"))
+        assertTrue(report.contains("Voix détectée : non"))
+        assertTrue(report.contains("Source : Test du diagnostic"))
+        assertTrue(report.contains("Sous le seuil : une voix faible n'est pas détectée."))
+    }
+
+    @Test
+    fun gateSnapshotEncodingRoundTripAndIncognitoGuard() {
+        val snapshot = VoiceGateSnapshot(
+            VoiceGateReading(level = 120.0, noiseFloor = 30.0, threshold = 75.0, voice = true),
+            VoiceDiagnostics.SOURCE_WAKE,
+            1_700_000_000_000L
+        )
+        assertEquals(snapshot, VoiceDiagnostics.decodeGateSnapshot(VoiceDiagnostics.encodeGateSnapshot(snapshot)))
+        assertNull(VoiceDiagnostics.decodeGateSnapshot("not json"))
+        var saved = false
+        VoiceDiagnostics.saveGateReadingIfAllowed(incognito = true, snapshot = snapshot) { saved = true }
+        assertFalse(saved)
+        VoiceDiagnostics.saveGateReadingIfAllowed(incognito = false, snapshot = snapshot) { saved = true }
+        assertTrue(saved)
+    }
+
+    @Test
     fun wakePartialsEncodeDecodeRoundTrip() {
         val original = listOf(
             WakePartial("bonjour", matched = false, timestamp = 100L),

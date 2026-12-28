@@ -8,6 +8,7 @@ import android.os.SystemClock
 import org.json.JSONObject
 import com.harputoglu.orhun.util.AdaptiveVoiceGate
 import com.harputoglu.orhun.util.VoiceEndpointPolicy
+import com.harputoglu.orhun.util.VoiceGateReading
 import org.vosk.Model
 import org.vosk.Recognizer
 import java.util.concurrent.ConcurrentHashMap
@@ -34,7 +35,9 @@ class OfflineSpeechRecognizer(
     /** Durée maximale d'écoute avant de rendre le texte final (0 = illimitée). */
     private val maxDurationMs: Long = 0L,
     /** Appelé quand l'écoute se termine sans aucun texte reconnu. */
-    private val onEmpty: () -> Unit = {}
+    private val onEmpty: () -> Unit = {},
+    /** Reçoit le niveau mesuré et le seuil adaptatif pour chaque trame analysée. */
+    private val onVoiceGate: ((VoiceGateReading) -> Unit)? = null
 ) {
     companion object {
         const val SAMPLE_RATE = 16000
@@ -154,7 +157,9 @@ class OfflineSpeechRecognizer(
                     val rms = kotlin.math.sqrt(sum / n)
                     // Seuil adapté au bruit du micro : voix faibles acceptées dans le calme,
                     // bruit ambiant constant filtré sans rester bloqué sur un seuil fixe.
-                    if (voiceGate.isVoice(rms)) {
+                    val reading = voiceGate.evaluate(rms)
+                    runCatching { onVoiceGate?.invoke(reading) }
+                    if (reading.voice) {
                         lastVoiceAt = now
                         heardSpeech = true
                     }

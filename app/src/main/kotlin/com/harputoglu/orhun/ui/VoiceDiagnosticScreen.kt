@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -80,6 +81,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
 
     var lastRecord by remember { mutableStateOf(VoiceDiagnostics.last(context)) }
     var wakePartials by remember { mutableStateOf(VoiceDiagnostics.wakePartials(context)) }
+    var gateSnapshot by remember { mutableStateOf(VoiceDiagnostics.gateReading(context)) }
     var message by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
     var partial by remember { mutableStateOf("") }
@@ -195,6 +197,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
         fallbackUsed = false
         val model = VoskEngine.installedForLanguage(context, prefs.uiLanguage)
         if (model != null) {
+            var lastGateUpdateAt = 0L
             session.offline = OfflineSpeechRecognizer(
                 modelPath = VoskEngine.modelDir(context, model).absolutePath,
                 onPartial = { text ->
@@ -235,6 +238,21 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                 },
                 silenceTimeoutMs = 3_000L,
                 maxDurationMs = 20_000L,
+                onVoiceGate = { reading ->
+                    val nowMs = SystemClock.elapsedRealtime()
+                    if (nowMs - lastGateUpdateAt >= 300L) {
+                        lastGateUpdateAt = nowMs
+                        scope.launch {
+                            if (session.isCurrent(gen)) {
+                                gateSnapshot = VoiceDiagnostics.recordGateReading(
+                                    context = context,
+                                    reading = reading,
+                                    source = VoiceDiagnostics.SOURCE_TEST
+                                )
+                            }
+                        }
+                    }
+                },
                 onEmpty = {
                     scope.launch {
                         if (session.isCurrent(gen)) {
@@ -279,6 +297,7 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
     LaunchedEffect(Unit) {
         while (true) {
             wakePartials = VoiceDiagnostics.wakePartials(context)
+            gateSnapshot = VoiceDiagnostics.gateReading(context)
             delay(1_000L)
         }
     }
@@ -373,6 +392,85 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            DiagnosticCard(title = stringResource(R.string.voice_diag_gate_title)) {
+                val snapshot = gateSnapshot
+                if (snapshot == null) {
+                    Text(
+                        text = stringResource(R.string.voice_diag_gate_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    val reading = snapshot.reading
+                    Text(
+                        text = stringResource(
+                            R.string.voice_diag_gate_level,
+                            Math.round(reading.level).toInt()
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("voice_diag_gate_level")
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.voice_diag_gate_noise,
+                            Math.round(reading.noiseFloor).toInt()
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("voice_diag_gate_noise")
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.voice_diag_gate_threshold,
+                            Math.round(reading.threshold).toInt()
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("voice_diag_gate_threshold")
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.voice_diag_gate_voice,
+                            stringResource(
+                                if (reading.voice) R.string.voice_diag_gate_yes
+                                else R.string.voice_diag_gate_no
+                            )
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag("voice_diag_gate_voice")
+                    )
+                    Text(
+                        text = stringResource(
+                            if (reading.voice) R.string.voice_diag_gate_above
+                            else R.string.voice_diag_gate_below
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (reading.voice) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error
+                    )
+                    val gateSourceLabel = when (snapshot.source) {
+                        VoiceDiagnostics.SOURCE_QUICK -> stringResource(R.string.voice_diag_source_quick)
+                        VoiceDiagnostics.SOURCE_WAKE -> stringResource(R.string.voice_diag_source_wake)
+                        VoiceDiagnostics.SOURCE_TEST -> stringResource(R.string.voice_diag_source_test)
+                        else -> if (snapshot.source.isBlank()) "—" else snapshot.source
+                    }
+                    Text(
+                        text = stringResource(R.string.voice_diag_gate_source, gateSourceLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val gateStamp = remember(snapshot.timestamp) {
+                        SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
+                            .format(Date(snapshot.timestamp))
+                    }
+                    Text(
+                        text = stringResource(R.string.voice_diag_when, gateStamp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -503,7 +601,16 @@ fun VoiceDiagnosticScreen(onClose: () -> Unit) {
                         SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
                             .format(Date(it.timestamp))
                     }.orEmpty(),
-                    wakePartials = wakePartials
+                    wakePartials = wakePartials,
+                    gateSnapshot = gateSnapshot,
+                    gateSourceLabel = gateSnapshot?.let { snap ->
+                        when (snap.source) {
+                            VoiceDiagnostics.SOURCE_QUICK -> stringResource(R.string.voice_diag_source_quick)
+                            VoiceDiagnostics.SOURCE_WAKE -> stringResource(R.string.voice_diag_source_wake)
+                            VoiceDiagnostics.SOURCE_TEST -> stringResource(R.string.voice_diag_source_test)
+                            else -> snap.source
+                        }
+                    }.orEmpty()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row {

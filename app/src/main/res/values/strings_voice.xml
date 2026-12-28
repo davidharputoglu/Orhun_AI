@@ -79,6 +79,17 @@
     <string name="voice_diag_android_unavailable">indisponible</string>
     <string name="voice_diag_android_service">Service système : %1$s</string>
     <string name="voice_diag_mic">Micro : %1$s</string>
+    <string name="voice_diag_gate_title">Niveau de bruit et seuil adaptatif</string>
+    <string name="voice_diag_gate_none">Aucune mesure pour le moment. Lancez le test micro ou dites le mot d’activation.</string>
+    <string name="voice_diag_gate_level">Niveau mesuré : %1$d</string>
+    <string name="voice_diag_gate_noise">Bruit de fond estimé : %1$d</string>
+    <string name="voice_diag_gate_threshold">Seuil adaptatif : %1$d</string>
+    <string name="voice_diag_gate_voice">Voix détectée : %1$s</string>
+    <string name="voice_diag_gate_yes">oui</string>
+    <string name="voice_diag_gate_no">non</string>
+    <string name="voice_diag_gate_below">Sous le seuil : une voix faible n’est pas détectée.</string>
+    <string name="voice_diag_gate_above">Au-dessus du seuil : la voix est détectée.</string>
+    <string name="voice_diag_gate_source">Source de la mesure : %1$s</string>
     <string name="voice_diag_last">Dernière reconnaissance</string>
     <string name="voice_diag_no_record">Aucune reconnaissance enregistrée pour le moment.</string>
     <string name="voice_diag_raw">Texte brut reconnu</string>

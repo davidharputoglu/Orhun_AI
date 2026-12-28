@@ -241,6 +241,7 @@ class WakeWordService : Service() {
         val finished = CompletableDeferred<Boolean>()
         var lastRecorded = ""
         var lastWakePartial = ""
+        var lastGateSavedAt = 0L
         val accumulator = if (speakerRef != null) VoiceAccumulator(16000) else null
         fun saveWakePartial(text: String) {
             val clean = text.trim()
@@ -310,7 +311,18 @@ class WakeWordService : Service() {
             gain = gain,
             onPcm = onPcm,
             silenceTimeoutMs = WAKE_SILENCE_TIMEOUT_MS,
-            maxDurationMs = LISTEN_TIMEOUT_MS
+            maxDurationMs = LISTEN_TIMEOUT_MS,
+            onVoiceGate = { reading ->
+                val nowMs = SystemClock.elapsedRealtime()
+                if (nowMs - lastGateSavedAt >= 1_000L) {
+                    lastGateSavedAt = nowMs
+                    VoiceDiagnostics.recordGateReading(
+                        context = applicationContext,
+                        reading = reading,
+                        source = VoiceDiagnostics.SOURCE_WAKE
+                    )
+                }
+            }
         )
         val cancelRecognizer: () -> Unit = { runCatching { recognizer.cancel() } }
         activeCancel = cancelRecognizer

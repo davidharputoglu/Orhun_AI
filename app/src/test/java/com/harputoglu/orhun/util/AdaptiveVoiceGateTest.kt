@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.util
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,6 +37,20 @@ class AdaptiveVoiceGateTest {
             "La voix ne doit pas relever le bruit de fond",
             gate.threshold <= thresholdBefore + 0.01
         )
+    }
+
+    @Test
+    fun evaluateReturnsLevelNoiseFloorAndThresholdUsed() {
+        val gate = AdaptiveVoiceGate()
+        repeat(20) { gate.isVoice(15.0) }
+        val thresholdBefore = gate.threshold
+        val reading = gate.evaluate(40.0)
+        assertEquals(40.0, reading.level, 0.001)
+        assertEquals(thresholdBefore, reading.threshold, 0.001)
+        assertTrue(reading.noiseFloor >= 0.0)
+        assertFalse(reading.voice)
+        val loud = gate.evaluate(500.0)
+        assertTrue(loud.voice)
     }
 
     @Test

@@ -79,6 +79,17 @@
     <string name="voice_diag_android_unavailable">kullanılamıyor</string>
     <string name="voice_diag_android_service">Sistem hizmeti: %1$s</string>
     <string name="voice_diag_mic">Mikrofon: %1$s</string>
+    <string name="voice_diag_gate_title">Gürültü düzeyi ve uyarlanabilir eşik</string>
+    <string name="voice_diag_gate_none">Henüz ölçüm yok. Mikrofon testini başlatın veya uyandırma kelimesini söyleyin.</string>
+    <string name="voice_diag_gate_level">Ölçülen düzey: %1$d</string>
+    <string name="voice_diag_gate_noise">Tahmini arka plan gürültüsü: %1$d</string>
+    <string name="voice_diag_gate_threshold">Uyarlanabilir eşik: %1$d</string>
+    <string name="voice_diag_gate_voice">Ses algılandı: %1$s</string>
+    <string name="voice_diag_gate_yes">evet</string>
+    <string name="voice_diag_gate_no">hayır</string>
+    <string name="voice_diag_gate_below">Eşiğin altında: zayıf ses algılanmaz.</string>
+    <string name="voice_diag_gate_above">Eşiğin üstünde: ses algılandı.</string>
+    <string name="voice_diag_gate_source">Ölçüm kaynağı: %1$s</string>
     <string name="voice_diag_last">Son tanıma</string>
     <string name="voice_diag_no_record">Henüz kayıtlı tanıma yok.</string>
     <string name="voice_diag_raw">Ham tanınan metin</string>

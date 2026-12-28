@@ -79,6 +79,17 @@
     <string name="voice_diag_android_unavailable">unavailable</string>
     <string name="voice_diag_android_service">System service: %1$s</string>
     <string name="voice_diag_mic">Microphone: %1$s</string>
+    <string name="voice_diag_gate_title">Noise level and adaptive threshold</string>
+    <string name="voice_diag_gate_none">No reading yet. Run the microphone test or say the wake word.</string>
+    <string name="voice_diag_gate_level">Measured level: %1$d</string>
+    <string name="voice_diag_gate_noise">Estimated background noise: %1$d</string>
+    <string name="voice_diag_gate_threshold">Adaptive threshold: %1$d</string>
+    <string name="voice_diag_gate_voice">Voice detected: %1$s</string>
+    <string name="voice_diag_gate_yes">yes</string>
+    <string name="voice_diag_gate_no">no</string>
+    <string name="voice_diag_gate_below">Below threshold: a weak voice is not detected.</string>
+    <string name="voice_diag_gate_above">Above threshold: the voice is detected.</string>
+    <string name="voice_diag_gate_source">Reading source: %1$s</string>
     <string name="voice_diag_last">Last recognition</string>
     <string name="voice_diag_no_record">No recognition saved yet.</string>
     <string name="voice_diag_raw">Raw recognized text</string>

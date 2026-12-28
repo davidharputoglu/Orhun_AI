@@ -23,6 +23,13 @@ data class WakePartial(
     val timestamp: Long
 )
 
+/** Dernière mesure du seuil adaptatif (niveau mesuré, bruit de fond, seuil, voix détectée). */
+data class VoiceGateSnapshot(
+    val reading: VoiceGateReading,
+    val source: String,
+    val timestamp: Long
+)
+
 /**
  * Stocke uniquement le dernier diagnostic vocal dans les préférences locales.
  * Aucun texte n'est envoyé ni journalisé ailleurs.
@@ -37,6 +44,7 @@ object VoiceDiagnostics {
     private const val PREFS = "orhun_voice_diagnostic"
     private const val KEY_LAST = "last"
     private const val KEY_WAKE_PARTIALS = "wake_partials"
+    private const val KEY_GATE = "gate_reading"
     internal const val MAX_WAKE_PARTIALS = 12
 
     fun record(
@@ -100,8 +108,9 @@ object VoiceDiagnostics {
             context.applicationContext
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit()
-                .remove(KEY_LAST)
-                .remove(KEY_WAKE_PARTIALS)
+                                    .remove(KEY_LAST)
+                    .remove(KEY_WAKE_PARTIALS)
+                    .remove(KEY_GATE)
                 .apply()
         }
     }
@@ -148,6 +157,73 @@ object VoiceDiagnostics {
         if (!incognito) save(updated)
         return updated
     }
+
+    /** Enregistre la dernière mesure du seuil adaptatif (sauf en mode incognito). */
+    fun recordGateReading(
+        context: Context,
+        reading: VoiceGateReading,
+        source: String,
+        timestamp: Long = System.currentTimeMillis()
+    ): VoiceGateSnapshot {
+        val snapshot = VoiceGateSnapshot(
+            reading = reading,
+            source = source,
+            timestamp = timestamp
+        )
+        return saveGateReadingIfAllowed(
+            incognito = IncognitoWriteGate.isIncognito(context),
+            snapshot = snapshot
+        ) {
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_GATE, encodeGateSnapshot(snapshot))
+                    .apply()
+            }
+        }
+    }
+
+    internal fun saveGateReadingIfAllowed(
+        incognito: Boolean,
+        snapshot: VoiceGateSnapshot,
+        save: () -> Unit
+    ): VoiceGateSnapshot {
+        if (!incognito) save()
+        return snapshot
+    }
+
+    fun gateReading(context: Context): VoiceGateSnapshot? {
+        val raw = runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_GATE, null)
+        }.getOrNull() ?: return null
+        return decodeGateSnapshot(raw)
+    }
+
+    internal fun encodeGateSnapshot(snapshot: VoiceGateSnapshot): String = JSONObject().apply {
+        put("level", snapshot.reading.level)
+        put("noiseFloor", snapshot.reading.noiseFloor)
+        put("threshold", snapshot.reading.threshold)
+        put("voice", snapshot.reading.voice)
+        put("source", snapshot.source)
+        put("timestamp", snapshot.timestamp)
+    }.toString()
+
+    internal fun decodeGateSnapshot(json: String): VoiceGateSnapshot? = runCatching {
+        val obj = JSONObject(json)
+        VoiceGateSnapshot(
+            reading = VoiceGateReading(
+                level = obj.optDouble("level", 0.0),
+                noiseFloor = obj.optDouble("noiseFloor", 0.0),
+                threshold = obj.optDouble("threshold", 0.0),
+                voice = obj.optBoolean("voice", false)
+            ),
+            source = obj.optString("source", ""),
+            timestamp = obj.optLong("timestamp", 0L)
+        )
+    }.getOrNull()
 
     fun wakePartials(context: Context): List<WakePartial> {
         val raw = runCatching {
@@ -224,7 +300,9 @@ object VoiceDiagnostics {
         languageLabel: String = "",
         sourceLabel: String = "",
         dateLabel: String = "",
-        wakePartials: List<WakePartial> = emptyList()
+        wakePartials: List<WakePartial> = emptyList(),
+        gateSnapshot: VoiceGateSnapshot? = null,
+        gateSourceLabel: String = ""
     ): String = buildString {
         val engine = engineLabel.trim().ifBlank {
             if (record == null) "" else listOf(record.engine, record.modelName)
@@ -255,6 +333,22 @@ object VoiceDiagnostics {
             else -> " (mot non reconnu)"
         }
         appendLine("Dernier texte entendu par le mot d'activation : $latestText$latestState")
+        if (gateSnapshot != null) {
+            val reading = gateSnapshot.reading
+            val gateSource = gateSourceLabel.trim().ifBlank {
+                gateSnapshot.source.ifBlank { "—" }
+            }
+            appendLine()
+            appendLine("Niveau sonore et seuil adaptatif :")
+            appendLine("- Niveau mesuré : ${Math.round(reading.level)}")
+            appendLine("- Bruit de fond estimé : ${Math.round(reading.noiseFloor)}")
+            appendLine("- Seuil adaptatif : ${Math.round(reading.threshold)}")
+            appendLine("- Voix détectée : ${if (reading.voice) "oui" else "non"}")
+            appendLine("- Source : $gateSource")
+            if (!reading.voice) {
+                appendLine("- Sous le seuil : une voix faible n'est pas détectée.")
+            }
+        }
         appendLine()
         appendLine("Partiels du mot d'activation :")
         if (wakePartials.isEmpty()) {

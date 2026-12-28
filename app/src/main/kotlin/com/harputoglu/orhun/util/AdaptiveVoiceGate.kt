@@ -9,6 +9,14 @@ package com.harputoglu.orhun.util
  * bruit de fond, pour ne pas déclencher en continu. Une voix normale module son
  * niveau et ne fait pas monter le seuil.
  */
+/** Mesure du seuil adaptatif pour une trame audio. */
+data class VoiceGateReading(
+    val level: Double,
+    val noiseFloor: Double,
+    val threshold: Double,
+    val voice: Boolean
+)
+
 class AdaptiveVoiceGate(
     private val minThreshold: Double = 60.0,
     private val noiseMultiplier: Double = 2.5,
@@ -34,7 +42,10 @@ class AdaptiveVoiceGate(
     }
 
     /** Analyse un niveau RMS et dit s'il ressemble à une voix plutôt qu'au bruit ambiant. */
-    fun isVoice(rms: Double): Boolean {
+    fun isVoice(rms: Double): Boolean = evaluate(rms).voice
+
+    /** Analyse un niveau RMS et retourne les valeurs utilisées pour la décision. */
+    fun evaluate(rms: Double): VoiceGateReading {
         val level = if (rms.isFinite()) rms.coerceAtLeast(0.0) else 0.0
         val gate = threshold
         val voice = level >= gate
@@ -56,6 +67,6 @@ class AdaptiveVoiceGate(
             val alpha = if (level < noiseFloor) downAlpha else upAlpha
             noiseFloor += (level - noiseFloor) * alpha
         }
-        return voice
+        return VoiceGateReading(level, noiseFloor, gate, voice)
     }
 }
