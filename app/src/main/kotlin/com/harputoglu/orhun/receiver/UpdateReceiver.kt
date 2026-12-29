@@ -18,6 +18,7 @@ class UpdateReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 UpdateManager.ensureScheduled(app)
+                UpdateManager.reconcileInstalledUpdate(app)
                 UpdateManager.autoUpdate(app)
             } catch (_: Exception) {
                 // Une erreur de mise à jour ne doit jamais planter l'application.

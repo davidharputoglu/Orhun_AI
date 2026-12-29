@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
-import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.AppLog
 import com.harputoglu.orhun.util.UpdateManager
 import kotlinx.coroutines.CoroutineScope
@@ -45,14 +44,11 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     try {
-                        runCatching {
-                            val prefs = UserPreferences(app)
-                            if (!prefs.incognito) {
-                                prefs.updateLastStatus = UpdateManager.STATUS_INSTALLED
-                                ActionLogger.log(app, prefs, ActionLogger.TYPE_SYSTEM, "Mise à jour installée")
-                            }
+                        // Le démarrage du processus après installation a déjà pu corriger l'état
+                        // (statut « installée », cache vidé) : ne pas journaliser deux fois.
+                        if (!UpdateManager.reconcileInstalledUpdate(app)) {
+                            runCatching { UpdateManager.markUpdateInstalled(app) }
                         }
-                        UpdateManager.cleanupDownloaded(app)
                     } finally {
                         pending.finish()
                     }

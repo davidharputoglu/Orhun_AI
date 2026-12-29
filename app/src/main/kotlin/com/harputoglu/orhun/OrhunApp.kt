@@ -207,6 +207,8 @@ class OrhunApp : Application() {
 
         runCatching { IncognitoManager.sync(UserPreferences(this)) }
         appScope.launch {
+            // Termine une installation silencieuse root interrompue avant l'écriture du statut.
+            runCatching { UpdateManager.reconcileInstalledUpdate(this@OrhunApp) }
             runCatching { ProfileStore.ensureDefault(UserPreferences(this@OrhunApp)) }
             runCatching {
                 val mainId = UserPreferences(this@OrhunApp).activeProfileId

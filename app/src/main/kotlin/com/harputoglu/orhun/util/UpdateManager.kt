@@ -465,6 +465,78 @@ object UpdateManager {
         result
     }
 
+    // ---------- Correction au démarrage ----------
+
+    /**
+     * Si la version installée a rattrapé la version téléchargée, supprime le dossier de
+     * mise à jour et renvoie la version à marquer installée ; sinon renvoie null.
+     * Fonction testable en JVM (dossier de cache fourni).
+     */
+    fun finalizeStaleInstall(
+        downloadedVersion: String,
+        installedVersion: String,
+        incognito: Boolean,
+        updateDir: File
+    ): String? {
+        if (incognito || downloadedVersion.isBlank()) return null
+        if (compareVersions(installedVersion, downloadedVersion) < 0) return null
+        runCatching { updateDir.deleteRecursively() }
+        return normalizeVersion(installedVersion).ifBlank { downloadedVersion }
+    }
+
+    /**
+     * Au démarrage : termine une installation qui n'a pas pu écrire son résultat.
+     * Après une installation silencieuse root, Android tue le processus d'Orhun pendant
+     * `pm install -r` : le statut reste « needs_permission » et l'APK reste dans le cache.
+     * Si la version installée a rattrapé la version téléchargée, marque la mise à jour
+     * comme installée et vide le cache.
+     *
+     * @return vrai si l'état a été corrigé.
+     */
+    suspend fun reconcileInstalledUpdate(context: Context): Boolean {
+        val app = context.applicationContext
+        val prefs = runCatching { UserPreferences(app) }.getOrNull() ?: return false
+        val version = finalizeStaleInstall(
+            downloadedVersion = prefs.updateDownloadedVersion,
+            installedVersion = appVersionName(app),
+            incognito = prefs.incognito,
+            updateDir = downloadDir(app)
+        ) ?: return false
+        AppLog.log("Update", "mise à jour $version détectée installée au démarrage")
+        markInstalled(app, version)
+        return true
+    }
+
+    /** Résultat d'installation confirmé par Android : statut « installée », journal et cache vidé. */
+    suspend fun markUpdateInstalled(context: Context) {
+        val app = context.applicationContext
+        markInstalled(app, normalizeVersion(appVersionName(app)))
+    }
+
+    /** Marque la mise à jour comme installée, journalise une seule fois et vide le cache. */
+    private suspend fun markInstalled(app: Context, version: String) {
+        val prefs = UserPreferences(app)
+        if (prefs.incognito) {
+            cleanupDownloaded(app)
+            return
+        }
+        val alreadyDone = prefs.updateLastStatus == STATUS_INSTALLED &&
+            prefs.updateDownloadedVersion.isBlank()
+        prefs.updateLastStatus = STATUS_INSTALLED
+        if (version.isNotBlank()) prefs.updateLastVersion = version
+        if (!alreadyDone) {
+            runCatching {
+                ActionLogger.log(
+                    app,
+                    prefs,
+                    ActionLogger.TYPE_SYSTEM,
+                    if (version.isNotBlank()) "Mise à jour $version installée" else "Mise à jour installée"
+                )
+            }
+        }
+        cleanupDownloaded(app)
+    }
+
     /** Vérifie au plus une fois toutes les 6 h (démarrage de l'application). */
     suspend fun autoUpdateIfDue(context: Context): UpdateResult {
         val app = context.applicationContext
