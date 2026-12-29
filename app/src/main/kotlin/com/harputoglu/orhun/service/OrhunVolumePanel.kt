@@ -20,6 +20,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.util.AppLocale
+import com.harputoglu.orhun.util.SystemController
 import com.harputoglu.orhun.util.VolumePanelMath
 
 /**
@@ -174,6 +175,14 @@ object OrhunVolumePanel {
         val up = button("+", localized.getString(R.string.volume_panel_up)) {
             setVolume(VolumePanelMath.step(volume, max, 1))
         }
+        val playButton = button(localized.getString(R.string.volume_panel_play), null) {
+            SystemController.mediaPlay()
+            resetHideTimer()
+        }
+        val pauseButton = button(localized.getString(R.string.volume_panel_pause), null) {
+            SystemController.mediaPause()
+            resetHideTimer()
+        }
 
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -194,6 +203,12 @@ object OrhunVolumePanel {
             addView(muteButton)
             addView(up)
         }
+        val mediaRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(playButton)
+            addView(pauseButton)
+        }
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(14), dp(18), dp(16))
@@ -213,6 +228,12 @@ object OrhunVolumePanel {
                 buttonsRow,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     topMargin = dp(12)
+                }
+            )
+            addView(
+                mediaRow,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = dp(6)
                 }
             )
             setOnTouchListener { _, event ->

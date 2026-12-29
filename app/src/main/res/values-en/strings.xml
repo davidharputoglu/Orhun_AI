@@ -298,6 +298,8 @@
     <string name="volume_panel_down">Turn down</string>
     <string name="volume_panel_up">Turn up</string>
     <string name="volume_panel_percent">%1$d%%</string>
+    <string name="volume_panel_play">▶ Play</string>
+    <string name="volume_panel_pause">⏸ Pause</string>
 
     <!-- Handwriting -->
     <string name="hand_title">Handwriting</string>

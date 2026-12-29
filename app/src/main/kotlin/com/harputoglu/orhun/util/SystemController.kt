@@ -35,8 +35,10 @@ object SystemController {
         }
     }
 
-    fun mediaPlay(): Boolean = OrhunNotificationListener.sendMediaAction("PLAY")
-    fun mediaPause(): Boolean = OrhunNotificationListener.sendMediaAction("PAUSE")
+    fun mediaPlay(): Boolean =
+        OrhunNotificationListener.sendMediaAction(VolumePanelMedia.action(play = true))
+    fun mediaPause(): Boolean =
+        OrhunNotificationListener.sendMediaAction(VolumePanelMedia.action(play = false))
     fun mediaNext(): Boolean = OrhunNotificationListener.sendMediaAction("NEXT")
     fun mediaPrevious(): Boolean = OrhunNotificationListener.sendMediaAction("PREVIOUS")
 

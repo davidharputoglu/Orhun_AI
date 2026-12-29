@@ -298,6 +298,8 @@
     <string name="volume_panel_down">Baisser</string>
     <string name="volume_panel_up">Monter</string>
     <string name="volume_panel_percent">%1$d %%</string>
+    <string name="volume_panel_play">▶ Lecture</string>
+    <string name="volume_panel_pause">⏸ Pause</string>
 
     <!-- Écriture manuscrite -->
     <string name="hand_title">Écriture manuscrite</string>

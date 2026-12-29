@@ -298,6 +298,8 @@
     <string name="volume_panel_down">Kıs</string>
     <string name="volume_panel_up">Yükselt</string>
     <string name="volume_panel_percent">%%%1$d</string>
+    <string name="volume_panel_play">▶ Oynat</string>
+    <string name="volume_panel_pause">⏸ Duraklat</string>
 
     <!-- El yazısı -->
     <string name="hand_title">El yazısı</string>
