@@ -212,7 +212,11 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                                 closePanels()
                                 openSettings()
                             },
-                            onLongPressRobot = { openMenu() },
+                            onLongPressRobot = {
+                                if (!OrhunVolumePanel.show(applicationContext)) {
+                                    openMenu()
+                                }
+                            },
                             onSend = { text -> submitText(text) },
                             onStop = { stopGeneration() },
                             onMic = { launchVoiceInput() },

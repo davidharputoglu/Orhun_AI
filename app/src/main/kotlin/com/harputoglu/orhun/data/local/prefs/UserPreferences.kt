@@ -3,6 +3,7 @@ package com.harputoglu.orhun.data.local.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import com.harputoglu.orhun.util.IncognitoWriteGate
+import com.harputoglu.orhun.util.VolumePanelMath
 
 class UserPreferences(context: Context) {
     private val appContext: Context = context.applicationContext
@@ -151,6 +152,11 @@ class UserPreferences(context: Context) {
         private const val KEY_ROBOT_IMAGE = "robot_image_path"
         private const val KEY_ROBOT_SNAP = "robot_snap_edge"
         private const val KEY_ORHUN_VOLUME_PANEL = "orhun_volume_panel_enabled"
+        private const val KEY_ORHUN_VOLUME_KEYS = "orhun_volume_panel_keys"
+        private const val KEY_ORHUN_VOLUME_TIMEOUT = "orhun_volume_panel_timeout"
+        private const val KEY_ORHUN_VOLUME_POSITION = "orhun_volume_panel_position"
+        private const val KEY_ORHUN_VOLUME_SCALE = "orhun_volume_panel_scale"
+        private const val KEY_ORHUN_VOLUME_STEP = "orhun_volume_panel_step"
         private const val KEY_ROBOT_X = "robot_x"
         private const val KEY_ROBOT_Y = "robot_y"
         private const val KEY_PREFERRED_MESSAGE_APP = "preferred_message_app"
@@ -322,6 +328,31 @@ class UserPreferences(context: Context) {
     var orhunVolumePanelEnabled: Boolean
         get() = getBoolean(KEY_ORHUN_VOLUME_PANEL, true)
         set(value) = putBoolean(KEY_ORHUN_VOLUME_PANEL, value)
+
+    /** Les boutons physiques de volume ouvrent le panneau Orhun (service d'accessibilité requis). */
+    var orhunVolumePanelCaptureKeys: Boolean
+        get() = getBoolean(KEY_ORHUN_VOLUME_KEYS, false)
+        set(value) = putBoolean(KEY_ORHUN_VOLUME_KEYS, value)
+
+    /** Durée avant fermeture automatique du panneau Orhun, en secondes (2 à 15). */
+    var orhunVolumePanelTimeoutSec: Int
+        get() = VolumePanelMath.clampTimeout(getInt(KEY_ORHUN_VOLUME_TIMEOUT, VolumePanelMath.TIMEOUT_DEFAULT_SEC))
+        set(value) = putInt(KEY_ORHUN_VOLUME_TIMEOUT, VolumePanelMath.clampTimeout(value))
+
+    /** Position du panneau Orhun : « bottom » (bas) ou « top » (haut). */
+    var orhunVolumePanelPosition: String
+        get() = VolumePanelMath.normalizePosition(getString(KEY_ORHUN_VOLUME_POSITION, VolumePanelMath.POSITION_BOTTOM))
+        set(value) = putString(KEY_ORHUN_VOLUME_POSITION, VolumePanelMath.normalizePosition(value))
+
+    /** Taille du panneau Orhun, en pourcentage (80 à 130). */
+    var orhunVolumePanelScale: Int
+        get() = VolumePanelMath.clampScale(getInt(KEY_ORHUN_VOLUME_SCALE, VolumePanelMath.SCALE_DEFAULT))
+        set(value) = putInt(KEY_ORHUN_VOLUME_SCALE, VolumePanelMath.clampScale(value))
+
+    /** Pas des boutons + et − du panneau Orhun (1 à 3 crans). */
+    var orhunVolumePanelStep: Int
+        get() = VolumePanelMath.clampStep(getInt(KEY_ORHUN_VOLUME_STEP, VolumePanelMath.STEP_DEFAULT))
+        set(value) = putInt(KEY_ORHUN_VOLUME_STEP, VolumePanelMath.clampStep(value))
 
     var robotX: Int
         get() = getInt(KEY_ROBOT_X, -1)

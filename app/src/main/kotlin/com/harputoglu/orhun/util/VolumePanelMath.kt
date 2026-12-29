@@ -2,8 +2,31 @@ package com.harputoglu.orhun.util
 
 import kotlin.math.roundToInt
 
+/** Sons réglables par le panneau Volume Orhun. */
+enum class VolumePanelStream {
+    MEDIA,
+    RING_NOTIFICATIONS,
+    CALL,
+    ALARM
+}
+
 /** Calculs purs du panneau de volume Orhun, sans dépendance Android. */
 object VolumePanelMath {
+
+    const val POSITION_BOTTOM = "bottom"
+    const val POSITION_TOP = "top"
+
+    const val TIMEOUT_DEFAULT_SEC = 4
+    const val TIMEOUT_MIN_SEC = 2
+    const val TIMEOUT_MAX_SEC = 15
+
+    const val SCALE_DEFAULT = 100
+    const val SCALE_MIN = 80
+    const val SCALE_MAX = 130
+
+    const val STEP_DEFAULT = 1
+    const val STEP_MIN = 1
+    const val STEP_MAX = 3
 
     /** Pourcentage de 0 à 100 pour un volume compris entre 0 et [max]. */
     fun percent(volume: Int, max: Int): Int {
@@ -37,4 +60,33 @@ object VolumePanelMath {
      */
     fun useOrhunPanel(enabled: Boolean, hasOverlayPermission: Boolean): Boolean =
         enabled && hasOverlayPermission
+
+    /** Vrai si Orhun doit prendre les boutons physiques de volume. */
+    fun shouldCaptureVolumeKey(
+        panelEnabled: Boolean,
+        captureKeys: Boolean,
+        hasOverlayPermission: Boolean
+    ): Boolean = panelEnabled && captureKeys && hasOverlayPermission
+
+    /** Durée avant fermeture automatique, bornée entre 2 et 15 secondes. */
+    fun clampTimeout(seconds: Int): Int = seconds.coerceIn(TIMEOUT_MIN_SEC, TIMEOUT_MAX_SEC)
+
+    /** Taille du panneau en pourcentage, bornée entre 80 et 130 %. */
+    fun clampScale(percent: Int): Int = percent.coerceIn(SCALE_MIN, SCALE_MAX)
+
+    /** Pas des boutons + et −, borné entre 1 et 3 crans. */
+    fun clampStep(step: Int): Int = step.coerceIn(STEP_MIN, STEP_MAX)
+
+    /** Position du panneau : « top » ou « bottom » (bas par défaut). */
+    fun normalizePosition(raw: String?): String =
+        if (raw == POSITION_TOP) POSITION_TOP else POSITION_BOTTOM
+
+    /** Largeur du panneau après application de l'échelle, bornée entre [minWidth] et [maxWidth]. */
+    fun panelWidth(baseWidth: Int, scalePercent: Int, minWidth: Int, maxWidth: Int): Int {
+        val low = minOf(minWidth, maxWidth)
+        val high = maxOf(minWidth, maxWidth)
+        if (baseWidth <= 0) return low.coerceAtLeast(0)
+        val scaled = (baseWidth * clampScale(scalePercent) / 100f).roundToInt()
+        return scaled.coerceIn(low, high)
+    }
 }

@@ -55,6 +55,15 @@ class PhoneticMatcherTest {
     }
 
     @Test
+    fun match_ignoresUppercaseAndLowercaseLetters() {
+        assertTrue(PhoneticMatcher.isMatch("mAmAn", "Maman"))
+        assertTrue(PhoneticMatcher.isMatch("EmRe", "emre cep"))
+        assertTrue(PhoneticMatcher.isMatch("mOHAMMED", "Mohammed"))
+        assertEquals(0, PhoneticMatcher.matchScore("mAmAn", "MAMAN"))
+        assertEquals(0, PhoneticMatcher.matchScore("aYmAn", "Ayman"))
+    }
+
+    @Test
     fun match_rejectsUnrelatedNames() {
         assertFalse(PhoneticMatcher.isMatch("zzzz", "Emre Cep"))
         assertFalse(PhoneticMatcher.isMatch("Alice", "Bob"))

@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,6 +66,7 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OrhunNotificationListener
+import com.harputoglu.orhun.service.OrhunVolumePanel
 import com.harputoglu.orhun.service.OverlayService
 import com.harputoglu.orhun.util.AvatarCatalog
 import com.harputoglu.orhun.util.IncognitoWriteGate
@@ -73,6 +75,7 @@ import com.harputoglu.orhun.service.SyncDiscovery
 import com.harputoglu.orhun.service.SyncManager
 import com.harputoglu.orhun.util.PermissionUtil
 import com.harputoglu.orhun.util.SyncProtocol
+import com.harputoglu.orhun.util.VolumePanelMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -123,6 +126,11 @@ fun SettingsScreen(
     var robotOpacity by remember { mutableStateOf(prefs.robotOpacity) }
     var robotSnap by remember { mutableStateOf(prefs.robotSnapToEdge) }
     var orhunVolumePanel by remember { mutableStateOf(prefs.orhunVolumePanelEnabled) }
+    var orhunVolumeKeys by remember { mutableStateOf(prefs.orhunVolumePanelCaptureKeys) }
+    var orhunVolumeTimeout by remember { mutableIntStateOf(prefs.orhunVolumePanelTimeoutSec) }
+    var orhunVolumePosition by remember { mutableStateOf(prefs.orhunVolumePanelPosition) }
+    var orhunVolumeScale by remember { mutableIntStateOf(prefs.orhunVolumePanelScale) }
+    var orhunVolumeStep by remember { mutableIntStateOf(prefs.orhunVolumePanelStep) }
     var robotImagePath by remember { mutableStateOf(prefs.robotImagePath) }
     var robotAvatar by remember { mutableStateOf(AvatarCatalog.normalize(prefs.aiAvatar)) }
     var preferredMessageApp by remember { mutableStateOf(prefs.preferredMessageApp) }
@@ -411,6 +419,160 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (orhunVolumePanel) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.settings_volume_keys),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = orhunVolumeKeys,
+                        onCheckedChange = {
+                            if (!blocked()) {
+                                orhunVolumeKeys = it
+                                prefs.orhunVolumePanelCaptureKeys = it
+                            }
+                        }
+                    )
+                }
+                Text(
+                    stringResource(R.string.settings_volume_keys_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.settings_volume_timeout, orhunVolumeTimeout),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                val timeoutRange = VolumePanelMath.TIMEOUT_MIN_SEC.toFloat()..VolumePanelMath.TIMEOUT_MAX_SEC.toFloat()
+                Slider(
+                    value = orhunVolumeTimeout.toFloat(),
+                    onValueChange = { raw ->
+                        if (blocked()) return@Slider
+                        val value = raw.roundToInt().coerceIn(
+                            VolumePanelMath.TIMEOUT_MIN_SEC,
+                            VolumePanelMath.TIMEOUT_MAX_SEC
+                        )
+                        orhunVolumeTimeout = value
+                        prefs.orhunVolumePanelTimeoutSec = value
+                    },
+                    valueRange = timeoutRange,
+                    steps = VolumePanelMath.TIMEOUT_MAX_SEC - VolumePanelMath.TIMEOUT_MIN_SEC - 1,
+                    modifier = Modifier.tvSliderKeys(orhunVolumeTimeout.toFloat(), timeoutRange, 12) { raw ->
+                        if (!blocked()) {
+                            val value = raw.roundToInt().coerceIn(
+                                VolumePanelMath.TIMEOUT_MIN_SEC,
+                                VolumePanelMath.TIMEOUT_MAX_SEC
+                            )
+                            orhunVolumeTimeout = value
+                            prefs.orhunVolumePanelTimeoutSec = value
+                        }
+                    }
+                )
+                Text(
+                    stringResource(R.string.settings_volume_position),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = orhunVolumePosition == VolumePanelMath.POSITION_BOTTOM,
+                        onClick = {
+                            if (!blocked()) {
+                                orhunVolumePosition = VolumePanelMath.POSITION_BOTTOM
+                                prefs.orhunVolumePanelPosition = VolumePanelMath.POSITION_BOTTOM
+                            }
+                        },
+                        label = { Text(stringResource(R.string.settings_volume_position_bottom)) }
+                    )
+                    FilterChip(
+                        selected = orhunVolumePosition == VolumePanelMath.POSITION_TOP,
+                        onClick = {
+                            if (!blocked()) {
+                                orhunVolumePosition = VolumePanelMath.POSITION_TOP
+                                prefs.orhunVolumePanelPosition = VolumePanelMath.POSITION_TOP
+                            }
+                        },
+                        label = { Text(stringResource(R.string.settings_volume_position_top)) }
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.settings_volume_scale, orhunVolumeScale),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                val scaleRange = VolumePanelMath.SCALE_MIN.toFloat()..VolumePanelMath.SCALE_MAX.toFloat()
+                Slider(
+                    value = orhunVolumeScale.toFloat(),
+                    onValueChange = { raw ->
+                        if (blocked()) return@Slider
+                        val value = ((raw / 5f).roundToInt() * 5).coerceIn(
+                            VolumePanelMath.SCALE_MIN,
+                            VolumePanelMath.SCALE_MAX
+                        )
+                        orhunVolumeScale = value
+                        prefs.orhunVolumePanelScale = value
+                    },
+                    valueRange = scaleRange,
+                    steps = 9,
+                    modifier = Modifier.tvSliderKeys(orhunVolumeScale.toFloat(), scaleRange, 9) { raw ->
+                        if (!blocked()) {
+                            val value = ((raw / 5f).roundToInt() * 5).coerceIn(
+                                VolumePanelMath.SCALE_MIN,
+                                VolumePanelMath.SCALE_MAX
+                            )
+                            orhunVolumeScale = value
+                            prefs.orhunVolumePanelScale = value
+                        }
+                    }
+                )
+                Text(
+                    stringResource(R.string.settings_volume_step, orhunVolumeStep),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                val stepRange = VolumePanelMath.STEP_MIN.toFloat()..VolumePanelMath.STEP_MAX.toFloat()
+                Slider(
+                    value = orhunVolumeStep.toFloat(),
+                    onValueChange = { raw ->
+                        if (blocked()) return@Slider
+                        val value = raw.roundToInt().coerceIn(
+                            VolumePanelMath.STEP_MIN,
+                            VolumePanelMath.STEP_MAX
+                        )
+                        orhunVolumeStep = value
+                        prefs.orhunVolumePanelStep = value
+                    },
+                    valueRange = stepRange,
+                    steps = VolumePanelMath.STEP_MAX - VolumePanelMath.STEP_MIN - 1,
+                    modifier = Modifier.tvSliderKeys(orhunVolumeStep.toFloat(), stepRange, 1) { raw ->
+                        if (!blocked()) {
+                            val value = raw.roundToInt().coerceIn(
+                                VolumePanelMath.STEP_MIN,
+                                VolumePanelMath.STEP_MAX
+                            )
+                            orhunVolumeStep = value
+                            prefs.orhunVolumePanelStep = value
+                        }
+                    }
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = {
+                        if (OrhunVolumePanel.canShow(context)) {
+                            OrhunVolumePanel.show(context)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.settings_volume_test_no_permission),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.settings_volume_test))
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

@@ -5,6 +5,7 @@ import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -26,6 +27,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
+
+/** Morceau ou vidéo en cours, lu par le panneau Volume Orhun. */
+data class MediaSnapshot(
+    val title: String,
+    val artist: String,
+    val isPlaying: Boolean
+)
 
 /** Notification reçue, gardée en mémoire pour proposer une réponse rapide. */
 data class NotifInfo(
@@ -238,6 +246,24 @@ class OrhunNotificationListener : NotificationListenerService() {
             return sessions.firstOrNull {
                 it.playbackState?.state == PlaybackState.STATE_PLAYING
             } ?: sessions.first()
+        }
+
+        /** Titre, artiste et état lecture/pause de la session média active, ou null. */
+        fun currentMedia(): MediaSnapshot? {
+            val controller = currentController() ?: return null
+            return runCatching {
+                val metadata = controller.metadata
+                val title = sequenceOf(
+                    metadata?.getString(MediaMetadata.METADATA_KEY_TITLE),
+                    metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+                ).mapNotNull { it?.trim()?.takeIf { text -> text.isNotEmpty() } }.firstOrNull().orEmpty()
+                val artist = sequenceOf(
+                    metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST),
+                    metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+                ).mapNotNull { it?.trim()?.takeIf { text -> text.isNotEmpty() } }.firstOrNull().orEmpty()
+                val playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING
+                MediaSnapshot(title, artist, playing)
+            }.getOrNull()
         }
 
         /** action : PLAY, PAUSE, NEXT, PREVIOUS. */

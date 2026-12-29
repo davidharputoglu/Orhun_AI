@@ -294,6 +294,16 @@
     <string name="settings_section_volume">Volume</string>
     <string name="settings_volume_orhun_panel">Utiliser le panneau Volume Orhun</string>
     <string name="settings_volume_orhun_note">Désactivé, Orhun utilise le panneau de volume du téléphone.</string>
+    <string name="settings_volume_keys">Utiliser Orhun pour les boutons de volume</string>
+    <string name="settings_volume_keys_note">Nécessite le service d’accessibilité Orhun.</string>
+    <string name="settings_volume_timeout">Fermeture automatique : %1$d s</string>
+    <string name="settings_volume_position">Position du panneau</string>
+    <string name="settings_volume_position_bottom">Bas</string>
+    <string name="settings_volume_position_top">Haut</string>
+    <string name="settings_volume_scale">Taille du panneau : %1$d %%</string>
+    <string name="settings_volume_step">Pas des boutons + et − : %1$d</string>
+    <string name="settings_volume_test">Tester le panneau</string>
+    <string name="settings_volume_test_no_permission">Autorisez Orhun à s’afficher par-dessus les autres applications.</string>
 
     <!-- Panneau de volume Orhun -->
     <string name="volume_panel_title">Volume Orhun</string>
@@ -305,6 +315,21 @@
     <string name="volume_panel_percent">%1$d %%</string>
     <string name="volume_panel_play">▶ Lecture</string>
     <string name="volume_panel_pause">⏸ Pause</string>
+    <string name="volume_panel_previous">Précédent</string>
+    <string name="volume_panel_next">Suivant</string>
+    <string name="volume_panel_no_media">Aucun média en cours</string>
+    <string name="volume_stream_media">Média</string>
+    <string name="volume_stream_ring">Sonnerie/notif.</string>
+    <string name="volume_stream_call">Appels</string>
+    <string name="volume_stream_alarm">Alarme</string>
+    <string name="volume_panel_silent">Silencieux</string>
+    <string name="volume_panel_vibrate">Vibrer</string>
+    <string name="volume_panel_dnd">Ne pas déranger</string>
+    <string name="volume_panel_silent_on">Mode silencieux activé.</string>
+    <string name="volume_panel_vibrate_on">Mode vibrer activé.</string>
+    <string name="volume_panel_dnd_on">Ne pas déranger activé.</string>
+    <string name="volume_panel_dnd_off">Ne pas déranger désactivé.</string>
+    <string name="volume_panel_dnd_access">Autorisez Orhun dans Accès « Ne pas déranger ».</string>
 
     <!-- Écriture manuscrite -->
     <string name="hand_title">Écriture manuscrite</string>

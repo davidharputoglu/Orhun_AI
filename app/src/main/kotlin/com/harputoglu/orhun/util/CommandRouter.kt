@@ -67,6 +67,21 @@ object CommandRouter {
             return childRestrictedMessage(lang)
         }
 
+        // ----- Choix en attente d'une application YouTube -----
+        YouTubeApps.peekPending(prefs.activeProfileId)?.let { pending ->
+            if (YouTubeApps.isCancelReply(text)) {
+                YouTubeApps.clearPending()
+                return pick(lang, "Choix annulé.", "Choice cancelled.", "Seçim iptal edildi.")
+            }
+            val chosen = YouTubeApps.selectChoice(text, pending.candidates)
+            if (chosen != null) {
+                YouTubeApps.clearPending()
+                return executeYouTubeAction(app, prefs, chosen, pending.action, lang)
+            }
+            // Réponse sans rapport : on oublie le choix et on continue la commande.
+            YouTubeApps.clearPending()
+        }
+
         // ----- Orhun AI écrit dans le bloc-notes -----
         AiNoteWriter.parse(text)?.let { request ->
             return AiNoteWriter.write(context, prefs, request)
@@ -343,6 +358,22 @@ object CommandRouter {
             }
         }
         AppIntents.parseYoutubeVideoRequest(text)?.let { query ->
+            val candidates = YouTubeApps.candidates(InstalledApps.launchable(app))
+            if (candidates.size > 1) {
+                YouTubeApps.storePending(
+                    prefs.activeProfileId, candidates,
+                    YouTubeApps.PendingAction(kind = YouTubeApps.PendingKind.SEARCH, query = query)
+                )
+                return YouTubeApps.question(lang, candidates)
+            }
+            if (candidates.size == 1) {
+                val gate = gatePackage(app, prefs, candidates[0].packageName, candidates[0].label)
+                if (gate != null) return gate
+                val opened = YouTubeApps.openSearch(app, candidates[0].packageName, query)
+                if (!opened) return context.getString(R.string.sec2_apps_action_failed, "YouTube")
+                ActionLogger.log(app, prefs, ActionLogger.TYPE_APP_CONTROL, "YouTube vidéo : $query")
+                return pick(lang, "YouTube ouvert pour : $query", "YouTube opened for: $query", "YouTube açıldı: $query")
+            }
             val gate = gatePackage(app, prefs, "com.google.android.youtube", "YouTube")
             if (gate != null) return gate
             val opened = SystemController.searchYouTube(app, query)
@@ -662,6 +693,28 @@ object CommandRouter {
         val lang = prefs.uiLanguage
         if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
         val isYoutube = precise.target == PreciseAppCommand.Target.YOUTUBE
+        if (isYoutube) {
+            val candidates = YouTubeApps.candidates(InstalledApps.launchable(context))
+            if (candidates.isNotEmpty()) {
+                val link = FinishAppsMedia.parse(precise.query)
+                    ?.takeIf { it.target == PreciseAppCommand.Target.YOUTUBE }
+                val action = if (link != null) {
+                    YouTubeApps.PendingAction(
+                        kind = YouTubeApps.PendingKind.MEDIA,
+                        uri = link.uri,
+                        webFallback = link.webFallback,
+                        linkKind = link.kind
+                    )
+                } else {
+                    YouTubeApps.PendingAction(kind = YouTubeApps.PendingKind.SEARCH, query = precise.query)
+                }
+                if (candidates.size > 1) {
+                    YouTubeApps.storePending(prefs.activeProfileId, candidates, action)
+                    return YouTubeApps.question(lang, candidates)
+                }
+                return executeYouTubeAction(context, prefs, candidates.first(), action, lang)
+            }
+        }
         val pkg = if (isYoutube) "com.google.android.youtube" else "com.spotify.music"
         val label = if (isYoutube) "YouTube" else "Spotify"
         if (AppPermissionGate.isBankingApp(pkg, label)) return context.getString(R.string.cmd_app_bank_blocked, label)
@@ -844,6 +897,11 @@ object CommandRouter {
             ) return pkg to pkg
             return null
         }
+        // 0. Nom précis d'une version de YouTube (« youtube pro sam mod »).
+        if (YouTubeApps.isYoutubeRelatedQuery(q) && !YouTubeApps.isGenericYoutubeQuery(q)) {
+            InstalledApps.match(q, YouTubeApps.candidates(InstalledApps.launchable(context)))
+                ?.let { return it.packageName to it.label }
+        }
         // 1. Alias exact ou proche (« whatapps », « ouate sape » → WhatsApp).
         aliasPackage(q)?.let { pkg -> appForPackage(pkg)?.let { return it } }
         if (Regex("[a-z0-9_]+(\\.[a-z0-9_]+)+").matches(q)) appForPackage(q)?.let { return it }
@@ -966,6 +1024,23 @@ object CommandRouter {
 
     private suspend fun openWithGate(context: Context, prefs: UserPreferences, query: String): String {
         if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        if (YouTubeApps.isGenericYoutubeQuery(query)) {
+            val candidates = YouTubeApps.candidates(InstalledApps.launchable(context))
+            if (candidates.size > 1) {
+                YouTubeApps.storePending(
+                    prefs.activeProfileId, candidates,
+                    YouTubeApps.PendingAction(kind = YouTubeApps.PendingKind.OPEN)
+                )
+                return YouTubeApps.question(prefs.uiLanguage, candidates)
+            }
+            if (candidates.size == 1) {
+                return executeYouTubeAction(
+                    context, prefs, candidates.first(),
+                    YouTubeApps.PendingAction(kind = YouTubeApps.PendingKind.OPEN),
+                    prefs.uiLanguage
+                )
+            }
+        }
         val resolved = resolveApp(context, query)
         if (resolved == null) {
             return if (SystemController.openApp(context, query)) "$query : ${context.getString(R.string.cmd_opened)}"
@@ -987,6 +1062,51 @@ object CommandRouter {
                 "$label : ${context.getString(if (opened) R.string.cmd_opened else R.string.cmd_open_failed)}"
             }
             else -> context.getString(R.string.cmd_app_ask, label)
+        }
+    }
+
+    /** Ouvre l'application YouTube choisie et exécute l'action demandée, avec les contrôles habituels. */
+    private suspend fun executeYouTubeAction(
+        context: Context,
+        prefs: UserPreferences,
+        app: InstalledApps.App,
+        action: YouTubeApps.PendingAction,
+        lang: String
+    ): String {
+        if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        if (IncognitoManager.isChildRestricted(prefs)) return context.getString(R.string.cmd_blocked_child)
+        val pkg = app.packageName
+        val label = app.label
+        if (AppPermissionGate.isBankingApp(pkg, label)) return context.getString(R.string.cmd_app_bank_blocked, label)
+        when (AppPermissionGate.getDecision(pkg)) {
+            UserPreferences.PERMISSION_DENY -> return context.getString(R.string.cmd_app_denied, label)
+            UserPreferences.PERMISSION_ONCE -> AppPermissionGate.consumeOnce(pkg)
+            UserPreferences.PERMISSION_ALLOW -> Unit
+            else -> return context.getString(R.string.cmd_app_ask, label)
+        }
+        val opened = when (action.kind) {
+            YouTubeApps.PendingKind.OPEN -> YouTubeApps.launchApp(context, pkg)
+            YouTubeApps.PendingKind.SEARCH -> YouTubeApps.openSearch(context, pkg, action.query)
+            YouTubeApps.PendingKind.MEDIA -> YouTubeApps.openMedia(context, pkg, action.uri, action.webFallback)
+        }
+        if (!opened) return "$label : ${context.getString(R.string.cmd_open_failed)}"
+        when (action.kind) {
+            YouTubeApps.PendingKind.OPEN ->
+                ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "Ouverture de $label")
+            YouTubeApps.PendingKind.SEARCH ->
+                ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "$label : ${action.query}")
+            YouTubeApps.PendingKind.MEDIA ->
+                ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "$label : ${action.linkKind} ${action.uri}")
+        }
+        return when (action.kind) {
+            YouTubeApps.PendingKind.OPEN -> "$label : ${context.getString(R.string.cmd_opened)}"
+            YouTubeApps.PendingKind.SEARCH -> context.getString(R.string.about2_cmd_precise_opened, label, action.query)
+            YouTubeApps.PendingKind.MEDIA -> pick(
+                lang,
+                "Média précis ouvert dans $label (${action.linkKind}).",
+                "Exact media opened in $label (${action.linkKind}).",
+                "$label içinde tam medya açıldı (${action.linkKind})."
+            )
         }
     }
 
@@ -1313,6 +1433,35 @@ object CommandRouter {
     ): String {
         val lang = prefs.uiLanguage
         if (!IncognitoManager.allowsAppControl(prefs)) return blockedAppControl(context, prefs)
+        if (link.target == PreciseAppCommand.Target.YOUTUBE) {
+            val candidates = YouTubeApps.candidates(InstalledApps.launchable(context))
+            if (candidates.size > 1) {
+                YouTubeApps.storePending(
+                    prefs.activeProfileId, candidates,
+                    YouTubeApps.PendingAction(
+                        kind = YouTubeApps.PendingKind.MEDIA,
+                        uri = link.uri,
+                        webFallback = link.webFallback,
+                        linkKind = link.kind
+                    )
+                )
+                return YouTubeApps.question(lang, candidates)
+            }
+            if (candidates.size == 1) {
+                val chosen = candidates.first()
+                val gate = gatePackage(context, prefs, chosen.packageName, chosen.label)
+                if (gate != null) return gate
+                val opened = YouTubeApps.openMedia(context, chosen.packageName, link.uri, link.webFallback)
+                if (!opened) return "${chosen.label} : ${context.getString(R.string.cmd_open_failed)}"
+                ActionLogger.log(context, prefs, ActionLogger.TYPE_APP_CONTROL, "${chosen.label} : ${link.kind} ${link.uri}")
+                return pick(
+                    lang,
+                    "Média précis ouvert dans ${chosen.label} (${link.kind}).",
+                    "Exact media opened in ${chosen.label} (${link.kind}).",
+                    "${chosen.label} içinde tam medya açıldı (${link.kind})."
+                )
+            }
+        }
         val isYoutube = link.target == PreciseAppCommand.Target.YOUTUBE
         val pkg = if (isYoutube) "com.google.android.youtube" else "com.spotify.music"
         val label = if (isYoutube) "YouTube" else "Spotify"

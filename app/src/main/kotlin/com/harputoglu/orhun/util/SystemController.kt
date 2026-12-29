@@ -3,6 +3,7 @@ package com.harputoglu.orhun.util
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import com.harputoglu.orhun.service.MediaSnapshot
 import com.harputoglu.orhun.service.OrhunAccessibilityService
 import com.harputoglu.orhun.service.OrhunNotificationListener
 import com.harputoglu.orhun.service.OrhunVolumePanel
@@ -41,6 +42,7 @@ object SystemController {
         OrhunNotificationListener.sendMediaAction(VolumePanelMedia.action(play = false))
     fun mediaNext(): Boolean = OrhunNotificationListener.sendMediaAction("NEXT")
     fun mediaPrevious(): Boolean = OrhunNotificationListener.sendMediaAction("PREVIOUS")
+    fun mediaInfo(): MediaSnapshot? = OrhunNotificationListener.currentMedia()
 
     fun back(): Boolean =
         OrhunAccessibilityService.instance?.performGlobalAction(

@@ -22,4 +22,12 @@ class VolumePanelMediaTest {
     fun playAndPauseActionsAreDistinct() {
         assertNotEquals(VolumePanelMedia.action(play = true), VolumePanelMedia.action(play = false))
     }
+
+    @Test
+    fun mediaTitleShowsSongAndArtistOrFallback() {
+        assertEquals("Titre — Artiste", VolumePanelMedia.displayTitle(" Titre ", "Artiste", "Aucun média"))
+        assertEquals("Titre", VolumePanelMedia.displayTitle("Titre", "  ", "Aucun média"))
+        assertEquals("Artiste", VolumePanelMedia.displayTitle("", "Artiste", "Aucun média"))
+        assertEquals("Aucun média", VolumePanelMedia.displayTitle("", "", "Aucun média"))
+    }
 }

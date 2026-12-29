@@ -294,6 +294,16 @@
     <string name="settings_section_volume">Volume</string>
     <string name="settings_volume_orhun_panel">Use the Orhun Volume panel</string>
     <string name="settings_volume_orhun_note">When off, Orhun uses the phone volume panel.</string>
+    <string name="settings_volume_keys">Use Orhun for the volume buttons</string>
+    <string name="settings_volume_keys_note">Requires the Orhun accessibility service.</string>
+    <string name="settings_volume_timeout">Auto close: %1$d s</string>
+    <string name="settings_volume_position">Panel position</string>
+    <string name="settings_volume_position_bottom">Bottom</string>
+    <string name="settings_volume_position_top">Top</string>
+    <string name="settings_volume_scale">Panel size: %1$d%%</string>
+    <string name="settings_volume_step">Step for + and − buttons: %1$d</string>
+    <string name="settings_volume_test">Test the panel</string>
+    <string name="settings_volume_test_no_permission">Allow Orhun to appear over other apps.</string>
 
     <!-- Orhun volume panel -->
     <string name="volume_panel_title">Orhun Volume</string>
@@ -305,6 +315,21 @@
     <string name="volume_panel_percent">%1$d%%</string>
     <string name="volume_panel_play">▶ Play</string>
     <string name="volume_panel_pause">⏸ Pause</string>
+    <string name="volume_panel_previous">Previous</string>
+    <string name="volume_panel_next">Next</string>
+    <string name="volume_panel_no_media">No media playing</string>
+    <string name="volume_stream_media">Media</string>
+    <string name="volume_stream_ring">Ring/notif.</string>
+    <string name="volume_stream_call">Calls</string>
+    <string name="volume_stream_alarm">Alarm</string>
+    <string name="volume_panel_silent">Silent</string>
+    <string name="volume_panel_vibrate">Vibrate</string>
+    <string name="volume_panel_dnd">Do not disturb</string>
+    <string name="volume_panel_silent_on">Silent mode on.</string>
+    <string name="volume_panel_vibrate_on">Vibrate mode on.</string>
+    <string name="volume_panel_dnd_on">Do not disturb on.</string>
+    <string name="volume_panel_dnd_off">Do not disturb off.</string>
+    <string name="volume_panel_dnd_access">Allow Orhun in Do Not Disturb access.</string>
 
     <!-- Handwriting -->
     <string name="hand_title">Handwriting</string>

@@ -294,6 +294,16 @@
     <string name="settings_section_volume">Ses</string>
     <string name="settings_volume_orhun_panel">Orhun ses panelini kullan</string>
     <string name="settings_volume_orhun_note">Kapalıyken Orhun telefonun ses panelini kullanır.</string>
+    <string name="settings_volume_keys">Ses düğmeleri için Orhun’u kullan</string>
+    <string name="settings_volume_keys_note">Orhun erişilebilirlik hizmetini gerektirir.</string>
+    <string name="settings_volume_timeout">Otomatik kapanma: %1$d sn</string>
+    <string name="settings_volume_position">Panel konumu</string>
+    <string name="settings_volume_position_bottom">Alt</string>
+    <string name="settings_volume_position_top">Üst</string>
+    <string name="settings_volume_scale">Panel boyutu: %%%1$d</string>
+    <string name="settings_volume_step">İleri ve geri düğmelerinin adımı: %1$d</string>
+    <string name="settings_volume_test">Paneli dene</string>
+    <string name="settings_volume_test_no_permission">Orhun’un diğer uygulamaların üzerinde görünmesine izin ver.</string>
 
     <!-- Orhun ses paneli -->
     <string name="volume_panel_title">Orhun Sesi</string>
@@ -305,6 +315,21 @@
     <string name="volume_panel_percent">%%%1$d</string>
     <string name="volume_panel_play">▶ Oynat</string>
     <string name="volume_panel_pause">⏸ Duraklat</string>
+    <string name="volume_panel_previous">Önceki</string>
+    <string name="volume_panel_next">Sonraki</string>
+    <string name="volume_panel_no_media">Çalan medya yok</string>
+    <string name="volume_stream_media">Medya</string>
+    <string name="volume_stream_ring">Zil/bildirim</string>
+    <string name="volume_stream_call">Aramalar</string>
+    <string name="volume_stream_alarm">Alarm</string>
+    <string name="volume_panel_silent">Sessiz</string>
+    <string name="volume_panel_vibrate">Titreşim</string>
+    <string name="volume_panel_dnd">Rahatsız etme</string>
+    <string name="volume_panel_silent_on">Sessiz mod açık.</string>
+    <string name="volume_panel_vibrate_on">Titreşim modu açık.</string>
+    <string name="volume_panel_dnd_on">Rahatsız etme açık.</string>
+    <string name="volume_panel_dnd_off">Rahatsız etme kapalı.</string>
+    <string name="volume_panel_dnd_access">Orhun’a « Rahatsız etme » erişimi ver.</string>
 
     <!-- El yazısı -->
     <string name="hand_title">El yazısı</string>

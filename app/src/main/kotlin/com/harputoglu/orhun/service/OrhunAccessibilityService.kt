@@ -21,6 +21,8 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.RequiresApi
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.ActionLogger
+import com.harputoglu.orhun.util.SystemController
+import com.harputoglu.orhun.util.VolumePanelMath
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,6 +87,35 @@ class OrhunAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
 
     override fun onInterrupt() {}
+
+    /**
+     * Si l'option est activée, les boutons physiques de volume pilotent le panneau Orhun
+     * au lieu du panneau du téléphone. Sans l'option ou sans permission d'affichage,
+     * la touche suit son chemin normal.
+     */
+    override fun onKeyEvent(event: KeyEvent?): Boolean {
+        val key = event ?: return false
+        val volumeKey = key.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            key.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            key.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+        if (!volumeKey) return false
+        val prefs = runCatching { UserPreferences(applicationContext) }.getOrNull() ?: return false
+        val overlay = runCatching { Settings.canDrawOverlays(applicationContext) }.getOrDefault(false)
+        if (!VolumePanelMath.shouldCaptureVolumeKey(
+                prefs.orhunVolumePanelEnabled,
+                prefs.orhunVolumePanelCaptureKeys,
+                overlay
+            )
+        ) return false
+        if (key.action == KeyEvent.ACTION_DOWN) {
+            when (key.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> SystemController.volumeUp(applicationContext)
+                KeyEvent.KEYCODE_VOLUME_DOWN -> SystemController.volumeDown(applicationContext)
+                KeyEvent.KEYCODE_VOLUME_MUTE -> OrhunVolumePanel.show(applicationContext)
+            }
+        }
+        return true
+    }
 
     fun goBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
 

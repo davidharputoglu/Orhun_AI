@@ -57,4 +57,66 @@ class VolumePanelMathTest {
         assertFalse(VolumePanelMath.useOrhunPanel(enabled = true, hasOverlayPermission = false))
         assertFalse(VolumePanelMath.useOrhunPanel(enabled = false, hasOverlayPermission = false))
     }
+
+    @Test
+    fun allFourSoundStreamsAreAvailable() {
+        assertEquals(
+            listOf(
+                VolumePanelStream.MEDIA,
+                VolumePanelStream.RING_NOTIFICATIONS,
+                VolumePanelStream.CALL,
+                VolumePanelStream.ALARM
+            ),
+            VolumePanelStream.entries.toList()
+        )
+    }
+
+    @Test
+    fun volumeKeysAreCapturedOnlyWhenPanelAndOptionAreEnabledWithOverlay() {
+        assertTrue(VolumePanelMath.shouldCaptureVolumeKey(true, true, true))
+        assertFalse(VolumePanelMath.shouldCaptureVolumeKey(false, true, true))
+        assertFalse(VolumePanelMath.shouldCaptureVolumeKey(true, false, true))
+        assertFalse(VolumePanelMath.shouldCaptureVolumeKey(true, true, false))
+        assertFalse(VolumePanelMath.shouldCaptureVolumeKey(false, false, false))
+    }
+
+    @Test
+    fun panelSettingsAreClampedToValidRanges() {
+        assertEquals(2, VolumePanelMath.clampTimeout(0))
+        assertEquals(15, VolumePanelMath.clampTimeout(99))
+        assertEquals(4, VolumePanelMath.clampTimeout(4))
+        assertEquals(80, VolumePanelMath.clampScale(20))
+        assertEquals(130, VolumePanelMath.clampScale(300))
+        assertEquals(100, VolumePanelMath.clampScale(100))
+        assertEquals(1, VolumePanelMath.clampStep(0))
+        assertEquals(3, VolumePanelMath.clampStep(9))
+        assertEquals(2, VolumePanelMath.clampStep(2))
+    }
+
+    @Test
+    fun panelPositionFallsBackToBottom() {
+        assertEquals(VolumePanelMath.POSITION_TOP, VolumePanelMath.normalizePosition("top"))
+        assertEquals(VolumePanelMath.POSITION_BOTTOM, VolumePanelMath.normalizePosition("bottom"))
+        assertEquals(VolumePanelMath.POSITION_BOTTOM, VolumePanelMath.normalizePosition(null))
+        assertEquals(VolumePanelMath.POSITION_BOTTOM, VolumePanelMath.normalizePosition("gauche"))
+    }
+
+    @Test
+    fun panelWidthFollowsScaleAndStaysWithinBounds() {
+        assertEquals(340, VolumePanelMath.panelWidth(340, 100, 200, 400))
+        assertEquals(272, VolumePanelMath.panelWidth(340, 80, 200, 400))
+        assertEquals(400, VolumePanelMath.panelWidth(340, 130, 200, 400))
+        assertEquals(272, VolumePanelMath.panelWidth(340, 80, 200, 300))
+        assertEquals(200, VolumePanelMath.panelWidth(220, 80, 200, 400))
+        assertEquals(300, VolumePanelMath.panelWidth(340, 100, 200, 300))
+        assertEquals(0, VolumePanelMath.panelWidth(0, 100, 0, 300))
+    }
+
+    @Test
+    fun stepUsesConfiguredButtonStep() {
+        assertEquals(7, VolumePanelMath.step(5, 15, 2))
+        assertEquals(3, VolumePanelMath.step(5, 15, -2))
+        assertEquals(15, VolumePanelMath.step(14, 15, 3))
+        assertEquals(0, VolumePanelMath.step(1, 15, -3))
+    }
 }
