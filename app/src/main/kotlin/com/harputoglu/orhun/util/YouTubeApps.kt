@@ -7,8 +7,9 @@ import java.util.Locale
 
 /**
  * Applications YouTube officielles ou alternatives (« YouTube Pro Sam Mod »,
- * « YouTube ReVanced », « YouTube Vanced »…). Quand plusieurs versions sont
- * installées, Orhun demande laquelle ouvrir et garde le choix en mémoire.
+ * « YouTube ReVanced », « YouTube Vanced », NewPipe, LibreTube…). Quand plusieurs
+ * versions sont installées, Orhun demande laquelle ouvrir et garde le choix en mémoire.
+ * Si YouTube officiel est désactivé ou absent, les alternatives actives restent utilisables.
  * Les fonctions pures (recherche, classement, lecture du choix) sont testables sur JVM.
  */
 object YouTubeApps {
@@ -16,6 +17,21 @@ object YouTubeApps {
     const val OFFICIAL_PACKAGE = "com.google.android.youtube"
     private const val MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
     private const val PENDING_TTL_MS = 120_000L
+
+    private val thirdPartyPackages = setOf(
+        "org.schabi.newpipe",
+        "org.schabi.newpipelegacy",
+        "org.schabi.newpipe.debug",
+        "org.polymorphicshade.newpipe",
+        "infinityloop1309.newpipeenhanced",
+        "com.github.libretube",
+        "com.github.libretube.dev",
+        "free.rm.skytube.oss",
+        "free.rm.skytube.pro",
+        "com.liskovsoft.smarttubetv",
+        "com.liskovsoft.smarttubetv.beta"
+    )
+    private val thirdPartyWords = setOf("newpipe", "libretube", "skytube", "smarttube")
 
     enum class PendingKind { OPEN, SEARCH, MEDIA }
 
@@ -69,11 +85,23 @@ object YouTubeApps {
             .any { PhoneticMatcher.levenshteinDistance(it, "youtube") <= 1 }
     }
 
-    /** Vrai si l'application est une version de YouTube (officielle ou alternative). */
-    fun isYoutubeLike(app: InstalledApps.App): Boolean {
+    private fun isThirdPartyClient(app: InstalledApps.App): Boolean {
         val pkg = app.packageName.lowercase(Locale.ROOT)
         if (pkg == MUSIC_PACKAGE) return false
+        if (pkg in thirdPartyPackages) return true
+        if (thirdPartyWords.any { pkg.contains(it) }) return true
+        val norm = normalize(app.label)
+        if (norm == "new pipe" || norm.startsWith("new pipe ")) return true
+        return norm.split(' ').any { it in thirdPartyWords }
+    }
+
+    /** Vrai si l'application est une version de YouTube (officielle, modifiée ou cliente tierce). */
+    fun isYoutubeLike(app: InstalledApps.App): Boolean {
+        val pkg = app.packageName.lowercase(Locale.ROOT)
+        val norm = normalize(app.label)
+        if (pkg == MUSIC_PACKAGE || norm == "youtube music" || norm.startsWith("youtube music ")) return false
         if (pkg == OFFICIAL_PACKAGE || pkg.contains("youtube") || pkg.contains("youtub")) return true
+        if (isThirdPartyClient(app)) return true
         return isYoutubeLikeName(app.label)
     }
 
@@ -86,11 +114,16 @@ object YouTubeApps {
             norm.contains("youtub") -> 3
             norm.split(' ').any { it.length >= 6 && PhoneticMatcher.levenshteinDistance(it, "youtube") <= 1 } -> 4
             app.packageName.lowercase(Locale.ROOT).contains("youtube") -> 5
-            else -> 6
+            isThirdPartyClient(app) -> 6
+            else -> 7
         }
     }
 
-    /** Applications YouTube installées et activées, la version officielle en premier. */
+    /**
+     * Applications YouTube actives : officielle, versions modifiées, puis clientes
+     * alternatives comme NewPipe ou LibreTube. La version officielle vient en premier
+     * quand elle est active ; si elle est désactivée, elle n'apparaît pas dans [apps].
+     */
     fun candidates(apps: List<InstalledApps.App>): List<InstalledApps.App> =
         apps.filter { isYoutubeLike(it) }
             .distinctBy { it.packageName }
@@ -222,10 +255,25 @@ object YouTubeApps {
         }.isSuccess
     }
 
+    private fun sendTextToPackage(context: Context, packageName: String, text: String): Boolean {
+        if (text.isBlank()) return false
+        return runCatching {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+                setPackage(packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }.isSuccess
+    }
+
     /** Recherche YouTube dans l'application choisie, avec repli sur son écran d'accueil. */
     fun openSearch(context: Context, packageName: String, query: String): Boolean {
         val url = AppIntents.youtubeSearchUrl(query)
         if (viewInPackage(context, packageName, url)) return true
+        // NewPipe et certains clients tiers refusent l'URL des résultats mais ouvrent la recherche via le partage de texte.
+        if (sendTextToPackage(context, packageName, query)) return true
         if (launchApp(context, packageName)) return true
         return viewAnywhere(context, url)
     }
@@ -235,9 +283,11 @@ object YouTubeApps {
      * alternatives acceptent le lien https plus souvent que l'URI native vnd.youtube.
      */
     fun openMedia(context: Context, packageName: String, uri: String, webFallback: String): Boolean {
-        val urls = listOf(webFallback, uri).filter { it.startsWith("http", ignoreCase = true) }.distinct()
-        for (url in urls) {
-            if (viewInPackage(context, packageName, url)) return true
+        val targets = listOf(webFallback, uri).map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        for (target in targets) {
+            if (viewInPackage(context, packageName, target)) return true
         }
         if (launchApp(context, packageName)) return true
         return viewAnywhere(context, webFallback.ifBlank { uri })

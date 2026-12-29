@@ -123,10 +123,12 @@ import com.harputoglu.orhun.data.local.entity.NoteVersionEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.DocumentExporter
 import com.harputoglu.orhun.util.FileSharing
+import com.harputoglu.orhun.util.InstalledApps
 import com.harputoglu.orhun.util.OrkhonRunes
 import com.harputoglu.orhun.util.RichMarker
 import com.harputoglu.orhun.util.RichStyle
 import com.harputoglu.orhun.util.RichText
+import com.harputoglu.orhun.util.YouTubeApps
 import com.harputoglu.orhun.util.StorageManager
 import com.harputoglu.orhun.util.deleteCachedNotePdf
 import com.harputoglu.orhun.util.deleteNoteFiles
@@ -300,12 +302,13 @@ private fun shareText(context: Context, title: String, content: String) {
 
 /** Ouvre un lien YouTube dans l'application YouTube ou dans le navigateur. */
 private fun openYouTubeLink(context: Context, url: String) {
-    val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    val opened = runCatching { context.startActivity(view) }.isSuccess ||
+    if (url.isBlank()) return
+    val app = YouTubeApps.candidates(InstalledApps.launchable(context)).firstOrNull()
+    val opened = (app != null && YouTubeApps.openMedia(context, app.packageName, url, url)) ||
         runCatching {
-            context.startActivity(Intent(view).setPackage("com.google.android.youtube"))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
         }.isSuccess
     if (!opened) {
         Toast.makeText(context, R.string.notes2_youtube_open_failed, Toast.LENGTH_SHORT).show()
