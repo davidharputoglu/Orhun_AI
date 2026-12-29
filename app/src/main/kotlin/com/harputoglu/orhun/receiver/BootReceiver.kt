@@ -20,6 +20,9 @@ class BootReceiver : BroadcastReceiver() {
             val pending = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
+                    // Après un remplacement de paquet (installation silencieuse root), termine
+                    // la mise à jour tuée avant l'écriture du statut.
+                    runCatching { UpdateManager.reconcileInstalledUpdate(app) }
                     runCatching { ScenarioScheduler.rescheduleNow(app) }
                     runCatching { ScheduledMessageStore.rescheduleAll(app) }
                     runCatching { BackupManager.ensureScheduled(app) }
