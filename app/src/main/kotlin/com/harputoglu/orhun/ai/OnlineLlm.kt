@@ -823,16 +823,26 @@ object OnlineLlm {
     }
 
     /** Vrai si le repli en ligne est activé, configuré et autorisé pour ce profil. */
-    fun isFallbackAllowed(context: Context, prefs: UserPreferences): Boolean {
+    fun isFallbackAllowed(
+        context: Context,
+        prefs: UserPreferences,
+        askApproved: Boolean = false
+    ): Boolean {
         if (!isEnabled(context)) return false
         if (configuredServices(context).isEmpty()) return false
-        return canUseInternet(context, prefs)
+        return canUseInternet(context, prefs, askApproved)
     }
 
-    fun canUseInternet(context: Context, prefs: UserPreferences): Boolean {
+    fun canUseInternet(
+        context: Context,
+        prefs: UserPreferences,
+        askApproved: Boolean = false
+    ): Boolean {
         val child = ProfileStore.isChildRestricted(prefs)
         if (child) return false
-        return InternetGate.check(prefs.incognito, prefs.internetMode, prefs.internetConsent, false) == InternetDecision.ALLOWED
+        return InternetGate.check(
+            prefs.incognito, prefs.internetMode, prefs.internetConsent, false, askApproved
+        ) == InternetDecision.ALLOWED
     }
 
     /** Limite de tokens de sortie acceptée pour une rédaction longue. */
@@ -932,9 +942,10 @@ object OnlineLlm {
         maxTokens: Int = prefs.aiMaxTokens,
         temperature: Float = prefs.aiTemperature,
         readTimeoutMs: Int = 60_000,
+        askApproved: Boolean = false,
         onToken: (String) -> Unit = {}
     ): GenerateResult = withContext(Dispatchers.IO) {
-        if (!isEnabled(context) || !canUseInternet(context, prefs)) {
+        if (!isEnabled(context) || !canUseInternet(context, prefs, askApproved)) {
             return@withContext GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
         }
         val service = findService(context, serviceId)

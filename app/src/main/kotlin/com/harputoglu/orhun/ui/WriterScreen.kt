@@ -61,12 +61,16 @@ import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
+import com.harputoglu.orhun.ai.WriterAiStatus
+import com.harputoglu.orhun.ai.WriterOnlineBlocker
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
 import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.DiffKind
 import com.harputoglu.orhun.util.DiffLine
+import com.harputoglu.orhun.util.InternetGate
 import com.harputoglu.orhun.util.OrkhonRunes
+import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VersionCompare
 import com.harputoglu.orhun.util.WriterPlan
@@ -85,6 +89,8 @@ private data class PendingDraft(val entity: DocumentEntity, val notice: String?)
 private enum class RetryChoice { RETRY, SAVE, DISCARD }
 
 private data class PendingRetry(val notice: String?, val decision: CompletableDeferred<RetryChoice>)
+
+private data class PendingConsent(val decision: CompletableDeferred<Boolean>)
 
 @Composable
 fun WriterScreen() {
@@ -362,18 +368,20 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
     var targetChars by remember { mutableStateOf(0) }
     var pendingDraft by remember { mutableStateOf<PendingDraft?>(null) }
     var pendingRetry by remember { mutableStateOf<PendingRetry?>(null) }
+    var pendingConsent by remember { mutableStateOf<PendingConsent?>(null) }
 
     // Si la fenêtre se ferme (changement d'écran, retour, destruction) pendant une
     // génération, annuler la génération locale et la requête en ligne.
     DisposableEffect(Unit) {
         onDispose {
+            pendingConsent?.decision?.complete(false)
             localGenerationId?.let { LlmEngine.cancelGeneration(it) }
             onlineJob?.cancel()
         }
     }
 
     AlertDialog(
-        onDismissRequest = { if (!busy && pendingDraft == null && pendingRetry == null) onDismiss() },
+        onDismissRequest = { if (!busy && pendingDraft == null && pendingRetry == null && pendingConsent == null) onDismiss() },
         title = { Text(stringResource(R.string.writer_ai_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -469,7 +477,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
             }
         },
         confirmButton = {
-            Button(enabled = prompt.isNotBlank() && !busy && pendingRetry == null, onClick = {
+            Button(enabled = prompt.isNotBlank() && !busy && pendingRetry == null && pendingConsent == null, onClick = {
                 if (prompt.isBlank()) {
                     error = context.getString(R.string.writer_ai_need_prompt)
                     return@Button
@@ -493,14 +501,66 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                 onlineJob = null
                 targetChars = 0
                 scope.launch {
-                    val onlineAllowed = withContext(Dispatchers.IO) {
-                        runCatching { OnlineLlm.isFallbackAllowed(context, prefs) }.getOrDefault(false)
+                    val onlineEnabled = withContext(Dispatchers.IO) {
+                        runCatching { OnlineLlm.isEnabled(context) }.getOrDefault(false)
                     }
+                    val hasOnlineAccount = withContext(Dispatchers.IO) {
+                        runCatching { OnlineLlm.configuredServices(context).isNotEmpty() }.getOrDefault(false)
+                    }
+                    val childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
+                    val internetDecision = InternetGate.check(
+                        incognito = prefs.incognito,
+                        mode = prefs.internetMode,
+                        consent = prefs.internetConsent,
+                        childRestricted = childRestricted
+                    )
+                    var onlineBlocker = WriterAiStatus.onlineBlocker(
+                        onlineEnabled = onlineEnabled,
+                        hasAccount = hasOnlineAccount,
+                        decision = internetDecision
+                    )
+                    var onlineAllowed = onlineBlocker == WriterOnlineBlocker.NONE
+                    var consentAsked = false
+                    var askApproved = false
+
+                    // En mode « Demander à chaque fois » (ou avant le premier accord),
+                    // demander l’accord de l’utilisateur juste avant la rédaction en ligne.
+                    suspend fun ensureOnlineConsent(): Boolean {
+                        if (onlineAllowed) return true
+                        if (consentAsked || onlineBlocker != WriterOnlineBlocker.CONSENT_REQUIRED) return false
+                        consentAsked = true
+                        val decision = CompletableDeferred<Boolean>()
+                        busy = false
+                        pendingConsent = PendingConsent(decision)
+                        val accepted = try {
+                            decision.await()
+                        } finally {
+                            pendingConsent = null
+                        }
+                        busy = true
+                        if (stopRequested || !accepted) return false
+                        withContext(Dispatchers.IO) {
+                            if (!prefs.internetConsent) prefs.internetConsent = true
+                        }
+                        askApproved = prefs.internetMode == UserPreferences.INTERNET_ASK
+                        onlineAllowed = withContext(Dispatchers.IO) {
+                            runCatching {
+                                OnlineLlm.isFallbackAllowed(context, prefs, askApproved = askApproved)
+                            }.getOrDefault(false)
+                        }
+                        if (onlineAllowed) onlineBlocker = WriterOnlineBlocker.NONE
+                        return onlineAllowed
+                    }
+
                     val model = withContext(Dispatchers.IO) {
                         runCatching { LlmEngine.installedModel(context) }.getOrNull()
                     }
-                    if (model == null && !onlineAllowed) {
-                        error = context.getString(R.string.writer_ai_need_model)
+                    if (model == null && !ensureOnlineConsent()) {
+                        error = WriterAiStatus.failureMessages(
+                            blocker = onlineBlocker,
+                            hasLocalModel = false,
+                            failure = null
+                        ).joinToString("\n") { context.getString(it) }
                         busy = false
                         return@launch
                     }
@@ -518,7 +578,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         else -> "Écris dans un style clair et naturel."
                     }
                     val ask = "$styleInstruction\n\nRédige : $userPrompt\nRéponds uniquement par le document, sans commentaire ni phrase d'introduction. N'invente aucun chiffre, date, nom ni statistique précise. Ne recopie jamais ces consignes."
-                    val preferOnline = onlineAllowed && runCatching {
+                    val wantOnlineFirst = runCatching {
                         OnlineLlm.isOnlineFirst(context)
                     }.getOrDefault(false)
                     val longRequest = WriterPlan.wantsLongText(userPrompt)
@@ -558,7 +618,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                                         serviceId = service,
                                         maxTokens = tokens,
                                         temperature = 0.7f,
-                                        readTimeoutMs = WriterPlan.onlineReadTimeoutMs(tokens)
+                                        readTimeoutMs = WriterPlan.onlineReadTimeoutMs(tokens),
+                                        askApproved = askApproved
                                     )
                                 }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
                             }
@@ -621,8 +682,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                                         break
                                     }
                                     failure = GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_EMPTY)
+                                } else {
+                                    failure = result
                                 }
-                                failure = result
                                 val rejectedLimit = result.errorCode == GenerateResult.ERROR_ONLINE_CONFIG &&
                                     (result.httpStatus == 0 || result.httpStatus == 400 || result.httpStatus == 422)
                                 val lower = if (rejectedLimit) WriterPlan.retryTokens(requestTokens) else null
@@ -668,11 +730,13 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                     }
                     // IA en ligne d'abord si l'utilisateur l'a demandé ou pour un document long
                     // (plusieurs pages) ; sinon modèle local d'abord, puis IA en ligne en secours.
-                    if (onlineAllowed && (preferOnline || longRequest) && !stopRequested) {
-                        content = runOnlineWriter()
-                        if (content.isNotBlank()) {
-                            onlineUsed = true
-                            if (onlineFailure != null) onlineStoppedEarly = true
+                    if ((wantOnlineFirst || longRequest) && !stopRequested) {
+                        if (ensureOnlineConsent()) {
+                            content = runOnlineWriter()
+                            if (content.isNotBlank()) {
+                                onlineUsed = true
+                                if (onlineFailure != null) onlineStoppedEarly = true
+                            }
                         }
                     }
                     if (content.isEmpty() && !stopRequested && model != null) {
@@ -801,11 +865,13 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                             if (content.length >= localDesiredChars) break
                         }
                     }
-                    if (content.isEmpty() && !stopRequested && onlineAllowed && !onlineTried) {
-                        content = runOnlineWriter()
-                        if (content.isNotBlank()) {
-                            onlineUsed = true
-                            if (onlineFailure != null) onlineStoppedEarly = true
+                    if (content.isEmpty() && !stopRequested && !onlineTried) {
+                        if (ensureOnlineConsent()) {
+                            content = runOnlineWriter()
+                            if (content.isNotBlank()) {
+                                onlineUsed = true
+                                if (onlineFailure != null) onlineStoppedEarly = true
+                            }
                         }
                     }
                     if (stopRequested || content.isEmpty()) {
@@ -815,9 +881,12 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         error = if (stopRequested) {
                             context.getString(R.string.ai_cancelled)
                         } else {
-                            context.getString(
-                                AiErrors.messageRes(AiErrors.preferredFailure(onlineFailure, localFailure))
-                            )
+                            val failure = AiErrors.preferredFailure(onlineFailure, localFailure)
+                            WriterAiStatus.failureMessages(
+                                blocker = onlineBlocker,
+                                hasLocalModel = model != null,
+                                failure = if (onlineTried) failure else localFailure
+                            ).joinToString("\n") { context.getString(it) }
                         }
                         return@launch
                     }
@@ -928,7 +997,9 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
         },
         dismissButton = {
             TextButton(onClick = {
-                if (pendingRetry != null) {
+                if (pendingConsent != null) {
+                    pendingConsent?.decision?.complete(false)
+                } else if (pendingRetry != null) {
                     pendingRetry?.decision?.complete(RetryChoice.DISCARD)
                 } else if (busy) {
                     stopRequested = true
@@ -942,6 +1013,34 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
             }
         }
     )
+
+    pendingConsent?.let { consent ->
+        AlertDialog(
+            onDismissRequest = { consent.decision.complete(false) },
+            title = { Text(stringResource(R.string.writer_online_consent_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (prefs.internetMode == UserPreferences.INTERNET_ASK) {
+                            R.string.writer_online_consent_ask
+                        } else {
+                            R.string.writer_online_consent_general
+                        }
+                    )
+                )
+            },
+            confirmButton = {
+                Button(onClick = { consent.decision.complete(true) }) {
+                    Text(stringResource(R.string.writer_online_consent_allow))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { consent.decision.complete(false) }) {
+                    Text(stringResource(R.string.writer_online_consent_refuse))
+                }
+            }
+        )
+    }
 
     pendingRetry?.let { retry ->
         AlertDialog(

@@ -17,11 +17,12 @@ object InternetGate {
         incognito: Boolean,
         mode: String,
         consent: Boolean,
-        childRestricted: Boolean = false
+        childRestricted: Boolean = false,
+        askApproved: Boolean = false
     ): InternetDecision = when {
         incognito || childRestricted -> InternetDecision.BLOCKED_INCOGNITO
         mode == "offline" -> InternetDecision.BLOCKED_OFFLINE
-        mode == "ask" || !consent -> InternetDecision.NEED_CONSENT
+        (mode == "ask" && !askApproved) || !consent -> InternetDecision.NEED_CONSENT
         else -> InternetDecision.ALLOWED
     }
 }

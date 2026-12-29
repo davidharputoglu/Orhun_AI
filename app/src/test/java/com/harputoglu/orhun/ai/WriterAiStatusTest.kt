@@ -1,0 +1,107 @@
+package com.harputoglu.orhun.ai
+
+import com.harputoglu.orhun.R
+import com.harputoglu.orhun.util.InternetDecision
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class WriterAiStatusTest {
+    @Test
+    fun blockerNamesTheFirstMissingCondition() {
+        assertEquals(
+            WriterOnlineBlocker.DISABLED,
+            WriterAiStatus.onlineBlocker(false, false, InternetDecision.BLOCKED_OFFLINE)
+        )
+        assertEquals(
+            WriterOnlineBlocker.NO_ACCOUNT,
+            WriterAiStatus.onlineBlocker(true, false, InternetDecision.BLOCKED_OFFLINE)
+        )
+        assertEquals(
+            WriterOnlineBlocker.OFFLINE,
+            WriterAiStatus.onlineBlocker(true, true, InternetDecision.BLOCKED_OFFLINE)
+        )
+        assertEquals(
+            WriterOnlineBlocker.BLOCKED,
+            WriterAiStatus.onlineBlocker(true, true, InternetDecision.BLOCKED_INCOGNITO)
+        )
+        assertEquals(
+            WriterOnlineBlocker.CONSENT_REQUIRED,
+            WriterAiStatus.onlineBlocker(true, true, InternetDecision.NEED_CONSENT)
+        )
+        assertEquals(
+            WriterOnlineBlocker.NONE,
+            WriterAiStatus.onlineBlocker(true, true, InternetDecision.ALLOWED)
+        )
+    }
+
+    @Test
+    fun noModelFailureExplainsWhyOnlineAiCannotHelp() {
+        assertEquals(
+            listOf(R.string.writer_fail_no_model_disabled),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.DISABLED, hasLocalModel = false, failure = null)
+        )
+        assertEquals(
+            listOf(R.string.writer_fail_no_model_no_account),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.NO_ACCOUNT, hasLocalModel = false, failure = null)
+        )
+        assertEquals(
+            listOf(R.string.writer_fail_no_model_offline),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.OFFLINE, hasLocalModel = false, failure = null)
+        )
+        assertEquals(
+            listOf(R.string.writer_fail_no_model_blocked),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.BLOCKED, hasLocalModel = false, failure = null)
+        )
+        assertEquals(
+            listOf(R.string.writer_fail_no_model_consent),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.CONSENT_REQUIRED, hasLocalModel = false, failure = null)
+        )
+    }
+
+    @Test
+    fun localFailureAddsWhyOnlineFallbackDidNotRun() {
+        val timeout = GenerateResult("", GenerateResult.ERROR_TIMEOUT)
+        assertEquals(
+            listOf(R.string.ai_error_timeout, R.string.writer_online_disabled),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.DISABLED, hasLocalModel = true, failure = timeout)
+        )
+        assertEquals(
+            listOf(R.string.ai_error_timeout, R.string.writer_online_no_account),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.NO_ACCOUNT, hasLocalModel = true, failure = timeout)
+        )
+        assertEquals(
+            listOf(R.string.ai_error_timeout, R.string.writer_online_offline),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.OFFLINE, hasLocalModel = true, failure = timeout)
+        )
+        assertEquals(
+            listOf(R.string.ai_error_timeout, R.string.writer_online_blocked),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.BLOCKED, hasLocalModel = true, failure = timeout)
+        )
+        assertEquals(
+            listOf(R.string.ai_error_timeout, R.string.writer_online_consent),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.CONSENT_REQUIRED, hasLocalModel = true, failure = timeout)
+        )
+    }
+
+    @Test
+    fun onlineFailureKeepsItsPreciseCause() {
+        val key = GenerateResult("", GenerateResult.ERROR_ONLINE_KEY)
+        assertEquals(
+            listOf(R.string.ai_error_online_key),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.NONE, hasLocalModel = true, failure = key)
+        )
+        val network = GenerateResult("", GenerateResult.ERROR_ONLINE_NETWORK)
+        assertEquals(
+            listOf(R.string.ai_error_online_network),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.NONE, hasLocalModel = false, failure = network)
+        )
+        assertEquals(
+            listOf(R.string.ai_cancelled),
+            WriterAiStatus.failureMessages(
+                WriterOnlineBlocker.DISABLED,
+                hasLocalModel = false,
+                failure = GenerateResult("", cancelled = true)
+            )
+        )
+    }
+}

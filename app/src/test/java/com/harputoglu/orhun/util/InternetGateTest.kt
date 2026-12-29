@@ -66,6 +66,37 @@ class InternetGateTest {
     }
 
     @Test
+    fun askModeIsAllowedOnlyWithApproval() {
+        assertEquals(
+            InternetDecision.ALLOWED,
+            InternetGate.check(incognito = false, mode = "ask", consent = true, askApproved = true)
+        )
+    }
+
+    @Test
+    fun askApprovalDoesNotBypassOfflineIncognitoOrConsent() {
+        assertEquals(
+            InternetDecision.BLOCKED_OFFLINE,
+            InternetGate.check(incognito = false, mode = "offline", consent = true, askApproved = true)
+        )
+        assertEquals(
+            InternetDecision.BLOCKED_INCOGNITO,
+            InternetGate.check(incognito = true, mode = "ask", consent = true, askApproved = true)
+        )
+        assertEquals(
+            InternetDecision.BLOCKED_INCOGNITO,
+            InternetGate.check(
+                incognito = false, mode = "ask", consent = true,
+                childRestricted = true, askApproved = true
+            )
+        )
+        assertEquals(
+            InternetDecision.NEED_CONSENT,
+            InternetGate.check(incognito = false, mode = "ask", consent = false, askApproved = true)
+        )
+    }
+
+    @Test
     fun offlineWinsOverMissingConsent() {
         assertEquals(
             InternetDecision.BLOCKED_OFFLINE,
