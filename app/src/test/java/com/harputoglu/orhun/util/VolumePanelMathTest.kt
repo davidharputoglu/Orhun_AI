@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.util
 
+import android.media.AudioManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -69,6 +70,37 @@ class VolumePanelMathTest {
             ),
             VolumePanelStream.entries.toList()
         )
+    }
+
+    @Test
+    fun everyPanelStreamMapsToItsAudioStreams() {
+        assertEquals(
+            listOf(AudioManager.STREAM_MUSIC),
+            VolumePanelMath.audioTypes(VolumePanelStream.MEDIA)
+        )
+        assertEquals(
+            listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION),
+            VolumePanelMath.audioTypes(VolumePanelStream.RING_NOTIFICATIONS)
+        )
+        assertEquals(
+            listOf(AudioManager.STREAM_VOICE_CALL),
+            VolumePanelMath.audioTypes(VolumePanelStream.CALL)
+        )
+        assertEquals(
+            listOf(AudioManager.STREAM_ALARM),
+            VolumePanelMath.audioTypes(VolumePanelStream.ALARM)
+        )
+    }
+
+    @Test
+    fun streamVolumeRespectsMinimumAndMaximum() {
+        assertEquals(0, VolumePanelMath.clampStreamVolume(0, 0, 15))
+        assertEquals(15, VolumePanelMath.clampStreamVolume(20, 0, 15))
+        assertEquals(8, VolumePanelMath.clampStreamVolume(8, 0, 15))
+        assertEquals(1, VolumePanelMath.clampStreamVolume(0, 1, 5))
+        assertEquals(3, VolumePanelMath.clampStreamVolume(3, 1, 5))
+        assertEquals(5, VolumePanelMath.clampStreamVolume(9, 1, 5))
+        assertEquals(2, VolumePanelMath.clampStreamVolume(0, 2, 1))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.util
 
+import android.media.AudioManager
 import kotlin.math.roundToInt
 
 /** Sons réglables par le panneau Volume Orhun. */
@@ -16,8 +17,23 @@ enum class VolumePanelButton { UP, DOWN, MUTE }
 /** Action d'Orhun pour un événement de bouton physique de volume. */
 enum class VolumeKeyAction { IGNORE, CONSUME, VOLUME_UP, VOLUME_DOWN, SHOW_PANEL }
 
-/** Calculs purs du panneau de volume Orhun, sans dépendance Android. */
+/** Calculs et correspondances de sons du panneau de volume Orhun, testables sur JVM. */
 object VolumePanelMath {
+
+    /** Types AudioManager réglés par chaque catégorie du panneau. */
+    fun audioTypes(stream: VolumePanelStream): List<Int> = when (stream) {
+        VolumePanelStream.MEDIA -> listOf(AudioManager.STREAM_MUSIC)
+        VolumePanelStream.RING_NOTIFICATIONS ->
+            listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)
+        VolumePanelStream.CALL -> listOf(AudioManager.STREAM_VOICE_CALL)
+        VolumePanelStream.ALARM -> listOf(AudioManager.STREAM_ALARM)
+    }
+
+    /** Volume applicable à un son, en respectant son minimum matériel (parfois > 0). */
+    fun clampStreamVolume(requested: Int, min: Int, max: Int): Int {
+        if (max < min) return min.coerceAtLeast(0)
+        return requested.coerceIn(min, max)
+    }
 
     const val POSITION_BOTTOM = "bottom"
     const val POSITION_TOP = "top"
