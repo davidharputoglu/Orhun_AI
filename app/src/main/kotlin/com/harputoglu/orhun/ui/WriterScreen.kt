@@ -59,16 +59,15 @@ import com.harputoglu.orhun.ai.AiErrors
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.OnlineConsentGate
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.ai.WriterAiStatus
-import com.harputoglu.orhun.ai.WriterOnlineBlocker
 import com.harputoglu.orhun.data.local.entity.DocumentEntity
 import com.harputoglu.orhun.data.local.entity.DocumentVersionEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.DiffKind
 import com.harputoglu.orhun.util.DiffLine
-import com.harputoglu.orhun.util.InternetGate
 import com.harputoglu.orhun.util.OrkhonRunes
 import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.StyleStore
@@ -90,7 +89,10 @@ private enum class RetryChoice { RETRY, SAVE, DISCARD }
 
 private data class PendingRetry(val notice: String?, val decision: CompletableDeferred<RetryChoice>)
 
-private data class PendingConsent(val decision: CompletableDeferred<Boolean>)
+private data class PendingConsent(
+    val decision: CompletableDeferred<Boolean>,
+    val askMode: Boolean
+)
 
 @Composable
 fun WriterScreen() {
@@ -508,56 +510,43 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         runCatching { OnlineLlm.configuredServices(context).isNotEmpty() }.getOrDefault(false)
                     }
                     val childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
-                    val internetDecision = InternetGate.check(
+                    val onlineConsent = OnlineConsentGate(
+                        onlineEnabled = onlineEnabled,
+                        hasAccount = hasOnlineAccount,
                         incognito = prefs.incognito,
                         mode = prefs.internetMode,
                         consent = prefs.internetConsent,
                         childRestricted = childRestricted
                     )
-                    var onlineBlocker = WriterAiStatus.onlineBlocker(
-                        onlineEnabled = onlineEnabled,
-                        hasAccount = hasOnlineAccount,
-                        decision = internetDecision
-                    )
-                    var onlineAllowed = onlineBlocker == WriterOnlineBlocker.NONE
-                    var consentAsked = false
-                    var askApproved = false
 
                     // En mode « Demander à chaque fois » (ou avant le premier accord),
                     // demander l’accord de l’utilisateur juste avant la rédaction en ligne.
-                    suspend fun ensureOnlineConsent(): Boolean {
-                        if (onlineAllowed) return true
-                        if (consentAsked || onlineBlocker != WriterOnlineBlocker.CONSENT_REQUIRED) return false
-                        consentAsked = true
-                        val decision = CompletableDeferred<Boolean>()
-                        busy = false
-                        pendingConsent = PendingConsent(decision)
-                        val accepted = try {
-                            decision.await()
-                        } finally {
-                            pendingConsent = null
+                    suspend fun ensureOnlineConsent(): Boolean = onlineConsent.requestConsent(
+                        prompt = { askMode ->
+                            val decision = CompletableDeferred<Boolean>()
+                            busy = false
+                            pendingConsent = PendingConsent(decision, askMode)
+                            val accepted = try {
+                                decision.await()
+                            } finally {
+                                pendingConsent = null
+                            }
+                            busy = true
+                            accepted && !stopRequested
+                        },
+                        onAccepted = {
+                            withContext(Dispatchers.IO) {
+                                if (!prefs.internetConsent) prefs.internetConsent = true
+                            }
                         }
-                        busy = true
-                        if (stopRequested || !accepted) return false
-                        withContext(Dispatchers.IO) {
-                            if (!prefs.internetConsent) prefs.internetConsent = true
-                        }
-                        askApproved = prefs.internetMode == UserPreferences.INTERNET_ASK
-                        onlineAllowed = withContext(Dispatchers.IO) {
-                            runCatching {
-                                OnlineLlm.isFallbackAllowed(context, prefs, askApproved = askApproved)
-                            }.getOrDefault(false)
-                        }
-                        if (onlineAllowed) onlineBlocker = WriterOnlineBlocker.NONE
-                        return onlineAllowed
-                    }
+                    )
 
                     val model = withContext(Dispatchers.IO) {
                         runCatching { LlmEngine.installedModel(context) }.getOrNull()
                     }
                     if (model == null && !ensureOnlineConsent()) {
                         error = WriterAiStatus.failureMessages(
-                            blocker = onlineBlocker,
+                            blocker = WriterAiStatus.onlineBlocker(onlineConsent),
                             hasLocalModel = false,
                             failure = null
                         ).joinToString("\n") { context.getString(it) }
@@ -619,7 +608,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                                         maxTokens = tokens,
                                         temperature = 0.7f,
                                         readTimeoutMs = WriterPlan.onlineReadTimeoutMs(tokens),
-                                        askApproved = askApproved
+                                        askApproved = onlineConsent.askApproved
                                     )
                                 }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
                             }
@@ -883,7 +872,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
                         } else {
                             val failure = AiErrors.preferredFailure(onlineFailure, localFailure)
                             WriterAiStatus.failureMessages(
-                                blocker = onlineBlocker,
+                                blocker = WriterAiStatus.onlineBlocker(onlineConsent),
                                 hasLocalModel = model != null,
                                 failure = if (onlineTried) failure else localFailure
                             ).joinToString("\n") { context.getString(it) }
@@ -1021,7 +1010,7 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
             text = {
                 Text(
                     stringResource(
-                        if (prefs.internetMode == UserPreferences.INTERNET_ASK) {
+                        if (consent.askMode) {
                             R.string.writer_online_consent_ask
                         } else {
                             R.string.writer_online_consent_general

@@ -23,8 +23,8 @@ enum class OnlineConsentStatus {
  * redemande l'accord.
  */
 class OnlineConsentGate(
-    private val onlineEnabled: Boolean,
-    private val hasAccount: Boolean,
+    val onlineEnabled: Boolean,
+    val hasAccount: Boolean,
     private val incognito: Boolean,
     private val mode: String,
     consent: Boolean,
@@ -33,9 +33,13 @@ class OnlineConsentGate(
     private var consent = consent
     private var asked = false
 
-    var status: OnlineConsentStatus = evaluate(
-        InternetGate.check(incognito, mode, consent, childRestricted, askApproved = false)
+    /** Décision d'accès à internet de cette demande (ALLOWED après accord, NEED_CONSENT sans accord). */
+    var decision: InternetDecision = InternetGate.check(
+        incognito, mode, consent, childRestricted, askApproved = false
     )
+        private set
+
+    var status: OnlineConsentStatus = evaluate(decision)
         private set
 
     /** Vrai si l'utilisateur a accepté l'envoi en ligne pour cette demande. */
@@ -88,9 +92,8 @@ class OnlineConsentGate(
         if (status != OnlineConsentStatus.ASK) return
         consent = true
         askApproved = mode == UserPreferences.INTERNET_ASK
-        status = evaluate(
-            InternetGate.check(incognito, mode, consent, childRestricted, askApproved)
-        )
+        decision = InternetGate.check(incognito, mode, consent, childRestricted, askApproved)
+        status = evaluate(decision)
     }
 
     /** Enregistre le refus de l'utilisateur pour cette demande. */

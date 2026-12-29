@@ -6,6 +6,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WriterAiStatusTest {
+    private fun gate(
+        onlineEnabled: Boolean = true,
+        hasAccount: Boolean = true,
+        incognito: Boolean = false,
+        mode: String = "always",
+        consent: Boolean = true,
+        childRestricted: Boolean = false
+    ) = OnlineConsentGate(
+        onlineEnabled = onlineEnabled,
+        hasAccount = hasAccount,
+        incognito = incognito,
+        mode = mode,
+        consent = consent,
+        childRestricted = childRestricted
+    )
+
     @Test
     fun blockerNamesTheFirstMissingCondition() {
         assertEquals(
@@ -32,6 +48,52 @@ class WriterAiStatusTest {
             WriterOnlineBlocker.NONE,
             WriterAiStatus.onlineBlocker(true, true, InternetDecision.ALLOWED)
         )
+    }
+
+    @Test
+    fun blockerFollowsConsentGateState() {
+        assertEquals(
+            WriterOnlineBlocker.DISABLED,
+            WriterAiStatus.onlineBlocker(gate(onlineEnabled = false, mode = "offline"))
+        )
+        assertEquals(
+            WriterOnlineBlocker.NO_ACCOUNT,
+            WriterAiStatus.onlineBlocker(gate(hasAccount = false, mode = "offline"))
+        )
+        assertEquals(
+            WriterOnlineBlocker.OFFLINE,
+            WriterAiStatus.onlineBlocker(gate(mode = "offline"))
+        )
+        assertEquals(
+            WriterOnlineBlocker.BLOCKED,
+            WriterAiStatus.onlineBlocker(gate(mode = "always", incognito = true))
+        )
+        assertEquals(
+            WriterOnlineBlocker.BLOCKED,
+            WriterAiStatus.onlineBlocker(gate(mode = "always", childRestricted = true))
+        )
+        assertEquals(
+            WriterOnlineBlocker.CONSENT_REQUIRED,
+            WriterAiStatus.onlineBlocker(gate(mode = "ask", consent = true))
+        )
+        assertEquals(
+            WriterOnlineBlocker.CONSENT_REQUIRED,
+            WriterAiStatus.onlineBlocker(gate(mode = "always", consent = false))
+        )
+        assertEquals(
+            WriterOnlineBlocker.NONE,
+            WriterAiStatus.onlineBlocker(gate(mode = "always", consent = true))
+        )
+
+        val refused = gate(mode = "ask")
+        refused.shouldAsk()
+        refused.refuse()
+        assertEquals(WriterOnlineBlocker.CONSENT_REQUIRED, WriterAiStatus.onlineBlocker(refused))
+
+        val approved = gate(mode = "ask")
+        approved.shouldAsk()
+        approved.approve()
+        assertEquals(WriterOnlineBlocker.NONE, WriterAiStatus.onlineBlocker(approved))
     }
 
     @Test

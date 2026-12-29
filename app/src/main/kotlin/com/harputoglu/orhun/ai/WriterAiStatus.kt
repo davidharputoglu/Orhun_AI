@@ -32,6 +32,18 @@ object WriterAiStatus {
         else -> WriterOnlineBlocker.NONE
     }
 
+    /** Même diagnostic à partir du garde d'accord courant (refus, accord ou blocage). */
+    fun onlineBlocker(onlineConsent: OnlineConsentGate): WriterOnlineBlocker = when {
+        onlineConsent.refused || onlineConsent.status == OnlineConsentStatus.ASK ->
+            WriterOnlineBlocker.CONSENT_REQUIRED
+        onlineConsent.status == OnlineConsentStatus.ALLOWED -> WriterOnlineBlocker.NONE
+        else -> onlineBlocker(
+            onlineConsent.onlineEnabled,
+            onlineConsent.hasAccount,
+            onlineConsent.decision
+        )
+    }
+
     /** Explique le blocage quand un modèle local existe déjà, ou null si l’IA en ligne est prête. */
     fun blockerMessageRes(blocker: WriterOnlineBlocker): Int? = when (blocker) {
         WriterOnlineBlocker.NONE -> null
