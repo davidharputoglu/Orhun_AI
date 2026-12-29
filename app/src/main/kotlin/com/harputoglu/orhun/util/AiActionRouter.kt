@@ -104,7 +104,10 @@ object AiActionPlanner {
             "(?:je veux|je voudrais|j aimerais)(?:\\s+bien)?\\s+savoir\\b|" +
             "tell me\\b|give me\\b|make me\\b|explain\\b|teach me\\b|" +
             "show me\\s+(?:how|why|what|an example|a joke|a summary)\\b|" +
+            "bana\\s+(?:.*\\s+)?(?:goster|anlat|acikla|ogret)\\b|" +
+            "(?:goster|anlat|acikla|ogret)\\s+bana\\b|" +
             "comment\\b|pourquoi\\b|how\\b|why\\b|nasil\\b|neden\\b|" +
+            "nicin\\b|nedir\\b|ne demek\\b|ne ise yarar\\b|ne zaman\\b|nerede\\b|hangisi\\b|" +
             "c est quoi\\b|c est ce que\\b|c est ce qui\\b|c est ce qu\\b|c est qui\\b|" +
             "c est quand\\b|c est ou\\b|qu est ce que\\b|qu est ce qui\\b|qu est ce qu\\b|" +
             "a quoi sert\\b|a quoi ca sert\\b|ca sert a quoi\\b|ca veut dire quoi\\b|" +
@@ -112,6 +115,11 @@ object AiActionPlanner {
             "qui a\\b|qui est\\b|qui sont\\b|ou est\\b|ou sont\\b|" +
             "what is\\b|what s\\b|what does\\b|what are\\b" +
             ")"
+    )
+
+    /** Questions turques, même quand le mot interrogatif n'est pas au début. */
+    private val turkishQuestions = Regex(
+        "(^|\\s)(?:nasil|neden|nicin|nedir|ne demek|ne ise yarar|ne zaman|nerede|hangisi|kimdir)\\b"
     )
 
     /** Exceptions utiles : « fais-moi un message », « donne-moi un rappel » restent des actions. */
@@ -149,7 +157,9 @@ object AiActionPlanner {
         if (text.isEmpty() || text.length > 500) return false
         // Une demande de conversation n'est jamais planifiée, sauf un vrai objet d'action
         // comme « fais-moi un message » ou « donne-moi un rappel ».
-        if (!isActionableObjectRequest(text) && conversationalRequests.containsMatchIn(text)) {
+        if (!isActionableObjectRequest(text) &&
+            (conversationalRequests.containsMatchIn(text) || turkishQuestions.containsMatchIn(text))
+        ) {
             return false
         }
         if (appWords.any { withBoundary(text, it) }) return true

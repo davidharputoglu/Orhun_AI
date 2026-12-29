@@ -81,6 +81,29 @@ class AiActionPlannerTest {
     }
 
     @Test
+    fun turkishQuestionAndAdvicePhrasesDoNotTriggerActionPlanning() {
+        assertFalse(AiActionPlanner.looksLikeActionRequest("bana göster"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("bana nasıl yapılacağını göster"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("bana bunu açıkla"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("bana anlat"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("bana öğret"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("göster bana"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("nasıl yapılır"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("nasıl yapılır WhatsApp"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("WhatsApp nasıl kullanılır"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("Bu uygulama ne işe yarar?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("Spotify nedir?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("WhatsApp neden açılmıyor?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("ne demek bu?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("hangi uygulama daha iyi?"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("WhatsApp'ı aç"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("WhatsApp uygulamasını açar mısın"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("bana mesaj gönder"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("saat 8'e hatırlat"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("müzik çal"))
+    }
+
+    @Test
     fun realActionVerbsAndAppNamesStillTriggerPlanning() {
         assertTrue(AiActionPlanner.looksLikeActionRequest("ouvre WhatsApp"))
         assertTrue(AiActionPlanner.looksLikeActionRequest("lance Spotify"))
