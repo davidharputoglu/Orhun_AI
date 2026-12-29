@@ -22,6 +22,8 @@ import androidx.annotation.RequiresApi
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.ActionLogger
 import com.harputoglu.orhun.util.SystemController
+import com.harputoglu.orhun.util.VolumeKeyAction
+import com.harputoglu.orhun.util.VolumePanelButton
 import com.harputoglu.orhun.util.VolumePanelMath
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -95,24 +97,27 @@ class OrhunAccessibilityService : AccessibilityService() {
      */
     override fun onKeyEvent(event: KeyEvent?): Boolean {
         val key = event ?: return false
-        val volumeKey = key.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
-            key.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
-            key.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
-        if (!volumeKey) return false
+        val button = when (key.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> VolumePanelButton.UP
+            KeyEvent.KEYCODE_VOLUME_DOWN -> VolumePanelButton.DOWN
+            KeyEvent.KEYCODE_VOLUME_MUTE -> VolumePanelButton.MUTE
+            else -> return false
+        }
         val prefs = runCatching { UserPreferences(applicationContext) }.getOrNull() ?: return false
         val overlay = runCatching { Settings.canDrawOverlays(applicationContext) }.getOrDefault(false)
-        if (!VolumePanelMath.shouldCaptureVolumeKey(
-                prefs.orhunVolumePanelEnabled,
-                prefs.orhunVolumePanelCaptureKeys,
-                overlay
-            )
-        ) return false
-        if (key.action == KeyEvent.ACTION_DOWN) {
-            when (key.keyCode) {
-                KeyEvent.KEYCODE_VOLUME_UP -> SystemController.volumeUp(applicationContext)
-                KeyEvent.KEYCODE_VOLUME_DOWN -> SystemController.volumeDown(applicationContext)
-                KeyEvent.KEYCODE_VOLUME_MUTE -> OrhunVolumePanel.show(applicationContext)
-            }
+        val action = VolumePanelMath.volumeKeyAction(
+            button = button,
+            actionDown = key.action == KeyEvent.ACTION_DOWN,
+            panelEnabled = prefs.orhunVolumePanelEnabled,
+            captureKeys = prefs.orhunVolumePanelCaptureKeys,
+            hasOverlayPermission = overlay
+        )
+        if (action == VolumeKeyAction.IGNORE) return false
+        when (action) {
+            VolumeKeyAction.VOLUME_UP -> SystemController.volumeUp(applicationContext)
+            VolumeKeyAction.VOLUME_DOWN -> SystemController.volumeDown(applicationContext)
+            VolumeKeyAction.SHOW_PANEL -> OrhunVolumePanel.show(applicationContext)
+            VolumeKeyAction.CONSUME, VolumeKeyAction.IGNORE -> Unit
         }
         return true
     }
