@@ -395,35 +395,43 @@ object VoiceDiagnostics {
         gateSourceLabel: String = "",
         wakeListen: WakeListenStats? = null
     ): String = buildString {
-        val engine = engineLabel.trim().ifBlank {
-            if (record == null) "" else listOf(record.engine, record.modelName)
-                .filter { it.isNotBlank() }
-                .joinToString(" (")
-                .let { if (record.modelName.isNotBlank() && record.engine.isNotBlank()) "$it)" else it }
-        }.ifBlank { "—" }
-        val language = languageLabel.trim().ifBlank {
-            record?.modelLanguage?.ifBlank { "—" } ?: "—"
-        }
-        val source = sourceLabel.trim().ifBlank {
-            record?.source?.ifBlank { "—" } ?: "—"
-        }
-        val date = dateLabel.trim().ifBlank { record?.timestamp?.toString() ?: "—" }
-        val error = record?.error.orEmpty().trim().ifBlank { "aucune" }
         appendLine("Diagnostic vocal Orhun")
-        appendLine("Texte brut reconnu : ${record?.rawText.orEmpty().ifBlank { "(vide)" }}")
-        appendLine("Moteur utilisé : $engine")
-        appendLine("Langue du modèle : $language")
-        appendLine("Origine : $source")
-        appendLine("Date : $date")
-        appendLine("Erreur : $error")
-        val latestPartial = wakePartials.lastOrNull()
-        val latestText = latestPartial?.text?.trim().orEmpty().ifBlank { "aucun" }
-        val latestState = when {
-            latestPartial == null -> ""
-            latestPartial.matched -> " (mot reconnu)"
-            else -> " (mot non reconnu)"
+        if (record == null) {
+            appendLine("Aucun diagnostic vocal complet enregistré pour le moment.")
+        } else {
+            val engine = engineLabel.trim().ifBlank {
+                listOf(record.engine, record.modelName)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" (")
+                    .let { if (record.modelName.isNotBlank() && record.engine.isNotBlank()) "$it)" else it }
+            }.ifBlank { "—" }
+            val language = languageLabel.trim().ifBlank {
+                record.modelLanguage.ifBlank { "—" }
+            }
+            val source = sourceLabel.trim().ifBlank {
+                record.source.ifBlank { "—" }
+            }
+            val date = dateLabel.trim().ifBlank { record.timestamp.toString() }
+            val error = record.error.trim().ifBlank { "aucune" }
+            appendLine("Texte brut reconnu : ${record.rawText.ifBlank { "(vide)" }}")
+            appendLine("Moteur utilisé : $engine")
+            appendLine("Langue du modèle : $language")
+            appendLine("Origine : $source")
+            appendLine("Date : $date")
+            appendLine("Erreur : $error")
         }
-        appendLine("Dernier texte entendu par le mot d'activation : $latestText$latestState")
+        val showWakeText = record != null || wakePartials.isNotEmpty()
+        if (showWakeText) {
+            if (record == null) appendLine()
+            val latestPartial = wakePartials.lastOrNull()
+            val latestText = latestPartial?.text?.trim().orEmpty().ifBlank { "aucun" }
+            val latestState = when {
+                latestPartial == null -> ""
+                latestPartial.matched -> " (mot reconnu)"
+                else -> " (mot non reconnu)"
+            }
+            appendLine("Dernier texte entendu par le mot d'activation : $latestText$latestState")
+        }
         if (gateSnapshot != null) {
             val reading = gateSnapshot.reading
             val gateSource = gateSourceLabel.trim().ifBlank {
@@ -446,14 +454,16 @@ object VoiceDiagnostics {
             appendLine("- Tentatives d'écoute : ${wakeListen.attempts}")
             appendLine("- Dernière durée d'écoute : ${formatDurationMs(wakeListen.lastDurationMs)}")
         }
-        appendLine()
-        appendLine("Partiels du mot d'activation :")
-        if (wakePartials.isEmpty()) {
-            appendLine("- aucun")
-        } else {
-            wakePartials.forEach { entry ->
-                val suffix = if (entry.matched) " (mot reconnu)" else ""
-                appendLine("- ${entry.text}$suffix")
+        if (record != null || wakePartials.isNotEmpty()) {
+            appendLine()
+            appendLine("Partiels du mot d'activation :")
+            if (wakePartials.isEmpty()) {
+                appendLine("- aucun")
+            } else {
+                wakePartials.forEach { entry ->
+                    val suffix = if (entry.matched) " (mot reconnu)" else ""
+                    appendLine("- ${entry.text}$suffix")
+                }
             }
         }
     }.trimEnd()

@@ -206,14 +206,31 @@ class VoiceDiagnosticsTest {
     }
 
     @Test
+    fun reportWithoutAnyRecordDoesNotShowFakeEmptyFields() {
+        val report = VoiceDiagnostics.formatReport(record = null)
+        assertTrue(report.contains("Aucun diagnostic vocal complet enregistré pour le moment."))
+        assertFalse(report.contains("Texte brut reconnu"))
+        assertFalse(report.contains("Moteur utilisé"))
+        assertFalse(report.contains("Langue du modèle"))
+        assertFalse(report.contains("Origine"))
+        assertFalse(report.contains("Date"))
+        assertFalse(report.contains("Erreur :"))
+        assertFalse(report.contains("Dernier texte entendu"))
+        assertFalse(report.contains("Partiels du mot d'activation"))
+        assertFalse(report.contains("(vide)"))
+    }
+
+    @Test
     fun reportWorksWithoutLastRecordForWakePartials() {
         val report = VoiceDiagnostics.formatReport(
             record = null,
             wakePartials = listOf(WakePartial("bonjour", matched = false, timestamp = 1L))
         )
-        assertTrue(report.contains("Texte brut reconnu : (vide)"))
-        assertTrue(report.contains("Erreur : aucune"))
-        assertTrue(report.contains("- bonjour"))
+        assertTrue(report.contains("Aucun diagnostic vocal complet enregistré pour le moment."))
+        assertTrue(report.contains("Dernier texte entendu par le mot d'activation : bonjour (mot non reconnu)"))
+        assertTrue(report.contains("Partiels du mot d'activation :\n- bonjour"))
+        assertFalse(report.contains("Texte brut reconnu"))
+        assertFalse(report.contains("Erreur : aucune"))
     }
 
     @Test
