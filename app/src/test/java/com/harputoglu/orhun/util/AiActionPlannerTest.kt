@@ -58,6 +58,29 @@ class AiActionPlannerTest {
     }
 
     @Test
+    fun questionAndAdvicePhrasesDoNotTriggerActionPlanning() {
+        assertFalse(AiActionPlanner.looksLikeActionRequest("comment faire pour ouvrir WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("comment faire pour envoyer un message sur WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("c'est quoi WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("c'est quoi la différence entre Spotify et WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("pourquoi WhatsApp demande mon numéro ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("pourquoi Spotify ne démarre pas ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("qu'est-ce que WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("qu'est-ce que la 5G ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("à quoi sert Spotify ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("ça sert à quoi WhatsApp ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("combien coûte Spotify ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("quelle est la différence entre WhatsApp et Telegram ?"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("je voudrais savoir pourquoi Spotify ne marche pas"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("what is WhatsApp"))
+        assertFalse(AiActionPlanner.looksLikeActionRequest("why does Spotify stop"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("ouvre WhatsApp"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("ouvre Spotify s'il te plaît"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("fais-moi un rappel pour 8h"))
+        assertTrue(AiActionPlanner.looksLikeActionRequest("envoie un message à Maman pour lui expliquer"))
+    }
+
+    @Test
     fun realActionVerbsAndAppNamesStillTriggerPlanning() {
         assertTrue(AiActionPlanner.looksLikeActionRequest("ouvre WhatsApp"))
         assertTrue(AiActionPlanner.looksLikeActionRequest("lance Spotify"))

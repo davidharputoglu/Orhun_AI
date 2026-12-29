@@ -101,9 +101,16 @@ object AiActionPlanner {
             "(?:montre|montrez)(?:\\s+(?:moi|nous))?\\s+(?:comment|pourquoi|ce que|ou|quand)\\b|" +
             "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+(?:me\\s+|m\\s+)?(?:dire|donner|faire)\\b|" +
             "(?:peux tu|pourrais tu|est ce que tu peux|tu peux)\\s+(?:me|m)\\s+(?:raconter|expliquer|apprendre|montrer)\\b|" +
+            "(?:je veux|je voudrais|j aimerais)(?:\\s+bien)?\\s+savoir\\b|" +
             "tell me\\b|give me\\b|make me\\b|explain\\b|teach me\\b|" +
             "show me\\s+(?:how|why|what|an example|a joke|a summary)\\b|" +
-            "comment\\b|how\\b|nasil\\b" +
+            "comment\\b|pourquoi\\b|how\\b|why\\b|nasil\\b|neden\\b|" +
+            "c est quoi\\b|c est ce que\\b|c est ce qui\\b|c est ce qu\\b|c est qui\\b|" +
+            "c est quand\\b|c est ou\\b|qu est ce que\\b|qu est ce qui\\b|qu est ce qu\\b|" +
+            "a quoi sert\\b|a quoi ca sert\\b|ca sert a quoi\\b|ca veut dire quoi\\b|" +
+            "quel est\\b|quelle est\\b|quels sont\\b|quelles sont\\b|combien\\b|" +
+            "qui a\\b|qui est\\b|qui sont\\b|ou est\\b|ou sont\\b|" +
+            "what is\\b|what s\\b|what does\\b|what are\\b" +
             ")"
     )
 
