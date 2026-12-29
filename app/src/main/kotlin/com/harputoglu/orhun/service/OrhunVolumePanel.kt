@@ -74,15 +74,6 @@ object OrhunVolumePanel {
         return true
     }
 
-    /** Types AudioManager réglés par chaque catégorie du panneau. */
-    private fun audioTypes(stream: VolumePanelStream): List<Int> = when (stream) {
-        VolumePanelStream.MEDIA -> listOf(AudioManager.STREAM_MUSIC)
-        VolumePanelStream.RING_NOTIFICATIONS ->
-            listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)
-        VolumePanelStream.CALL -> listOf(AudioManager.STREAM_VOICE_CALL)
-        VolumePanelStream.ALARM -> listOf(AudioManager.STREAM_ALARM)
-    }
-
     private fun labelRes(stream: VolumePanelStream): Int = when (stream) {
         VolumePanelStream.MEDIA -> R.string.volume_stream_media
         VolumePanelStream.RING_NOTIFICATIONS -> R.string.volume_stream_ring
@@ -248,11 +239,13 @@ object OrhunVolumePanel {
 
         fun setVolume(value: Int) {
             val requested = value.coerceIn(0, max)
-            val types = audioTypes(activeStream)
+            val types = VolumePanelMath.audioTypes(activeStream)
             for (type in types) {
                 val typeMax = am.getStreamMaxVolume(type).coerceAtLeast(1)
                 val typeMin = runCatching { am.getStreamMinVolume(type) }.getOrDefault(0)
-                runCatching { am.setStreamVolume(type, requested.coerceIn(typeMin, typeMax), 0) }
+                runCatching {
+                    am.setStreamVolume(type, VolumePanelMath.clampStreamVolume(requested, typeMin, typeMax), 0)
+                }
             }
             // Relit la valeur réelle : certains sons (alarme, appels) ont un minimum > 0.
             volume = runCatching { am.getStreamVolume(types.first()) }.getOrDefault(requested).coerceIn(0, max)
@@ -265,7 +258,7 @@ object OrhunVolumePanel {
         val streamChips = mutableMapOf<VolumePanelStream, TextView>()
         fun loadStream(stream: VolumePanelStream) {
             activeStream = stream
-            val primary = audioTypes(stream).first()
+            val primary = VolumePanelMath.audioTypes(stream).first()
             max = am.getStreamMaxVolume(primary).coerceAtLeast(1)
             volume = am.getStreamVolume(primary).coerceIn(0, max)
             if (volume > 0) lastAudibleVolumes[stream] = volume
