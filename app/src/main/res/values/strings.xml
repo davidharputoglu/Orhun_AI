@@ -290,6 +290,11 @@
     <string name="cmd_nav_ok">C’est fait.</string>
     <string name="cmd_nav_failed">Activez le service d’accessibilité Orhun dans les paramètres.</string>
 
+    <!-- Paramètre du panneau de volume Orhun -->
+    <string name="settings_section_volume">Volume</string>
+    <string name="settings_volume_orhun_panel">Utiliser le panneau Volume Orhun</string>
+    <string name="settings_volume_orhun_note">Désactivé, Orhun utilise le panneau de volume du téléphone.</string>
+
     <!-- Panneau de volume Orhun -->
     <string name="volume_panel_title">Volume Orhun</string>
     <string name="volume_panel_close">Fermer</string>

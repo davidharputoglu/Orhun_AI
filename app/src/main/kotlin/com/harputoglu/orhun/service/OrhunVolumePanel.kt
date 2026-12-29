@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.SystemController
 import com.harputoglu.orhun.util.VolumePanelMath
@@ -38,9 +39,16 @@ object OrhunVolumePanel {
     private var hideRunnable: Runnable? = null
     private var lastAudible = -1
 
-    /** Vrai si Orhun peut afficher son panneau par-dessus les autres applications. */
-    fun canShow(context: Context): Boolean =
-        runCatching { Settings.canDrawOverlays(context.applicationContext) }.getOrDefault(false)
+    /**
+     * Vrai si Orhun remplace le panneau du téléphone : option activée dans les
+     * paramètres et permission d'affichage par-dessus les autres applications.
+     */
+    fun canShow(context: Context): Boolean {
+        val app = context.applicationContext
+        val overlay = runCatching { Settings.canDrawOverlays(app) }.getOrDefault(false)
+        val enabled = runCatching { UserPreferences(app).orhunVolumePanelEnabled }.getOrDefault(true)
+        return VolumePanelMath.useOrhunPanel(enabled, overlay)
+    }
 
     /**
      * Affiche le panneau au volume multimédia courant. Retourne false si la permission

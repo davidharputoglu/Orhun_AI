@@ -49,4 +49,12 @@ class VolumePanelMathTest {
         assertTrue(VolumePanelMath.isMuted(0))
         assertFalse(VolumePanelMath.isMuted(1))
     }
+
+    @Test
+    fun orhunPanelIsUsedOnlyWhenEnabledAndOverlayIsAllowed() {
+        assertTrue(VolumePanelMath.useOrhunPanel(enabled = true, hasOverlayPermission = true))
+        assertFalse(VolumePanelMath.useOrhunPanel(enabled = false, hasOverlayPermission = true))
+        assertFalse(VolumePanelMath.useOrhunPanel(enabled = true, hasOverlayPermission = false))
+        assertFalse(VolumePanelMath.useOrhunPanel(enabled = false, hasOverlayPermission = false))
+    }
 }

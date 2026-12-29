@@ -122,6 +122,7 @@ fun SettingsScreen(
     var robotSizeDp by remember { mutableIntStateOf(prefs.robotSizeDp) }
     var robotOpacity by remember { mutableStateOf(prefs.robotOpacity) }
     var robotSnap by remember { mutableStateOf(prefs.robotSnapToEdge) }
+    var orhunVolumePanel by remember { mutableStateOf(prefs.orhunVolumePanelEnabled) }
     var robotImagePath by remember { mutableStateOf(prefs.robotImagePath) }
     var robotAvatar by remember { mutableStateOf(AvatarCatalog.normalize(prefs.aiAvatar)) }
     var preferredMessageApp by remember { mutableStateOf(prefs.preferredMessageApp) }
@@ -383,6 +384,32 @@ fun SettingsScreen(
                         }
                     }
                 }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // --- Volume ---
+        SettingsCard(title = stringResource(R.string.settings_section_volume)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.settings_volume_orhun_panel),
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = orhunVolumePanel,
+                    onCheckedChange = {
+                        if (!blocked()) {
+                            orhunVolumePanel = it
+                            prefs.orhunVolumePanelEnabled = it
+                        }
+                    }
+                )
+            }
+            Text(
+                stringResource(R.string.settings_volume_orhun_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 

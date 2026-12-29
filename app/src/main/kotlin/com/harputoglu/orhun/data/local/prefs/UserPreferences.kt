@@ -150,6 +150,7 @@ class UserPreferences(context: Context) {
         private const val KEY_ROBOT_OPACITY = "robot_opacity"
         private const val KEY_ROBOT_IMAGE = "robot_image_path"
         private const val KEY_ROBOT_SNAP = "robot_snap_edge"
+        private const val KEY_ORHUN_VOLUME_PANEL = "orhun_volume_panel_enabled"
         private const val KEY_ROBOT_X = "robot_x"
         private const val KEY_ROBOT_Y = "robot_y"
         private const val KEY_PREFERRED_MESSAGE_APP = "preferred_message_app"
@@ -316,6 +317,11 @@ class UserPreferences(context: Context) {
     var robotSnapToEdge: Boolean
         get() = getBoolean(KEY_ROBOT_SNAP, true)
         set(value) = putBoolean(KEY_ROBOT_SNAP, value)
+
+    /** Panneau de volume Orhun : désactivé, Orhun laisse le panneau de volume du téléphone. */
+    var orhunVolumePanelEnabled: Boolean
+        get() = getBoolean(KEY_ORHUN_VOLUME_PANEL, true)
+        set(value) = putBoolean(KEY_ORHUN_VOLUME_PANEL, value)
 
     var robotX: Int
         get() = getInt(KEY_ROBOT_X, -1)

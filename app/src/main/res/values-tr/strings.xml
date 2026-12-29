@@ -290,6 +290,11 @@
     <string name="cmd_nav_ok">Tamam.</string>
     <string name="cmd_nav_failed">Ayarlarda Orhun erişilebilirlik hizmetini etkinleştirin.</string>
 
+    <!-- Orhun ses paneli ayarı -->
+    <string name="settings_section_volume">Ses</string>
+    <string name="settings_volume_orhun_panel">Orhun ses panelini kullan</string>
+    <string name="settings_volume_orhun_note">Kapalıyken Orhun telefonun ses panelini kullanır.</string>
+
     <!-- Orhun ses paneli -->
     <string name="volume_panel_title">Orhun Sesi</string>
     <string name="volume_panel_close">Kapat</string>

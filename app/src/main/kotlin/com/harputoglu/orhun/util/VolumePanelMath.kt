@@ -30,4 +30,11 @@ object VolumePanelMath {
 
     /** Vrai si le son est muet (volume à zéro). */
     fun isMuted(volume: Int): Boolean = volume <= 0
+
+    /**
+     * Vrai si Orhun remplace le panneau du téléphone : option activée dans les
+     * paramètres et permission d'affichage par-dessus les autres applications.
+     */
+    fun useOrhunPanel(enabled: Boolean, hasOverlayPermission: Boolean): Boolean =
+        enabled && hasOverlayPermission
 }
