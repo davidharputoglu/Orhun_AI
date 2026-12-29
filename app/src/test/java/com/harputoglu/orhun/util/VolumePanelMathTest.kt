@@ -81,6 +81,68 @@ class VolumePanelMathTest {
     }
 
     @Test
+    fun physicalVolumeButtonDownUsesOrhunWhenOptionIsOn() {
+        assertEquals(
+            VolumeKeyAction.VOLUME_UP,
+            VolumePanelMath.volumeKeyAction(
+                VolumePanelButton.UP,
+                actionDown = true,
+                panelEnabled = true,
+                captureKeys = true,
+                hasOverlayPermission = true
+            )
+        )
+        assertEquals(
+            VolumeKeyAction.VOLUME_DOWN,
+            VolumePanelMath.volumeKeyAction(VolumePanelButton.DOWN, true, true, true, true)
+        )
+        assertEquals(
+            VolumeKeyAction.SHOW_PANEL,
+            VolumePanelMath.volumeKeyAction(VolumePanelButton.MUTE, true, true, true, true)
+        )
+    }
+
+    @Test
+    fun physicalVolumeButtonReleaseIsConsumedWithoutSecondAction() {
+        for (button in VolumePanelButton.entries) {
+            assertEquals(
+                VolumeKeyAction.CONSUME,
+                VolumePanelMath.volumeKeyAction(
+                    button,
+                    actionDown = false,
+                    panelEnabled = true,
+                    captureKeys = true,
+                    hasOverlayPermission = true
+                )
+            )
+        }
+        assertEquals(
+            VolumeKeyAction.IGNORE,
+            VolumePanelMath.volumeKeyAction(VolumePanelButton.DOWN, false, true, false, true)
+        )
+    }
+
+    @Test
+    fun physicalVolumeButtonsStayOnSystemPanelWhenOptionOrPermissionIsMissing() {
+        assertEquals(
+            VolumeKeyAction.IGNORE,
+            VolumePanelMath.volumeKeyAction(VolumePanelButton.DOWN, true, true, false, true)
+        )
+        assertEquals(
+            VolumeKeyAction.IGNORE,
+            VolumePanelMath.volumeKeyAction(VolumePanelButton.UP, true, false, true, true)
+        )
+        assertEquals(
+            VolumeKeyAction.IGNORE,
+            VolumePanelMath.volumeKeyAction(VolumePanelButton.UP, true, true, true, false)
+        )
+        assertEquals(
+            VolumeKeyAction.IGNORE,
+            VolumePanelMath.volumeKeyAction(null, true, true, true, true)
+        )
+    }
+
+    @Test
     fun panelSettingsAreClampedToValidRanges() {
         assertEquals(2, VolumePanelMath.clampTimeout(0))
         assertEquals(15, VolumePanelMath.clampTimeout(99))

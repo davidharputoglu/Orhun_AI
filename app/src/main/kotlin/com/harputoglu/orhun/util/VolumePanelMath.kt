@@ -10,6 +10,12 @@ enum class VolumePanelStream {
     ALARM
 }
 
+/** Boutons physiques de volume suivis par le service d'accessibilité. */
+enum class VolumePanelButton { UP, DOWN, MUTE }
+
+/** Action d'Orhun pour un événement de bouton physique de volume. */
+enum class VolumeKeyAction { IGNORE, CONSUME, VOLUME_UP, VOLUME_DOWN, SHOW_PANEL }
+
 /** Calculs purs du panneau de volume Orhun, sans dépendance Android. */
 object VolumePanelMath {
 
@@ -67,6 +73,30 @@ object VolumePanelMath {
         captureKeys: Boolean,
         hasOverlayPermission: Boolean
     ): Boolean = panelEnabled && captureKeys && hasOverlayPermission
+
+    /**
+     * Décide quoi faire pour un événement de bouton physique de volume.
+     * [VolumeKeyAction.IGNORE] laisse le panneau du téléphone ; [VolumeKeyAction.CONSUME]
+     * absorbe le relâchement d'un appui déjà traité.
+     */
+    fun volumeKeyAction(
+        button: VolumePanelButton?,
+        actionDown: Boolean,
+        panelEnabled: Boolean,
+        captureKeys: Boolean,
+        hasOverlayPermission: Boolean
+    ): VolumeKeyAction {
+        if (button == null) return VolumeKeyAction.IGNORE
+        if (!shouldCaptureVolumeKey(panelEnabled, captureKeys, hasOverlayPermission)) {
+            return VolumeKeyAction.IGNORE
+        }
+        if (!actionDown) return VolumeKeyAction.CONSUME
+        return when (button) {
+            VolumePanelButton.UP -> VolumeKeyAction.VOLUME_UP
+            VolumePanelButton.DOWN -> VolumeKeyAction.VOLUME_DOWN
+            VolumePanelButton.MUTE -> VolumeKeyAction.SHOW_PANEL
+        }
+    }
 
     /** Durée avant fermeture automatique, bornée entre 2 et 15 secondes. */
     fun clampTimeout(seconds: Int): Int = seconds.coerceIn(TIMEOUT_MIN_SEC, TIMEOUT_MAX_SEC)
