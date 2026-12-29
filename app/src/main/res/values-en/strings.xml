@@ -290,6 +290,15 @@
     <string name="cmd_nav_ok">Done.</string>
     <string name="cmd_nav_failed">Enable the Orhun accessibility service in settings.</string>
 
+    <!-- Orhun volume panel -->
+    <string name="volume_panel_title">Orhun Volume</string>
+    <string name="volume_panel_close">Close</string>
+    <string name="volume_panel_mute">Mute</string>
+    <string name="volume_panel_unmute">Unmute</string>
+    <string name="volume_panel_down">Turn down</string>
+    <string name="volume_panel_up">Turn up</string>
+    <string name="volume_panel_percent">%1$d%%</string>
+
     <!-- Handwriting -->
     <string name="hand_title">Handwriting</string>
     <string name="hand_tv_hint">On TV, enter text with the remote or the TV keyboard.</string>

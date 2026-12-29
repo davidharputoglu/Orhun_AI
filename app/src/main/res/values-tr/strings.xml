@@ -290,6 +290,15 @@
     <string name="cmd_nav_ok">Tamam.</string>
     <string name="cmd_nav_failed">Ayarlarda Orhun erişilebilirlik hizmetini etkinleştirin.</string>
 
+    <!-- Orhun ses paneli -->
+    <string name="volume_panel_title">Orhun Sesi</string>
+    <string name="volume_panel_close">Kapat</string>
+    <string name="volume_panel_mute">Sessiz</string>
+    <string name="volume_panel_unmute">Sesi aç</string>
+    <string name="volume_panel_down">Kıs</string>
+    <string name="volume_panel_up">Yükselt</string>
+    <string name="volume_panel_percent">%%%1$d</string>
+
     <!-- El yazısı -->
     <string name="hand_title">El yazısı</string>
     <string name="hand_tv_hint">TV\'de metni kumanda veya TV klavyesiyle girin.</string>

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.media.AudioManager
 import com.harputoglu.orhun.service.OrhunAccessibilityService
 import com.harputoglu.orhun.service.OrhunNotificationListener
+import com.harputoglu.orhun.service.OrhunVolumePanel
 
 /**
  * Actions système réelles : volume, applications, navigation, médias.
@@ -19,7 +20,15 @@ object SystemController {
     private fun adjustVolume(context: Context, direction: Int): Boolean {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
         return try {
-            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+            val app = context.applicationContext
+            val orhunPanel = OrhunVolumePanel.canShow(app)
+            // Avec le panneau Orhun, on masque l'interface du téléphone (drapeau 0).
+            am.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                direction,
+                if (orhunPanel) 0 else AudioManager.FLAG_SHOW_UI
+            )
+            if (orhunPanel) OrhunVolumePanel.show(app)
             true
         } catch (e: Exception) {
             false
