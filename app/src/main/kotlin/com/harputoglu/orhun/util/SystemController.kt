@@ -72,18 +72,15 @@ object SystemController {
         runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
 
     /**
-     * Ouvre une recherche YouTube précise : dans l'application YouTube si elle est installée
-     * (lien géré par l'application), sinon dans le navigateur.
+     * Ouvre une recherche YouTube précise : dans l'application YouTube active (officielle,
+     * modifiée ou cliente tierce comme NewPipe), sinon dans le navigateur.
      */
     fun searchYouTube(context: Context, query: String): Boolean {
-        val url = android.net.Uri.parse(AppIntents.youtubeSearchUrl(query))
-        if (isPackageInstalled(context, "com.google.android.youtube")) {
-            val app = Intent(Intent.ACTION_VIEW, url).apply {
-                setPackage("com.google.android.youtube")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            if (runCatching { context.startActivity(app) }.isSuccess) return true
+        val candidates = YouTubeApps.candidates(InstalledApps.launchable(context))
+        for (app in candidates) {
+            if (YouTubeApps.openSearch(context, app.packageName, query)) return true
         }
+        val url = android.net.Uri.parse(AppIntents.youtubeSearchUrl(query))
         val web = Intent(Intent.ACTION_VIEW, url).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         return runCatching { context.startActivity(web) }.isSuccess
     }
@@ -120,19 +117,15 @@ object SystemController {
 
     /**
      * Ouvre un lien ou une URI YouTube précise (vidéo ou playlist) dans l'application
-     * si elle est installée, sinon dans le navigateur.
+     * YouTube active (officielle, modifiée ou cliente tierce), sinon dans le navigateur.
      */
     fun openYouTubeMedia(context: Context, uri: String, webFallback: String): Boolean {
         val clean = uri.trim()
         val fallback = webFallback.trim().ifEmpty { clean }
         if (clean.isEmpty()) return false
-        val pkg = "com.google.android.youtube"
-        if (isPackageInstalled(context, pkg)) {
-            val inApp = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(clean)).apply {
-                setPackage(pkg)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            if (runCatching { context.startActivity(inApp) }.isSuccess) return true
+        val candidates = YouTubeApps.candidates(InstalledApps.launchable(context))
+        for (app in candidates) {
+            if (YouTubeApps.openMedia(context, app.packageName, clean, fallback)) return true
         }
         if (fallback.isEmpty()) return false
         val web = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(fallback)).apply {

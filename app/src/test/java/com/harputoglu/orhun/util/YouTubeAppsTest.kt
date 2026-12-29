@@ -29,14 +29,89 @@ class YouTubeAppsTest {
                 "com.google.android.youtube",
                 "com.example.youtubeprosammod",
                 "app.revanced.android.youtube",
-                "com.vanced.android.youtube"
+                "com.vanced.android.youtube",
+                "org.schabi.newpipe"
             ),
             candidates.map { it.packageName }
         )
         assertFalse(candidates.any { it.packageName == "com.google.android.apps.youtube.music" })
         assertFalse(candidates.any { it.label == "WhatsApp" })
         assertFalse(candidates.any { it.label == "Spotify" })
-        assertFalse(candidates.any { it.label == "NewPipe" })
+        assertTrue(candidates.any { it.label == "NewPipe" })
+    }
+
+    @Test
+    fun knownThirdPartyClientsAreFound() {
+        val extra = listOf(
+            InstalledApps.App("NewPipe", "org.schabi.newpipe"),
+            InstalledApps.App("NewPipe Legacy", "com.example.newpipefork"),
+            InstalledApps.App("LibreTube", "com.github.libretube"),
+            InstalledApps.App("SkyTube", "free.rm.skytube.oss"),
+            InstalledApps.App("SmartTube", "com.liskovsoft.smarttubetv"),
+            InstalledApps.App("NewPipe Enhanced", "infinityloop1309.newpipeenhanced"),
+            InstalledApps.App("YouTube Music", "com.google.android.apps.youtube.music"),
+            InstalledApps.App("WhatsApp", "com.whatsapp")
+        )
+        val candidates = YouTubeApps.candidates(extra)
+        assertEquals(
+            setOf(
+                "org.schabi.newpipe",
+                "com.example.newpipefork",
+                "com.github.libretube",
+                "free.rm.skytube.oss",
+                "com.liskovsoft.smarttubetv",
+                "infinityloop1309.newpipeenhanced"
+            ),
+            candidates.map { it.packageName }.toSet()
+        )
+        assertTrue(YouTubeApps.isYoutubeLike(InstalledApps.App("NewPipe", "org.schabi.newpipe")))
+        assertTrue(YouTubeApps.isYoutubeLike(InstalledApps.App("LibreTube", "com.github.libretube")))
+        assertFalse(YouTubeApps.isYoutubeLike(InstalledApps.App("YouTube Music", "com.google.android.apps.youtube.music")))
+        assertFalse(candidates.any { it.packageName == "com.google.android.apps.youtube.music" })
+        assertFalse(candidates.any { it.packageName == "com.whatsapp" })
+    }
+
+    @Test
+    fun whenOfficialYoutubeIsDisabledNewPipeIsChosenAutomatically() {
+        // Une application désactivée n'est plus dans InstalledApps.launchable() : on retire YouTube officiel.
+        val activeWithoutOfficial = listOf(
+            InstalledApps.App("WhatsApp", "com.whatsapp"),
+            InstalledApps.App("YouTube Music", "com.google.android.apps.youtube.music"),
+            InstalledApps.App("NewPipe", "org.schabi.newpipe"),
+            InstalledApps.App("Paramètres", "com.android.settings")
+        )
+        val candidates = YouTubeApps.candidates(activeWithoutOfficial)
+        assertEquals(listOf("org.schabi.newpipe"), candidates.map { it.packageName })
+        assertEquals("NewPipe", candidates.single().label)
+        assertEquals(candidates.single(), YouTubeApps.selectChoice("1", candidates))
+        assertTrue(YouTubeApps.question("fr", candidates).contains("1. NewPipe"))
+    }
+
+    @Test
+    fun whenOfficialYoutubeIsDisabledRemainingAlternativesAreOfferedInOrder() {
+        val activeWithoutOfficial = apps.filterNot { it.packageName == YouTubeApps.OFFICIAL_PACKAGE }
+        val candidates = YouTubeApps.candidates(activeWithoutOfficial)
+        assertEquals(
+            listOf(
+                "com.example.youtubeprosammod",
+                "app.revanced.android.youtube",
+                "com.vanced.android.youtube",
+                "org.schabi.newpipe"
+            ),
+            candidates.map { it.packageName }
+        )
+        assertEquals("org.schabi.newpipe", YouTubeApps.selectChoice("4", candidates)?.packageName)
+        assertEquals("org.schabi.newpipe", YouTubeApps.selectChoice("NewPipe", candidates)?.packageName)
+    }
+
+    @Test
+    fun modifiedYoutubeCanBeUsedAloneWhenOfficialIsDisabled() {
+        val active = listOf(
+            InstalledApps.App("YouTube ReVanced", "app.revanced.android.youtube"),
+            InstalledApps.App("Spotify", "com.spotify.music")
+        )
+        val candidates = YouTubeApps.candidates(active)
+        assertEquals(listOf("app.revanced.android.youtube"), candidates.map { it.packageName })
     }
 
     @Test
@@ -80,6 +155,7 @@ class YouTubeAppsTest {
         val official = candidates[0]
         val pro = candidates[1]
         val revanced = candidates[2]
+        val newPipe = candidates[4]
 
         assertEquals(pro, YouTubeApps.selectChoice("2", candidates))
         assertEquals(pro, YouTubeApps.selectChoice("le 2", candidates))
@@ -90,6 +166,9 @@ class YouTubeAppsTest {
         assertEquals(pro, YouTubeApps.selectChoice("ikinci", candidates))
         assertEquals(revanced, YouTubeApps.selectChoice("3", candidates))
         assertEquals(official, YouTubeApps.selectChoice("1", candidates))
+        assertEquals(newPipe, YouTubeApps.selectChoice("5", candidates))
+        assertEquals(newPipe, YouTubeApps.selectChoice("NewPipe", candidates))
+        assertEquals(newPipe, YouTubeApps.selectChoice("newpipe", candidates))
 
         assertEquals(pro, YouTubeApps.selectChoice("YouTube Pro Sam Mod", candidates))
         assertEquals(pro, YouTubeApps.selectChoice("youtube pro sam mod", candidates))
