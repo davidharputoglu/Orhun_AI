@@ -323,8 +323,13 @@ object WriterPlan {
             line.startsWith("__") && line.endsWith("__") && line.length > 4 -> line.trim('_')
             Regex("^(?:\\d{1,2}[.)]|[IVXLC]+[.)])\\s+.+").matches(line) ->
                 line.replaceFirst(Regex("^(?:\\d{1,2}[.)]|[IVXLC]+[.)])\\s+"), "")
+            Regex("^(?i)(?:chapitre|section|partie|chapter|part)\\s+\\d+\\s*[:.\\-–—]\\s+.+").matches(line) -> line
             else -> return null
         }.trim().trim('*', '_', ':', ' ').trim()
+            .replaceFirst(
+                Regex("^(?i)(?:chapitre|section|partie|chapter|part)\\s+\\d+\\s*[:.\\-–—]\\s*"),
+                ""
+            ).trim().trim('*', '_', ':', ' ').trim()
         if (extracted.length !in 2..100) return null
         if (extracted.split(Regex("\\s+")).size > 14) return null
         return extracted
@@ -372,8 +377,9 @@ object WriterPlan {
         if (wa.isEmpty() || wb.isEmpty()) return false
         val common = wa.count { word -> wb.any { titleWordMatches(word, it) } }
         val minSize = minOf(wa.size, wb.size)
-        if (common >= minSize) return true
-        return minSize >= 3 && common >= minSize - 1 && common * 2 >= maxOf(wa.size, wb.size)
+        val maxSize = maxOf(wa.size, wb.size)
+        if (common >= minSize) return common * 2 >= maxSize
+        return minSize >= 3 && common >= minSize - 1 && common * 2 >= maxSize
     }
 
     /**
@@ -386,21 +392,34 @@ object WriterPlan {
         styleInstruction: String = "",
         userPrompt: String = ""
     ): String {
-        var lines = cleanLocalPiece(piece, written, styleInstruction, userPrompt)
-            .lines().toMutableList()
-        val existingTitles = extractSectionTitles(written)
-        while (lines.isNotEmpty()) {
-            val first = lines.first().trim()
-            if (first.isEmpty()) {
-                lines.removeAt(0)
+        val lines = cleanLocalPiece(piece, written, styleInstruction, userPrompt).lines()
+        val existingTitles = extractSectionTitles(written).toMutableList()
+        val keptLines = mutableListOf<String>()
+        var skippingDuplicateSection = false
+        for (line in lines) {
+            val title = titleFromLine(line)
+            if (title != null) {
+                val exactDuplicate = existingTitles.any {
+                    normalizeTitle(it) == normalizeTitle(title)
+                }
+                if (exactDuplicate) {
+                    // Section identique déjà écrite : retirer le titre et son contenu jusqu'au titre suivant.
+                    skippingDuplicateSection = true
+                    continue
+                }
+                if (existingTitles.any { sameTitle(it, title) }) {
+                    // Titre voisin : retirer seulement le titre, garder le nouveau contenu.
+                    skippingDuplicateSection = false
+                    continue
+                }
+                existingTitles.add(title)
+                skippingDuplicateSection = false
+                keptLines.add(line)
                 continue
             }
-            val title = titleFromLine(first) ?: break
-            if (existingTitles.any { sameTitle(it, title) }) {
-                lines.removeAt(0)
-            } else break
+            if (!skippingDuplicateSection) keptLines.add(line)
         }
-        var text = lines.joinToString("\n").trim()
+        var text = keptLines.joinToString("\n").trim()
         val existingParagraphs = written.split(Regex("\\n\\s*\\n"))
             .map { normalSpace(it) }
             .filter { it.length >= 40 }

@@ -297,6 +297,35 @@ class WriterPlanTest {
     }
 
     @Test
+    fun cleanOnlinePieceRemovesDuplicateChapterSectionsAnywhere() {
+        val written = "## Chapitre 1 : L'Éolien\n\nLes éoliennes transforment le vent.\n\n" +
+            "## Chapitre 2 : L'Hydraulique\n\nLes barrages stockent l'eau."
+        val piece = "Chapitre 2 : L'Hydraulique\n\nTexte répété sur l'eau.\n\n" +
+            "## Chapitre 3 : La Biomasse\n\nLa biomasse vient des résidus agricoles."
+        assertEquals(
+            "## Chapitre 3 : La Biomasse\n\nLa biomasse vient des résidus agricoles.",
+            WriterPlan.cleanOnlinePiece(piece, written)
+        )
+        val withProse = "Paragraphe éolien inédit.\n\n## L'Hydraulique\n\nTexte répété.\n\n" +
+            "## Géothermie\n\nLa chaleur du sol est exploitée."
+        assertEquals(
+            "Paragraphe éolien inédit.\n\n## Géothermie\n\nLa chaleur du sol est exploitée.",
+            WriterPlan.cleanOnlinePiece(withProse, written)
+        )
+        assertEquals(
+            listOf("L'Éolien", "L'Hydraulique"),
+            WriterPlan.extractSectionTitles(written)
+        )
+        val report = "# Rapport sur les énergies : Éolien, Hydraulique et Biomasse\n\n" +
+            "## Chapitre 1 : L'Éolien\n\nLes éoliennes transforment le vent."
+        assertEquals(
+            "# Rapport sur les énergies : Éolien, Hydraulique et Biomasse\n\n" +
+                "## Chapitre 1 : L'Éolien\n\nLes éoliennes transforment le vent.",
+            WriterPlan.cleanOnlinePiece(report, written = "")
+        )
+    }
+
+    @Test
     fun cleanOnlinePieceRemovesNeighboringThemeHeadings() {
         val writtenWind = "## Éolien\n\nLes éoliennes transforment le vent."
         val pieceWind = "## Énergie éolienne\n\nLes éoliennes offshore sont puissantes.\n\n" +
