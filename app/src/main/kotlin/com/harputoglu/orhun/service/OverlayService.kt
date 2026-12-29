@@ -43,6 +43,7 @@ import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.ai.ModelAdvisor
+import com.harputoglu.orhun.ai.OnlineConsentGate
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.entity.ChatEntity
@@ -60,8 +61,10 @@ import com.harputoglu.orhun.util.HabitStore
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.LanguagePacks
+import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VoiceReplyPolicy
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,6 +103,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     private var revealJob: Job? = null
     private var answerJob: Job? = null
     private var answerSeq = 0L
+    private var pendingConsent: CompletableDeferred<Boolean>? = null
     private var activeLocalGenerationId: Long? = null
     @Volatile
     private var lastRangeAt: Long = 0L
@@ -219,6 +223,8 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                             },
                             onSend = { text -> submitText(text) },
                             onStop = { stopGeneration() },
+                            onAllowOnline = { resolveConsent(true) },
+                            onRefuseOnline = { resolveConsent(false) },
                             onMic = { launchVoiceInput() },
                             onClosePanels = { closePanels() },
                             onCycleSize = { cycleSize() },
@@ -242,18 +248,23 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
         view.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_OUTSIDE) {
-                closePanels()
+                if (RobotState.consentOpen) resolveConsent(false) else closePanels()
             }
             false
         }
 
         view.setOnKeyListener { _, keyCode, event ->
             if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                if (RobotState.inputOpen || RobotState.menuOpen) {
-                    closePanels()
-                    true
-                } else {
-                    false
+                when {
+                    RobotState.consentOpen -> {
+                        resolveConsent(false)
+                        true
+                    }
+                    RobotState.inputOpen || RobotState.menuOpen -> {
+                        closePanels()
+                        true
+                    }
+                    else -> false
                 }
             } else {
                 false
@@ -348,6 +359,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     }
 
     private fun openInput(prefilled: String? = null) {
+        resolveConsent(false)
         revealJob?.cancel()
         RobotState.menuOpen = false
         RobotState.inputOpen = true
@@ -360,6 +372,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     }
 
     private fun openMenu() {
+        resolveConsent(false)
         revealJob?.cancel()
         RobotState.inputOpen = false
         RobotState.menuOpen = true
@@ -377,9 +390,19 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         setFocusable(false)
     }
 
+    /** Répond à la demande d'accord de l'IA en ligne, ou l'annule si [allow] est faux. */
+    private fun resolveConsent(allow: Boolean) {
+        val decision = pendingConsent ?: return
+        pendingConsent = null
+        RobotState.hideConsent()
+        composeView?.postDelayed({ clampPanel() }, 120)
+        decision.complete(allow)
+    }
+
     /** Arrête la génération en cours depuis le bouton Arrêter du robot. */
     private fun stopGeneration() {
-        if (!RobotState.thinking && answerJob?.isActive != true) return
+        if (!RobotState.thinking && !RobotState.consentOpen && answerJob?.isActive != true) return
+        resolveConsent(false)
         answerSeq++
         val job = answerJob
         answerJob = null
@@ -402,6 +425,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         if (text.isEmpty()) return
         val speakReply = VoiceReplyPolicy.shouldSpeak(fromVoice, prefs.speakReplies)
         revealJob?.cancel()
+        resolveConsent(false)
         // Arrête une génération précédente encore en cours avant d'en lancer une nouvelle.
         answerJob?.let { job ->
             if (job.isActive) {
@@ -460,11 +484,50 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             val model = withContext(Dispatchers.IO) {
                 runCatching { LlmEngine.installedModel(this@OverlayService) }.getOrNull()
             }
-            val onlineAllowed = withContext(Dispatchers.IO) {
-                runCatching { OnlineLlm.isFallbackAllowed(this@OverlayService, prefs) }.getOrDefault(false)
+            val onlineEnabled = withContext(Dispatchers.IO) {
+                runCatching { OnlineLlm.isEnabled(this@OverlayService) }.getOrDefault(false)
             }
-            if (model == null && !onlineAllowed) {
-                val answer = localizedString(R.string.ai_not_installed)
+            val hasOnlineAccount = withContext(Dispatchers.IO) {
+                runCatching { OnlineLlm.configuredServices(this@OverlayService).isNotEmpty() }.getOrDefault(false)
+            }
+            val onlineConsent = OnlineConsentGate(
+                onlineEnabled = onlineEnabled,
+                hasAccount = hasOnlineAccount,
+                incognito = prefs.incognito,
+                mode = prefs.internetMode,
+                consent = prefs.internetConsent,
+                childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
+            )
+            suspend fun ensureOnlineConsent(): Boolean {
+                if (onlineConsent.canUse) return true
+                if (!onlineConsent.shouldAsk()) return false
+                val decision = CompletableDeferred<Boolean>()
+                pendingConsent = decision
+                RobotState.showConsent(prefs.internetMode == UserPreferences.INTERNET_ASK)
+                setFocusable(false)
+                composeView?.postDelayed({ clampPanel() }, 120)
+                val accepted = try {
+                    decision.await()
+                } finally {
+                    if (pendingConsent === decision) pendingConsent = null
+                    RobotState.hideConsent()
+                    composeView?.postDelayed({ clampPanel() }, 120)
+                }
+                if (!isActive || answerSeq != seq || !accepted) {
+                    if (!accepted) onlineConsent.refuse()
+                    return false
+                }
+                withContext(Dispatchers.IO) {
+                    if (!prefs.internetConsent) prefs.internetConsent = true
+                }
+                onlineConsent.approve()
+                return onlineConsent.canUse
+            }
+            if (model == null && !ensureOnlineConsent()) {
+                val answer = localizedString(
+                    if (onlineConsent.refused) R.string.online_ai_no_model_consent
+                    else R.string.ai_not_installed
+                )
                 withContext(Dispatchers.IO) {
                     keep("user", text)
                     keep("orhun", answer)
@@ -491,15 +554,18 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 val profile = withContext(Dispatchers.IO) {
                     runCatching { DeviceProfiles.collect(this@OverlayService) }.getOrNull()
                 }
-                val preferOnline = onlineAllowed && runCatching {
+                val preferOnline = onlineConsent.canTry && runCatching {
                     OnlineLlm.isOnlineFirst(this@OverlayService)
                 }.getOrDefault(false)
                 val slowLocal = model != null && profile != null &&
                     ModelAdvisor.isSlowOnDevice(profile, model)
-                val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
+                val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineConsent.canTry, preferOnline, slowLocal)
                 var localTimedOut = false
 
                 suspend fun runOnline(): GenerateResult {
+                    if (!ensureOnlineConsent()) {
+                        return GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
+                    }
                     if (onlineFirst || localTimedOut) {
                         RobotState.statusMessage = localizedString(R.string.ai_thinking)
                         RobotState.writtenChars = Int.MAX_VALUE
@@ -509,7 +575,14 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         runCatching {
                             val system = buildOnlineSystemPrompt(incognito)
                             val service = OnlineLlm.chooseServiceId(this@OverlayService, OnlineLlm.AUTO_ID, text)
-                            OnlineLlm.generate(this@OverlayService, prefs, system, history, serviceId = service) { piece ->
+                            OnlineLlm.generate(
+                                context = this@OverlayService,
+                                prefs = prefs,
+                                systemPrompt = system,
+                                history = history,
+                                serviceId = service,
+                                askApproved = onlineConsent.askApproved
+                            ) { piece ->
                                 handler.post {
                                     if (answerSeq == seq && RobotState.thinking) {
                                         streamAnswer(piece)
@@ -523,7 +596,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
                 suspend fun runLocal(): GenerateResult {
                     val sb = StringBuilder()
-                    val localLimit = if (onlineAllowed && !onlineFirst) ROBOT_ONLINE_FALLBACK_MS else ROBOT_LOCAL_TIMEOUT_MS
+                    val localLimit = if (onlineConsent.canTry && !onlineFirst) ROBOT_ONLINE_FALLBACK_MS else ROBOT_LOCAL_TIMEOUT_MS
                     val generationId = LlmEngine.newGenerationId()
                     activeLocalGenerationId = generationId
                     val timeoutJob = launch {
@@ -567,15 +640,23 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                         online
                     } else {
                         val local = runLocal()
-                        if (local.text.isNotBlank()) local else AiErrors.preferredFailure(online, local)
+                        when {
+                            local.text.isNotBlank() -> local
+                            onlineConsent.refused -> local
+                            else -> AiErrors.preferredFailure(online, local)
+                        }
                     }
                 } else if (model != null) {
                     val local = runLocal()
                     if (!isActive || answerSeq != seq) return@launch
-                    if (!local.cancelled && local.text.isBlank() && onlineAllowed) {
+                    if (!local.cancelled && local.text.isBlank() && onlineConsent.canTry) {
                         val online = runOnline()
                         if (!isActive || answerSeq != seq) return@launch
-                        if (online.text.isNotBlank()) online else AiErrors.preferredFailure(online, local)
+                        when {
+                            online.text.isNotBlank() -> online
+                            onlineConsent.refused -> local
+                            else -> AiErrors.preferredFailure(online, local)
+                        }
                     } else {
                         local
                     }
@@ -714,6 +795,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     }
 
     private fun launchVoiceInput() {
+        resolveConsent(false)
         val intent = Intent(this, VoiceInputActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -726,6 +808,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
     }
 
     private fun openSettings(openImagePicker: Boolean = false) {
+        resolveConsent(false)
         val intent = Intent(this, HomeActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(HomeActivity.EXTRA_TAB, HomeActivity.TAB_SETTINGS)
@@ -804,6 +887,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
 
     override fun onDestroy() {
         super.onDestroy()
+        resolveConsent(false)
         isRunning = false
         runCatching { savePosition() }
         runCatching { prefs.prefs.unregisterOnSharedPreferenceChangeListener(prefsListener) }

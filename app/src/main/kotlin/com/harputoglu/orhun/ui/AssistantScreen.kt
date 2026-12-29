@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -99,6 +100,7 @@ import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.ai.ModelAdvisor
 import com.harputoglu.orhun.ai.ModelCatalog
 import com.harputoglu.orhun.ai.ModelInfo
+import com.harputoglu.orhun.ai.OnlineConsentGate
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.ai.SttModel
@@ -117,6 +119,7 @@ import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.StyleStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -132,6 +135,11 @@ private const val ASSISTANT_ONLINE_FALLBACK_MS = 20_000L
 private fun formatMo(bytes: Long): String = "${bytes / 1_000_000} MB"
 
 private data class ChatLine(val key: String, val sender: String, val message: String)
+
+private data class PendingOnlineConsent(
+    val decision: CompletableDeferred<Boolean>,
+    val askMode: Boolean
+)
 
 @Composable
 fun AssistantScreen() {
@@ -177,6 +185,7 @@ fun AssistantScreen() {
         )
     }
     var showHand by remember { mutableStateOf(false) }
+    var pendingOnlineConsent by remember { mutableStateOf<PendingOnlineConsent?>(null) }
     DisposableEffect(Unit) { onDispose { speech.shutdown() } }
 
     var onlineServices by remember { mutableStateOf(emptyList<com.harputoglu.orhun.ai.OnlineService>()) }
@@ -289,9 +298,48 @@ fun AssistantScreen() {
                 return@launch
             }
             val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
-            val onlineAllowed = OnlineLlm.isFallbackAllowed(context, prefs)
-            if (model == null && !onlineAllowed) {
-                val answer = context.getString(R.string.ai_not_installed)
+            val onlineEnabled = withContext(Dispatchers.IO) {
+                runCatching { OnlineLlm.isEnabled(context) }.getOrDefault(false)
+            }
+            val hasOnlineAccount = withContext(Dispatchers.IO) {
+                runCatching { OnlineLlm.configuredServices(context).isNotEmpty() }.getOrDefault(false)
+            }
+            val onlineConsent = OnlineConsentGate(
+                onlineEnabled = onlineEnabled,
+                hasAccount = hasOnlineAccount,
+                incognito = incognitoNow,
+                mode = prefs.internetMode,
+                consent = prefs.internetConsent,
+                childRestricted = childNow
+            )
+            suspend fun ensureOnlineConsent(): Boolean {
+                if (onlineConsent.canUse) return true
+                if (!onlineConsent.shouldAsk()) return false
+                val decision = CompletableDeferred<Boolean>()
+                pendingOnlineConsent = PendingOnlineConsent(
+                    decision = decision,
+                    askMode = prefs.internetMode == UserPreferences.INTERNET_ASK
+                )
+                val accepted = try {
+                    decision.await()
+                } finally {
+                    pendingOnlineConsent = null
+                }
+                if (stopRequested || !accepted) {
+                    if (!accepted) onlineConsent.refuse()
+                    return false
+                }
+                withContext(Dispatchers.IO) {
+                    if (!prefs.internetConsent) prefs.internetConsent = true
+                }
+                onlineConsent.approve()
+                return onlineConsent.canUse
+            }
+            if (model == null && !ensureOnlineConsent()) {
+                val answer = context.getString(
+                    if (onlineConsent.refused) R.string.online_ai_no_model_consent
+                    else R.string.ai_not_installed
+                )
                 keep("user", text)
                 keep("orhun", answer)
                 streaming = null
@@ -306,6 +354,9 @@ fun AssistantScreen() {
                 .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }) +
                 ChatTurn("user", text)
             suspend fun generateOnline(): GenerateResult {
+                if (!onlineConsent.canUse) {
+                    return GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
+                }
                 streaming = ""
                 val autoOnline = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
                 val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
@@ -314,7 +365,14 @@ fun AssistantScreen() {
                 }
                 var onlineResult = GenerateResult("", errorCode = -31)
                 val job = scope.launch(Dispatchers.IO) {
-                    onlineResult = OnlineLlm.generate(context, prefs, system, history, serviceId = onlineService) { piece ->
+                    onlineResult = OnlineLlm.generate(
+                        context = context,
+                        prefs = prefs,
+                        systemPrompt = system,
+                        history = history,
+                        serviceId = onlineService,
+                        askApproved = onlineConsent.askApproved
+                    ) { piece ->
                         mainHandler.post { if (!stopRequested) streaming = piece }
                     }
                 }
@@ -332,9 +390,9 @@ fun AssistantScreen() {
                 }
                 return onlineResult
             }
-            val preferOnline = onlineAllowed && OnlineLlm.isOnlineFirst(context)
+            val preferOnline = onlineConsent.canTry && OnlineLlm.isOnlineFirst(context)
             val slowLocal = model != null && ModelAdvisor.isSlowOnDevice(profile, model)
-            val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
+            val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineConsent.canTry, preferOnline, slowLocal)
             var localTimedOut = false
             suspend fun runLocal(): GenerateResult {
                 streaming = ""
@@ -342,7 +400,7 @@ fun AssistantScreen() {
                 val generationId = LlmEngine.newGenerationId()
                 localGenerationId = generationId
                 // Même délai que le robot : 45 s, ou 20 s si l'IA en ligne peut prendre le relais.
-                val localLimit = if (onlineAllowed && !onlineFirst) ASSISTANT_ONLINE_FALLBACK_MS else ASSISTANT_LOCAL_TIMEOUT_MS
+                val localLimit = if (onlineConsent.canTry && !onlineFirst) ASSISTANT_ONLINE_FALLBACK_MS else ASSISTANT_LOCAL_TIMEOUT_MS
                 val timeoutJob = launch {
                     delay(localLimit)
                     if (!stopRequested) {
@@ -365,37 +423,47 @@ fun AssistantScreen() {
             // IA en ligne d'abord si l'utilisateur l'a demandé ou si le modèle local est lent
             // sur cet appareil ; sinon modèle local d'abord, puis IA en ligne en secours.
             val result: GenerateResult = if (onlineFirst) {
-                val online = generateOnline()
+                val online = if (ensureOnlineConsent()) generateOnline() else null
                 when {
                     stopRequested -> GenerateResult("", cancelled = true)
-                    online.text.isNotBlank() -> online
+                    online != null && online.text.isNotBlank() -> online
                     model != null -> {
                         val local = runLocal()
                         val localNorm = if (localTimedOut && local.cancelled) {
                             GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
                         } else local
-                        if (localNorm.text.isNotBlank()) localNorm
-                        else AiErrors.preferredFailure(online, localNorm)
+                        if (localNorm.text.isNotBlank()) {
+                            localNorm
+                        } else if (online != null && !onlineConsent.refused) {
+                            AiErrors.preferredFailure(online, localNorm)
+                        } else {
+                            localNorm
+                        }
                     }
-                    else -> online
+                    else -> online ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
                 }
             } else if (model != null) {
                 val local = runLocal()
                 val localNorm = if (localTimedOut && local.cancelled) {
                     GenerateResult("", errorCode = GenerateResult.ERROR_TIMEOUT)
                 } else local
-                if (!stopRequested && !localNorm.cancelled && onlineAllowed && localNorm.text.isBlank()) {
-                    val online = generateOnline()
-                    when {
-                        stopRequested -> GenerateResult("", cancelled = true)
-                        online.text.isNotBlank() -> online
-                        else -> AiErrors.preferredFailure(online, localNorm)
+                if (!stopRequested && !localNorm.cancelled && onlineConsent.canTry && localNorm.text.isBlank()) {
+                    if (ensureOnlineConsent()) {
+                        val online = generateOnline()
+                        when {
+                            stopRequested -> GenerateResult("", cancelled = true)
+                            online.text.isNotBlank() -> online
+                            else -> AiErrors.preferredFailure(online, localNorm)
+                        }
+                    } else {
+                        localNorm
                     }
                 } else {
                     localNorm
                 }
             } else {
-                val online = generateOnline()
+                val online = if (ensureOnlineConsent()) generateOnline()
+                    else GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
                 if (stopRequested) GenerateResult("", cancelled = true) else online
             }
             val rawAnswer = result.text.ifBlank { AiErrors.message(context, result) }
@@ -713,6 +781,31 @@ fun AssistantScreen() {
         HandwritingDialog(
             onCharacter = { ch -> input = (input + ch).take(2000) },
             onDismiss = { showHand = false }
+        )
+    }
+
+    pendingOnlineConsent?.let { consent ->
+        AlertDialog(
+            onDismissRequest = { consent.decision.complete(false) },
+            title = { Text(stringResource(R.string.online_ai_consent_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (consent.askMode) R.string.online_ai_consent_ask
+                        else R.string.online_ai_consent_general
+                    )
+                )
+            },
+            confirmButton = {
+                Button(onClick = { consent.decision.complete(true) }) {
+                    Text(stringResource(R.string.online_ai_consent_allow))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { consent.decision.complete(false) }) {
+                    Text(stringResource(R.string.online_ai_consent_refuse))
+                }
+            }
         )
     }
 }

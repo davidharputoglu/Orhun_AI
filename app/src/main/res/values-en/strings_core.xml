@@ -162,6 +162,12 @@
     <string name="writer_online_consent_general">Orhun will send your request to the chosen online account for this writing.</string>
     <string name="writer_online_consent_allow">Allow</string>
     <string name="writer_online_consent_refuse">Refuse</string>
+    <string name="online_ai_consent_title">Allow online AI?</string>
+    <string name="online_ai_consent_ask">Internet is in “Ask every time” mode. Orhun will send your request to the chosen online account for this answer.</string>
+    <string name="online_ai_consent_general">Orhun will send your request to the chosen online account for this answer.</string>
+    <string name="online_ai_consent_allow">Allow</string>
+    <string name="online_ai_consent_refuse">Refuse</string>
+    <string name="online_ai_no_model_consent">No local model is installed and you did not allow internet access. Install a model or allow internet access.</string>
     <string name="writer_incomplete_title">Incomplete document</string>
     <string name="writer_incomplete_failed">Online writing stopped before the end. The document is incomplete.</string>
     <string name="writer_incomplete_short">The document is shorter than requested: %1$d words out of %2$d requested.</string>

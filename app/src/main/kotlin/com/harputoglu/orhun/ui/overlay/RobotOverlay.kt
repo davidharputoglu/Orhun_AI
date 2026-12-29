@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -88,6 +89,8 @@ fun RobotOverlay(
     onLongPressRobot: () -> Unit,
     onSend: (String) -> Unit,
     onStop: () -> Unit,
+    onAllowOnline: () -> Unit,
+    onRefuseOnline: () -> Unit,
     onMic: () -> Unit,
     onClosePanels: () -> Unit,
     onCycleSize: () -> Unit,
@@ -172,6 +175,51 @@ fun RobotOverlay(
                             contentDescription = stringResource(R.string.ai_thinking),
                             showBackground = false
                         )
+                    }
+                }
+            }
+        }
+
+        if (RobotState.consentOpen) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 4.dp,
+                shadowElevation = 8.dp,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(288.dp)
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.online_ai_consent_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            if (RobotState.consentAskMode) R.string.online_ai_consent_ask
+                            else R.string.online_ai_consent_general
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onRefuseOnline) {
+                            Text(stringResource(R.string.online_ai_consent_refuse))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(onClick = onAllowOnline) {
+                            Text(stringResource(R.string.online_ai_consent_allow))
+                        }
                     }
                 }
             }

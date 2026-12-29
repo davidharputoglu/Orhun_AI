@@ -40,6 +40,23 @@ object RobotState {
     var userMessage by mutableStateOf<String?>(null)
     /** Nombre de caractères de la réponse déjà écrits dans la bulle (Int.MAX_VALUE = tout le texte). */
     var writtenChars by mutableIntStateOf(Int.MAX_VALUE)
+    /** Vrai quand le robot demande l'accord avant d'utiliser l'IA en ligne. */
+    var consentOpen by mutableStateOf(false)
+        private set
+    /** Vrai si le texte d'accord vient du mode « Demander à chaque fois ». */
+    var consentAskMode by mutableStateOf(false)
+        private set
+
+    fun showConsent(askMode: Boolean) {
+        menuOpen = false
+        inputOpen = false
+        consentAskMode = askMode
+        consentOpen = true
+    }
+
+    fun hideConsent() {
+        consentOpen = false
+    }
 
     fun loadFrom(prefs: UserPreferences) {
         sizeDp = UserPreferences.effectiveRobotSizeDp(prefs.robotSize, prefs.robotSizeDp)
@@ -66,6 +83,8 @@ object RobotState {
         menuOpen = false
         inputOpen = false
         inputText = ""
+        consentOpen = false
+        consentAskMode = false
         dismissDialogue()
     }
 }

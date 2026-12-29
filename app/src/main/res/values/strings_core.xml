@@ -162,6 +162,12 @@
     <string name="writer_online_consent_general">Orhun va envoyer votre demande au compte en ligne choisi pour cette rédaction.</string>
     <string name="writer_online_consent_allow">Autoriser</string>
     <string name="writer_online_consent_refuse">Refuser</string>
+    <string name="online_ai_consent_title">Autoriser l’IA en ligne ?</string>
+    <string name="online_ai_consent_ask">Internet est en mode « Demander à chaque fois ». Orhun va envoyer votre demande au compte en ligne choisi pour cette réponse.</string>
+    <string name="online_ai_consent_general">Orhun va envoyer votre demande au compte en ligne choisi pour cette réponse.</string>
+    <string name="online_ai_consent_allow">Autoriser</string>
+    <string name="online_ai_consent_refuse">Refuser</string>
+    <string name="online_ai_no_model_consent">Aucun modèle local n’est installé et vous n’avez pas autorisé l’accès à internet. Installez un modèle ou autorisez l’accès à internet.</string>
     <string name="writer_incomplete_title">Document incomplet</string>
     <string name="writer_incomplete_failed">La rédaction en ligne s’est arrêtée avant la fin. Le document est incomplet.</string>
     <string name="writer_incomplete_short">Le document est plus court que demandé : %1$d mots sur %2$d demandés.</string>

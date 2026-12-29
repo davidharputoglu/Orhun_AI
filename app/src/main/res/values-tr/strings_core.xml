@@ -162,6 +162,12 @@
     <string name="writer_online_consent_general">Orhun bu yazma için isteğinizi seçilen çevrimiçi hesaba gönderecek.</string>
     <string name="writer_online_consent_allow">İzin ver</string>
     <string name="writer_online_consent_refuse">Reddet</string>
+    <string name="online_ai_consent_title">Çevrimiçi YZ’ye izin verilsin mi?</string>
+    <string name="online_ai_consent_ask">İnternet « Her seferinde sor » modunda. Orhun bu yanıt için isteğinizi seçilen çevrimiçi hesaba gönderecek.</string>
+    <string name="online_ai_consent_general">Orhun bu yanıt için isteğinizi seçilen çevrimiçi hesaba gönderecek.</string>
+    <string name="online_ai_consent_allow">İzin ver</string>
+    <string name="online_ai_consent_refuse">Reddet</string>
+    <string name="online_ai_no_model_consent">Yerel model yüklü değil ve internet erişimine izin vermediniz. Bir model yükleyin veya internet erişimine izin verin.</string>
     <string name="writer_incomplete_title">Belge eksik</string>
     <string name="writer_incomplete_failed">Çevrimiçi yazma bitmeden durdu. Belge eksik.</string>
     <string name="writer_incomplete_short">Belge istenenden kısa: %1$d / %2$d kelime.</string>
