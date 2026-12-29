@@ -297,6 +297,40 @@ class WriterPlanTest {
     }
 
     @Test
+    fun cleanOnlinePieceRemovesNeighboringThemeHeadings() {
+        val writtenWind = "## Éolien\n\nLes éoliennes transforment le vent."
+        val pieceWind = "## Énergie éolienne\n\nLes éoliennes offshore sont puissantes.\n\n" +
+            "## Énergie hydraulique\n\nLes barrages stockent l'eau."
+        assertEquals(
+            "Les éoliennes offshore sont puissantes.\n\n" +
+                "## Énergie hydraulique\n\nLes barrages stockent l'eau.",
+            WriterPlan.cleanOnlinePiece(pieceWind, writtenWind)
+        )
+        val writtenEnergy = "## Énergie éolienne\n\nLes éoliennes transforment le vent."
+        val pieceShort = "## Éolien\n\nLes éoliennes offshore sont puissantes."
+        assertEquals(
+            "Les éoliennes offshore sont puissantes.",
+            WriterPlan.cleanOnlinePiece(pieceShort, writtenEnergy)
+        )
+    }
+
+    @Test
+    fun cleanOnlinePieceRemovesNeighboringAquamarineHeadings() {
+        val written = "## Aigue-marine\n\nL'aigue-marine est une pierre bleue."
+        val piece = "## Bienfaits de l'aigue-marine\n\nElle apaise les tensions.\n\n" +
+            "## Énergie hydraulique\n\nLes barrages stockent l'eau."
+        assertEquals(
+            "Elle apaise les tensions.\n\n## Énergie hydraulique\n\nLes barrages stockent l'eau.",
+            WriterPlan.cleanOnlinePiece(piece, written)
+        )
+        val stonePiece = "## La pierre aigue-marine\n\nElle est extraite au Brésil."
+        assertEquals(
+            "Elle est extraite au Brésil.",
+            WriterPlan.cleanOnlinePiece(stonePiece, written)
+        )
+    }
+
+    @Test
     fun cleanLocalPieceRemovesRepeatedTailAndParasitePhrases() {
         val written = "Le début du rapport est déjà écrit."
         val piece = "Bien sûr ! Voici la suite :\nLe début du rapport est déjà écrit. La suite utile.\n" +

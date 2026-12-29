@@ -355,6 +355,14 @@ object WriterPlan {
     private fun titleWords(text: String): Set<String> =
         normalizeTitle(text).split(' ').filter { it.length >= 3 && it !in titleStopWords }.toSet()
 
+    /** Vrai si deux mots de titre sont identiques ou de même racine (éolien/éolienne). */
+    private fun titleWordMatches(a: String, b: String): Boolean {
+        if (a == b) return true
+        val short = if (a.length <= b.length) a else b
+        val long = if (a.length <= b.length) b else a
+        return short.length >= 5 && long.startsWith(short)
+    }
+
     private fun sameTitle(a: String, b: String): Boolean {
         val na = normalizeTitle(a)
         val nb = normalizeTitle(b)
@@ -362,7 +370,7 @@ object WriterPlan {
         val wa = titleWords(a)
         val wb = titleWords(b)
         if (wa.isEmpty() || wb.isEmpty()) return false
-        val common = wa.intersect(wb).size
+        val common = wa.count { word -> wb.any { titleWordMatches(word, it) } }
         val minSize = minOf(wa.size, wb.size)
         if (common >= minSize) return true
         return minSize >= 3 && common >= minSize - 1 && common * 2 >= maxOf(wa.size, wb.size)
