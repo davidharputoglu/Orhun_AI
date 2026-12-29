@@ -119,6 +119,7 @@ import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.IncognitoMemory
 import com.harputoglu.orhun.util.StyleStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -186,6 +187,15 @@ fun AssistantScreen() {
     }
     var showHand by remember { mutableStateOf(false) }
     var pendingOnlineConsent by remember { mutableStateOf<PendingOnlineConsent?>(null) }
+    suspend fun askOnlineConsent(askMode: Boolean): Boolean = withContext(Dispatchers.Main.immediate) {
+        val decision = CompletableDeferred<Boolean>()
+        pendingOnlineConsent = PendingOnlineConsent(decision = decision, askMode = askMode)
+        try {
+            decision.await()
+        } finally {
+            pendingOnlineConsent = null
+        }
+    }
     DisposableEffect(Unit) { onDispose { speech.shutdown() } }
 
     var onlineServices by remember { mutableStateOf(emptyList<com.harputoglu.orhun.ai.OnlineService>()) }
@@ -281,11 +291,23 @@ fun AssistantScreen() {
             }
             var routed = withContext(Dispatchers.IO) {
                 runCatching { com.harputoglu.orhun.util.ScenarioExecutor.runForAiNameMentioned(context.applicationContext, prefs, text) }
-                runCatching { CommandRouter.handle(context, prefs, text) }.getOrNull()
+                try {
+                    CommandRouter.handle(context, prefs, text) { askMode -> askOnlineConsent(askMode) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
             }
             if (routed == null) {
                 routed = withContext(Dispatchers.IO) {
-                    runCatching { AiActionRouter.handle(context, prefs, text) }.getOrNull()
+                    try {
+                        AiActionRouter.handle(context, prefs, text) { askMode -> askOnlineConsent(askMode) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
                 }
             }
             if (routed != null) {

@@ -5,6 +5,8 @@ import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.OnlineConsentGate
+import com.harputoglu.orhun.ai.OnlineConsentPrompt
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.entity.NoteEntity
@@ -18,6 +20,47 @@ import kotlinx.coroutines.withContext
  * sinon [instruction] décrit le texte à rédiger (« fais-moi un résumé de… »).
  */
 data class AiNoteRequest(val instruction: String, val directContent: String? = null)
+
+/** Résultat d’une tentative de rédaction de note (modèle local ou IA en ligne). */
+internal data class NoteAiContent(val content: String, val aiReady: Boolean, val refused: Boolean)
+
+/**
+ * Essaie le modèle local et l'IA en ligne dans l'ordre demandé.
+ * L'accord en ligne n'est demandé que lorsque l'IA en ligne est réellement nécessaire.
+ */
+internal suspend fun generateNoteContent(
+    hasLocalModel: Boolean,
+    onlineConsent: OnlineConsentGate,
+    preferOnline: Boolean,
+    promptOnlineConsent: OnlineConsentPrompt,
+    generateLocal: suspend () -> String,
+    generateOnline: suspend () -> String
+): NoteAiContent {
+    var content = ""
+    var aiReady = false
+    suspend fun tryOnline() {
+        if (!onlineConsent.requestConsent(prompt = promptOnlineConsent)) return
+        aiReady = true
+        content = generateOnline().trim()
+    }
+    val onlineFirst = preferOnline && onlineConsent.canTry
+    if (onlineFirst) tryOnline()
+    if (content.isEmpty() && hasLocalModel) {
+        aiReady = true
+        content = generateLocal().trim()
+    }
+    if (content.isEmpty() && !onlineFirst && onlineConsent.canTry && !onlineConsent.refused) {
+        tryOnline()
+    }
+    return NoteAiContent(content, aiReady, onlineConsent.refused)
+}
+
+/** Message à afficher quand aucune note n’a pu être rédigée. */
+internal fun noteFailureMessageRes(aiReady: Boolean, refused: Boolean): Int = when {
+    aiReady -> R.string.ai_note_failed
+    refused -> R.string.online_ai_no_model_consent
+    else -> R.string.ai_note_no_model
+}
 
 /**
  * Orhun AI écrit dans le bloc-notes : « écris un rapport ... dans mon bloc-notes »,
@@ -82,57 +125,84 @@ object AiNoteWriter {
     }
 
     /** Rédige (si besoin) puis enregistre la note ; retourne le message de confirmation. */
-    suspend fun write(context: Context, prefs: UserPreferences, request: AiNoteRequest): String =
+    suspend fun write(
+        context: Context,
+        prefs: UserPreferences,
+        request: AiNoteRequest,
+        onOnlineConsent: OnlineConsentPrompt = { false }
+    ): String =
         withContext(Dispatchers.IO) {
             val app = context.applicationContext
             if (prefs.incognito) return@withContext context.getString(R.string.incognito_save_blocked)
             var content = request.directContent?.trim().orEmpty()
             var aiReady = false
+            var onlineRefused = false
             if (content.isEmpty()) {
                 val model = runCatching { LlmEngine.installedModel(app) }.getOrNull()
-                val onlineAllowed = runCatching { OnlineLlm.isFallbackAllowed(app, prefs) }.getOrDefault(false)
-                val preferOnline = onlineAllowed && runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
-                suspend fun runOnline() {
-                    val service = runCatching {
-                        OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, request.instruction)
-                    }.getOrNull()
-                    if (service != null) {
-                        aiReady = true
-                        val system = PromptBuilder.systemPrompt(
-                            prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
-                        ) + " " + noteSystemHint(prefs.uiLanguage)
-                        val online = runCatching {
-                            OnlineLlm.generate(
+                val onlineEnabled = runCatching { OnlineLlm.isEnabled(app) }.getOrDefault(false)
+                val hasAccount = runCatching { OnlineLlm.configuredServices(app).isNotEmpty() }.getOrDefault(false)
+                val childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
+                val onlineConsent = OnlineConsentGate(
+                    onlineEnabled = onlineEnabled,
+                    hasAccount = hasAccount,
+                    incognito = prefs.incognito,
+                    mode = prefs.internetMode,
+                    consent = prefs.internetConsent,
+                    childRestricted = childRestricted
+                )
+                val preferOnline = runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
+                val consentPrompt: OnlineConsentPrompt = { askMode ->
+                    val accepted = onOnlineConsent(askMode)
+                    if (accepted && !prefs.internetConsent) prefs.internetConsent = true
+                    accepted
+                }
+                val outcome = generateNoteContent(
+                    hasLocalModel = model != null,
+                    onlineConsent = onlineConsent,
+                    preferOnline = preferOnline,
+                    promptOnlineConsent = consentPrompt,
+                    generateLocal = {
+                        val result = runCatching {
+                            LlmEngine.generate(
                                 context = app,
-                                prefs = prefs,
-                                systemPrompt = system,
-                                history = listOf(ChatTurn("user", request.instruction)),
-                                serviceId = service
+                                history = listOf(ChatTurn("user", notePrompt(prefs.uiLanguage, request.instruction))),
+                                maxTokens = prefs.aiMaxTokens,
+                                temperature = prefs.aiTemperature
                             )
                         }.getOrNull()
-                        content = online?.text?.trim().orEmpty()
+                        result?.text.orEmpty()
+                    },
+                    generateOnline = {
+                        val service = runCatching {
+                            OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, request.instruction)
+                        }.getOrNull()
+                        if (service == null) {
+                            ""
+                        } else {
+                            val system = PromptBuilder.systemPrompt(
+                                prefs.aiName, prefs.aiPersonality, prefs.uiLanguage, prefs.aiAppellations
+                            ) + " " + noteSystemHint(prefs.uiLanguage)
+                            val online = runCatching {
+                                OnlineLlm.generate(
+                                    context = app,
+                                    prefs = prefs,
+                                    systemPrompt = system,
+                                    history = listOf(ChatTurn("user", request.instruction)),
+                                    serviceId = service,
+                                    askApproved = onlineConsent.askApproved
+                                )
+                            }.getOrNull()
+                            online?.text.orEmpty()
+                        }
                     }
-                }
-                // IA en ligne d'abord si l'utilisateur l'a demandé ; sinon modèle local
-                // d'abord, puis IA en ligne en secours.
-                if (onlineAllowed && preferOnline) runOnline()
-                if (content.isEmpty() && model != null) {
-                    aiReady = true
-                    val result = runCatching {
-                        LlmEngine.generate(
-                            context = app,
-                            history = listOf(ChatTurn("user", notePrompt(prefs.uiLanguage, request.instruction))),
-                            maxTokens = prefs.aiMaxTokens,
-                            temperature = prefs.aiTemperature
-                        )
-                    }.getOrNull()
-                    content = result?.text?.trim().orEmpty()
-                }
-                if (content.isEmpty() && onlineAllowed && !preferOnline) runOnline()
+                )
+                content = outcome.content
+                aiReady = outcome.aiReady
+                onlineRefused = outcome.refused
             }
             if (content.isBlank()) {
                 return@withContext context.getString(
-                    if (aiReady) R.string.ai_note_failed else R.string.ai_note_no_model
+                    noteFailureMessageRes(aiReady = aiReady, refused = onlineRefused)
                 )
             }
             val title = makeTitle(request.instruction, content, context.getString(R.string.auto_note_default_title))

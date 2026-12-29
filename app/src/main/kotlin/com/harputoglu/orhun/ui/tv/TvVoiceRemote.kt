@@ -13,13 +13,17 @@ import com.harputoglu.orhun.ai.DeviceProfiles
 import com.harputoglu.orhun.ai.GenerateResult
 import com.harputoglu.orhun.ai.LlmEngine
 import com.harputoglu.orhun.ai.ModelAdvisor
+import com.harputoglu.orhun.ai.OnlineConsentGate
+import com.harputoglu.orhun.ai.OnlineConsentPrompt
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.ai.PromptBuilder
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
 import com.harputoglu.orhun.util.AiActionRouter
+import com.harputoglu.orhun.util.AppLocale
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.HabitStore
+import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VoiceLanguage
 import com.harputoglu.orhun.util.VoiceReplyPolicy
@@ -58,6 +62,70 @@ class TvAskSession {
         stopped = true
         localGenerationId?.let { LlmEngine.cancelGeneration(it) }
     }
+}
+
+/**
+ * Choisit entre modèle local et IA en ligne pour une demande TV.
+ * L'accord en ligne n'est demandé qu'au moment où l'IA en ligne est nécessaire.
+ */
+internal suspend fun generateTvAnswer(
+    hasLocalModel: Boolean,
+    onlineConsent: OnlineConsentGate,
+    preferOnline: Boolean,
+    slowLocal: Boolean,
+    isStopped: () -> Boolean,
+    promptOnlineConsent: OnlineConsentPrompt,
+    generateLocal: suspend () -> GenerateResult,
+    generateOnline: suspend () -> GenerateResult
+): GenerateResult {
+    suspend fun tryOnline(): GenerateResult? {
+        if (!onlineConsent.requestConsent(prompt = promptOnlineConsent)) return null
+        return generateOnline()
+    }
+    val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineConsent.canTry, preferOnline, slowLocal)
+    return if (onlineFirst) {
+        val online = tryOnline()
+        when {
+            isStopped() -> GenerateResult("", cancelled = true)
+            online != null && online.text.isNotBlank() -> online
+            hasLocalModel -> {
+                val local = generateLocal()
+                when {
+                    isStopped() -> GenerateResult("", cancelled = true)
+                    local.text.isNotBlank() -> local
+                    online == null || onlineConsent.refused -> local
+                    else -> AiErrors.preferredFailure(online, local)
+                }
+            }
+            else -> online ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
+        }
+    } else if (hasLocalModel) {
+        val local = generateLocal()
+        if (isStopped()) {
+            GenerateResult("", cancelled = true)
+        } else if (!local.cancelled && local.text.isBlank() && onlineConsent.canTry) {
+            val online = tryOnline()
+            when {
+                isStopped() -> GenerateResult("", cancelled = true)
+                online == null || onlineConsent.refused -> local
+                online.text.isNotBlank() -> online
+                else -> AiErrors.preferredFailure(online, local)
+            }
+        } else {
+            local
+        }
+    } else {
+        val online = tryOnline()
+        if (isStopped()) GenerateResult("", cancelled = true)
+        else online ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
+    }
+}
+
+/** Message quand aucun modèle local utilisable n'est installé sur la TV. */
+internal fun tvNoModelMessageRes(installed: Boolean, refused: Boolean): Int = when {
+    refused -> R.string.online_ai_no_model_consent
+    installed -> R.string.tvx_error_no_model
+    else -> R.string.tvx_no_model
 }
 
 /**
@@ -138,25 +206,57 @@ object TvVoiceRemote {
         context: Context,
         prefs: UserPreferences,
         text: String,
-        session: TvAskSession = TvAskSession()
+        session: TvAskSession = TvAskSession(),
+        onOnlineConsent: OnlineConsentPrompt = { false }
     ): String {
         val clean = text.trim()
         if (clean.isEmpty()) return ""
         val app = context.applicationContext
-        var routed = runCatching { CommandRouter.handle(app, prefs, clean) }.getOrNull()
+        fun tvString(id: Int): String = AppLocale.getString(app, prefs.uiLanguage, id)
+        suspend fun route(block: suspend () -> String?): String? = try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        var routed = route {
+            CommandRouter.handle(context, prefs, clean) { askMode -> onOnlineConsent(askMode) }
+        }
         if (routed.isNullOrBlank()) {
-            routed = runCatching { AiActionRouter.handle(app, prefs, clean) }.getOrNull()
+            routed = route {
+                AiActionRouter.handle(context, prefs, clean) { askMode -> onOnlineConsent(askMode) }
+            }
         }
         if (!routed.isNullOrBlank()) return routed
-        if (session.stopped) return app.getString(R.string.ai_cancelled)
+        if (session.stopped) return tvString(R.string.ai_cancelled)
 
         val installed = runCatching { LlmEngine.installedModel(app) }.getOrNull()
         val model = installed?.takeIf {
             runCatching { LlmEngine.isInstalled(app, it) }.getOrDefault(false)
         }
-        val onlineAllowed = runCatching { OnlineLlm.isFallbackAllowed(app, prefs) }.getOrDefault(false)
-        if (model == null && !onlineAllowed) {
-            return app.getString(if (installed == null) R.string.tvx_no_model else R.string.tvx_error_no_model)
+        val onlineEnabled = runCatching { OnlineLlm.isEnabled(app) }.getOrDefault(false)
+        val hasAccount = runCatching { OnlineLlm.configuredServices(app).isNotEmpty() }.getOrDefault(false)
+        val childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
+        val onlineConsent = OnlineConsentGate(
+            onlineEnabled = onlineEnabled,
+            hasAccount = hasAccount,
+            incognito = prefs.incognito,
+            mode = prefs.internetMode,
+            consent = prefs.internetConsent,
+            childRestricted = childRestricted
+        )
+        val consentPrompt: OnlineConsentPrompt = { askMode ->
+            val accepted = onOnlineConsent(askMode)
+            val ok = accepted && !session.stopped
+            if (ok && !prefs.internetConsent) prefs.internetConsent = true
+            ok
+        }
+        if (model == null && !onlineConsent.requestConsent(prompt = consentPrompt)) {
+            if (session.stopped) return tvString(R.string.ai_cancelled)
+            return tvString(
+                tvNoModelMessageRes(installed = installed != null, refused = onlineConsent.refused)
+            )
         }
 
         val profile = withContext(Dispatchers.IO) {
@@ -164,16 +264,16 @@ object TvVoiceRemote {
         }
         // Même règle que l'assistant du téléphone et le robot : IA en ligne d'abord si
         // l'utilisateur l'a demandé ou si le modèle local est lent sur cet appareil.
-        val preferOnline = onlineAllowed && runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
+        val preferOnline = onlineConsent.canTry && runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
         val slowLocal = model != null && profile != null && ModelAdvisor.isSlowOnDevice(profile, model)
-        val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineAllowed, preferOnline, slowLocal)
+        val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineConsent.canTry, preferOnline, slowLocal)
         val history = listOf(ChatTurn("user", clean))
         var localTimedOut = false
 
         suspend fun runLocal(): GenerateResult {
             val generationId = LlmEngine.newGenerationId()
             session.attachGeneration(generationId)
-            val localLimit = if (onlineAllowed && !onlineFirst) TV_ONLINE_FALLBACK_MS else TV_LOCAL_TIMEOUT_MS
+            val localLimit = if (onlineConsent.canTry && !onlineFirst) TV_ONLINE_FALLBACK_MS else TV_LOCAL_TIMEOUT_MS
             return try {
                 coroutineScope {
                     val timeoutJob = launch {
@@ -209,64 +309,47 @@ object TvVoiceRemote {
             }
         }
 
-        suspend fun runOnline(): GenerateResult? {
-            return try {
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        val system = buildOnlineSystemPrompt(app, prefs)
-                        val service = OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, clean)
-                        OnlineLlm.generate(
-                            context = app,
-                            prefs = prefs,
-                            systemPrompt = system,
-                            history = history,
-                            serviceId = service,
-                            maxTokens = prefs.aiMaxTokens,
-                            temperature = prefs.aiTemperature
-                        )
-                    }.getOrNull()
-                }
-            } catch (e: CancellationException) {
-                throw e
+        suspend fun runOnline(): GenerateResult = try {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val system = buildOnlineSystemPrompt(app, prefs)
+                    val service = OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, clean)
+                    OnlineLlm.generate(
+                        context = app,
+                        prefs = prefs,
+                        systemPrompt = system,
+                        history = history,
+                        serviceId = service,
+                        maxTokens = prefs.aiMaxTokens,
+                        temperature = prefs.aiTemperature,
+                        askApproved = onlineConsent.askApproved
+                    )
+                }.getOrNull() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
             }
+        } catch (e: CancellationException) {
+            throw e
         }
 
-        if (session.stopped) return app.getString(R.string.ai_cancelled)
-        val result: GenerateResult = if (onlineFirst) {
-            val online = runOnline() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
-            if (session.stopped) return app.getString(R.string.ai_cancelled)
-            if (online.text.isNotBlank() || model == null) {
-                online
-            } else {
-                val local = runLocal()
-                if (local.text.isNotBlank()) local else AiErrors.preferredFailure(online, local)
-            }
-        } else if (model != null) {
-            val local = runLocal()
-            if (session.stopped) return app.getString(R.string.ai_cancelled)
-            // Repli en ligne si le modèle local est en erreur ou trop lent.
-            if (!local.cancelled && local.text.isBlank() && onlineAllowed) {
-                val online = runOnline() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
-                if (session.stopped) return app.getString(R.string.ai_cancelled)
-                if (online.text.isNotBlank()) online else AiErrors.preferredFailure(online, local)
-            } else {
-                local
-            }
-        } else {
-            val online = runOnline() ?: GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE)
-            if (session.stopped) return app.getString(R.string.ai_cancelled)
-            online
-        }
-        if (session.stopped) return app.getString(R.string.ai_cancelled)
+        val result = generateTvAnswer(
+            hasLocalModel = model != null,
+            onlineConsent = onlineConsent,
+            preferOnline = preferOnline,
+            slowLocal = slowLocal,
+            isStopped = { session.stopped },
+            promptOnlineConsent = consentPrompt,
+            generateLocal = { runLocal() },
+            generateOnline = { runOnline() }
+        )
+        if (session.stopped) return tvString(R.string.ai_cancelled)
         val reply = result.text.trim()
         if (reply.isNotEmpty()) return reply
         return when {
-            result.cancelled -> app.getString(R.string.ai_cancelled)
-            result.errorCode == GenerateResult.ERROR_CONTEXT -> app.getString(R.string.tvx_error_context)
+            result.cancelled -> tvString(R.string.ai_cancelled)
+            result.errorCode == GenerateResult.ERROR_CONTEXT -> tvString(R.string.tvx_error_context)
             result.errorCode == GenerateResult.ERROR_LOCAL_MISSING ||
                 result.errorCode == GenerateResult.ERROR_LOCAL_LOAD ||
-                result.errorCode == GenerateResult.ERROR_LOCAL_PROMPT -> app.getString(R.string.tvx_error_no_model)
-            else -> app.getString(AiErrors.messageRes(result))
+                result.errorCode == GenerateResult.ERROR_LOCAL_PROMPT -> tvString(R.string.tvx_error_no_model)
+            else -> tvString(AiErrors.messageRes(result))
         }
     }
 

@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.OnlineConsentPrompt
 import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OrhunAccessibilityService
@@ -48,7 +49,12 @@ object CommandRouter {
     private fun stripAccents(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
-    suspend fun handle(context: Context, prefs: UserPreferences, raw: String): String? {
+    suspend fun handle(
+        context: Context,
+        prefs: UserPreferences,
+        raw: String,
+        onOnlineConsent: OnlineConsentPrompt = { false }
+    ): String? {
         val text = raw.trim()
         if (text.isEmpty()) return null
         val app = context.applicationContext
@@ -84,7 +90,7 @@ object CommandRouter {
 
         // ----- Orhun AI écrit dans le bloc-notes -----
         AiNoteWriter.parse(text)?.let { request ->
-            return AiNoteWriter.write(context, prefs, request)
+            return AiNoteWriter.write(context, prefs, request, onOnlineConsent)
         }
 
         // ----- Incognito / Panic -----

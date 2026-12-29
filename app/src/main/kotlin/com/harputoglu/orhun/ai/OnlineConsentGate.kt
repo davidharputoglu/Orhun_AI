@@ -4,6 +4,9 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.util.InternetDecision
 import com.harputoglu.orhun.util.InternetGate
 
+/** Demande l'accord à l'utilisateur ; [askMode] est vrai en mode « Demander à chaque fois ». */
+typealias OnlineConsentPrompt = suspend (askMode: Boolean) -> Boolean
+
 /** État de l'IA en ligne pour une demande : autorisée, à demander, ou bloquée. */
 enum class OnlineConsentStatus {
     ALLOWED,
@@ -54,6 +57,30 @@ class OnlineConsentGate(
         if (status != OnlineConsentStatus.ASK || asked) return false
         asked = true
         return true
+    }
+
+    /** Vrai si le texte d'accord doit citer le mode « Demander à chaque fois ». */
+    val askMode: Boolean get() = mode == UserPreferences.INTERNET_ASK
+
+    /**
+     * Demande l'accord via [prompt] si besoin, une seule fois par demande.
+     * Retourne vrai seulement si l'IA en ligne est autorisée pour cette demande.
+     * [onAccepted] est appelé quand l'utilisateur accepte (pour enregistrer le consentement).
+     */
+    suspend fun requestConsent(
+        prompt: OnlineConsentPrompt,
+        onAccepted: suspend () -> Unit = {}
+    ): Boolean {
+        if (canUse) return true
+        if (!shouldAsk()) return false
+        val accepted = prompt(askMode)
+        if (!accepted) {
+            refuse()
+            return false
+        }
+        onAccepted()
+        approve()
+        return canUse
     }
 
     /** Enregistre l'accord de l'utilisateur pour cette demande seulement. */

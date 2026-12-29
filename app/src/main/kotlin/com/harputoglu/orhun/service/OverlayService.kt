@@ -64,6 +64,7 @@ import com.harputoglu.orhun.util.LanguagePacks
 import com.harputoglu.orhun.util.ProfileStore
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VoiceReplyPolicy
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -399,6 +400,22 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
         decision.complete(allow)
     }
 
+    /** Affiche le panneau d'accord du robot et attend la réponse. */
+    private suspend fun askOnlineConsent(askMode: Boolean): Boolean = withContext(Dispatchers.Main.immediate) {
+        val decision = CompletableDeferred<Boolean>()
+        pendingConsent = decision
+        RobotState.showConsent(askMode)
+        setFocusable(false)
+        composeView?.postDelayed({ clampPanel() }, 120)
+        try {
+            decision.await()
+        } finally {
+            if (pendingConsent === decision) pendingConsent = null
+            RobotState.hideConsent()
+            composeView?.postDelayed({ clampPanel() }, 120)
+        }
+    }
+
     /** Arrête la génération en cours depuis le bouton Arrêter du robot. */
     private fun stopGeneration() {
         if (!RobotState.thinking && !RobotState.consentOpen && answerJob?.isActive != true) return
@@ -465,11 +482,27 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 }
             }
             var routed = withContext(Dispatchers.IO) {
-                runCatching { CommandRouter.handle(this@OverlayService, prefs, text) }.getOrNull()
+                try {
+                    CommandRouter.handle(this@OverlayService, prefs, text) { askMode ->
+                        askOnlineConsent(askMode)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
             }
             if (routed == null) {
                 routed = withContext(Dispatchers.IO) {
-                    runCatching { AiActionRouter.handle(this@OverlayService, prefs, text) }.getOrNull()
+                    try {
+                        AiActionRouter.handle(this@OverlayService, prefs, text) { askMode ->
+                            askOnlineConsent(askMode)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
                 }
             }
             if (routed != null) {
@@ -501,18 +534,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             suspend fun ensureOnlineConsent(): Boolean {
                 if (onlineConsent.canUse) return true
                 if (!onlineConsent.shouldAsk()) return false
-                val decision = CompletableDeferred<Boolean>()
-                pendingConsent = decision
-                RobotState.showConsent(prefs.internetMode == UserPreferences.INTERNET_ASK)
-                setFocusable(false)
-                composeView?.postDelayed({ clampPanel() }, 120)
-                val accepted = try {
-                    decision.await()
-                } finally {
-                    if (pendingConsent === decision) pendingConsent = null
-                    RobotState.hideConsent()
-                    composeView?.postDelayed({ clampPanel() }, 120)
-                }
+                val accepted = askOnlineConsent(prefs.internetMode == UserPreferences.INTERNET_ASK)
                 if (!isActive || answerSeq != seq || !accepted) {
                     if (!accepted) onlineConsent.refuse()
                     return false

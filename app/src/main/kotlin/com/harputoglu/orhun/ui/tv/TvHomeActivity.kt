@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,6 +97,7 @@ import com.harputoglu.orhun.ui.theme.OrhunTheme
 import com.harputoglu.orhun.util.IncognitoManager
 import com.harputoglu.orhun.util.ProfileStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -420,6 +422,11 @@ private fun TvSleepScreen(onWake: () -> Unit) {
     }
 }
 
+private data class PendingTvOnlineConsent(
+    val decision: CompletableDeferred<Boolean>,
+    val askMode: Boolean
+)
+
 @Composable
 private fun TvHomeScreen(
     prefs: UserPreferences,
@@ -441,6 +448,17 @@ private fun TvHomeScreen(
     var busy by remember { mutableStateOf(false) }
     var askJob by remember { mutableStateOf<Job?>(null) }
     var askSession by remember { mutableStateOf<TvAskSession?>(null) }
+    var pendingConsent by remember { mutableStateOf<PendingTvOnlineConsent?>(null) }
+
+    suspend fun askOnlineConsent(askMode: Boolean): Boolean = withContext(Dispatchers.Main.immediate) {
+        val decision = CompletableDeferred<Boolean>()
+        pendingConsent = PendingTvOnlineConsent(decision = decision, askMode = askMode)
+        try {
+            decision.await()
+        } finally {
+            pendingConsent = null
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -491,6 +509,7 @@ private fun TvHomeScreen(
         val job = askJob
         askSession = null
         askJob = null
+        pendingConsent?.decision?.complete(false)
         session?.stop()
         job?.cancel()
         busy = false
@@ -507,7 +526,11 @@ private fun TvHomeScreen(
         askSession = session
         askJob = scope.launch {
             val reply = try {
-                withContext(Dispatchers.IO) { TvVoiceRemote.ask(context, prefs, clean, session) }
+                withContext(Dispatchers.IO) {
+                    TvVoiceRemote.ask(context, prefs, clean, session) { askMode ->
+                        askOnlineConsent(askMode)
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -918,6 +941,49 @@ private fun TvHomeScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    pendingConsent?.let { consent ->
+        val refuseFocus = remember { FocusRequester() }
+        LaunchedEffect(consent) { runCatching { refuseFocus.requestFocus() } }
+        AlertDialog(
+            onDismissRequest = { consent.decision.complete(false) },
+            title = {
+                Text(
+                    text = stringResource(R.string.online_ai_consent_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(
+                        if (consent.askMode) R.string.online_ai_consent_ask
+                        else R.string.online_ai_consent_general
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontSize = 24.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { consent.decision.complete(true) },
+                    modifier = Modifier.height(60.dp)
+                ) {
+                    Text(stringResource(R.string.online_ai_consent_allow), fontSize = 22.sp)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { consent.decision.complete(false) },
+                    modifier = Modifier
+                        .height(60.dp)
+                        .focusRequester(refuseFocus)
+                ) {
+                    Text(stringResource(R.string.online_ai_consent_refuse), fontSize = 22.sp)
+                }
+            }
+        )
     }
 }
 

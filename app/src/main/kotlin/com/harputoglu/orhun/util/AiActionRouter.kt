@@ -3,6 +3,7 @@ package com.harputoglu.orhun.util
 import android.content.Context
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.OnlineConsentPrompt
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import kotlinx.coroutines.CancellationException
@@ -296,12 +297,17 @@ object AiActionRouter {
         else -> fr
     }
 
-    suspend fun handle(context: Context, prefs: UserPreferences, raw: String): String? {
+    suspend fun handle(
+        context: Context,
+        prefs: UserPreferences,
+        raw: String,
+        onOnlineConsent: OnlineConsentPrompt = { false }
+    ): String? {
         val text = raw.trim()
         if (!AiActionPlanner.looksLikeActionRequest(text)) return null
         val response = planWithAi(context.applicationContext, prefs, text) ?: return null
         val plan = AiActionPlanner.parse(response) ?: return null
-        return execute(context.applicationContext, prefs, plan)
+        return execute(context.applicationContext, prefs, plan, onOnlineConsent)
     }
 
     private suspend fun planWithAi(context: Context, prefs: UserPreferences, text: String): String? {
@@ -399,7 +405,12 @@ object AiActionRouter {
             else -> null
         }
 
-    private suspend fun execute(context: Context, prefs: UserPreferences, plan: AiActionPlan): String? {
+    private suspend fun execute(
+        context: Context,
+        prefs: UserPreferences,
+        plan: AiActionPlan,
+        onOnlineConsent: OnlineConsentPrompt = { false }
+    ): String? {
         val lang = prefs.uiLanguage
         return when (plan.action) {
             AiActionPlanner.ACTION_OPEN_APP -> {
@@ -426,7 +437,7 @@ object AiActionRouter {
             }
             AiActionPlanner.ACTION_NOTE -> {
                 if (plan.text.isBlank()) return null
-                CommandRouter.handle(context, prefs, "note : ${plan.text}")
+                CommandRouter.handle(context, prefs, "note : ${plan.text}", onOnlineConsent)
             }
             AiActionPlanner.ACTION_REMINDER -> {
                 val time = timePhrase(plan.time) ?: return null

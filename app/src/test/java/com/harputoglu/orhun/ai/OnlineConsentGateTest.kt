@@ -1,5 +1,6 @@
 package com.harputoglu.orhun.ai
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -130,5 +131,93 @@ class OnlineConsentGateTest {
         assertFalse(stillChild.shouldAsk())
         stillChild.approve()
         assertFalse(stillChild.canUse)
+    }
+
+    @Test
+    fun requestConsentInAskModePromptsOnceAndApprovesThisRequest() = runBlocking {
+        val g = gate(mode = "ask")
+        assertTrue(g.askMode)
+        val asked = mutableListOf<Boolean>()
+        var saved = 0
+        val allowed = g.requestConsent(
+            onAccepted = { saved++ },
+            prompt = { askMode -> asked += askMode; true }
+        )
+        assertTrue(allowed)
+        assertTrue(g.askApproved)
+        assertTrue(g.canUse)
+        assertEquals(listOf(true), asked)
+        assertEquals(1, saved)
+
+        // La même demande ne redemande pas l'accord.
+        assertTrue(g.requestConsent(prompt = { asked += it; false }))
+        assertEquals(1, asked.size)
+
+        // Une nouvelle demande crée une nouvelle instance et redemande.
+        val next = gate(mode = "ask")
+        val nextAsked = mutableListOf<Boolean>()
+        assertTrue(next.requestConsent(prompt = { nextAsked += it; true }))
+        assertEquals(listOf(true), nextAsked)
+    }
+
+    @Test
+    fun requestConsentRefusalBlocksOnlineForThisRequest() = runBlocking {
+        val g = gate(mode = "ask")
+        var saved = 0
+        val allowed = g.requestConsent(
+            onAccepted = { saved++ },
+            prompt = { false }
+        )
+        assertFalse(allowed)
+        assertTrue(g.refused)
+        assertFalse(g.canTry)
+        assertFalse(g.canUse)
+        assertEquals(0, saved)
+
+        var prompts = 0
+        assertFalse(g.requestConsent(prompt = { prompts++; true }))
+        assertEquals(0, prompts)
+    }
+
+    @Test
+    fun requestConsentNeverPromptsWhenOnlineIsBlocked() = runBlocking {
+        listOf(
+            gate(onlineEnabled = false, mode = "ask"),
+            gate(hasAccount = false, mode = "ask"),
+            gate(mode = "offline"),
+            gate(mode = "ask", incognito = true),
+            gate(mode = "ask", childRestricted = true)
+        ).forEach { g ->
+            var prompts = 0
+            assertFalse(g.requestConsent(prompt = { prompts++; true }))
+            assertEquals(0, prompts)
+            assertFalse(g.canUse)
+            assertFalse(g.refused)
+        }
+    }
+
+    @Test
+    fun requestConsentFirstUseInAlwaysModeAsksOnceWithGeneralText() = runBlocking {
+        val g = gate(mode = "always", consent = false)
+        assertFalse(g.askMode)
+        val asked = mutableListOf<Boolean>()
+        var saved = 0
+        val allowed = g.requestConsent(
+            onAccepted = { saved++ },
+            prompt = { askMode -> asked += askMode; true }
+        )
+        assertTrue(allowed)
+        assertTrue(g.canUse)
+        assertFalse(g.askApproved)
+        assertEquals(listOf(false), asked)
+        assertEquals(1, saved)
+    }
+
+    @Test
+    fun requestConsentDoesNotPromptWhenAlreadyAllowed() = runBlocking {
+        val g = gate(mode = "always")
+        var prompts = 0
+        assertTrue(g.requestConsent(prompt = { prompts++; false }))
+        assertEquals(0, prompts)
     }
 }

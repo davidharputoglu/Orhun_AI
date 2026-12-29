@@ -7,7 +7,9 @@ import android.media.tv.TvContract
 import android.net.Uri
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.data.local.entity.NoteEntity
+import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.ui.HomeActivity
+import com.harputoglu.orhun.util.AppLocale
 
 /**
  * Recommandations Android TV : publie des programmes dans la rangée « À suivre »
@@ -49,13 +51,15 @@ object TvRecommendations {
      */
     fun publishForProfile(context: Context, notes: List<NoteEntity>) {
         val app = context.applicationContext
+        val language = UserPreferences(app).uiLanguage
+        fun string(id: Int, vararg args: Any?): String = AppLocale.getString(app, language, id, *args)
         val items = ArrayList<TvRecommendation>()
 
         items.add(
             TvRecommendation(
                 key = "assistant",
-                title = app.getString(R.string.tvx_recommendation_assistant_title),
-                description = app.getString(R.string.tvx_recommendation_assistant_desc),
+                title = string(R.string.tvx_recommendation_assistant_title),
+                description = string(R.string.tvx_recommendation_assistant_desc),
                 intent = Intent(app, TvHomeActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     putExtra(TvHomeActivity.EXTRA_FOCUS_ASSISTANT, true)
@@ -66,8 +70,8 @@ object TvRecommendations {
         items.add(
             TvRecommendation(
                 key = "notes",
-                title = app.getString(R.string.tvx_card_notes),
-                description = app.getString(R.string.tvx_recommendation_notes_desc),
+                title = string(R.string.tvx_card_notes),
+                description = string(R.string.tvx_recommendation_notes_desc),
                 intent = homeIntent(app, HomeActivity.TAB_NOTES),
                 posterArtUri = posterUri(app)
             )
@@ -75,8 +79,8 @@ object TvRecommendations {
         items.add(
             TvRecommendation(
                 key = "writer",
-                title = app.getString(R.string.tvx_card_writer),
-                description = app.getString(R.string.tvx_recommendation_writer_desc),
+                title = string(R.string.tvx_card_writer),
+                description = string(R.string.tvx_recommendation_writer_desc),
                 intent = homeIntent(app, HomeActivity.TAB_WRITER),
                 posterArtUri = posterUri(app)
             )
@@ -84,20 +88,20 @@ object TvRecommendations {
         items.add(
             TvRecommendation(
                 key = "automation",
-                title = app.getString(R.string.tvx_card_automation),
-                description = app.getString(R.string.tvx_recommendation_automation_desc),
+                title = string(R.string.tvx_card_automation),
+                description = string(R.string.tvx_recommendation_automation_desc),
                 intent = homeIntent(app, HomeActivity.TAB_AUTOMATION),
                 posterArtUri = posterUri(app)
             )
         )
         notes.take(5).forEach { note ->
-            val cleanTitle = note.title.trim().ifBlank { app.getString(R.string.tvx_card_notes) }
+            val cleanTitle = note.title.trim().ifBlank { string(R.string.tvx_card_notes) }
             val cleanContent = note.content.trim().replace(Regex("\\s+"), " ").take(120)
             items.add(
                 TvRecommendation(
                     key = "note_${note.id}",
                     title = cleanTitle.take(60),
-                    description = app.getString(R.string.tvx_recommendation_note_desc, cleanContent),
+                    description = string(R.string.tvx_recommendation_note_desc, cleanContent),
                     intent = homeIntent(app, HomeActivity.TAB_NOTES),
                     posterArtUri = posterUri(app)
                 )
