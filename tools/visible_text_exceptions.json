@@ -82,6 +82,10 @@
       "category": "symbole",
       "reason": "Pourcentage 75% identique dans toutes les langues."
     },
+    "volume_panel_percent": {
+      "category": "symbole",
+      "reason": "Pourcentage seul avec placeholder : identique en kazakh et en espagnol."
+    },
     "robot_size_dp_value": {
       "category": "symbole",
       "reason": "Unité technique dp avec placeholder."
