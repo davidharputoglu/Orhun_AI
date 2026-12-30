@@ -29,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -253,6 +254,75 @@ class BootReceiverWakeWordTest {
         assertNull(waitForNoBootNotification())
     }
 
+    private fun shellCommand(command: String): String {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val pfd = instrumentation.uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(pfd).use {
+            it.readBytes().toString(Charsets.UTF_8)
+        }
+    }
+
+    private fun grantMicrophonePermission() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        shellCommand("pm grant ${context.packageName} android.permission.RECORD_AUDIO")
+        val deadline = System.currentTimeMillis() + 3000
+        while (System.currentTimeMillis() < deadline &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            Thread.sleep(50)
+        }
+    }
+
+    private fun activeServiceNotification(): Notification? {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return null
+        return nm.activeNotifications
+            .firstOrNull { it.id == WakeWordService.NOTIFICATION_ID }?.notification
+    }
+
+    private fun waitForServiceNotification(timeoutMs: Long = 6000): Notification? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            activeServiceNotification()?.let { return it }
+            Thread.sleep(50)
+        }
+        return activeServiceNotification()
+    }
+
+    private fun waitForNoServiceNotification(timeoutMs: Long = 5000) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline && activeServiceNotification() != null) {
+            Thread.sleep(50)
+        }
+    }
+
+    /** Vrai si Android voit WakeWordService au premier plan. */
+    private fun wakeWordServiceIsForeground(): Boolean {
+        val dump = shellCommand("dumpsys activity services ${context.packageName}")
+        return dump.contains(".service.WakeWordService") && dump.contains("isForeground=true")
+    }
+
+    private fun waitForForegroundWakeWordService(timeoutMs: Long = 8000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (wakeWordServiceIsForeground()) return true
+            Thread.sleep(100)
+        }
+        return wakeWordServiceIsForeground()
+    }
+
+    private fun waitForNoWakeWordService(timeoutMs: Long = 5000) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val dump = shellCommand("dumpsys activity services ${context.packageName}")
+            if (!dump.contains(".service.WakeWordService")) return
+            Thread.sleep(100)
+        }
+    }
+
     private fun enableWake() {
         prefs.incognito = false
         prefs.wakeWord = "Orhun"
@@ -348,6 +418,66 @@ class BootReceiverWakeWordTest {
             instrumentation.removeMonitor(monitor)
         }
         assertNull(waitForNoBootNotification())
+    }
+
+    /**
+     * Parcours réel après redémarrage : la notification est affichée, aucun service ne démarre,
+     * puis son toucher ouvre l'activité et démarre le vrai WakeWordService au premier plan.
+     */
+    @Test
+    fun notificationTapStartsRealWakeWordServiceInForeground() {
+        Assume.assumeTrue(
+            "Le repli par notification concerne Android 13 et plus",
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        )
+        grantMicrophonePermission()
+        setOverlayAllowed(true)
+        enableWake()
+        val model = VoskCatalog.forLanguage(prefs.uiLanguage)
+            ?: error("Aucun modèle Vosk pour ${prefs.uiLanguage}")
+        val modelDir = VoskEngine.modelDir(context, model)
+        val modelExisted = modelDir.exists()
+        val createdDirs = mutableListOf<File>()
+        WakeWordService.stop(context)
+        waitForNoWakeWordService()
+        waitForNoServiceNotification()
+        try {
+            for (sub in listOf("am", "conf", "graph")) {
+                val dir = File(modelDir, sub)
+                if (!dir.exists()) {
+                    dir.mkdirs()
+                    createdDirs += dir
+                }
+            }
+            assertNotNull(
+                "Le modèle factice doit être reconnu",
+                VoskEngine.installedForLanguage(context, prefs.uiLanguage)
+            )
+            // Après un redémarrage sur Android 13+, Android ne doit pas lancer le service
+            // en arrière-plan : il affiche la notification de relance.
+            BootReceiver().restartWakeWord(context, Build.VERSION.SDK_INT)
+            val notification = assertNotificationPosted("La notification de relance doit s'afficher")
+            assertNull("Aucun service ne doit démarrer avant le toucher", activeServiceNotification())
+
+            // Le toucher ouvre l'activité transparente, qui démarre le vrai service au premier plan.
+            notification.contentIntent.send()
+            assertNotNull(
+                "WakeWordService doit passer au premier plan",
+                waitForServiceNotification()
+            )
+            assertTrue(
+                "WakeWordService doit être au premier plan pour Android",
+                waitForForegroundWakeWordService()
+            )
+            assertNull("La notification de relance doit disparaître", waitForNoBootNotification())
+        } finally {
+            WakeWordService.stop(context)
+            WakeWordBootNotifier.cancel(context)
+            waitForNoServiceNotification()
+            waitForNoWakeWordService()
+            createdDirs.sortedByDescending { it.path.length }.forEach { it.delete() }
+            if (!modelExisted) modelDir.delete()
+        }
     }
 
     @Test
