@@ -1,5 +1,7 @@
 package com.harputoglu.orhun.ai
 
+import com.harputoglu.orhun.util.WakeWordMatcher
+
 /** Un message de conversation : role = "system", "user" ou "assistant". */
 data class ChatTurn(val role: String, val content: String)
 
@@ -45,6 +47,52 @@ object PromptBuilder {
             "Réponds toujours dans cette langue : $lang. $style$aliasText " +
             "Ne prétends jamais avoir accès à internet ou à des données que tu n'as pas. " +
             "Si tu ne sais pas, dis-le simplement."
+    }
+
+    /**
+     * Texte d'une question libre envoyée à l'IA : retire le nom d'appel au début
+     * (« Orhun, pourquoi le ciel est bleu ? » → « pourquoi le ciel est bleu ? »),
+     * avec la même tolérance que le mot d'activation oral.
+     */
+    fun questionText(
+        text: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String = "",
+        sensitivity: Float = 0.5f
+    ): String {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return ""
+        return WakeWordMatcher.stripLeadingCallName(
+            trimmed, aiName, wakeWord, appellations, sensitivity = sensitivity
+        )
+    }
+
+    /**
+     * Historique envoyé à l'IA pour une question libre : le nom d'appel est retiré
+     * de la question et des messages utilisateur précédents, jamais des réponses.
+     */
+    fun questionHistory(
+        previous: List<ChatTurn>,
+        text: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String = "",
+        sensitivity: Float = 0.5f
+    ): List<ChatTurn> {
+        val cleanPrevious = previous.map { turn ->
+            if (turn.role == "user") {
+                turn.copy(
+                    content = questionText(
+                        turn.content, aiName, wakeWord, appellations, sensitivity
+                    )
+                )
+            } else {
+                turn
+            }
+        }
+        val question = questionText(text, aiName, wakeWord, appellations, sensitivity)
+        return cleanPrevious + ChatTurn("user", question)
     }
 
     /** Garde les messages les plus récents dans la limite de taille, sans couper la paire. */

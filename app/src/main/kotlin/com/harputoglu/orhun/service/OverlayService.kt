@@ -514,6 +514,13 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 composeView?.postDelayed({ clampPanel() }, 120)
                 return@launch
             }
+            // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
+            // comme le fait le mot d'activation oral.
+            val question = PromptBuilder.questionText(
+                text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+                sensitivity = prefs.wakeSensitivity
+            )
+            RobotState.userMessage = question
             val model = withContext(Dispatchers.IO) {
                 runCatching { LlmEngine.installedModel(this@OverlayService) }.getOrNull()
             }
@@ -551,27 +558,30 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     else R.string.ai_not_installed
                 )
                 withContext(Dispatchers.IO) {
-                    keep("user", text)
+                    keep("user", question)
                     keep("orhun", answer)
                 }
                 revealAnswer(answer, speak = speakReply)
                 composeView?.postDelayed({ clampPanel() }, 120)
                 return@launch
             }
-            withContext(Dispatchers.IO) { runCatching { StyleStore.record(this@OverlayService, prefs, text, "chat") } }
+            withContext(Dispatchers.IO) { runCatching { StyleStore.record(this@OverlayService, prefs, question, "chat") } }
             RobotState.statusMessage = localizedString(R.string.ai_thinking)
             RobotState.writtenChars = Int.MAX_VALUE
             composeView?.postDelayed({ clampPanel() }, 120)
             var generatedText = false
             val answer = try {
                 val history = withContext(Dispatchers.IO) {
-                    keep("user", text)
+                    keep("user", question)
                     val previous = if (incognito) memoryBefore else chatDao.getAllChats().first()
                         .sortedWith(compareBy({ it.timestamp }, { it.id }))
                         .filter { it.sender == "user" || it.sender == "orhun" }
                         .takeLast(8)
                         .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
-                    previous + ChatTurn("user", text)
+                    PromptBuilder.questionHistory(
+                        previous, text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+                        sensitivity = prefs.wakeSensitivity
+                    )
                 }
                 val profile = withContext(Dispatchers.IO) {
                     runCatching { DeviceProfiles.collect(this@OverlayService) }.getOrNull()
@@ -596,7 +606,7 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                     return withContext(Dispatchers.IO) {
                         runCatching {
                             val system = buildOnlineSystemPrompt(incognito)
-                            val service = OnlineLlm.chooseServiceId(this@OverlayService, OnlineLlm.AUTO_ID, text)
+                            val service = OnlineLlm.chooseServiceId(this@OverlayService, OnlineLlm.AUTO_ID, question)
                             OnlineLlm.generate(
                                 context = this@OverlayService,
                                 prefs = prefs,
