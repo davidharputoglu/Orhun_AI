@@ -319,6 +319,12 @@ fun AssistantScreen() {
                 busy = false
                 return@launch
             }
+            // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
+            // comme le fait le mot d'activation oral.
+            val question = PromptBuilder.questionText(
+                text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+                sensitivity = prefs.wakeSensitivity
+            )
             val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
             val onlineEnabled = withContext(Dispatchers.IO) {
                 runCatching { OnlineLlm.isEnabled(context) }.getOrDefault(false)
@@ -362,19 +368,22 @@ fun AssistantScreen() {
                     if (onlineConsent.refused) R.string.online_ai_no_model_consent
                     else R.string.ai_not_installed
                 )
-                keep("user", text)
+                keep("user", question)
                 keep("orhun", answer)
                 streaming = null
                 busy = false
                 return@launch
             }
-            keep("user", text)
-            withContext(Dispatchers.IO) { runCatching { StyleStore.record(context, prefs, text, "chat") } }
-            val history = (if (incognitoNow) memoryBefore else messages
+            keep("user", question)
+            withContext(Dispatchers.IO) { runCatching { StyleStore.record(context, prefs, question, "chat") } }
+            val previousTurns = if (incognitoNow) memoryBefore else messages
                 .filter { it.sender == "user" || it.sender == "orhun" }
                 .takeLast(8)
-                .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }) +
-                ChatTurn("user", text)
+                .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
+            val history = PromptBuilder.questionHistory(
+                previousTurns, text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+                sensitivity = prefs.wakeSensitivity
+            )
             suspend fun generateOnline(): GenerateResult {
                 if (!onlineConsent.canUse) {
                     return GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
@@ -383,7 +392,7 @@ fun AssistantScreen() {
                 val autoOnline = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
                 val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
                 val onlineService = withContext(Dispatchers.IO) {
-                    OnlineLlm.chooseServiceId(context, onlineChoice, text)
+                    OnlineLlm.chooseServiceId(context, onlineChoice, question)
                 }
                 var onlineResult = GenerateResult("", errorCode = -31)
                 val job = scope.launch(Dispatchers.IO) {

@@ -229,6 +229,12 @@ object TvVoiceRemote {
             }
         }
         if (!routed.isNullOrBlank()) return routed
+        // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
+        // comme le fait le mot d'activation oral.
+        val question = PromptBuilder.questionText(
+            clean, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+            sensitivity = prefs.wakeSensitivity
+        )
         if (session.stopped) return tvString(R.string.ai_cancelled)
 
         val installed = runCatching { LlmEngine.installedModel(app) }.getOrNull()
@@ -267,7 +273,10 @@ object TvVoiceRemote {
         val preferOnline = onlineConsent.canTry && runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
         val slowLocal = model != null && profile != null && ModelAdvisor.isSlowOnDevice(profile, model)
         val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineConsent.canTry, preferOnline, slowLocal)
-        val history = listOf(ChatTurn("user", clean))
+        val history = PromptBuilder.questionHistory(
+            emptyList(), clean, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+            sensitivity = prefs.wakeSensitivity
+        )
         var localTimedOut = false
 
         suspend fun runLocal(): GenerateResult {
@@ -313,7 +322,7 @@ object TvVoiceRemote {
             withContext(Dispatchers.IO) {
                 runCatching {
                     val system = buildOnlineSystemPrompt(app, prefs)
-                    val service = OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, clean)
+                    val service = OnlineLlm.chooseServiceId(app, OnlineLlm.AUTO_ID, question)
                     OnlineLlm.generate(
                         context = app,
                         prefs = prefs,
