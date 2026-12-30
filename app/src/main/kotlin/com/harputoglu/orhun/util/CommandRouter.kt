@@ -58,7 +58,8 @@ object CommandRouter {
         // « Orhun, ouvre Gallery » (écrit ou dicté) : retire le nom d'appel comme le fait
         // le service de mot d'activation pour une commande prononcée après « Orhun ».
         val text = WakeWordMatcher.stripLeadingCallName(
-            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations
+            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+            sensitivity = prefs.wakeSensitivity
         )
         if (text.isEmpty()) return null
         val app = context.applicationContext
