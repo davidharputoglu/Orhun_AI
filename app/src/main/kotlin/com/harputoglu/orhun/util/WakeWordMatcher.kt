@@ -152,6 +152,72 @@ object WakeWordMatcher {
         return text.substring(tokens[bestEnd].end).trim { !it.isLetterOrDigit() }
     }
 
+    /**
+     * Retire le nom utilisé pour appeler l'assistant au début de [text]
+     * (« Orhun, ouvre Gallery » → « ouvre Gallery »). Même tolérance que
+     * [commandAfterWake] : nom coupé en plusieurs mots ou petite erreur de dictée.
+     * Retourne [text] tel quel si aucun nom n'est au début ou s'il ne reste rien après.
+     */
+    fun stripLeadingCallName(
+        text: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String = "",
+        sensitivity: Float = 0.5f
+    ): String {
+        val variants = phraseVariants(listOf(aiName, wakeWord, appellations).joinToString(","))
+        val tokens = rawTokens(text)
+        if (variants.isEmpty() || tokens.isEmpty()) return text
+        val words = tokens.map { it.norm }
+        val level = sensitivity.coerceIn(0f, 1f)
+        val maxDistance = when {
+            level < 0.35f -> 0
+            level <= 0.7f -> 1
+            else -> 2
+        }
+        for (v in variants) {
+            val variantWords = v.split(' ').filter { it.isNotEmpty() }
+            // Phrase d'appel en plusieurs mots (« hey orhun ») : début exact.
+            if (variantWords.size > 1 &&
+                words.size >= variantWords.size &&
+                words.subList(0, variantWords.size) == variantWords
+            ) {
+                stripAfter(tokens, variantWords.size - 1, text)?.let { return it }
+            }
+            if (v.length < 4) {
+                if (words[0] == v) stripAfter(tokens, 0, text)?.let { return it }
+                continue
+            }
+            val compactVariant = v.replace(" ", "")
+            var matchedEnd = -1
+            val joined = StringBuilder()
+            val maxEnd = minOf(words.size - 1, 3)
+            for (end in 0..maxEnd) {
+                joined.append(words[end])
+                val candidate = joined.toString()
+                if (candidate.length < 3) continue
+                val exact = candidate == compactVariant
+                val shortened = end == 0 && candidate == compactVariant.dropLast(1)
+                val close = maxDistance > 0 && compactVariant.length >= 4 &&
+                    kotlin.math.abs(candidate.length - compactVariant.length) <= maxDistance + 1 &&
+                    levenshtein(candidate, compactVariant) <= maxDistance
+                if (exact || shortened || close) {
+                    matchedEnd = end
+                    break
+                }
+            }
+            if (matchedEnd >= 0) stripAfter(tokens, matchedEnd, text)?.let { return it }
+        }
+        return text
+    }
+
+    /** Texte qui suit le mot [endIndex], ou null s'il ne reste rien après le nom. */
+    private fun stripAfter(tokens: List<RawToken>, endIndex: Int, text: String): String? {
+        if (endIndex >= tokens.lastIndex) return null
+        val rest = text.substring(tokens[endIndex].end).trim { !it.isLetterOrDigit() }
+        return rest.ifBlank { null }
+    }
+
     /** Mot reconnu avec sa position de fin dans le texte brut et sa forme normalisée. */
     private data class RawToken(val norm: String, val end: Int)
 

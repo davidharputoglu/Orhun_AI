@@ -55,7 +55,11 @@ object CommandRouter {
         raw: String,
         onOnlineConsent: OnlineConsentPrompt = { false }
     ): String? {
-        val text = raw.trim()
+        // « Orhun, ouvre Gallery » (écrit ou dicté) : retire le nom d'appel comme le fait
+        // le service de mot d'activation pour une commande prononcée après « Orhun ».
+        val text = WakeWordMatcher.stripLeadingCallName(
+            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations
+        )
         if (text.isEmpty()) return null
         val app = context.applicationContext
         IncognitoManager.touch(prefs)
