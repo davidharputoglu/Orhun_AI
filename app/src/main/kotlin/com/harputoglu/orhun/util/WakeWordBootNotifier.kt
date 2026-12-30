@@ -14,8 +14,9 @@ import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ui.WakeWordBootActivity
 
 /**
- * Notification affichée au démarrage sur Android 14+ : le système interdit alors de
- * démarrer le service micro en arrière-plan. Un toucher ouvre l'activité transparente,
+ * Notification affichée au démarrage quand l'écoute ne peut pas reprendre seule
+ * (Android 13+ ou permission d'affichage par-dessus absente) : Android n'accorde pas le
+ * micro à un service lancé en arrière-plan. Un toucher ouvre l'activité transparente,
  * qui relance l'écoute au premier plan.
  */
 object WakeWordBootNotifier {
