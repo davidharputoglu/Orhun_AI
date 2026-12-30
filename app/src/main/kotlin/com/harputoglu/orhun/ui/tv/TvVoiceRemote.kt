@@ -207,6 +207,7 @@ object TvVoiceRemote {
         prefs: UserPreferences,
         text: String,
         session: TvAskSession = TvAskSession(),
+        previousTurns: List<ChatTurn> = emptyList(),
         onOnlineConsent: OnlineConsentPrompt = { false }
     ): String {
         val clean = text.trim()
@@ -273,8 +274,9 @@ object TvVoiceRemote {
         val preferOnline = onlineConsent.canTry && runCatching { OnlineLlm.isOnlineFirst(app) }.getOrDefault(false)
         val slowLocal = model != null && profile != null && ModelAdvisor.isSlowOnDevice(profile, model)
         val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineConsent.canTry, preferOnline, slowLocal)
-        val history = PromptBuilder.questionHistory(
-            emptyList(), clean, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+        // Échanges précédents de l'écran TV + question en cours, comme sur téléphone.
+        val history = TvConversation.historyForAi(
+            previousTurns, clean, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
             sensitivity = prefs.wakeSensitivity
         )
         var localTimedOut = false

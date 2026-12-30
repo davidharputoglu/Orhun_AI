@@ -9,6 +9,8 @@
     <string name="tvx_voice_prompt">What do you want to ask Orhun?</string>
     <string name="tvx_voice_unavailable">Voice recognition is not available on this device.</string>
     <string name="tvx_answer_title">Answer</string>
+    <string name="tvx_conversation">Conversation</string>
+    <string name="tvx_clear">Clear</string>
     <string name="tvx_thinking">Orhun is thinking…</string>
     <string name="tvx_no_model">No local AI model is installed. Open Assistant to install one, or use a local command.</string>
     <string name="tvx_error_context">The text is too long for the local model.</string>

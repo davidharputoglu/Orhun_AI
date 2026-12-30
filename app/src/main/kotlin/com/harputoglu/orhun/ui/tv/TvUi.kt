@@ -2,6 +2,7 @@ package com.harputoglu.orhun.ui.tv
 
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.IndicationInstance
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -14,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /** Vrai quand l'application tourne sur Android TV. */
 val LocalTvMode = staticCompositionLocalOf { false }
@@ -60,6 +63,7 @@ private fun Modifier.tvFocusHighlight(): Modifier {
 /** Curseur actuellement sélectionné : ses flèches gauche/droite ajustent sa valeur. */
 private object TvDpadState {
     var focusedSlider: Any? = null
+    var focusedScroll: ((Key) -> Boolean)? = null
 }
 
 /**
@@ -90,11 +94,61 @@ fun Modifier.tvDpadKeys(): Modifier {
         }
         val horizontal = direction == FocusDirection.Left || direction == FocusDirection.Right
         if (horizontal && TvDpadState.focusedSlider != null) return@onPreviewKeyEvent false
+        // Zone défilante focalisée (historique TV) : haut/bas fait défiler son contenu.
+        if (!horizontal && TvDpadState.focusedScroll?.invoke(event.key) == true) {
+            return@onPreviewKeyEvent true
+        }
         focusManager.moveFocus(direction)
         // Compose ouvre le clavier dès qu'un champ prend le focus ; sur TV on garde
         // seulement le focus et on ouvre le clavier avec OK.
         keyboard?.hide()
         true
+    }
+}
+
+/**
+ * Rend une zone défilante pilotable avec haut/bas quand elle a le focus (historique
+ * de conversation TV). En bout de liste, la flèche n'est pas consommée : le focus
+ * sort vers l'élément suivant.
+ */
+@Composable
+fun Modifier.tvDpadScroll(scrollState: ScrollState, stepPx: Int): Modifier {
+    if (!LocalTvMode.current) return this
+    val scope = rememberCoroutineScope()
+    val handler: (Key) -> Boolean = remember(scrollState, stepPx) {
+        { key ->
+            when (key) {
+                Key.DirectionDown -> if (scrollState.value < scrollState.maxValue) {
+                    scope.launch {
+                        scrollState.scrollTo(
+                            (scrollState.value + stepPx).coerceAtMost(scrollState.maxValue)
+                        )
+                    }
+                    true
+                } else false
+                Key.DirectionUp -> if (scrollState.value > 0) {
+                    scope.launch {
+                        scrollState.scrollTo(
+                            (scrollState.value - stepPx).coerceAtLeast(0)
+                        )
+                    }
+                    true
+                } else false
+                else -> false
+            }
+        }
+    }
+    DisposableEffect(scrollState, handler) {
+        onDispose {
+            if (TvDpadState.focusedScroll === handler) TvDpadState.focusedScroll = null
+        }
+    }
+    return this.onFocusChanged { state ->
+        if (state.isFocused) {
+            TvDpadState.focusedScroll = handler
+        } else if (TvDpadState.focusedScroll === handler) {
+            TvDpadState.focusedScroll = null
+        }
     }
 }
 
