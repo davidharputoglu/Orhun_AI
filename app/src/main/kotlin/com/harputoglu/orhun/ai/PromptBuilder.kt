@@ -95,6 +95,33 @@ object PromptBuilder {
         return cleanPrevious + ChatTurn("user", question)
     }
 
+    /**
+     * Historique d'une question libre quand la question doit aussi être enregistrée
+     * dans la conversation (robot flottant). L'historique déjà enregistré est lu AVANT
+     * d'enregistrer la question actuelle : sinon [loadStoredTurns] la contient déjà et
+     * [questionHistory] l'ajoute une deuxième fois. En incognito, [memoryBefore] est
+     * utilisé à la place de l'historique enregistré.
+     */
+    suspend fun questionHistoryAfterRecord(
+        incognito: Boolean,
+        memoryBefore: List<ChatTurn>,
+        loadStoredTurns: suspend () -> List<ChatTurn>,
+        recordUserQuestion: suspend () -> Unit,
+        text: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String = "",
+        sensitivity: Float = 0.5f
+    ): List<ChatTurn> {
+        val previous = if (incognito) {
+            memoryBefore
+        } else {
+            loadStoredTurns().takeLast(MAX_HISTORY_MESSAGES)
+        }
+        recordUserQuestion()
+        return questionHistory(previous, text, aiName, wakeWord, appellations, sensitivity)
+    }
+
     /** Garde les messages les plus récents dans la limite de taille, sans couper la paire. */
     fun trimHistory(history: List<ChatTurn>): List<ChatTurn> {
         val recent = history.takeLast(MAX_HISTORY_MESSAGES)
