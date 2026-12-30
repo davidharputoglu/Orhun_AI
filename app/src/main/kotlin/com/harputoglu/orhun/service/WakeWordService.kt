@@ -411,12 +411,8 @@ class WakeWordService : Service() {
             }.isSuccess
         }
 
-        /**
-         * Relance l'écoute si elle était activée avant le redémarrage ou la mise à jour,
-         * avec la permission micro et le modèle Vosk installé (sinon le service s'arrêterait
-         * aussitôt sans pouvoir écouter).
-         */
-        fun startIfEnabled(context: Context): Boolean {
+        /** Vrai si l'écoute est activée, hors incognito, avec la permission micro et le modèle Vosk. */
+        fun isEnabledAndReady(context: Context): Boolean {
             val app = context.applicationContext
             val prefs = UserPreferences(app)
             if (prefs.incognito || !prefs.wakeWordEnabled || prefs.wakeWord.isBlank()) return false
@@ -424,6 +420,13 @@ class WakeWordService : Service() {
                 != PackageManager.PERMISSION_GRANTED
             ) return false
             if (VoskEngine.installedForLanguage(app, prefs.uiLanguage) == null) return false
+            return true
+        }
+
+        /** Démarre l'écoute si elle est activée et prête (sinon le service s'arrêterait aussitôt). */
+        fun startIfEnabled(context: Context): Boolean {
+            val app = context.applicationContext
+            if (!isEnabledAndReady(app)) return false
             return start(app)
         }
 
