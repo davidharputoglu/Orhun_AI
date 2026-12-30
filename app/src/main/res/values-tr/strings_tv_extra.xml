@@ -9,6 +9,8 @@
     <string name="tvx_voice_prompt">Orhun’a ne sormak istiyorsunuz?</string>
     <string name="tvx_voice_unavailable">Ses tanıma bu cihazda kullanılamıyor.</string>
     <string name="tvx_answer_title">Yanıt</string>
+    <string name="tvx_conversation">Konuşma</string>
+    <string name="tvx_clear">Temizle</string>
     <string name="tvx_thinking">Orhun düşünüyor…</string>
     <string name="tvx_no_model">Yerel yapay zeka modeli yüklü değil. Yüklemek için Asistan’ı açın veya yerel bir komut kullanın.</string>
     <string name="tvx_error_context">Metin yerel model için çok uzun.</string>

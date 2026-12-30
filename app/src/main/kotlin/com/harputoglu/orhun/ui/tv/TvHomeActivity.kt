@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mic
@@ -61,6 +64,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +76,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +90,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.harputoglu.orhun.OrhunApp
 import com.harputoglu.orhun.R
+import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.data.local.entity.NoteEntity
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.OverlayService
@@ -444,11 +451,34 @@ private fun TvHomeScreen(
     val scope = rememberCoroutineScope()
     val assistantFocus = remember { FocusRequester() }
     var query by rememberSaveable { mutableStateOf("") }
-    var answer by rememberSaveable { mutableStateOf("") }
+    var conversation by rememberSaveable(stateSaver = ChatHistorySaver) {
+        mutableStateOf(emptyList<ChatTurn>())
+    }
+    var notice by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var askJob by remember { mutableStateOf<Job?>(null) }
     var askSession by remember { mutableStateOf<TvAskSession?>(null) }
+    var activeAskText by remember { mutableStateOf<String?>(null) }
     var pendingConsent by remember { mutableStateOf<PendingTvOnlineConsent?>(null) }
+
+    // Incognito ou changement de profil : on repart d'une conversation vide,
+    // comme le fil séparé de l'assistant du téléphone.
+    var previousIncognito by remember { mutableStateOf(incognito) }
+    LaunchedEffect(incognito) {
+        if (incognito != previousIncognito) {
+            previousIncognito = incognito
+            conversation = emptyList()
+            notice = ""
+        }
+    }
+    var previousProfileId by remember { mutableStateOf(prefs.activeProfileId) }
+    LaunchedEffect(prefs.activeProfileId) {
+        if (prefs.activeProfileId != previousProfileId) {
+            previousProfileId = prefs.activeProfileId
+            conversation = emptyList()
+            notice = ""
+        }
+    }
 
     suspend fun askOnlineConsent(askMode: Boolean): Boolean = withContext(Dispatchers.Main.immediate) {
         val decision = CompletableDeferred<Boolean>()
@@ -495,7 +525,8 @@ private fun TvHomeScreen(
     val voiceUnavailable = stringResource(R.string.tvx_voice_unavailable)
     val ttsUnavailable = stringResource(R.string.se_voice_tts_unavailable)
     val genericError = stringResource(R.string.tvx_error_generic)
-    val answerTitle = stringResource(R.string.tvx_answer_title)
+    val conversationTitle = stringResource(R.string.tvx_conversation)
+    val clearLabel = stringResource(R.string.tvx_clear)
     val thinking = stringResource(R.string.tvx_thinking)
     val stopLabel = stringResource(R.string.ai_stop)
     val cancelledAnswer = stringResource(R.string.ai_cancelled)
@@ -507,27 +538,35 @@ private fun TvHomeScreen(
     fun stopAsk() {
         val session = askSession
         val job = askJob
+        val text = activeAskText
         askSession = null
         askJob = null
+        activeAskText = null
         pendingConsent?.decision?.complete(false)
         session?.stop()
         job?.cancel()
         busy = false
-        answer = cancelledAnswer
+        if (text != null) {
+            conversation = TvConversation.withExchange(conversation, text, cancelledAnswer)
+        }
     }
 
     fun submit(text: String, fromVoice: Boolean = false) {
         val clean = text.trim()
         if (clean.isEmpty() || busy) return
+        val previous = conversation
         query = clean
+        notice = ""
         busy = true
-        answer = ""
         val session = TvAskSession()
         askSession = session
+        activeAskText = clean
         askJob = scope.launch {
             val reply = try {
                 withContext(Dispatchers.IO) {
-                    TvVoiceRemote.ask(context, prefs, clean, session) { askMode ->
+                    TvVoiceRemote.ask(
+                        context, prefs, clean, session, previousTurns = previous
+                    ) { askMode ->
                         askOnlineConsent(askMode)
                     }
                 }
@@ -537,21 +576,20 @@ private fun TvHomeScreen(
                 genericError
             }
             if (askSession !== session || session.stopped) return@launch
+            val finalAnswer = reply.ifBlank { genericError }
             askSession = null
             askJob = null
-            answer = reply.ifBlank { genericError }
+            activeAskText = null
+            conversation = TvConversation.withExchange(conversation, clean, finalAnswer)
             busy = false
             TvVoiceRemote.speak(
                 context = context,
                 prefs = prefs,
-                text = answer,
+                text = finalAnswer,
                 force = fromVoice,
                 onUnavailable = {
                     if (askSession == null && !session.stopped) {
-                        val base = answer
-                        if (base.isNotBlank() && !base.contains(ttsUnavailable)) {
-                            answer = "$base\n\n$ttsUnavailable"
-                        }
+                        conversation = TvConversation.withTtsUnavailable(conversation, ttsUnavailable)
                     }
                 }
             )
@@ -570,7 +608,7 @@ private fun TvHomeScreen(
             voiceLauncher.launch(
                 TvVoiceRemote.recognitionIntent(context, voicePrompt, prefs.uiLanguage)
             )
-        }.onFailure { answer = voiceUnavailable }
+        }.onFailure { notice = voiceUnavailable }
     }
 
     LaunchedEffect(refreshTick, notes, incognito) {
@@ -756,27 +794,77 @@ private fun TvHomeScreen(
                         }
                     }
                 }
-                if (!busy && answer.isNotBlank()) {
+                if (!busy && notice.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = notice,
+                        fontSize = 20.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (conversation.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    Surface(
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Text(
-                                text = answerTitle,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontSize = 18.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                        Text(
+                            text = conversationTitle,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 18.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                if (!busy) {
+                                    conversation = emptyList()
+                                    notice = ""
+                                    runCatching { assistantFocus.requestFocus() }
+                                }
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.DeleteSweep,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = answer,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontSize = 24.sp
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(clearLabel, fontSize = 18.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    val threadScroll = rememberScrollState()
+                    var threadFocused by remember { mutableStateOf(false) }
+                    val scrollStep = with(LocalDensity.current) { 110.dp.roundToPx() }
+                    LaunchedEffect(conversation.size) {
+                        if (conversation.isNotEmpty()) {
+                            delay(80)
+                            runCatching { threadScroll.scrollTo(threadScroll.maxValue) }
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 132.dp)
+                            .onFocusChanged { threadFocused = it.isFocused }
+                            .tvDpadScroll(threadScroll, scrollStep)
+                            .focusable()
+                            .border(
+                                width = if (threadFocused) 2.dp else 0.dp,
+                                color = if (threadFocused) MaterialTheme.colorScheme.primary
+                                else Color.Transparent,
+                                shape = RoundedCornerShape(12.dp)
                             )
+                            .verticalScroll(threadScroll),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        conversation.forEach { turn ->
+                            TvConversationMessage(turn)
                         }
                     }
                 }
@@ -988,6 +1076,38 @@ private fun TvHomeScreen(
 }
 
 @Composable
+private fun TvConversationMessage(turn: ChatTurn) {
+    val isUser = turn.role == "user"
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = if (isUser) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = if (isUser) Icons.Default.Person else Icons.Default.AutoAwesome,
+                contentDescription = null,
+                tint = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp)
+            )
+            Text(
+                text = turn.content,
+                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 22.sp,
+                color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
 private fun TvActionCard(
     title: String,
     description: String,
@@ -1048,6 +1168,15 @@ private fun TvActionCard(
         }
     }
 }
+
+private val ChatHistorySaver: Saver<List<ChatTurn>, Any> = listSaver(
+    save = { turns -> turns.flatMap { listOf(it.role, it.content) } },
+    restore = { flat ->
+        flat.chunked(2).mapNotNull { pair ->
+            if (pair.size == 2) ChatTurn(pair[0], pair[1]) else null
+        }
+    }
+)
 
 private fun clockNow(): String =
     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())

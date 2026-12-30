@@ -9,6 +9,8 @@
     <string name="tvx_voice_prompt">Que voulez-vous demander à Orhun ?</string>
     <string name="tvx_voice_unavailable">La reconnaissance vocale n’est pas disponible sur cet appareil.</string>
     <string name="tvx_answer_title">Réponse</string>
+    <string name="tvx_conversation">Conversation</string>
+    <string name="tvx_clear">Effacer</string>
     <string name="tvx_thinking">Orhun réfléchit…</string>
     <string name="tvx_no_model">Aucun modèle IA local n’est installé. Ouvrez Assistant pour en installer un, ou utilisez une commande locale.</string>
     <string name="tvx_error_context">Le texte est trop long pour le modèle local.</string>
