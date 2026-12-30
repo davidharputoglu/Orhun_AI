@@ -16,6 +16,10 @@
     <string name="wake_notification_title">Orhun uyandırma sözcüğünü dinliyor</string>
     <string name="wake_notification_text">Sesli girişi açmak için uyandırma sözcüğünüzü söyleyin.</string>
     <string name="wake_stop">Durdur</string>
+    <string name="wake_boot_channel_name">Uyandırma sözcüğünü yeniden başlatma</string>
+    <string name="wake_boot_notification_title">Uyandırma sözcüğü duraklatıldı</string>
+    <string name="wake_boot_notification_text">Uyandırma sözcüğü dinlemeyi yeniden başlatmak için dokunun.</string>
+    <string name="wake_boot_restart">Yeniden başlat</string>
 
     <!-- Tanılama -->
     <string name="diag_title">Tanılama ve hata raporu</string>

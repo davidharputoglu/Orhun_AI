@@ -16,6 +16,10 @@
     <string name="wake_notification_title">Orhun is listening for the wake word</string>
     <string name="wake_notification_text">Say your wake word to open voice input.</string>
     <string name="wake_stop">Stop</string>
+    <string name="wake_boot_channel_name">Wake word restart</string>
+    <string name="wake_boot_notification_title">Wake word is paused</string>
+    <string name="wake_boot_notification_text">Tap to restart wake word listening.</string>
+    <string name="wake_boot_restart">Restart</string>
 
     <!-- Diagnostics -->
     <string name="diag_title">Diagnostics and bug report</string>

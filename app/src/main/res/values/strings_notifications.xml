@@ -16,6 +16,10 @@
     <string name="wake_notification_title">Orhun écoute le mot d’activation</string>
     <string name="wake_notification_text">Dites votre mot d’activation pour ouvrir la saisie vocale.</string>
     <string name="wake_stop">Arrêter</string>
+    <string name="wake_boot_channel_name">Relance du mot d’activation</string>
+    <string name="wake_boot_notification_title">Mot d’activation en pause</string>
+    <string name="wake_boot_notification_text">Touchez pour relancer l’écoute du mot d’activation.</string>
+    <string name="wake_boot_restart">Relancer</string>
 
     <!-- Diagnostic -->
     <string name="diag_title">Diagnostic et rapport de bug</string>
