@@ -189,24 +189,33 @@ object WakeWordMatcher {
                 continue
             }
             val compactVariant = v.replace(" ", "")
-            var matchedEnd = -1
+            // Mot unique : exact, proche ou partiel, avec les mêmes seuils que commandAfterWake.
+            if (variantWords.size == 1) {
+                val target = variantWords[0]
+                val w = words[0]
+                val exact = w == target
+                val shortened = target.dropLast(1).let { it.length >= 3 && w == it }
+                val minWord = if (maxDistance >= 2) maxOf(3, target.length - 3) else 3
+                val maxWord = target.length + maxDistance + 1
+                val minVariant = if (maxDistance >= 2) 5 else 4
+                val close = maxDistance > 0 && target.length >= minVariant &&
+                    w.length in minWord..maxWord && levenshtein(w, target) <= maxDistance
+                if (exact || shortened || close) stripAfter(tokens, 0, text)?.let { return it }
+            }
+            // Nom coupé en plusieurs mots (« or hun » pour « orhun »), comme à l'oral.
             val joined = StringBuilder()
             val maxEnd = minOf(words.size - 1, 3)
-            for (end in 0..maxEnd) {
-                joined.append(words[end])
+            for (end in 1..maxEnd) {
+                joined.setLength(0)
+                for (i in 0..end) joined.append(words[i])
                 val candidate = joined.toString()
-                if (candidate.length < 3) continue
+                if (candidate.length < 4) continue
                 val exact = candidate == compactVariant
-                val shortened = end == 0 && candidate == compactVariant.dropLast(1)
-                val close = maxDistance > 0 && compactVariant.length >= 4 &&
+                val close = maxDistance > 0 &&
                     kotlin.math.abs(candidate.length - compactVariant.length) <= maxDistance + 1 &&
                     levenshtein(candidate, compactVariant) <= maxDistance
-                if (exact || shortened || close) {
-                    matchedEnd = end
-                    break
-                }
+                if (exact || close) stripAfter(tokens, end, text)?.let { return it }
             }
-            if (matchedEnd >= 0) stripAfter(tokens, matchedEnd, text)?.let { return it }
         }
         return text
     }
