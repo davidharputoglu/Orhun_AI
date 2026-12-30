@@ -6,12 +6,16 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.harputoglu.orhun.ai.VoskCatalog
 import com.harputoglu.orhun.ai.VoskEngine
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.WakeWordService
+import com.harputoglu.orhun.ui.WakeWordBootActivity
 import com.harputoglu.orhun.util.StorageManager
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -31,6 +35,7 @@ class BootReceiverWakeWordTest {
     private var savedWakeWord = ""
     private var savedIncognito = false
     private var savedBigDir: String? = null
+    private var savedOverlay = false
 
     @Before
     fun setUp() {
@@ -42,6 +47,8 @@ class BootReceiverWakeWordTest {
         savedBigDir = prefs.prefs.getString(StorageManager.KEY_STORAGE_BIG_DIR, null)
         // Modèle factice dans le dossier de test du RecordingContext : stockage interne.
         prefs.prefs.edit().putString(StorageManager.KEY_STORAGE_BIG_DIR, "internal").apply()
+        savedOverlay = Settings.canDrawOverlays(context)
+        setOverlayAllowed(false)
     }
 
     @After
@@ -51,14 +58,30 @@ class BootReceiverWakeWordTest {
         prefs.incognito = savedIncognito
         if (savedBigDir == null) prefs.prefs.edit().remove(StorageManager.KEY_STORAGE_BIG_DIR).apply()
         else prefs.prefs.edit().putString(StorageManager.KEY_STORAGE_BIG_DIR, savedBigDir).apply()
+        setOverlayAllowed(savedOverlay)
+        File(context.cacheDir, "boot-wake-test").deleteRecursively()
+    }
+
+    /** Autorise ou retire l'affichage par-dessus les autres applications pour l'application testée. */
+    private fun setOverlayAllowed(allowed: Boolean) {
+        val mode = if (allowed) "allow" else "default"
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val pfd = instrumentation.uiAutomation
+            .executeShellCommand("appops set ${context.packageName} SYSTEM_ALERT_WINDOW $mode")
+        ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+        val deadline = System.currentTimeMillis() + 3000
+        while (System.currentTimeMillis() < deadline && Settings.canDrawOverlays(context) != allowed) {
+            Thread.sleep(50)
+        }
     }
 
     /**
-     * Contexte isolé : note les demandes de démarrage de service sans lancer de vrai
-     * service, et fournit un dossier de fichiers et une permission micro simulés.
+     * Contexte isolé : note les demandes de démarrage de service et d'activité sans rien
+     * lancer, et fournit un dossier de fichiers et une permission micro simulés.
      */
     private class RecordingContext(base: Context) : ContextWrapper(base) {
         val started = mutableListOf<Intent>()
+        val startedActivities = mutableListOf<Intent>()
         val filesRoot = File(base.cacheDir, "boot-wake-test").apply {
             deleteRecursively()
             mkdirs()
@@ -93,16 +116,20 @@ class BootReceiverWakeWordTest {
             return service.component
         }
 
+        override fun startActivity(intent: Intent) {
+            startedActivities += intent
+        }
+
+        override fun startActivity(intent: Intent, options: Bundle?) {
+            startedActivities += intent
+        }
+
         fun installFakeModel() {
             val model = VoskCatalog.forLanguage(UserPreferences(this).uiLanguage) ?: return
             val dir = VoskEngine.modelDir(this, model)
             File(dir, "am").mkdirs()
             File(dir, "conf").mkdirs()
             File(dir, "graph").mkdirs()
-        }
-
-        fun release() {
-            filesRoot.deleteRecursively()
         }
     }
 
@@ -114,11 +141,11 @@ class BootReceiverWakeWordTest {
         return recording
     }
 
-    private fun RecordingContext.wakeStarts(): List<Intent> {
-        val starts = started.filter { it.component?.className == WakeWordService::class.java.name }
-        release()
-        return starts
-    }
+    private fun RecordingContext.wakeStarts(): List<Intent> =
+        started.filter { it.component?.className == WakeWordService::class.java.name }
+
+    private fun RecordingContext.wakeBootActivities(): List<Intent> =
+        startedActivities.filter { it.component?.className == WakeWordBootActivity::class.java.name }
 
     private fun enableWake() {
         prefs.incognito = false
@@ -138,6 +165,17 @@ class BootReceiverWakeWordTest {
         enableWake()
 
         assertEquals(1, receive(Intent.ACTION_MY_PACKAGE_REPLACED).wakeStarts().size)
+    }
+
+    @Test
+    fun bootUsesForegroundActivityForMicAccessWhenOverlayAllowed() {
+        enableWake()
+        setOverlayAllowed(true)
+
+        val recording = receive(Intent.ACTION_BOOT_COMPLETED)
+
+        assertEquals(1, recording.wakeBootActivities().size)
+        assertTrue(recording.wakeStarts().isEmpty())
     }
 
     @Test

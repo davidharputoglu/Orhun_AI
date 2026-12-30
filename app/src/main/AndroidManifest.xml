@@ -127,6 +127,15 @@
             android:excludeFromRecents="true"
             android:theme="@style/Theme.Orhun.Transparent" />
 
+        <!-- Au démarrage du téléphone : activité transparente qui donne le premier plan
+             au service du mot d'activation pour qu'il obtienne l'accès au micro. -->
+        <activity
+            android:name=".ui.WakeWordBootActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.Orhun.Transparent" />
+
         <!-- Partage d'un message (SMS, WhatsApp…) : retranscription runes ⇄ texte normal -->
         <activity
             android:name=".ui.RuneActivity"
