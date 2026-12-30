@@ -303,7 +303,10 @@ object AiActionRouter {
         raw: String,
         onOnlineConsent: OnlineConsentPrompt = { false }
     ): String? {
-        val text = raw.trim()
+        // Même retrait du nom d'appel que dans CommandRouter (« Orhun, ouvre Gallery »).
+        val text = WakeWordMatcher.stripLeadingCallName(
+            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations
+        )
         if (!AiActionPlanner.looksLikeActionRequest(text)) return null
         val response = planWithAi(context.applicationContext, prefs, text) ?: return null
         val plan = AiActionPlanner.parse(response) ?: return null
