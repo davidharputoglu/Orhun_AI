@@ -36,7 +36,8 @@ import java.io.File
 
 /**
  * Vérifie que le redémarrage relance l'écoute du mot d'activation si elle est activée :
- * directement jusqu'à Android 13, par une notification à toucher sur Android 14+.
+ * par une activité transparente jusqu'à Android 12 avec la permission d'affichage
+ * par-dessus, sinon par une notification à toucher (Android 13+ ou sans cette permission).
  */
 @RunWith(AndroidJUnit4::class)
 class BootReceiverWakeWordTest {
@@ -230,6 +231,22 @@ class BootReceiverWakeWordTest {
         return activeBootNotification()
     }
 
+    private fun assertNotificationPosted(message: String): Notification {
+        val notification = waitForBootNotification()
+        assertNotNull(message, notification)
+        assertEquals(
+            context.getString(R.string.wake_boot_notification_title),
+            notification!!.extras.getString(Notification.EXTRA_TITLE)
+        )
+        assertEquals(
+            context.getString(R.string.wake_boot_notification_text),
+            notification.extras.getString(Notification.EXTRA_TEXT)
+        )
+        assertNotNull(notification.contentIntent)
+        assertTrue(notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
+        return notification
+    }
+
     private fun assertNothingStarted(recording: RecordingContext) {
         assertTrue(recording.wakeStarts().isEmpty())
         assertTrue(recording.wakeBootActivities().isEmpty())
@@ -243,26 +260,54 @@ class BootReceiverWakeWordTest {
     }
 
     @Test
-    fun bootRestartsWakeWordOnAndroid13AndOlder() {
-        enableWake()
-
-        assertEquals(1, restart(33).wakeStarts().size)
-        assertNull(waitForNoBootNotification())
-    }
-
-    @Test
-    fun packageReplacedRestartsWakeWordOnAndroid13AndOlder() {
-        enableWake()
-
-        assertEquals(1, receive(Intent.ACTION_MY_PACKAGE_REPLACED, sdkInt = 33).wakeStarts().size)
-    }
-
-    @Test
-    fun bootUsesForegroundActivityForMicAccessOnAndroid13AndOlder() {
+    fun bootUsesForegroundActivityUpToAndroid12WithOverlay() {
         enableWake()
         setOverlayAllowed(true)
 
-        val recording = restart(33)
+        for (sdkInt in listOf(30, 31, 32)) {
+            val recording = restart(sdkInt)
+
+            assertEquals("Android $sdkInt", 1, recording.wakeBootActivities().size)
+            assertTrue(recording.wakeStarts().isEmpty())
+            assertNull(waitForNoBootNotification())
+        }
+    }
+
+    @Test
+    fun android13AndNewerPostNotificationInsteadOfStarting() {
+        enableWake()
+        setOverlayAllowed(true)
+
+        for (sdkInt in listOf(33, 34)) {
+            WakeWordBootNotifier.cancel(context)
+            val recording = restart(sdkInt)
+
+            assertTrue(recording.wakeStarts().isEmpty())
+            assertTrue(recording.wakeBootActivities().isEmpty())
+            assertNotificationPosted("Android $sdkInt doit afficher la notification")
+        }
+    }
+
+    @Test
+    fun bootWithoutOverlayPostsNotificationInsteadOfStartingService() {
+        enableWake()
+
+        for (sdkInt in listOf(30, 32, 33, 34)) {
+            WakeWordBootNotifier.cancel(context)
+            val recording = restart(sdkInt)
+
+            assertTrue(recording.wakeStarts().isEmpty())
+            assertTrue(recording.wakeBootActivities().isEmpty())
+            assertNotificationPosted("Android $sdkInt sans overlay doit afficher la notification")
+        }
+    }
+
+    @Test
+    fun packageReplacedUsesForegroundActivityUpToAndroid12WithOverlay() {
+        enableWake()
+        setOverlayAllowed(true)
+
+        val recording = receive(Intent.ACTION_MY_PACKAGE_REPLACED, sdkInt = 32)
 
         assertEquals(1, recording.wakeBootActivities().size)
         assertTrue(recording.wakeStarts().isEmpty())
@@ -270,45 +315,24 @@ class BootReceiverWakeWordTest {
     }
 
     @Test
-    fun bootPostsNotificationOnAndroid14AndNewer() {
-        enableWake()
-        setOverlayAllowed(true)
-
-        val recording = restart(34)
-
-        assertTrue(recording.wakeStarts().isEmpty())
-        assertTrue(recording.wakeBootActivities().isEmpty())
-        val notification = waitForBootNotification()
-        assertNotNull(notification)
-        assertEquals(
-            context.getString(R.string.wake_boot_notification_title),
-            notification!!.extras.getString(Notification.EXTRA_TITLE)
-        )
-        assertEquals(
-            context.getString(R.string.wake_boot_notification_text),
-            notification.extras.getString(Notification.EXTRA_TEXT)
-        )
-        assertNotNull(notification.contentIntent)
-        assertTrue(notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
-    }
-
-    @Test
-    fun packageReplacedPostsNotificationOnAndroid14AndNewer() {
+    fun packageReplacedPostsNotificationOnAndroid13AndNewer() {
         enableWake()
 
-        val recording = receive(Intent.ACTION_MY_PACKAGE_REPLACED, sdkInt = 34)
+        for (sdkInt in listOf(33, 34)) {
+            WakeWordBootNotifier.cancel(context)
+            val recording = receive(Intent.ACTION_MY_PACKAGE_REPLACED, sdkInt = sdkInt)
 
-        assertTrue(recording.wakeStarts().isEmpty())
-        assertTrue(recording.wakeBootActivities().isEmpty())
-        assertNotNull(waitForBootNotification())
+            assertTrue(recording.wakeStarts().isEmpty())
+            assertTrue(recording.wakeBootActivities().isEmpty())
+            assertNotificationPosted("Android $sdkInt doit afficher la notification")
+        }
     }
 
     @Test
     fun tappingBootNotificationOpensWakeWordBootActivity() {
         enableWake()
-        restart(34)
-        val notification = waitForBootNotification()
-        assertNotNull(notification)
+        restart(33)
+        val notification = assertNotificationPosted("Notification Android 13 attendue")
         // En vrai, SystemUI envoie l'intent de la notification. Le test l'envoie lui-même :
         // la permission d'affichage par-dessus (déjà requise par Orhun) autorise ce départ.
         setOverlayAllowed(true)
@@ -317,7 +341,7 @@ class BootReceiverWakeWordTest {
         val monitor = Instrumentation.ActivityMonitor(WakeWordBootActivity::class.java.name, null, false)
         instrumentation.addMonitor(monitor)
         try {
-            notification!!.contentIntent.send()
+            notification.contentIntent.send()
             val activity = monitor.waitForActivityWithTimeout(5000)
             assertNotNull("Le toucher doit ouvrir WakeWordBootActivity", activity)
         } finally {
@@ -361,17 +385,13 @@ class BootReceiverWakeWordTest {
     }
 
     @Test
-    fun bootOnReceiveFollowsDeviceAndroidVersion() {
+    fun bootOnReceiveUsesNotificationWhenOverlayNotAllowed() {
         enableWake()
         val recording = recording(installModel = true, micGranted = true)
         BootReceiver().onReceive(recording, Intent(Intent.ACTION_BOOT_COMPLETED))
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            assertTrue(recording.wakeStarts().isEmpty())
-            assertTrue(recording.wakeBootActivities().isEmpty())
-            assertNotNull(waitForBootNotification())
-        } else {
-            assertEquals(1, recording.wakeStarts().size)
-        }
+        assertTrue(recording.wakeStarts().isEmpty())
+        assertTrue(recording.wakeBootActivities().isEmpty())
+        assertNotificationPosted("La notification doit remplacer le démarrage direct")
     }
 }

@@ -46,23 +46,22 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     /**
-     * Android refuse le micro à un service lancé en arrière-plan (Android 11+). Avec la
-     * permission d'affichage par-dessus les autres applications (robot Orhun), une activité
-     * transparente passe l'application au premier plan le temps de lancer l'écoute.
-     * Depuis Android 14, ce démarrage au boot est bloqué : une notification demande à
-     * l'utilisateur de toucher pour relancer l'écoute depuis l'activité.
+     * Android refuse le micro à un service lancé en arrière-plan (Android 11+). Jusqu'à
+     * Android 12, avec la permission d'affichage par-dessus les autres applications
+     * (robot Orhun), une activité transparente passe l'application au premier plan le
+     * temps de lancer l'écoute. Depuis Android 13, ce lancement automatique n'a plus
+     * accès au micro, et Android 14 refuse même de démarrer le service : une notification
+     * demande à l'utilisateur de toucher pour relancer l'écoute.
      */
     internal fun restartWakeWord(app: Context, sdkInt: Int = Build.VERSION.SDK_INT) {
         if (!WakeWordService.isEnabledAndReady(app)) return
-        if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            WakeWordBootNotifier.show(app)
-            return
-        }
-        if (Settings.canDrawOverlays(app)) {
+        val canStartInForeground =
+            sdkInt < Build.VERSION_CODES.TIRAMISU && Settings.canDrawOverlays(app)
+        if (canStartInForeground) {
             val intent = Intent(app, WakeWordBootActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (runCatching { app.startActivity(intent) }.isSuccess) return
         }
-        WakeWordService.startIfEnabled(app)
+        WakeWordBootNotifier.show(app)
     }
 }
