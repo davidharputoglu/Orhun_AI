@@ -59,4 +59,33 @@ class CallNameCommandTest {
             strip("orhmlar, ouvre Gallery", aiName = "orhunlar", wakeWord = "orhunlar", sensitivity = 0.9f)
         )
     }
+
+    @Test
+    fun writtenCallNameAcceptsExactlyTheSpokenVariants() {
+        val cases = listOf(
+            "orhun" to listOf("orhun", "orun", "orhu", "or un", "or hun", "bonjour"),
+            "orhunlar" to listOf("orhunlar", "orhunla", "orhmlar", "or hun lar", "bonjour"),
+            "orca" to listOf("orca", "orcx", "orxy", "ora", "or ca", "bonjour"),
+            "hey orhun" to listOf("hey orhun", "hey orun", "heyorun", "hey or un", "bonjour")
+        )
+        for (sensitivity in listOf(0.1f, 0.5f, 0.9f)) {
+            for ((name, variants) in cases) {
+                for (variant in variants) {
+                    val sentence = "$variant, calcule 2+2"
+                    val spoken = WakeWordMatcher.commandAfterWake(sentence, name, sensitivity)
+                    val written = strip(
+                        sentence, aiName = name, wakeWord = name, sensitivity = sensitivity
+                    )
+                    val spokenAccepted = spoken == "calcule 2+2"
+                    val writtenAccepted = written == "calcule 2+2"
+                    assertEquals(
+                        "Variante « $variant » pour « $name » à $sensitivity : oral=$spoken, écrit=$written",
+                        spokenAccepted,
+                        writtenAccepted
+                    )
+                    if (spokenAccepted) assertEquals(spoken, written)
+                }
+            }
+        }
+    }
 }
