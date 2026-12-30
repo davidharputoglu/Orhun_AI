@@ -2,6 +2,7 @@ package com.harputoglu.orhun.util
 
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.PromptBuilder
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -141,6 +142,67 @@ class CallNameCommandTest {
         assertTrue(
             history.filter { it.role == "user" }.none { it.content.startsWith("Orhun") }
         )
+    }
+
+    @Test
+    fun robotQuestionHistoryRecordsCurrentQuestionOnce() = runBlocking {
+        // Simule le stockage du robot flottant : la question actuelle est enregistrée
+        // pendant la construction de l'historique, comme dans OverlayService.
+        val stored = mutableListOf(
+            ChatTurn("user", "Orhun, ouvre Gallery"),
+            ChatTurn("assistant", "Galerie ouverte."),
+            ChatTurn("user", "orun, quelle heure est-il ?"),
+            ChatTurn("assistant", "Il est 10 h.")
+        )
+        val history = PromptBuilder.questionHistoryAfterRecord(
+            incognito = false,
+            memoryBefore = emptyList(),
+            loadStoredTurns = { stored.toList() },
+            recordUserQuestion = { stored.add(ChatTurn("user", "pourquoi le ciel est bleu")) },
+            text = "Orhun, pourquoi le ciel est bleu ?",
+            aiName = "Orhun", wakeWord = "Orhun", sensitivity = 0.5f
+        )
+        assertEquals(
+            listOf(
+                ChatTurn("user", "ouvre Gallery"),
+                ChatTurn("assistant", "Galerie ouverte."),
+                ChatTurn("user", "quelle heure est-il"),
+                ChatTurn("assistant", "Il est 10 h."),
+                ChatTurn("user", "pourquoi le ciel est bleu")
+            ),
+            history
+        )
+        assertEquals(
+            1,
+            history.count { it.role == "user" && it.content == "pourquoi le ciel est bleu" }
+        )
+        assertEquals(5, stored.size)
+    }
+
+    @Test
+    fun robotIncognitoQuestionHistoryHasCurrentQuestionOnce() = runBlocking {
+        val memory = listOf(
+            ChatTurn("user", "Orhun, ouvre Gallery"),
+            ChatTurn("assistant", "Galerie ouverte.")
+        )
+        var recorded = 0
+        val history = PromptBuilder.questionHistoryAfterRecord(
+            incognito = true,
+            memoryBefore = memory,
+            loadStoredTurns = { error("ne doit pas lire la base en incognito") },
+            recordUserQuestion = { recorded++ },
+            text = "Orhun, et la lune",
+            aiName = "Orhun", wakeWord = "Orhun", sensitivity = 0.5f
+        )
+        assertEquals(
+            listOf(
+                ChatTurn("user", "ouvre Gallery"),
+                ChatTurn("assistant", "Galerie ouverte."),
+                ChatTurn("user", "et la lune")
+            ),
+            history
+        )
+        assertEquals(1, recorded)
     }
 
     @Test

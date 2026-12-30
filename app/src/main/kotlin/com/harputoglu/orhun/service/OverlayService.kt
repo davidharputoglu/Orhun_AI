@@ -572,14 +572,20 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
             var generatedText = false
             val answer = try {
                 val history = withContext(Dispatchers.IO) {
-                    keep("user", question)
-                    val previous = if (incognito) memoryBefore else chatDao.getAllChats().first()
-                        .sortedWith(compareBy({ it.timestamp }, { it.id }))
-                        .filter { it.sender == "user" || it.sender == "orhun" }
-                        .takeLast(8)
-                        .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
-                    PromptBuilder.questionHistory(
-                        previous, text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+                    PromptBuilder.questionHistoryAfterRecord(
+                        incognito = incognito,
+                        memoryBefore = memoryBefore,
+                        loadStoredTurns = {
+                            chatDao.getAllChats().first()
+                                .sortedWith(compareBy({ it.timestamp }, { it.id }))
+                                .filter { it.sender == "user" || it.sender == "orhun" }
+                                .map { ChatTurn(if (it.sender == "user") "user" else "assistant", it.message) }
+                        },
+                        recordUserQuestion = { keep("user", question) },
+                        text = text,
+                        aiName = prefs.aiName,
+                        wakeWord = prefs.wakeWord,
+                        appellations = prefs.aiAppellations,
                         sensitivity = prefs.wakeSensitivity
                     )
                 }
