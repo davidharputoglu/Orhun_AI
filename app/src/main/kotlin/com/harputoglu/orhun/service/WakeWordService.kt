@@ -79,6 +79,24 @@ class WakeWordService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // Toujours passer en premier au premier plan : si le service s'arrête avant
+        // startForeground, Android tue le processus (ForegroundServiceDidNotStartInTimeException).
+        val started = runCatching {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                buildNotification(),
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                } else {
+                    0
+                }
+            )
+        }.isSuccess
+        if (!started) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val prefs = UserPreferences(applicationContext)
         if (prefs.incognito) {
             AppLog.log("wake", "écoute arrêtée en incognito")
@@ -100,22 +118,6 @@ class WakeWordService : Service() {
         val model = VoskEngine.installedForLanguage(this, prefs.uiLanguage)
         if (model == null) {
             AppLog.log("wake", "aucun modèle Vosk pour la langue choisie")
-            stopSelf()
-            return START_NOT_STICKY
-        }
-        val started = runCatching {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                buildNotification(),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                } else {
-                    0
-                }
-            )
-        }.isSuccess
-        if (!started) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -402,11 +404,27 @@ class WakeWordService : Service() {
             capturePaused = false
         }
 
-        fun start(context: Context) {
+        fun start(context: Context): Boolean {
             val app = context.applicationContext
-            runCatching {
+            return runCatching {
                 ContextCompat.startForegroundService(app, Intent(app, WakeWordService::class.java))
-            }
+            }.isSuccess
+        }
+
+        /**
+         * Relance l'écoute si elle était activée avant le redémarrage ou la mise à jour,
+         * avec la permission micro et le modèle Vosk installé (sinon le service s'arrêterait
+         * aussitôt sans pouvoir écouter).
+         */
+        fun startIfEnabled(context: Context): Boolean {
+            val app = context.applicationContext
+            val prefs = UserPreferences(app)
+            if (prefs.incognito || !prefs.wakeWordEnabled || prefs.wakeWord.isBlank()) return false
+            if (ContextCompat.checkSelfPermission(app, Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED
+            ) return false
+            if (VoskEngine.installedForLanguage(app, prefs.uiLanguage) == null) return false
+            return start(app)
         }
 
         fun stop(context: Context) {

@@ -51,9 +51,6 @@ class MainActivity : ComponentActivity() {
     private fun startOverlayService() {
         val intent = Intent(this, OverlayService::class.java)
         startForegroundService(intent)
-        val prefs = UserPreferences(this)
-        if (prefs.wakeWordEnabled && prefs.wakeWord.isNotBlank()) {
-            runCatching { WakeWordService.start(this) }
-        }
+        runCatching { WakeWordService.startIfEnabled(this) }
     }
 }
