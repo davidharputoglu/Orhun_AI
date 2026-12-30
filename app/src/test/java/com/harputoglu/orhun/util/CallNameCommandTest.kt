@@ -5,8 +5,14 @@ import org.junit.Test
 
 class CallNameCommandTest {
 
-    private fun strip(text: String): String =
-        WakeWordMatcher.stripLeadingCallName(text, aiName = "Orhun", wakeWord = "Orhun")
+    private fun strip(
+        text: String,
+        aiName: String = "Orhun",
+        wakeWord: String = "Orhun",
+        sensitivity: Float = 0.5f
+    ): String = WakeWordMatcher.stripLeadingCallName(
+        text, aiName = aiName, wakeWord = wakeWord, sensitivity = sensitivity
+    )
 
     @Test
     fun writtenOrDictatedCallNameOpensGallery() {
@@ -28,6 +34,29 @@ class CallNameCommandTest {
         assertEquals(
             "Orhun, ouvre Gallery",
             WakeWordMatcher.stripLeadingCallName("Orhun, ouvre Gallery", aiName = "Aria", wakeWord = "")
+        )
+    }
+
+    @Test
+    fun callNameFollowsWakeWordSensitivity() {
+        // Sensibilité basse (0.1) : la faute « orun » est refusée, comme à l'oral.
+        assertEquals("", WakeWordMatcher.commandAfterWake("orun, ouvre Gallery", "orhun", 0.1f))
+        assertEquals("orun, ouvre Gallery", strip("orun, ouvre Gallery", sensitivity = 0.1f))
+
+        // Sensibilité par défaut (0.5) : la petite faute de dictée est acceptée.
+        assertEquals("ouvre Gallery", WakeWordMatcher.commandAfterWake("orun, ouvre Gallery", "orhun", 0.5f))
+        assertEquals("ouvre Gallery", strip("orun, ouvre Gallery", sensitivity = 0.5f))
+
+        // Sensibilité haute (0.9) : deux fautes sont acceptées sur un nom long.
+        assertEquals("", WakeWordMatcher.commandAfterWake("orhmlar, ouvre Gallery", "orhunlar", 0.5f))
+        assertEquals(
+            "orhmlar, ouvre Gallery",
+            strip("orhmlar, ouvre Gallery", aiName = "orhunlar", wakeWord = "orhunlar", sensitivity = 0.5f)
+        )
+        assertEquals("ouvre Gallery", WakeWordMatcher.commandAfterWake("orhmlar, ouvre Gallery", "orhunlar", 0.9f))
+        assertEquals(
+            "ouvre Gallery",
+            strip("orhmlar, ouvre Gallery", aiName = "orhunlar", wakeWord = "orhunlar", sensitivity = 0.9f)
         )
     }
 }

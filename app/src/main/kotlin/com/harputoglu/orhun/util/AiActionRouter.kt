@@ -305,7 +305,8 @@ object AiActionRouter {
     ): String? {
         // Même retrait du nom d'appel que dans CommandRouter (« Orhun, ouvre Gallery »).
         val text = WakeWordMatcher.stripLeadingCallName(
-            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations
+            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+            sensitivity = prefs.wakeSensitivity
         )
         if (!AiActionPlanner.looksLikeActionRequest(text)) return null
         val response = planWithAi(context.applicationContext, prefs, text) ?: return null
