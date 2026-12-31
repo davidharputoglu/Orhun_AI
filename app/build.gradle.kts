@@ -115,6 +115,14 @@ tasks.register<Exec>("testLanguagePacks") {
     commandLine("python3", "tools/check_language_packs.py")
 }
 
+// Tâche de contrôle des libellés TV : chaque pack doit contenir toutes les clés TV.
+tasks.register<Exec>("testTvLanguageKeys") {
+    group = "verification"
+    description = "Vérifie que chaque pack de langue contient les libellés TV."
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/check_tv_language_keys.py")
+}
+
 // Rapport de couverture : ./gradlew jacocoTestReport (HTML : app/build/reports/jacoco/jacocoTestReport/html/index.html)
 tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
     dependsOn("testDebugUnitTest")
