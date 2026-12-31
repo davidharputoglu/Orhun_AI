@@ -2,7 +2,10 @@ package com.harputoglu.orhun.ai
 
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.util.InternetDecision
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WriterAiStatusTest {
@@ -97,6 +100,48 @@ class WriterAiStatusTest {
     }
 
     @Test
+    fun askModeInWriterAsksBeforeUsingOnlineAi() = runBlocking {
+        val g = gate(mode = "ask")
+        assertEquals(WriterOnlineBlocker.CONSENT_REQUIRED, WriterAiStatus.onlineBlocker(g))
+
+        val asked = mutableListOf<Boolean>()
+        var saved = 0
+        val allowed = WriterAiStatus.ensureOnlineConsent(
+            onlineConsent = g,
+            prompt = { askMode -> asked += askMode; true },
+            onAccepted = { saved++ }
+        )
+
+        assertTrue(allowed)
+        assertEquals(listOf(true), asked)
+        assertEquals(1, saved)
+        assertTrue(g.askApproved)
+        assertEquals(WriterOnlineBlocker.NONE, WriterAiStatus.onlineBlocker(g))
+    }
+
+    @Test
+    fun askModeInWriterRefusalBlocksOnlineAndExplainsConsent() = runBlocking {
+        val g = gate(mode = "ask")
+        var prompts = 0
+        var saved = 0
+        val allowed = WriterAiStatus.ensureOnlineConsent(
+            onlineConsent = g,
+            prompt = { prompts++; false },
+            onAccepted = { saved++ }
+        )
+
+        assertFalse(allowed)
+        assertEquals(1, prompts)
+        assertEquals(0, saved)
+        assertTrue(g.refused)
+        assertEquals(WriterOnlineBlocker.CONSENT_REQUIRED, WriterAiStatus.onlineBlocker(g))
+        assertEquals(
+            listOf(R.string.writer_fail_no_model_consent),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.CONSENT_REQUIRED, hasLocalModel = false, failure = null)
+        )
+    }
+
+    @Test
     fun noModelFailureExplainsWhyOnlineAiCannotHelp() {
         assertEquals(
             listOf(R.string.writer_fail_no_model_disabled),
@@ -142,6 +187,23 @@ class WriterAiStatusTest {
         assertEquals(
             listOf(R.string.ai_error_timeout, R.string.writer_online_consent),
             WriterAiStatus.failureMessages(WriterOnlineBlocker.CONSENT_REQUIRED, hasLocalModel = true, failure = timeout)
+        )
+    }
+
+    @Test
+    fun localLoadFailureExplainsDisabledOfflineAndMissingAccount() {
+        val load = GenerateResult("", GenerateResult.ERROR_LOCAL_LOAD)
+        assertEquals(
+            listOf(R.string.ai_error_load, R.string.writer_online_disabled),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.DISABLED, hasLocalModel = true, failure = load)
+        )
+        assertEquals(
+            listOf(R.string.ai_error_load, R.string.writer_online_no_account),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.NO_ACCOUNT, hasLocalModel = true, failure = load)
+        )
+        assertEquals(
+            listOf(R.string.ai_error_load, R.string.writer_online_offline),
+            WriterAiStatus.failureMessages(WriterOnlineBlocker.OFFLINE, hasLocalModel = true, failure = load)
         )
     }
 
