@@ -345,7 +345,7 @@ object TvVoiceRemote {
         val prepared = prepareTvRequest(
             text = clean,
             childRestricted = childRestricted,
-            blockedChildAnswer = tvString(R.string.finsearch_child_answer),
+            blockedChildAnswer = CommandRouter.childFilterMessage(prefs.uiLanguage),
             triggerAiNameScenarios = {
                 withContext(Dispatchers.IO) {
                     ScenarioExecutor.runForAiNameMentioned(app, prefs, clean)

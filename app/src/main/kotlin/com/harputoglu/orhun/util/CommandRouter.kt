@@ -1411,7 +1411,7 @@ object CommandRouter {
 
     // ---------- Aides : profil Enfant, envoi automatique, liens précis ----------
 
-    private fun childFilterMessage(lang: String): String = pick(
+    internal fun childFilterMessage(lang: String): String = pick(
         lang,
         "Ce sujet n’est pas autorisé dans le profil Enfant.",
         "This topic is not allowed in the Child profile.",
