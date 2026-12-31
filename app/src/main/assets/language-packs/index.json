@@ -20,7 +20,7 @@
       "name": "العربية",
       "version": 1,
       "file": "ar.json",
-      "sizeBytes": 96566
+      "sizeBytes": 96570
     },
     {
       "code": "argh",
@@ -41,7 +41,7 @@
       "name": "Башҡортса",
       "version": 1,
       "file": "ba.json",
-      "sizeBytes": 108344
+      "sizeBytes": 108348
     },
     {
       "code": "cjs",
@@ -55,7 +55,7 @@
       "name": "Qırımtatarca",
       "version": 1,
       "file": "crh.json",
-      "sizeBytes": 118695
+      "sizeBytes": 118689
     },
     {
       "code": "cv",
@@ -104,14 +104,14 @@
       "name": "Italiano",
       "version": 1,
       "file": "it.json",
-      "sizeBytes": 77781
+      "sizeBytes": 77779
     },
     {
       "code": "ja",
       "name": "日本語",
       "version": 1,
       "file": "ja.json",
-      "sizeBytes": 91969
+      "sizeBytes": 91972
     },
     {
       "code": "kaa",
@@ -160,14 +160,14 @@
       "name": "Къарачай-малкъар тил",
       "version": 1,
       "file": "krc.json",
-      "sizeBytes": 58220
+      "sizeBytes": 58222
     },
     {
       "code": "kum",
       "name": "Къумукъ тил",
       "version": 1,
       "file": "kum.json",
-      "sizeBytes": 58211
+      "sizeBytes": 58213
     },
     {
       "code": "ky",
@@ -181,7 +181,7 @@
       "name": "Latina",
       "version": 1,
       "file": "la.json",
-      "sizeBytes": 72500
+      "sizeBytes": 72501
     },
     {
       "code": "nog",
@@ -237,7 +237,7 @@
       "name": "Татарча",
       "version": 1,
       "file": "tt.json",
-      "sizeBytes": 105712
+      "sizeBytes": 105714
     },
     {
       "code": "tyv",

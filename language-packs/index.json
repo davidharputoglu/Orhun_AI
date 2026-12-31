@@ -6,7 +6,7 @@
       "name": "العربية",
       "version": 1,
       "file": "ar.json",
-      "sizeBytes": 96566
+      "sizeBytes": 96570
     },
     {
       "code": "az",
@@ -20,14 +20,14 @@
       "name": "Башҡортса",
       "version": 1,
       "file": "ba.json",
-      "sizeBytes": 108344
+      "sizeBytes": 108348
     },
     {
       "code": "crh",
       "name": "Qırımtatarca",
       "version": 1,
       "file": "crh.json",
-      "sizeBytes": 118695
+      "sizeBytes": 118689
     },
     {
       "code": "cv",
@@ -62,14 +62,14 @@
       "name": "Italiano",
       "version": 1,
       "file": "it.json",
-      "sizeBytes": 77781
+      "sizeBytes": 77779
     },
     {
       "code": "ja",
       "name": "日本語",
       "version": 1,
       "file": "ja.json",
-      "sizeBytes": 91969
+      "sizeBytes": 91972
     },
     {
       "code": "kk",
@@ -97,7 +97,7 @@
       "name": "Latina",
       "version": 1,
       "file": "la.json",
-      "sizeBytes": 72500
+      "sizeBytes": 72501
     },
     {
       "code": "pt",
@@ -132,7 +132,7 @@
       "name": "Татарча",
       "version": 1,
       "file": "tt.json",
-      "sizeBytes": 105712
+      "sizeBytes": 105714
     },
     {
       "code": "tyv",
