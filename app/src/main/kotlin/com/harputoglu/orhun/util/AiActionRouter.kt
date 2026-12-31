@@ -3,6 +3,7 @@ package com.harputoglu.orhun.util
 import android.content.Context
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.LlmEngine
+import com.harputoglu.orhun.ai.OnlineConsentGate
 import com.harputoglu.orhun.ai.OnlineConsentPrompt
 import com.harputoglu.orhun.ai.OnlineLlm
 import com.harputoglu.orhun.data.local.prefs.UserPreferences
@@ -283,6 +284,31 @@ object AiActionPlanner {
 }
 
 /**
+ * Choisit entre modèle local et IA en ligne pour le planificateur d'actions.
+ * L'accord en ligne n'est demandé qu'au moment où l'IA en ligne est nécessaire.
+ */
+internal suspend fun generateActionPlan(
+    hasLocalModel: Boolean,
+    onlineConsent: OnlineConsentGate,
+    preferOnline: Boolean,
+    promptOnlineConsent: OnlineConsentPrompt,
+    generateLocal: suspend () -> String?,
+    generateOnline: suspend () -> String?
+): String? {
+    suspend fun tryOnline(): String? {
+        if (!onlineConsent.requestConsent(prompt = promptOnlineConsent)) return null
+        return generateOnline()
+    }
+    val onlineFirst = preferOnline && onlineConsent.canTry
+    return if (onlineFirst) {
+        tryOnline() ?: if (hasLocalModel) generateLocal() else null
+    } else {
+        val local = if (hasLocalModel) generateLocal() else null
+        local ?: tryOnline()
+    }
+}
+
+/**
  * Quand les phrases fixes n'ont rien reconnu, demande au modèle une action simple
  * (ouvrir une application, envoyer un message, appeler…), puis l'exécute avec les
  * mêmes contrôles de permission que les commandes fixes.
@@ -326,19 +352,39 @@ object AiActionRouter {
             raw, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
             sensitivity = prefs.wakeSensitivity
         ) ?: return null
-        val response = planWithAi(context.applicationContext, prefs, text) ?: return null
+        val response = planWithAi(context.applicationContext, prefs, text, onOnlineConsent) ?: return null
         val plan = AiActionPlanner.parse(response) ?: return null
         return execute(context.applicationContext, prefs, plan, onOnlineConsent)
     }
 
-    private suspend fun planWithAi(context: Context, prefs: UserPreferences, text: String): String? {
+    private suspend fun planWithAi(
+        context: Context,
+        prefs: UserPreferences,
+        text: String,
+        onOnlineConsent: OnlineConsentPrompt
+    ): String? {
         val history = listOf(ChatTurn("user", text))
-        val onlineAllowed = runCatching { OnlineLlm.isFallbackAllowed(context, prefs) }.getOrDefault(false)
-        val preferOnline = onlineAllowed && runCatching { OnlineLlm.isOnlineFirst(context) }.getOrDefault(false)
         val hasLocal = runCatching { LlmEngine.installedModel(context) }.getOrNull() != null
+        val onlineEnabled = runCatching { OnlineLlm.isEnabled(context) }.getOrDefault(false)
+        val hasAccount = runCatching { OnlineLlm.configuredServices(context).isNotEmpty() }.getOrDefault(false)
+        val childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
+        val onlineConsent = OnlineConsentGate(
+            onlineEnabled = onlineEnabled,
+            hasAccount = hasAccount,
+            incognito = prefs.incognito,
+            mode = prefs.internetMode,
+            consent = prefs.internetConsent,
+            childRestricted = childRestricted
+        )
+        val preferOnline = onlineConsent.canTry && runCatching { OnlineLlm.isOnlineFirst(context) }.getOrDefault(false)
+        val consentPrompt: OnlineConsentPrompt = { askMode ->
+            val accepted = onOnlineConsent(askMode)
+            if (accepted && !prefs.internetConsent) prefs.internetConsent = true
+            accepted
+        }
 
         suspend fun fromOnline(): String? {
-            if (!onlineAllowed) return null
+            if (!onlineConsent.canUse) return null
             return runCatching {
                 withTimeoutOrNull(PLAN_TIMEOUT_MS + 3_000L) {
                     val service = OnlineLlm.chooseServiceId(context, OnlineLlm.AUTO_ID, text)
@@ -351,7 +397,8 @@ object AiActionRouter {
                         serviceId = service,
                         maxTokens = 180,
                         temperature = 0f,
-                        readTimeoutMs = PLAN_TIMEOUT_MS.toInt()
+                        readTimeoutMs = PLAN_TIMEOUT_MS.toInt(),
+                        askApproved = onlineConsent.askApproved
                     ).text.takeIf { it.isNotBlank() }
                 }
             }.getOrNull()
@@ -385,7 +432,14 @@ object AiActionRouter {
             }
         }
 
-        return if (preferOnline) fromOnline() ?: fromLocal() else fromLocal() ?: fromOnline()
+        return generateActionPlan(
+            hasLocalModel = hasLocal,
+            onlineConsent = onlineConsent,
+            preferOnline = preferOnline,
+            promptOnlineConsent = consentPrompt,
+            generateLocal = { fromLocal() },
+            generateOnline = { fromOnline() }
+        )
     }
 
     private fun messageApp(planApp: String, fallback: String): String {

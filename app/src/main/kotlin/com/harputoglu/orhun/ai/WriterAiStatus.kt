@@ -44,6 +44,16 @@ object WriterAiStatus {
         )
     }
 
+    /**
+     * Demande l'accord d'accès à internet pour une rédaction, si nécessaire.
+     * En mode « Demander à chaque fois », [prompt] est appelé avant l'IA en ligne.
+     */
+    suspend fun ensureOnlineConsent(
+        onlineConsent: OnlineConsentGate,
+        prompt: OnlineConsentPrompt,
+        onAccepted: suspend () -> Unit = {}
+    ): Boolean = onlineConsent.requestConsent(prompt = prompt, onAccepted = onAccepted)
+
     /** Explique le blocage quand un modèle local existe déjà, ou null si l’IA en ligne est prête. */
     fun blockerMessageRes(blocker: WriterOnlineBlocker): Int? = when (blocker) {
         WriterOnlineBlocker.NONE -> null

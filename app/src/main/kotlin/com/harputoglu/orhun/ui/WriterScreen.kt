@@ -521,7 +521,8 @@ private fun WriterAiDialog(onDismiss: () -> Unit, onCreated: (DocumentEntity, St
 
                     // En mode « Demander à chaque fois » (ou avant le premier accord),
                     // demander l’accord de l’utilisateur juste avant la rédaction en ligne.
-                    suspend fun ensureOnlineConsent(): Boolean = onlineConsent.requestConsent(
+                    suspend fun ensureOnlineConsent(): Boolean = WriterAiStatus.ensureOnlineConsent(
+                        onlineConsent = onlineConsent,
                         prompt = { askMode ->
                             val decision = CompletableDeferred<Boolean>()
                             busy = false
