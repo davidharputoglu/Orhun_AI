@@ -297,18 +297,35 @@ object AiActionRouter {
         else -> fr
     }
 
+    /**
+     * Retire le nom d'appel avec la sensibilité réglée par l'utilisateur, comme
+     * CommandRouter. Retourne null si le texte restant n'est pas une demande d'action.
+     */
+    internal fun actionRequestText(
+        raw: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String,
+        sensitivity: Float
+    ): String? {
+        val text = WakeWordMatcher.stripLeadingCallName(
+            raw.trim(), aiName, wakeWord, appellations, sensitivity = sensitivity
+        )
+        return text.takeIf { AiActionPlanner.looksLikeActionRequest(it) }
+    }
+
     suspend fun handle(
         context: Context,
         prefs: UserPreferences,
         raw: String,
         onOnlineConsent: OnlineConsentPrompt = { false }
     ): String? {
-        // Même retrait du nom d'appel que dans CommandRouter (« Orhun, ouvre Gallery »).
-        val text = WakeWordMatcher.stripLeadingCallName(
-            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+        // Même retrait du nom d'appel que dans CommandRouter (« Orhun, ouvre Gallery »),
+        // avec la sensibilité du mot d'activation réglée par l'utilisateur.
+        val text = actionRequestText(
+            raw, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
             sensitivity = prefs.wakeSensitivity
-        )
-        if (!AiActionPlanner.looksLikeActionRequest(text)) return null
+        ) ?: return null
         val response = planWithAi(context.applicationContext, prefs, text) ?: return null
         val plan = AiActionPlanner.parse(response) ?: return null
         return execute(context.applicationContext, prefs, plan, onOnlineConsent)
