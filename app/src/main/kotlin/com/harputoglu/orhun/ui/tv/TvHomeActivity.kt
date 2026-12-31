@@ -1185,8 +1185,10 @@ private fun TvActionCard(
 }
 
 /**
- * Titre de carte TV sur une seule ligne : la taille descend de 24 sp à 14 sp pour
- * garder le mot entier (ex. « Werkzeuge »), puis ellipse si la place manque encore.
+ * Titre de carte TV : la taille descend de 24 sp à 14 sp pour tenir sur une
+ * ligne (ex. « Werkzeuge »). Si le texte reste trop long à 14 sp, il passe sur
+ * deux lignes (14 sp à 12 sp) pour garder le titre entier ; l'ellipse n'arrive
+ * qu'au-delà de deux lignes.
  */
 @Composable
 private fun TvCardTitle(
@@ -1198,9 +1200,10 @@ private fun TvCardTitle(
     val baseStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
     BoxWithConstraints(modifier = modifier) {
         val maxWidthPx = constraints.maxWidth
-        val fontSize = remember(text, maxWidthPx, baseStyle) {
+        val (fontSize, oneLine) = remember(text, maxWidthPx, baseStyle) {
             var size = 24f
-            while (size > 14f) {
+            var fitsOneLine = false
+            while (size >= 14f) {
                 val layout = measurer.measure(
                     text = AnnotatedString(text),
                     style = baseStyle.copy(fontSize = size.sp),
@@ -1209,18 +1212,36 @@ private fun TvCardTitle(
                     overflow = TextOverflow.Clip,
                     constraints = Constraints(maxWidth = maxWidthPx)
                 )
-                if (!layout.hasVisualOverflow) break
+                if (!layout.hasVisualOverflow) {
+                    fitsOneLine = true
+                    break
+                }
                 size -= 1f
             }
-            size.sp
+            if (!fitsOneLine) {
+                size = 14f
+                while (size > 12f) {
+                    val layout = measurer.measure(
+                        text = AnnotatedString(text),
+                        style = baseStyle.copy(fontSize = size.sp, lineHeight = 18.sp),
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Clip,
+                        constraints = Constraints(maxWidth = maxWidthPx)
+                    )
+                    if (!layout.hasVisualOverflow) break
+                    size -= 1f
+                }
+            }
+            Pair(size.sp, fitsOneLine)
         }
         Text(
             text = text,
-            style = baseStyle,
+            style = if (oneLine) baseStyle else baseStyle.copy(lineHeight = 18.sp),
             fontSize = fontSize,
             color = color,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = if (oneLine) 1 else 2,
+            softWrap = !oneLine,
             overflow = TextOverflow.Ellipsis
         )
     }
