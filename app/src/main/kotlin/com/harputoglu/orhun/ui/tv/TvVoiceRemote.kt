@@ -26,9 +26,11 @@ import com.harputoglu.orhun.data.local.prefs.UserPreferences
 import com.harputoglu.orhun.service.SpeechService
 import com.harputoglu.orhun.util.AiActionRouter
 import com.harputoglu.orhun.util.AppLocale
+import com.harputoglu.orhun.util.ChildFilter
 import com.harputoglu.orhun.util.CommandRouter
 import com.harputoglu.orhun.util.HabitStore
 import com.harputoglu.orhun.util.ProfileStore
+import com.harputoglu.orhun.util.ScenarioExecutor
 import com.harputoglu.orhun.util.StyleStore
 import com.harputoglu.orhun.util.VoiceLanguage
 import com.harputoglu.orhun.util.VoiceReplyPolicy
@@ -131,6 +133,70 @@ internal fun tvNoModelMessageRes(installed: Boolean, refused: Boolean): Int = wh
     refused -> R.string.online_ai_no_model_consent
     installed -> R.string.tvx_error_no_model
     else -> R.string.tvx_no_model
+}
+
+/** Résultat du traitement TV avant l'appel à l'IA. */
+internal sealed class TvRequestPreparation {
+    data class Answer(val text: String) : TvRequestPreparation()
+    data class Question(val text: String) : TvRequestPreparation()
+    object Ignored : TvRequestPreparation()
+}
+
+/** Filtre une réponse TV comme sur téléphone quand le profil Enfant est actif. */
+internal fun filterTvChildAnswer(childRestricted: Boolean, answer: String): String {
+    if (!childRestricted || answer.isEmpty()) return answer
+    return runCatching { ChildFilter.filterResponse(answer) }.getOrDefault(answer)
+}
+
+/**
+ * Applique avant l'IA les mêmes règles que l'écran Assistant du téléphone :
+ * demande enfant bloquée d'abord, scénarios « nom de l'IA » ensuite, puis routage
+ * des commandes et retrait du nom d'appel. Une réponse routée est filtrée pour
+ * le profil Enfant.
+ */
+internal suspend fun prepareTvRequest(
+    text: String,
+    childRestricted: Boolean,
+    blockedChildAnswer: String,
+    triggerAiNameScenarios: suspend () -> Unit,
+    route: suspend () -> String?,
+    stripCallName: () -> String?
+): TvRequestPreparation {
+    if (childRestricted && ChildFilter.isBlockedRequest(text)) {
+        return TvRequestPreparation.Answer(blockedChildAnswer)
+    }
+    try {
+        triggerAiNameScenarios()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Un scénario en erreur ne doit pas empêcher la réponse à la demande.
+    }
+    val routed = try {
+        route()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+    if (!routed.isNullOrBlank()) {
+        return TvRequestPreparation.Answer(filterTvChildAnswer(childRestricted, routed))
+    }
+    val question = stripCallName() ?: return TvRequestPreparation.Ignored
+    return TvRequestPreparation.Question(question)
+}
+
+/** Enregistre la question libre pour l'apprentissage du style, jamais en incognito. */
+internal suspend fun recordTvStyle(
+    styleLearningEnabled: Boolean,
+    incognito: Boolean,
+    question: String,
+    record: suspend (String) -> Unit
+) {
+    if (!styleLearningEnabled || incognito) return
+    val clean = question.trim()
+    if (clean.isEmpty()) return
+    record(clean)
 }
 
 /**
@@ -275,22 +341,41 @@ object TvVoiceRemote {
         } catch (e: Exception) {
             null
         }
-        var routed = route {
-            CommandRouter.handle(context, prefs, clean) { askMode -> onOnlineConsent(askMode) }
-        }
-        if (routed.isNullOrBlank()) {
-            routed = route {
-                AiActionRouter.handle(context, prefs, clean) { askMode -> onOnlineConsent(askMode) }
+        val childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
+        val prepared = prepareTvRequest(
+            text = clean,
+            childRestricted = childRestricted,
+            blockedChildAnswer = tvString(R.string.finsearch_child_answer),
+            triggerAiNameScenarios = {
+                withContext(Dispatchers.IO) {
+                    ScenarioExecutor.runForAiNameMentioned(app, prefs, clean)
+                }
+            },
+            route = {
+                var routed = route {
+                    CommandRouter.handle(context, prefs, clean) { askMode -> onOnlineConsent(askMode) }
+                }
+                if (routed.isNullOrBlank()) {
+                    routed = route {
+                        AiActionRouter.handle(context, prefs, clean) { askMode -> onOnlineConsent(askMode) }
+                    }
+                }
+                routed
+            },
+            // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
+            // comme sur téléphone. Un message réduit au nom d'appel seul est ignoré.
+            stripCallName = {
+                PromptBuilder.questionToSend(
+                    clean, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+                    sensitivity = prefs.wakeSensitivity
+                )
             }
+        )
+        val question = when (prepared) {
+            is TvRequestPreparation.Answer -> return prepared.text
+            TvRequestPreparation.Ignored -> return null
+            is TvRequestPreparation.Question -> prepared.text
         }
-        if (!routed.isNullOrBlank()) return routed
-        // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
-        // comme le fait le mot d'activation oral. Un message réduit au nom d'appel
-        // seul est ignoré au lieu d'être envoyé.
-        val question = PromptBuilder.questionToSend(
-            clean, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
-            sensitivity = prefs.wakeSensitivity
-        ) ?: return null
         if (session.stopped) return tvString(R.string.ai_cancelled)
 
         val installed = runCatching { LlmEngine.installedModel(app) }.getOrNull()
@@ -299,7 +384,6 @@ object TvVoiceRemote {
         }
         val onlineEnabled = runCatching { OnlineLlm.isEnabled(app) }.getOrDefault(false)
         val hasAccount = runCatching { OnlineLlm.configuredServices(app).isNotEmpty() }.getOrDefault(false)
-        val childRestricted = runCatching { ProfileStore.isChildRestricted(prefs) }.getOrDefault(false)
         val onlineConsent = OnlineConsentGate(
             onlineEnabled = onlineEnabled,
             hasAccount = hasAccount,
@@ -319,6 +403,11 @@ object TvVoiceRemote {
             return tvString(
                 tvNoModelMessageRes(installed = installed != null, refused = onlineConsent.refused)
             )
+        }
+        recordTvStyle(prefs.styleLearningEnabled, prefs.incognito, question) { sample ->
+            withContext(Dispatchers.IO) {
+                runCatching { StyleStore.record(app, prefs, sample, "chat") }
+            }
         }
 
         val profile = withContext(Dispatchers.IO) {
@@ -407,9 +496,9 @@ object TvVoiceRemote {
             generateOnline = { runOnline() }
         )
         if (session.stopped) return tvString(R.string.ai_cancelled)
-        val reply = result.text.trim()
+        val reply = filterTvChildAnswer(childRestricted, result.text.trim())
         if (reply.isNotEmpty()) return reply
-        return when {
+        val fallback = when {
             result.cancelled -> tvString(R.string.ai_cancelled)
             result.errorCode == GenerateResult.ERROR_CONTEXT -> tvString(R.string.tvx_error_context)
             result.errorCode == GenerateResult.ERROR_LOCAL_MISSING ||
@@ -417,6 +506,7 @@ object TvVoiceRemote {
                 result.errorCode == GenerateResult.ERROR_LOCAL_PROMPT -> tvString(R.string.tvx_error_no_model)
             else -> tvString(AiErrors.messageRes(result))
         }
+        return filterTvChildAnswer(childRestricted, fallback)
     }
 
     private suspend fun buildOnlineSystemPrompt(context: Context, prefs: UserPreferences): String {
