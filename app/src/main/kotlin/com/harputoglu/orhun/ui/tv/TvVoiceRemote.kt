@@ -3,9 +3,11 @@ package com.harputoglu.orhun.ui.tv
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import com.harputoglu.orhun.R
 import com.harputoglu.orhun.ai.AiErrors
 import com.harputoglu.orhun.ai.ChatTurn
@@ -176,6 +178,19 @@ object TvVoiceRemote {
         }
         val charSequence = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()
         return charSequence?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Vrai si le bouton « Parler » peut ouvrir la reconnaissance vocale : un service
+     * Android existe et une activité répond à ACTION_RECOGNIZE_SPEECH.
+     */
+    fun isSpeechRecognitionAvailable(context: Context): Boolean {
+        val app = context.applicationContext
+        if (!SpeechRecognizer.isRecognitionAvailable(app)) return false
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        return runCatching {
+            app.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null
+        }.getOrDefault(false)
     }
 
     /** Intent standard de reconnaissance vocale pour la télécommande / le micro. */

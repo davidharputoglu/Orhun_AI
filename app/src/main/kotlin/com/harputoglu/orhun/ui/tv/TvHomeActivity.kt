@@ -450,6 +450,9 @@ private fun TvHomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val assistantFocus = remember { FocusRequester() }
+    // Sans service de reconnaissance vocale, le bouton « Parler » est masqué.
+    // Le champ texte garde toujours le focus initial.
+    val voiceAvailable = remember(context) { TvVoiceRemote.isSpeechRecognitionAvailable(context) }
     var query by rememberSaveable { mutableStateOf("") }
     var conversation by rememberSaveable(stateSaver = ChatHistorySaver) {
         mutableStateOf(emptyList<ChatTurn>())
@@ -744,22 +747,24 @@ private fun TvHomeScreen(
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(assistantFocus),
                         placeholder = { Text(askHint, fontSize = 22.sp) },
                         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 24.sp),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { submit(query) })
                     )
-                    Button(
-                        onClick = { launchVoice() },
-                        modifier = Modifier
-                            .height(64.dp)
-                            .focusRequester(assistantFocus)
-                    ) {
-                        Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(voiceLabel, fontSize = 22.sp)
+                    if (voiceAvailable) {
+                        Button(
+                            onClick = { launchVoice() },
+                            modifier = Modifier.height(64.dp)
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(voiceLabel, fontSize = 22.sp)
+                        }
                     }
                     Button(
                         onClick = { submit(query) },
@@ -964,13 +969,15 @@ private fun TvHomeScreen(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            TvActionCard(
-                title = stringResource(R.string.tvx_action_voice),
-                description = stringResource(R.string.tvx_recommendation_assistant_desc),
-                icon = Icons.Default.Mic,
-                modifier = Modifier.width(300.dp),
-                onClick = { launchVoice() }
-            )
+            if (voiceAvailable) {
+                TvActionCard(
+                    title = stringResource(R.string.tvx_action_voice),
+                    description = stringResource(R.string.tvx_recommendation_assistant_desc),
+                    icon = Icons.Default.Mic,
+                    modifier = Modifier.width(300.dp),
+                    onClick = { launchVoice() }
+                )
+            }
             TvActionCard(
                 title = stringResource(R.string.tvx_action_sleep),
                 description = stringResource(R.string.tvx_card_settings_desc),
