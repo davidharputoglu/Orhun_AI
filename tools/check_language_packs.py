@@ -2,8 +2,9 @@
 """Tâche de test automatique des packs de langue Orhun.
 
 Génère les clés utilisées par les fonctionnalités accessibilité, automatisations,
-outils et le sélecteur de langues (catalogue distant compris), puis vérifie que
-les 39 packs livrés les contiennent. Contrôle aussi :
+outils, le sélecteur de langues (catalogue distant compris), la télécommande TV,
+les recommandations Watch Next et les erreurs IA de la télécommande, puis vérifie
+que les 39 packs livrés les contiennent. Contrôle aussi :
 
 - le format : placeholders `%1$s`, jetons techniques, préfixes et heures ;
 - la synchronisation : copies racine/assets, index JSON et packs minimaux ;
@@ -167,7 +168,35 @@ def used_keys():
     # (langpack_check_remote, langpack_catalog_loading, langpack_catalog_failed,
     # langpack_none_remote), contrôlés dans les 39 packs.
     picker = used_in([os.path.join(KOTLIN, "ui/LanguagePicker.kt")])
-    return sorted(accessibility | auto | tools | picker)
+    # Télécommande TV et recommandations Watch Next (ui/tv/*.kt) + textes
+    # d'interface Android TV de strings_tv_extra.xml.
+    tv = used_in(sorted(glob.glob(os.path.join(KOTLIN, "ui/tv/*.kt"))))
+    tv_extra_path = os.path.join(RES, "values", "strings_tv_extra.xml")
+    if not os.path.isfile(tv_extra_path):
+        raise FileNotFoundError(tv_extra_path)
+    tv_extra = {
+        el.get("name") for el in ET.parse(tv_extra_path).getroot().findall("string")
+        if el.get("name")
+    }
+    # Messages d'erreur IA affichés par la télécommande (object AiErrors).
+    llm_path = os.path.join(KOTLIN, "ai/LlmEngine.kt")
+    with open(llm_path, encoding="utf-8") as fh:
+        llm_text = fh.read()
+    start = llm_text.find("object AiErrors")
+    if start < 0:
+        raise ValueError("object AiErrors introuvable dans ai/LlmEngine.kt")
+    open_brace = llm_text.find("{", start)
+    depth, i = 0, open_brace
+    while i < len(llm_text):
+        if llm_text[i] == "{":
+            depth += 1
+        elif llm_text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        i += 1
+    ai_errors = set(re.findall(r"R\.string\.([A-Za-z0-9_]+)", llm_text[open_brace:i + 1]))
+    return sorted(accessibility | auto | tools | picker | tv | tv_extra | ai_errors)
 
 
 def load_packs(directory, errors, label):
