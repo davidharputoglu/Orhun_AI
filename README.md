@@ -121,6 +121,9 @@
 # Vérification des 39 packs de langue
 ./gradlew testLanguagePacks
 
+# Vérification des clés de libellé TV dans les packs
+./gradlew testTvLanguageKeys
+
 # Tests instrumentés UI (émulateur ou appareil connecté)
 ./gradlew connectedDebugAndroidTest
 
@@ -207,7 +210,7 @@ TV interface; parchment/runes notes with unlimited pages, 10 colours, drawing, a
 
 - **Detailed phone guide**: see the [wiki Installation page](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-english) (methods, permissions, Play Protect, “App not installed” error).
 - Android 11+ (API 30). Signed release APK: download [Orhun-v0.2.8.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk) from the [v0.2.8 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8). Test APK (debug): [Orhun-v0.2.8-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk), or follow [Download the APK from GitHub Actions](#apk-en). The `orhun-debug-apk` artifact is a ZIP file that contains `app-debug.apk`. It is debug-signed: allow installation from unknown sources.
-- Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
+- Build: `./gradlew assembleDebug testDebugUnitTest`. Language packs: `./gradlew testLanguagePacks`. TV label keys: `./gradlew testTvLanguageKeys`. Instrumented UI tests: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (signing via `keystore.properties` or `ORHUN_*` variables).
 - Pack checks: `python3 tools/check_language_packs.py` and `python3 tools/check_visible_text.py` (visible kk/es texts).
 - CI: `.github/workflows/android.yml` (unit tests, language packs, debug APK, instrumented tests on an emulator).
 - Toolchain: JDK 17, Android SDK 35, NDK 26.1.10909125, CMake 3.22.1.
@@ -290,7 +293,7 @@ TV arayüzü; sınırsız sayfalı parşömen/rune notları, 10 renk, çizim, se
 
 - **Ayrıntılı telefon kılavuzu**: [wiki Kurulum sayfasına](https://github.com/davidharputoglu/Orhun_AI/wiki/Installation#-türkçe) bakın (yöntemler, izinler, Play Protect, « Uygulama yüklenemedi » hatası).
 - Android 11+ (API 30). İmzalı release APK'sı: [v0.2.8 release](https://github.com/davidharputoglu/Orhun_AI/releases/tag/v0.2.8) sayfasından [Orhun-v0.2.8.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8.apk) dosyasını indirin. Deneme APK'sı (debug): [Orhun-v0.2.8-debug.apk](https://github.com/davidharputoglu/Orhun_AI/releases/download/v0.2.8/Orhun-v0.2.8-debug.apk) veya [APK'yı GitHub Actions'tan indirme](#apk-tr) bölümünü izleyin. `orhun-debug-apk` artefaktı `app-debug.apk` dosyasını içeren bir ZIP dosyasıdır. Debug imzalıdır: bilinmeyen kaynaklardan kuruluma izin verin.
-- Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
+- Derleme: `./gradlew assembleDebug testDebugUnitTest`. Dil paketleri: `./gradlew testLanguagePacks`. TV etiket anahtarları: `./gradlew testTvLanguageKeys`. Araçsal UI testleri: `./gradlew connectedDebugAndroidTest`. Release: `./gradlew assembleRelease bundleRelease` (`keystore.properties` veya `ORHUN_*` değişkenleriyle imzalama).
 - Paket denetimleri: `python3 tools/check_language_packs.py` ve `python3 tools/check_visible_text.py` (kk/es görünür metinler).
 - CI: `.github/workflows/android.yml` (birim testleri, dil paketleri, debug APK, emülatörde araçsal testler).
 - Araçlar: JDK 17, Android SDK 35, NDK 26.1.10909125, CMake 3.22.1.
