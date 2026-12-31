@@ -47,7 +47,7 @@ jobs:
       run: chmod +x gradlew
 
     - name: Language pack checks
-      run: ./gradlew testLanguagePacks --console=plain
+      run: ./gradlew testLanguagePacks testTvLanguageKeys --console=plain
 
     - name: Unit tests
       run: ./gradlew testDebugUnitTest --console=plain
