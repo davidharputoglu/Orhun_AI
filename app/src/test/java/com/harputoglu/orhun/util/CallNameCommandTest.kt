@@ -180,6 +180,66 @@ class CallNameCommandTest {
     }
 
     @Test
+    fun robotQuestionHistoryDropsCurrentQuestionAlreadyStored() = runBlocking {
+        // La question actuelle est déjà en fin d'historique (enregistrée sans réponse) :
+        // elle ne doit pas être ajoutée une deuxième fois pour l'IA.
+        val stored = mutableListOf(
+            ChatTurn("user", "Orhun, ouvre Gallery"),
+            ChatTurn("assistant", "Galerie ouverte."),
+            ChatTurn("user", "Orhun, pourquoi le ciel est bleu ?")
+        )
+        var recorded = 0
+        val history = PromptBuilder.questionHistoryAfterRecord(
+            incognito = false,
+            memoryBefore = emptyList(),
+            loadStoredTurns = { stored.toList() },
+            recordUserQuestion = { recorded++ },
+            text = "Orhun, pourquoi le ciel est bleu ?",
+            aiName = "Orhun", wakeWord = "Orhun", sensitivity = 0.5f
+        )
+        assertEquals(
+            listOf(
+                ChatTurn("user", "ouvre Gallery"),
+                ChatTurn("assistant", "Galerie ouverte."),
+                ChatTurn("user", "pourquoi le ciel est bleu")
+            ),
+            history
+        )
+        assertEquals(
+            1,
+            history.count { it.role == "user" && it.content == "pourquoi le ciel est bleu" }
+        )
+        assertEquals(1, recorded)
+    }
+
+    @Test
+    fun robotRepeatedQuestionAfterReplyKeepsBothTurns() = runBlocking {
+        // Deux questions identiques séparées par une réponse restent deux échanges.
+        val stored = mutableListOf(
+            ChatTurn("user", "pourquoi le ciel est bleu"),
+            ChatTurn("assistant", "Reponse robot #1: pourquoi le ciel est bleu")
+        )
+        val history = PromptBuilder.questionHistoryAfterRecord(
+            incognito = false,
+            memoryBefore = emptyList(),
+            loadStoredTurns = { stored.toList() },
+            recordUserQuestion = { stored.add(ChatTurn("user", "pourquoi le ciel est bleu")) },
+            text = "Orhun, pourquoi le ciel est bleu ?",
+            aiName = "Orhun", wakeWord = "Orhun", sensitivity = 0.5f
+        )
+        assertEquals(
+            listOf(
+                ChatTurn("user", "pourquoi le ciel est bleu"),
+                ChatTurn("assistant", "Reponse robot #1: pourquoi le ciel est bleu"),
+                ChatTurn("user", "pourquoi le ciel est bleu")
+            ),
+            history
+        )
+        assertEquals(2, history.count { it.role == "user" && it.content == "pourquoi le ciel est bleu" })
+        assertEquals(3, stored.size)
+    }
+
+    @Test
     fun robotIncognitoQuestionHistoryHasCurrentQuestionOnce() = runBlocking {
         val memory = listOf(
             ChatTurn("user", "Orhun, ouvre Gallery"),

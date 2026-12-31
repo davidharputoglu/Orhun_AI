@@ -101,6 +101,9 @@ object PromptBuilder {
      * d'enregistrer la question actuelle : sinon [loadStoredTurns] la contient déjà et
      * [questionHistory] l'ajoute une deuxième fois. En incognito, [memoryBefore] est
      * utilisé à la place de l'historique enregistré.
+     *
+     * Si la question actuelle figure déjà à la fin de l'historique (question enregistrée
+     * sans réponse), cette copie est retirée pour qu'elle ne soit envoyée qu'une fois.
      */
     suspend fun questionHistoryAfterRecord(
         incognito: Boolean,
@@ -119,7 +122,16 @@ object PromptBuilder {
             loadStoredTurns().takeLast(MAX_HISTORY_MESSAGES)
         }
         recordUserQuestion()
-        return questionHistory(previous, text, aiName, wakeWord, appellations, sensitivity)
+        val question = questionText(text, aiName, wakeWord, appellations, sensitivity)
+        val last = previous.lastOrNull()
+        val beforeCurrent = if (last?.role == "user" &&
+            questionText(last.content, aiName, wakeWord, appellations, sensitivity) == question
+        ) {
+            previous.dropLast(1)
+        } else {
+            previous
+        }
+        return questionHistory(beforeCurrent, text, aiName, wakeWord, appellations, sensitivity)
     }
 
     /** Garde les messages les plus récents dans la limite de taille, sans couper la paire. */
