@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognizerIntent
@@ -180,17 +183,46 @@ object TvVoiceRemote {
         return charSequence?.takeIf { it.isNotEmpty() }
     }
 
+    /** Types de périphériques d'entrée qui correspondent à un vrai micro physique. */
+    private val PHYSICAL_MIC_TYPES: Set<Int> = buildSet {
+        add(AudioDeviceInfo.TYPE_BUILTIN_MIC)
+        add(AudioDeviceInfo.TYPE_WIRED_HEADSET)
+        add(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+        add(AudioDeviceInfo.TYPE_USB_DEVICE)
+        add(AudioDeviceInfo.TYPE_USB_HEADSET)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(AudioDeviceInfo.TYPE_BLE_HEADSET)
+    }
+
+    /**
+     * Vrai si l'appareil a un micro physique : la fonction matérielle existe et le
+     * service audio voit au moins une entrée de type micro (intégré, casque, USB,
+     * Bluetooth). Les entrées fictives (téléphonie, tuner, écho) ne comptent pas.
+     * Un service de reconnaissance vocale présent ne suffit pas.
+     */
+    fun hasPhysicalMicrophone(context: Context): Boolean {
+        val app = context.applicationContext
+        val hasFeature = runCatching {
+            app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
+        }.getOrDefault(false)
+        if (!hasFeature) return false
+        val audioManager = runCatching {
+            app.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        }.getOrNull() ?: return false
+        val inputs = runCatching {
+            audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
+        }.getOrNull() ?: return false
+        return inputs.any { it.type in PHYSICAL_MIC_TYPES }
+    }
+
     /**
      * Vrai si le bouton « Parler » et la carte vocale peuvent ouvrir la reconnaissance
-     * vocale : l'appareil a un micro, un service Android existe et une activité répond
-     * à ACTION_RECOGNIZE_SPEECH. Sans micro (TV sans micro), l'interface vocale est masquée.
+     * vocale : l'appareil a un micro physique, un service Android existe et une activité
+     * répond à ACTION_RECOGNIZE_SPEECH. Sans micro (TV sans micro), l'interface vocale
+     * est masquée même si un service de reconnaissance vocale est présent.
      */
     fun isSpeechRecognitionAvailable(context: Context): Boolean {
         val app = context.applicationContext
-        val hasMicrophone = runCatching {
-            app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
-        }.getOrDefault(false)
-        if (!hasMicrophone) return false
+        if (!hasPhysicalMicrophone(app)) return false
         if (!SpeechRecognizer.isRecognitionAvailable(app)) return false
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         return runCatching {
