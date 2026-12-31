@@ -515,11 +515,17 @@ class OverlayService : Service(), LifecycleOwner, ViewModelStoreOwner, SavedStat
                 return@launch
             }
             // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
-            // comme le fait le mot d'activation oral.
-            val question = PromptBuilder.questionText(
+            // comme le fait le mot d'activation oral. Un message réduit au nom d'appel
+            // seul est ignoré au lieu d'être envoyé.
+            val question = PromptBuilder.questionToSend(
                 text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
                 sensitivity = prefs.wakeSensitivity
             )
+            if (question == null) {
+                RobotState.dismissDialogue()
+                composeView?.postDelayed({ clampPanel() }, 120)
+                return@launch
+            }
             RobotState.userMessage = question
             val model = withContext(Dispatchers.IO) {
                 runCatching { LlmEngine.installedModel(this@OverlayService) }.getOrNull()

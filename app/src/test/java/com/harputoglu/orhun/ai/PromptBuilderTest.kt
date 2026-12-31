@@ -2,6 +2,7 @@ package com.harputoglu.orhun.ai
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,6 +33,28 @@ class PromptBuilderTest {
         assertEquals(2, turns.size)
         assertEquals("system", turns[0].role)
         assertEquals("user", turns[1].role)
+    }
+
+    @Test
+    fun callNameOnlyMessageIsIgnored() {
+        // « Orhun, » seul ne contient aucune demande après retrait du nom d'appel.
+        assertNull(PromptBuilder.questionToSend("Orhun,", "Orhun", "Orhun"))
+        assertNull(PromptBuilder.questionToSend("  Orhun,  ", "Orhun", "Orhun"))
+        assertNull(PromptBuilder.questionToSend("Orhun", "Orhun", "Orhun"))
+        assertNull(PromptBuilder.questionToSend("orun,", "Orhun", "Orhun"))
+        assertEquals("", PromptBuilder.questionText("Orhun,", "Orhun", "Orhun"))
+
+        // Une vraie question suit le nom d'appel et reste envoyée, sans le nom.
+        assertEquals(
+            "pourquoi le ciel est bleu",
+            PromptBuilder.questionToSend("Orhun, pourquoi le ciel est bleu ?", "Orhun", "Orhun")
+        )
+
+        // Sensibilité basse : « orun, » n'est pas reconnu comme le nom d'appel.
+        assertEquals(
+            "orun,",
+            PromptBuilder.questionToSend("orun,", "Orhun", "Orhun", sensitivity = 0.1f)
+        )
     }
 
     @Test

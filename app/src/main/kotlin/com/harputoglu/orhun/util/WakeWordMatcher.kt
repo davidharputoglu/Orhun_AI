@@ -153,6 +153,26 @@ object WakeWordMatcher {
     }
 
     /**
+     * Vrai si [text] ne contient que le nom d'appel, avec ponctuation et espaces
+     * éventuels (« Orhun, », « Orhun ! ») : aucune demande ne suit le nom.
+     * Même tolérance que [stripLeadingCallName] (nom coupé ou petite faute).
+     */
+    fun isOnlyCallName(
+        text: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String = "",
+        sensitivity: Float = 0.5f
+    ): Boolean {
+        val trimmed = text.trim()
+        val variants = phraseVariants(listOf(aiName, wakeWord, appellations).joinToString(","))
+        val tokens = rawTokens(trimmed)
+        if (variants.isEmpty() || tokens.isEmpty()) return false
+        val end = leadingCallNameEnd(tokens, variants, sensitivity) ?: return false
+        return end >= tokens.lastIndex
+    }
+
+    /**
      * Retire le nom utilisé pour appeler l'assistant au début de [text]
      * (« Orhun, ouvre Gallery » → « ouvre Gallery »). Même tolérance que
      * [commandAfterWake] : nom coupé en plusieurs mots ou petite erreur de dictée.
@@ -168,6 +188,16 @@ object WakeWordMatcher {
         val variants = phraseVariants(listOf(aiName, wakeWord, appellations).joinToString(","))
         val tokens = rawTokens(text)
         if (variants.isEmpty() || tokens.isEmpty()) return text
+        val end = leadingCallNameEnd(tokens, variants, sensitivity) ?: return text
+        return stripAfter(tokens, end, text) ?: text
+    }
+
+    /** Index du dernier mot du nom d'appel trouvé au début de [tokens], ou null. */
+    private fun leadingCallNameEnd(
+        tokens: List<RawToken>,
+        variants: List<String>,
+        sensitivity: Float
+    ): Int? {
         val words = tokens.map { it.norm }
         val level = sensitivity.coerceIn(0f, 1f)
         val maxDistance = when {
@@ -182,10 +212,10 @@ object WakeWordMatcher {
                 words.size >= variantWords.size &&
                 words.subList(0, variantWords.size) == variantWords
             ) {
-                stripAfter(tokens, variantWords.size - 1, text)?.let { return it }
+                return variantWords.size - 1
             }
             if (v.length < 4) {
-                if (words[0] == v) stripAfter(tokens, 0, text)?.let { return it }
+                if (words[0] == v) return 0
                 continue
             }
             val compactVariant = v.replace(" ", "")
@@ -200,7 +230,7 @@ object WakeWordMatcher {
                 val minVariant = if (maxDistance >= 2) 5 else 4
                 val close = maxDistance > 0 && target.length >= minVariant &&
                     w.length in minWord..maxWord && levenshtein(w, target) <= maxDistance
-                if (exact || shortened || close) stripAfter(tokens, 0, text)?.let { return it }
+                if (exact || shortened || close) return 0
             }
             // Nom coupé en plusieurs mots (« or hun » pour « orhun »), comme à l'oral.
             val joined = StringBuilder()
@@ -214,10 +244,10 @@ object WakeWordMatcher {
                 val close = maxDistance > 0 &&
                     kotlin.math.abs(candidate.length - compactVariant.length) <= maxDistance + 1 &&
                     levenshtein(candidate, compactVariant) <= maxDistance
-                if (exact || close) stripAfter(tokens, end, text)?.let { return it }
+                if (exact || close) return end
             }
         }
-        return text
+        return null
     }
 
     /** Texte qui suit le mot [endIndex], ou null s'il ne reste rien après le nom. */

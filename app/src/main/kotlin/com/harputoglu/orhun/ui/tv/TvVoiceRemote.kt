@@ -216,6 +216,8 @@ object TvVoiceRemote {
     /**
      * Envoie [text] à l'assistant : commandes locales d'abord, puis modèle IA local.
      * Ne bloque jamais l'appelant : toute exception devient un message lisible.
+     * Retourne null si le message est vide ou ne contient que le nom d'appel
+     * (« Orhun, » seul) : il doit être ignoré, sans appel à l'IA.
      */
     suspend fun ask(
         context: Context,
@@ -224,9 +226,9 @@ object TvVoiceRemote {
         session: TvAskSession = TvAskSession(),
         previousTurns: List<ChatTurn> = emptyList(),
         onOnlineConsent: OnlineConsentPrompt = { false }
-    ): String {
+    ): String? {
         val clean = text.trim()
-        if (clean.isEmpty()) return ""
+        if (clean.isEmpty()) return null
         val app = context.applicationContext
         fun tvString(id: Int): String = AppLocale.getString(app, prefs.uiLanguage, id)
         suspend fun route(block: suspend () -> String?): String? = try {
@@ -246,11 +248,12 @@ object TvVoiceRemote {
         }
         if (!routed.isNullOrBlank()) return routed
         // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
-        // comme le fait le mot d'activation oral.
-        val question = PromptBuilder.questionText(
+        // comme le fait le mot d'activation oral. Un message réduit au nom d'appel
+        // seul est ignoré au lieu d'être envoyé.
+        val question = PromptBuilder.questionToSend(
             clean, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
             sensitivity = prefs.wakeSensitivity
-        )
+        ) ?: return null
         if (session.stopped) return tvString(R.string.ai_cancelled)
 
         val installed = runCatching { LlmEngine.installedModel(app) }.getOrNull()

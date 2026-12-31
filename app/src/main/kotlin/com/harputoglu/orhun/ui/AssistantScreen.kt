@@ -320,11 +320,17 @@ fun AssistantScreen() {
                 return@launch
             }
             // Question libre : retire le nom d'appel au début avant l'envoi à l'IA,
-            // comme le fait le mot d'activation oral.
-            val question = PromptBuilder.questionText(
+            // comme le fait le mot d'activation oral. Un message réduit au nom d'appel
+            // seul est ignoré au lieu d'être envoyé.
+            val question = PromptBuilder.questionToSend(
                 text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
                 sensitivity = prefs.wakeSensitivity
             )
+            if (question == null) {
+                streaming = null
+                busy = false
+                return@launch
+            }
             val model = withContext(Dispatchers.IO) { runCatching { LlmEngine.installedModel(context) }.getOrNull() }
             val onlineEnabled = withContext(Dispatchers.IO) {
                 runCatching { OnlineLlm.isEnabled(context) }.getOrDefault(false)

@@ -569,7 +569,7 @@ private fun TvHomeScreen(
         askSession = session
         activeAskText = clean
         askJob = scope.launch {
-            val reply = try {
+            val reply: String? = try {
                 withContext(Dispatchers.IO) {
                     TvVoiceRemote.ask(
                         context, prefs, clean, session, previousTurns = previous
@@ -583,6 +583,14 @@ private fun TvHomeScreen(
                 genericError
             }
             if (askSession !== session || session.stopped) return@launch
+            if (reply == null) {
+                // « Orhun, » seul : rien n'est envoyé à l'IA ni ajouté à la conversation.
+                askSession = null
+                askJob = null
+                activeAskText = null
+                busy = false
+                return@launch
+            }
             val finalAnswer = reply.ifBlank { genericError }
             askSession = null
             askJob = null
