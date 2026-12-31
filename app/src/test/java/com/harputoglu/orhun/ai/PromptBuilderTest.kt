@@ -58,6 +58,20 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun repeatedCallNameOnlyMessageIsIgnored() {
+        // Après retrait d'un premier nom d'appel, « Orhun, » seul ne doit pas partir à l'IA.
+        assertNull(PromptBuilder.questionToSend("Orhun, Orhun,", "Orhun", "Orhun"))
+        assertNull(PromptBuilder.questionToSend("Orhun, Orhun,", "Orhun", ""))
+        assertEquals("", PromptBuilder.questionText("Orhun, Orhun,", "Orhun", "Orhun"))
+
+        // Une vraie question après plusieurs noms d'appel reste envoyée, sans les noms.
+        assertEquals(
+            "pourquoi le ciel est bleu",
+            PromptBuilder.questionToSend("Orhun, Orhun, pourquoi le ciel est bleu ?", "Orhun", "")
+        )
+    }
+
+    @Test
     fun historyKeepsOnlyRecentMessages() {
         val history = (1..20).map { ChatTurn(if (it % 2 == 0) "assistant" else "user", "msg $it") }
         val trimmed = PromptBuilder.trimHistory(history)

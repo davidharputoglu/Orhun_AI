@@ -50,8 +50,9 @@ object CommandRouter {
         Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
     /**
-     * Retire le nom d'appel avec la sensibilité réglée par l'utilisateur, comme
-     * [AiActionRouter]. Retourne null si le texte restant est vide.
+     * Retire un ou plusieurs noms d'appel avec la sensibilité réglée par l'utilisateur,
+     * comme [AiActionRouter]. Retourne null si le texte restant est vide
+     * (« Orhun, » ou « Orhun, Orhun, » seuls).
      */
     internal fun commandText(
         raw: String,
@@ -60,7 +61,7 @@ object CommandRouter {
         appellations: String,
         sensitivity: Float
     ): String? {
-        val text = WakeWordMatcher.stripLeadingCallName(
+        val text = WakeWordMatcher.stripLeadingCallNames(
             raw.trim(), aiName, wakeWord, appellations, sensitivity = sensitivity
         )
         return text.takeIf { it.isNotEmpty() }

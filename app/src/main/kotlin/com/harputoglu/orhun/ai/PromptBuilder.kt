@@ -50,10 +50,10 @@ object PromptBuilder {
     }
 
     /**
-     * Texte d'une question libre envoyée à l'IA : retire le nom d'appel au début
-     * (« Orhun, pourquoi le ciel est bleu ? » → « pourquoi le ciel est bleu ? »),
-     * avec la même tolérance que le mot d'activation oral.
-     * Retourne une chaîne vide si le message ne contient que le nom d'appel.
+     * Texte d'une question libre envoyée à l'IA : retire un ou plusieurs noms d'appel
+     * au début (« Orhun, pourquoi le ciel est bleu ? » → « pourquoi le ciel est bleu ? »),
+     * avec la même tolérance que le mot d'activation oral. Retourne une chaîne vide
+     * si le message ne contient que des noms d'appel (« Orhun, » ou « Orhun, Orhun, »).
      */
     fun questionText(
         text: String,
@@ -61,16 +61,9 @@ object PromptBuilder {
         wakeWord: String,
         appellations: String = "",
         sensitivity: Float = 0.5f
-    ): String {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return ""
-        if (WakeWordMatcher.isOnlyCallName(trimmed, aiName, wakeWord, appellations, sensitivity)) {
-            return ""
-        }
-        return WakeWordMatcher.stripLeadingCallName(
-            trimmed, aiName, wakeWord, appellations, sensitivity = sensitivity
-        )
-    }
+    ): String = WakeWordMatcher.stripLeadingCallNames(
+        text.trim(), aiName, wakeWord, appellations, sensitivity
+    )
 
     /**
      * Question libre prête à envoyer à l'IA, ou null si le message ne contient aucune

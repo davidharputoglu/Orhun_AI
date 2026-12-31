@@ -45,5 +45,7 @@ class CommandRouterCallNameTest {
     @Test
     fun emptyTextGivesNoCommand() {
         assertNull(commandText("   ", 0.5f))
+        assertNull(commandText("Orhun,", 0.5f))
+        assertNull(commandText("Orhun, Orhun,", 0.5f))
     }
 }

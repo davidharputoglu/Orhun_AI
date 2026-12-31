@@ -192,6 +192,32 @@ object WakeWordMatcher {
         return stripAfter(tokens, end, text) ?: text
     }
 
+    /**
+     * Retire un ou plusieurs noms d'appel au début de [text]
+     * (« Orhun, Orhun, ouvre Gallery » → « ouvre Gallery »). Retourne une chaîne
+     * vide si le texte ne contient que des noms d'appel (« Orhun, » ou
+     * « Orhun, Orhun, ») : aucune demande ne reste. Même tolérance que
+     * [stripLeadingCallName].
+     */
+    fun stripLeadingCallNames(
+        text: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String = "",
+        sensitivity: Float = 0.5f
+    ): String {
+        var current = text.trim()
+        while (current.isNotEmpty()) {
+            if (isOnlyCallName(current, aiName, wakeWord, appellations, sensitivity)) return ""
+            val next = stripLeadingCallName(
+                current, aiName, wakeWord, appellations, sensitivity
+            ).trim()
+            if (next == current) return current
+            current = next
+        }
+        return ""
+    }
+
     /** Index du dernier mot du nom d'appel trouvé au début de [tokens], ou null. */
     private fun leadingCallNameEnd(
         tokens: List<RawToken>,
