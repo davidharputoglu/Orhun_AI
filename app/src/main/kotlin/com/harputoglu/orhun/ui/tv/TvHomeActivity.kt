@@ -1041,6 +1041,7 @@ private fun TvHomeScreen(
                             .take(110),
                         icon = Icons.Default.Edit,
                         modifier = Modifier.width(340.dp),
+                        titleMaxLines = Int.MAX_VALUE,
                         onClick = { onOpenTab(HomeActivity.TAB_NOTES) }
                     )
                 }
@@ -1132,6 +1133,7 @@ private fun TvActionCard(
     description: String,
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    titleMaxLines: Int = 2,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -1165,7 +1167,8 @@ private fun TvActionCard(
                     text = title,
                     color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    maxLines = titleMaxLines
                 )
             }
             if (description.isNotBlank()) {
@@ -1187,20 +1190,23 @@ private fun TvActionCard(
 /**
  * Titre de carte TV : la taille descend de 24 sp à 14 sp pour tenir sur une
  * ligne (ex. « Werkzeuge »). Si le texte reste trop long à 14 sp, il passe sur
- * deux lignes (14 sp à 12 sp) pour garder le titre entier ; l'ellipse n'arrive
- * qu'au-delà de deux lignes.
+ * plusieurs lignes (14 sp à 12 sp). Les cartes standard gardent deux lignes
+ * maximum avec ellipse ; les cartes qui passent [maxLines] à [Int.MAX_VALUE]
+ * (ex. titres de notes) affichent le titre entier sans ellipse.
  */
 @Composable
 private fun TvCardTitle(
     text: String,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    maxLines: Int = 2
 ) {
     val measurer = rememberTextMeasurer()
     val baseStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    val lineLimit = maxLines.coerceAtLeast(1)
     BoxWithConstraints(modifier = modifier) {
         val maxWidthPx = constraints.maxWidth
-        val (fontSize, oneLine) = remember(text, maxWidthPx, baseStyle) {
+        val (fontSize, oneLine) = remember(text, maxWidthPx, baseStyle, lineLimit) {
             var size = 24f
             var fitsOneLine = false
             while (size >= 14f) {
@@ -1224,7 +1230,7 @@ private fun TvCardTitle(
                     val layout = measurer.measure(
                         text = AnnotatedString(text),
                         style = baseStyle.copy(fontSize = size.sp, lineHeight = 18.sp),
-                        maxLines = 2,
+                        maxLines = lineLimit,
                         softWrap = true,
                         overflow = TextOverflow.Clip,
                         constraints = Constraints(maxWidth = maxWidthPx)
@@ -1240,9 +1246,9 @@ private fun TvCardTitle(
             style = if (oneLine) baseStyle else baseStyle.copy(lineHeight = 18.sp),
             fontSize = fontSize,
             color = color,
-            maxLines = if (oneLine) 1 else 2,
+            maxLines = if (oneLine) 1 else lineLimit,
             softWrap = !oneLine,
-            overflow = TextOverflow.Ellipsis
+            overflow = if (lineLimit == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis
         )
     }
 }
