@@ -454,8 +454,8 @@ private fun TvHomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val assistantFocus = remember { FocusRequester() }
-    // Sans service de reconnaissance vocale, le bouton « Parler » est masqué.
-    // Le champ texte garde toujours le focus initial.
+    // Sans micro ou sans service de reconnaissance vocale (TV sans micro), le bouton
+    // « Parler » et la carte vocale sont masqués. Le champ texte garde le focus initial.
     val voiceAvailable = remember(context) { TvVoiceRemote.isSpeechRecognitionAvailable(context) }
     var query by rememberSaveable { mutableStateOf("") }
     var conversation by rememberSaveable(stateSaver = ChatHistorySaver) {

@@ -181,11 +181,16 @@ object TvVoiceRemote {
     }
 
     /**
-     * Vrai si le bouton « Parler » peut ouvrir la reconnaissance vocale : un service
-     * Android existe et une activité répond à ACTION_RECOGNIZE_SPEECH.
+     * Vrai si le bouton « Parler » et la carte vocale peuvent ouvrir la reconnaissance
+     * vocale : l'appareil a un micro, un service Android existe et une activité répond
+     * à ACTION_RECOGNIZE_SPEECH. Sans micro (TV sans micro), l'interface vocale est masquée.
      */
     fun isSpeechRecognitionAvailable(context: Context): Boolean {
         val app = context.applicationContext
+        val hasMicrophone = runCatching {
+            app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
+        }.getOrDefault(false)
+        if (!hasMicrophone) return false
         if (!SpeechRecognizer.isRecognitionAvailable(app)) return false
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         return runCatching {
