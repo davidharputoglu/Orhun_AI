@@ -19,6 +19,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,10 +80,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -1149,15 +1153,11 @@ private fun TvActionCard(
                     modifier = Modifier.size(32.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(
+                TvCardTitle(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
                     color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.weight(1f)
                 )
             }
             if (description.isNotBlank()) {
@@ -1173,6 +1173,48 @@ private fun TvActionCard(
                 )
             }
         }
+    }
+}
+
+/**
+ * Titre de carte TV sur une seule ligne : la taille descend de 24 sp à 14 sp pour
+ * garder le mot entier (ex. « Werkzeuge »), puis ellipse si la place manque encore.
+ */
+@Composable
+private fun TvCardTitle(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val measurer = rememberTextMeasurer()
+    val baseStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    BoxWithConstraints(modifier = modifier) {
+        val maxWidthPx = constraints.maxWidth
+        val fontSize = remember(text, maxWidthPx, baseStyle) {
+            var size = 24f
+            while (size > 14f) {
+                val layout = measurer.measure(
+                    text = AnnotatedString(text),
+                    style = baseStyle.copy(fontSize = size.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip,
+                    constraints = Constraints(maxWidth = maxWidthPx)
+                )
+                if (!layout.hasVisualOverflow) break
+                size -= 1f
+            }
+            size.sp
+        }
+        Text(
+            text = text,
+            style = baseStyle,
+            fontSize = fontSize,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
