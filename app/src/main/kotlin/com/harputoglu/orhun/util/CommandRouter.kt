@@ -49,6 +49,23 @@ object CommandRouter {
     private fun stripAccents(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 
+    /**
+     * Retire le nom d'appel avec la sensibilité réglée par l'utilisateur, comme
+     * [AiActionRouter]. Retourne null si le texte restant est vide.
+     */
+    internal fun commandText(
+        raw: String,
+        aiName: String,
+        wakeWord: String,
+        appellations: String,
+        sensitivity: Float
+    ): String? {
+        val text = WakeWordMatcher.stripLeadingCallName(
+            raw.trim(), aiName, wakeWord, appellations, sensitivity = sensitivity
+        )
+        return text.takeIf { it.isNotEmpty() }
+    }
+
     suspend fun handle(
         context: Context,
         prefs: UserPreferences,
@@ -56,12 +73,12 @@ object CommandRouter {
         onOnlineConsent: OnlineConsentPrompt = { false }
     ): String? {
         // « Orhun, ouvre Gallery » (écrit ou dicté) : retire le nom d'appel comme le fait
-        // le service de mot d'activation pour une commande prononcée après « Orhun ».
-        val text = WakeWordMatcher.stripLeadingCallName(
-            raw.trim(), prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+        // le service de mot d'activation pour une commande prononcée après « Orhun »,
+        // avec la sensibilité du mot d'activation réglée par l'utilisateur.
+        val text = commandText(
+            raw, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
             sensitivity = prefs.wakeSensitivity
-        )
-        if (text.isEmpty()) return null
+        ) ?: return null
         val app = context.applicationContext
         IncognitoManager.touch(prefs)
         val lower = text.lowercase(Locale.ROOT).trimEnd('?', '!', '.', ' ')
