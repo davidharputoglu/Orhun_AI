@@ -82,6 +82,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
@@ -1253,14 +1254,15 @@ private fun TvActionCard(
 }
 
 /**
- * Titre de carte TV : pour les cartes standard (trois lignes au plus), une ligne
- * est gardée tant que la taille reste confortable (24 sp à 18 sp). Au-dessous,
- * le titre passe sur plusieurs lignes à la plus grande taille possible (ex.
- * « Abilita la navigazione in incognito », « Перевести в режим ожидания » ou
- * « シークレットモードを有効にする ») sans jamais descendre sous 18 sp, au lieu
- * de rétrécir jusqu'à une taille minuscule. Les mots restent entiers : la
- * césure n'est utilisée qu'en dernier recours si un mot dépasse encore la
- * largeur de la carte à 18 sp. Les cartes qui passent [maxLines] à
+ * Titre de carte TV : pour les cartes standard (trois lignes au plus), le titre
+ * reste sur une ligne à 24 sp s'il y tient. Un titre long de plusieurs mots
+ * passe sur plusieurs lignes à la plus grande taille possible (24 sp à 18 sp),
+ * par exemple « Abilita la navigazione in incognito », « Перевести в режим
+ * ожидания » ou « シークレットモードを有効にする », au lieu de rétrécir sur une
+ * seule ligne. Un titre d'un seul mot garde une ligne jusqu'à 18 sp pour rester
+ * entier (ex. « Редактирование »). La césure n'est utilisée qu'en dernier recours
+ * si un mot dépasse encore la largeur de la carte à 18 sp. Les cartes qui passent
+ * [maxLines] à
  * [Int.MAX_VALUE] (ex. titres de notes) gardent le titre entier sans ellipse :
  * une ligne confortable, sinon trois lignes sans césure, sinon autant de lignes
  * que nécessaire à 18 sp minimum (14 sp seulement pour un mot insécable trop
@@ -1315,6 +1317,7 @@ private data class TvTitleFit(
 )
 
 private const val TV_TITLE_MAX_SP = 24f
+private const val TV_TITLE_ONE_LINE_COMFORT_SP = 22f
 private const val TV_TITLE_COMFORT_SP = 18f
 private const val TV_TITLE_NOTE_MIN_SP = 14f
 private val TvCardWidth = 350.dp
@@ -1409,10 +1412,13 @@ private fun measureTvTitle(
         )
     }
 
-    // Cartes standard : garder une ligne tant que la taille reste confortable,
-    // pour ne pas couper un mot en deux (ex. « Ассистент »).
+    // Cartes standard : une ligne à 24-22 sp si le titre y tient. Un titre
+    // d'un seul mot garde une ligne jusqu'à 18 sp pour ne pas être coupé au
+    // milieu (ex. « Редактирование »). Un titre long de plusieurs mots passe
+    // sur plusieurs lignes à 24-18 sp au lieu de rétrécir (ex. « Abilita la
+    // navigazione in incognito »).
     var size = TV_TITLE_MAX_SP
-    while (size >= TV_TITLE_COMFORT_SP) {
+    while (size >= TV_TITLE_ONE_LINE_COMFORT_SP) {
         val layout = measurer.measure(
             text = AnnotatedString(text),
             style = baseStyle.copy(fontSize = size.sp),
@@ -1426,10 +1432,25 @@ private fun measureTvTitle(
         }
         size -= 1f
     }
+    if (text.none { it.isWhitespace() }) {
+        while (size >= TV_TITLE_COMFORT_SP) {
+            val layout = measurer.measure(
+                text = AnnotatedString(text),
+                style = baseStyle.copy(fontSize = size.sp),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                constraints = Constraints(maxWidth = maxWidthPx)
+            )
+            if (!layout.hasVisualOverflow) {
+                return TvTitleFit(size.sp, baseStyle.lineHeight, 1, false)
+            }
+            size -= 1f
+        }
+    }
 
-    // Titre trop long pour une ligne lisible : d'abord la plus grande taille
-    // confortable qui tient sur les lignes prévues sans césure, pour garder les
-    // mots entiers (ex. « Abilita la navigazione in incognito »).
+    // Titre long : la plus grande taille confortable qui tient sur les lignes
+    // prévues sans césure, pour garder les mots entiers.
     size = TV_TITLE_MAX_SP
     while (size >= TV_TITLE_COMFORT_SP) {
         val lineHeight = (size * 1.2f).sp
@@ -1447,7 +1468,9 @@ private fun measureTvTitle(
         )
         val linesFit = layout.lineCount <= lineLimit &&
             (0 until layout.lineCount).all { layout.getLineRight(it) <= maxWidthPx + 0.5f }
-        if (!layout.hasVisualOverflow && linesFit) {
+        if (!layout.hasVisualOverflow && linesFit &&
+            breaksOnlyAtWordBoundaries(text, layout)
+        ) {
             return TvTitleFit(size.sp, lineHeight, layout.lineCount.coerceAtLeast(1), true)
         }
         size -= 1f
@@ -1491,6 +1514,21 @@ private fun measureTvTitle(
         true
     )
 }
+
+private fun breaksOnlyAtWordBoundaries(text: String, layout: TextLayoutResult): Boolean {
+    for (line in 0 until layout.lineCount - 1) {
+        val end = layout.getLineEnd(line, visibleEnd = true)
+        if (end <= 0 || end >= text.length) continue
+        val before = text[end - 1]
+        val after = text[end]
+        if (isCjk(before) || isCjk(after)) continue
+        if (before.isLetterOrDigit() && after.isLetterOrDigit()) return false
+    }
+    return true
+}
+
+private fun isCjk(c: Char): Boolean =
+    c.code in 0x3040..0x30FF || c.code in 0x3400..0x9FFF || c.code in 0xAC00..0xD7A3
 
 private val ChatHistorySaver: Saver<List<ChatTurn>, Any> = listSaver(
     save = { turns -> turns.flatMap { listOf(it.role, it.content) } },
