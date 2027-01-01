@@ -270,12 +270,20 @@ object TvVoiceRemote {
         hasPhysicalMicrophone && hasSpeechRecognition
 
     /**
+     * Surcharge réservée aux tests instrumentés pour simuler un micro physique
+     * absent (false) ou présent (true). Null en production : le matériel réel décide.
+     */
+    @Volatile
+    internal var physicalMicrophoneOverrideForTest: Boolean? = null
+
+    /**
      * Vrai si l'appareil a un micro physique : la fonction matérielle existe et le
      * service audio voit au moins une entrée de type micro (intégré, casque, USB,
      * Bluetooth). Les entrées fictives (téléphonie, tuner, écho) ne comptent pas.
      * Un service de reconnaissance vocale présent ne suffit pas.
      */
     fun hasPhysicalMicrophone(context: Context): Boolean {
+        physicalMicrophoneOverrideForTest?.let { return it }
         val app = context.applicationContext
         val hasFeature = runCatching {
             app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
