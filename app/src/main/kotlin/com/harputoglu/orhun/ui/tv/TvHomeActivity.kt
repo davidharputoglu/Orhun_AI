@@ -1306,26 +1306,27 @@ private fun TvCardTitle(
             color = color,
             maxLines = fit.maxLines,
             softWrap = fit.softWrap,
-            overflow = TextOverflow.Clip
+            overflow = fit.overflow
         )
     }
 }
 
-private data class TvTitleFit(
+internal data class TvTitleFit(
     val fontSize: TextUnit,
     val lineHeight: TextUnit,
     val maxLines: Int,
     val softWrap: Boolean,
-    val hyphenate: Boolean = false
+    val hyphenate: Boolean = false,
+    val overflow: TextOverflow = TextOverflow.Clip
 )
 
-private const val TV_TITLE_MAX_SP = 24f
-private const val TV_TITLE_ONE_LINE_COMFORT_SP = 22f
-private const val TV_TITLE_COMFORT_SP = 18f
-private const val TV_TITLE_NOTE_MIN_SP = 14f
+internal const val TV_TITLE_MAX_SP = 24f
+internal const val TV_TITLE_ONE_LINE_COMFORT_SP = 22f
+internal const val TV_TITLE_COMFORT_SP = 18f
+internal const val TV_TITLE_NOTE_MIN_SP = 14f
 private val TvCardWidth = 350.dp
 
-private fun measureTvTitle(
+internal fun measureTvTitle(
     measurer: TextMeasurer,
     text: String,
     baseStyle: TextStyle,
