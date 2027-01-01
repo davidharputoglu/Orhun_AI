@@ -158,16 +158,17 @@ object LanguagePackFormat {
     /**
      * Fusionne le pack livré dans l'APK et le pack téléchargé.
      *
-     * Le pack de version la plus récente fait foi pour les textes : un ancien pack
-     * téléchargé ne masque plus les corrections livrées dans l'APK. À version égale,
-     * le pack téléchargé reste prioritaire. Les textes absents de l'un sont complétés
-     * par l'autre, et les commandes ou le modèle vocal du pack téléchargé sont gardés
-     * si le pack livré ne les fournit pas.
+     * Le pack livré dans l'APK fait foi dès que sa version est au moins égale à
+     * celle du pack téléchargé : un ancien pack téléchargé, même de même version,
+     * ne masque plus les corrections livrées dans l'APK. Un pack téléchargé
+     * strictement plus récent reste prioritaire. Les textes absents de l'un sont
+     * complétés par l'autre, et les commandes ou le modèle vocal du pack téléchargé
+     * sont gardés si le pack livré ne les fournit pas.
      */
     fun mergePack(bundled: LanguagePack?, downloaded: LanguagePack?): LanguagePack? = when {
         bundled == null -> downloaded
         downloaded == null -> bundled
-        bundled.version > downloaded.version -> {
+        bundled.version >= downloaded.version -> {
             val keepBundledVoice = bundled.voiceUrl != null &&
                 bundled.voiceFolder != null &&
                 bundled.voiceSizeBytes > 0L

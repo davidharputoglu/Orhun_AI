@@ -1244,7 +1244,7 @@ private fun TvActionCard(
                     fontSize = 17.sp,
                     color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
+                    maxLines = 4,
                     overflow = TextOverflow.Ellipsis
                 )
             }

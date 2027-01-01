@@ -182,7 +182,7 @@ class LanguagePackFormatTest {
     }
 
     @Test
-    fun newerOrEqualDownloadedPackKeepsItsPriority() {
+    fun newerDownloadedPackKeepsItsPriorityAndBundledWinsOnEqualVersion() {
         val bundled = LanguagePack(
             code = "ru", name = "Русский", version = 3,
             strings = mapOf("a" to "bundled3", "only_bundled" to "B"),
@@ -199,9 +199,15 @@ class LanguagePackFormatTest {
         assertEquals("B", mergedNewer.strings["only_bundled"])
         assertEquals("D", mergedNewer.strings["only_downloaded"])
 
-        val downloadedSame = downloadedNewer.copy(version = 3, strings = mapOf("a" to "downloaded3"))
+        val downloadedSame = downloadedNewer.copy(
+            version = 3,
+            strings = mapOf("a" to "downloaded3", "only_downloaded" to "D")
+        )
         val mergedSame = LanguagePackFormat.mergePack(bundled, downloadedSame)!!
-        assertEquals("downloaded3", mergedSame.strings["a"])
+        assertEquals(3, mergedSame.version)
+        assertEquals("bundled3", mergedSame.strings["a"])
+        assertEquals("B", mergedSame.strings["only_bundled"])
+        assertEquals("D", mergedSame.strings["only_downloaded"])
     }
 
     @Test
