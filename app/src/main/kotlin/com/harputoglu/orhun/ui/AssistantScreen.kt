@@ -249,6 +249,16 @@ fun AssistantScreen() {
     fun send() {
         val text = input.trim()
         if (text.isEmpty() || busy) return
+        // Un message réduit au nom d'appel (« Orhun, » seul) est ignoré tout de
+        // suite : ni habitude enregistrée, ni scénario « nom de l'IA », ni envoi.
+        if (PromptBuilder.questionToSend(
+                text, prefs.aiName, prefs.wakeWord, prefs.aiAppellations,
+                sensitivity = prefs.wakeSensitivity
+            ) == null
+        ) {
+            input = ""
+            return
+        }
         // Profil propriétaire de la conversation au moment de l'envoi.
         val ownerProfile = prefs.activeProfileId
         input = ""
