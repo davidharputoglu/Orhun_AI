@@ -1227,9 +1227,11 @@ private fun TvActionCard(
  * est gardée tant que la taille reste confortable (24 sp à 18 sp). Au-dessous,
  * le titre passe sur deux lignes à la plus grande taille possible (ex.
  * « Abilita la navigazione in incognito » ou « Редактирование ») au lieu de
- * rétrécir jusqu'au minimum. Les cartes qui passent [maxLines] à
- * [Int.MAX_VALUE] (ex. titres de notes) gardent le titre entier sans ellipse
- * sur autant de lignes que nécessaire.
+ * rétrécir jusqu'au minimum. Les mots restent entiers tant qu'une taille
+ * confortable le permet ; la césure n'est utilisée que si un mot est trop long
+ * pour la largeur de la carte (ex. « Редактирование »). Les cartes qui passent
+ * [maxLines] à [Int.MAX_VALUE] (ex. titres de notes) gardent le titre entier
+ * sans ellipse sur autant de lignes que nécessaire.
  */
 @Composable
 private fun TvCardTitle(
@@ -1338,9 +1340,34 @@ private fun measureTvTitle(
         size -= 1f
     }
 
-    // Titre trop long pour une ligne lisible : la plus grande taille qui tient
-    // dans le nombre de lignes prévu, pour éviter un titre minuscule alors que
-    // deux lignes suffiraient (ex. « Abilita la navigazione in incognito »).
+    // Titre trop long pour une ligne lisible : d'abord la plus grande taille
+    // confortable qui tient sur les lignes prévues sans césure, pour garder les
+    // mots entiers (ex. « Abilita la navigazione in incognito »).
+    size = TV_TITLE_MAX_SP
+    while (size >= TV_TITLE_COMFORT_SP) {
+        val lineHeight = (size * 1.2f).sp
+        val layout = measurer.measure(
+            text = AnnotatedString(text),
+            style = baseStyle.copy(
+                fontSize = size.sp,
+                lineHeight = lineHeight,
+                hyphens = Hyphens.None
+            ),
+            maxLines = lineLimit,
+            softWrap = true,
+            overflow = TextOverflow.Clip,
+            constraints = Constraints(maxWidth = maxWidthPx)
+        )
+        val linesFit = layout.lineCount <= lineLimit &&
+            (0 until layout.lineCount).all { layout.getLineRight(it) <= maxWidthPx + 0.5f }
+        if (!layout.hasVisualOverflow && linesFit) {
+            return TvTitleFit(size.sp, lineHeight, layout.lineCount.coerceAtLeast(1), true)
+        }
+        size -= 1f
+    }
+
+    // Un mot dépasse la largeur de la carte (ex. « Редактирование » dans une carte
+    // étroite) : autoriser la césure à la plus grande taille qui tient sur les lignes.
     size = TV_TITLE_MAX_SP
     while (size >= TV_TITLE_MIN_SP) {
         val lineHeight = (size * 1.2f).sp
