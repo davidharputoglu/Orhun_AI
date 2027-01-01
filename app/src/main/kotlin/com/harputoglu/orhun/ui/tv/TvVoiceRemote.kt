@@ -259,6 +259,16 @@ object TvVoiceRemote {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(AudioDeviceInfo.TYPE_BLE_HEADSET)
     }
 
+    internal fun hasPhysicalMicrophone(hasMicrophoneFeature: Boolean, inputTypes: Collection<Int>): Boolean =
+        hasMicrophoneFeature && inputTypes.any { it in PHYSICAL_MIC_TYPES }
+
+    /**
+     * Vrai si l'interface vocale TV (bouton « Parler » et carte vocale) doit être
+     * affichée : il faut à la fois un micro physique et la reconnaissance vocale.
+     */
+    internal fun isTvVoiceUiVisible(hasPhysicalMicrophone: Boolean, hasSpeechRecognition: Boolean): Boolean =
+        hasPhysicalMicrophone && hasSpeechRecognition
+
     /**
      * Vrai si l'appareil a un micro physique : la fonction matérielle existe et le
      * service audio voit au moins une entrée de type micro (intégré, casque, USB,
@@ -277,7 +287,7 @@ object TvVoiceRemote {
         val inputs = runCatching {
             audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
         }.getOrNull() ?: return false
-        return inputs.any { it.type in PHYSICAL_MIC_TYPES }
+        return hasPhysicalMicrophone(hasFeature, inputs.map { it.type })
     }
 
     /**
@@ -288,12 +298,16 @@ object TvVoiceRemote {
      */
     fun isSpeechRecognitionAvailable(context: Context): Boolean {
         val app = context.applicationContext
-        if (!hasPhysicalMicrophone(app)) return false
-        if (!SpeechRecognizer.isRecognitionAvailable(app)) return false
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        return runCatching {
-            app.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null
+        val hasMicrophone = hasPhysicalMicrophone(app)
+        val hasRecognition = hasMicrophone && runCatching {
+            SpeechRecognizer.isRecognitionAvailable(app)
+        }.getOrDefault(false) && runCatching {
+            app.packageManager.resolveActivity(
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH),
+                PackageManager.MATCH_DEFAULT_ONLY
+            ) != null
         }.getOrDefault(false)
+        return isTvVoiceUiVisible(hasMicrophone, hasRecognition)
     }
 
     /** Intent standard de reconnaissance vocale pour la télécommande / le micro. */

@@ -533,7 +533,6 @@ private fun TvHomeScreen(
     val askTitle = stringResource(R.string.tvx_assistant_title)
     val askHint = stringResource(R.string.tvx_assistant_hint)
     val askLabel = stringResource(R.string.tvx_ask)
-    val voiceLabel = stringResource(R.string.tvx_voice)
     val voicePrompt = stringResource(R.string.tvx_voice_prompt)
     val voiceUnavailable = stringResource(R.string.tvx_voice_unavailable)
     val ttsUnavailable = stringResource(R.string.se_voice_tts_unavailable)
@@ -774,16 +773,10 @@ private fun TvHomeScreen(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { submit(query) })
                     )
-                    if (voiceAvailable) {
-                        Button(
-                            onClick = { launchVoice() },
-                            modifier = Modifier.height(64.dp)
-                        ) {
-                            Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(voiceLabel, fontSize = 22.sp)
-                        }
-                    }
+                    TvTalkButton(
+                        voiceAvailable = voiceAvailable,
+                        onClick = { launchVoice() }
+                    )
                     Button(
                         onClick = { submit(query) },
                         enabled = !busy && query.isNotBlank(),
@@ -987,15 +980,10 @@ private fun TvHomeScreen(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (voiceAvailable) {
-                TvActionCard(
-                    title = stringResource(R.string.tvx_action_voice),
-                    description = stringResource(R.string.tvx_recommendation_assistant_desc),
-                    icon = Icons.Default.Mic,
-                    modifier = Modifier.width(300.dp),
-                    onClick = { launchVoice() }
-                )
-            }
+            TvVoiceCard(
+                voiceAvailable = voiceAvailable,
+                onClick = { launchVoice() }
+            )
             TvActionCard(
                 title = stringResource(R.string.tvx_action_sleep),
                 description = stringResource(R.string.tvx_card_settings_desc),
@@ -1131,6 +1119,47 @@ private fun TvConversationMessage(turn: ChatTurn) {
             )
         }
     }
+}
+
+/**
+ * Bouton « Parler » de l'assistant TV. Masqué quand l'interface vocale n'est pas
+ * disponible (appareil sans micro physique ou sans reconnaissance vocale).
+ * Exposé pour les tests d'interface.
+ */
+@Composable
+fun TvTalkButton(
+    voiceAvailable: Boolean,
+    onClick: () -> Unit
+) {
+    if (!voiceAvailable) return
+    Button(
+        onClick = onClick,
+        modifier = Modifier.height(64.dp)
+    ) {
+        Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(stringResource(R.string.tvx_voice), fontSize = 22.sp)
+    }
+}
+
+/**
+ * Carte vocale « Parler à Orhun » des actions rapides. Masquée quand l'interface
+ * vocale n'est pas disponible (appareil sans micro physique ou sans reconnaissance vocale).
+ * Exposée pour les tests d'interface.
+ */
+@Composable
+fun TvVoiceCard(
+    voiceAvailable: Boolean,
+    onClick: () -> Unit
+) {
+    if (!voiceAvailable) return
+    TvActionCard(
+        title = stringResource(R.string.tvx_action_voice),
+        description = stringResource(R.string.tvx_recommendation_assistant_desc),
+        icon = Icons.Default.Mic,
+        modifier = Modifier.width(300.dp),
+        onClick = onClick
+    )
 }
 
 @Composable
