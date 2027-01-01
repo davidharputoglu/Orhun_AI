@@ -767,7 +767,7 @@ private fun TvHomeScreen(
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(assistantFocus),
-                        placeholder = { Text(askHint, fontSize = 22.sp) },
+                        placeholder = { Text(protectJapaneseWords(askHint), fontSize = 22.sp) },
                         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 24.sp),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),

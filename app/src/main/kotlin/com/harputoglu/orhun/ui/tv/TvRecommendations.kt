@@ -164,8 +164,10 @@ object TvRecommendations {
 
     private fun contentValues(item: TvRecommendation): ContentValues = ContentValues().apply {
         put(COL_TYPE, 0) // TYPE_MOVIE
-        put(COL_TITLE, item.title.take(120))
-        put(COL_SHORT_DESCRIPTION, item.description.take(300))
+        // Mêmes joints de mots que les cartes de l'écran d'accueil TV : la rangée
+        // « À suivre » du lanceur ne coupe pas 作成, コマンド ou シークレットモード.
+        put(COL_TITLE, protectJapaneseWords(item.title).take(120))
+        put(COL_SHORT_DESCRIPTION, protectJapaneseWords(item.description).take(300))
         put(COL_INTENT_URI, item.intent.toUri(Intent.URI_INTENT_SCHEME))
         put(COL_INTERNAL_PROVIDER_ID, "orhun_${item.key}")
         put(COL_WATCH_NEXT_TYPE, WATCH_NEXT_TYPE_WATCHLIST)

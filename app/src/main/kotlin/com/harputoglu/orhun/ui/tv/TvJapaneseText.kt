@@ -68,7 +68,8 @@ private fun containsJapanese(text: String): Boolean {
 }
 
 /**
- * Ajoute des joints de mots pour les retours à la ligne japonais des cartes TV.
+ * Ajoute des joints de mots pour les retours à la ligne japonais des cartes TV
+ * (écran d'accueil et recommandations du lanceur).
  *
  * Les suites de kanji, de katakana (avec le « ー ») et de hiragana restent
  * entières. La ponctuation japonaise fermante reste avec le mot précédent et
