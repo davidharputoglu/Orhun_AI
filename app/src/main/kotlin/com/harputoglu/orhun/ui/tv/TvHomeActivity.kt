@@ -899,6 +899,7 @@ private fun TvHomeScreen(
                 description = stringResource(R.string.tvx_card_notes_desc),
                 icon = Icons.Default.Edit,
                 modifier = Modifier.weight(1f),
+                stackHeader = true,
                 onClick = { onOpenTab(HomeActivity.TAB_NOTES) }
             )
             TvActionCard(
@@ -906,6 +907,7 @@ private fun TvHomeScreen(
                 description = stringResource(R.string.tvx_card_writer_desc),
                 icon = Icons.Default.Description,
                 modifier = Modifier.weight(1f),
+                stackHeader = true,
                 onClick = { onOpenTab(HomeActivity.TAB_WRITER) }
             )
             TvActionCard(
@@ -913,6 +915,7 @@ private fun TvHomeScreen(
                 description = stringResource(R.string.tvx_card_ai_desc),
                 icon = Icons.Default.AutoAwesome,
                 modifier = Modifier.weight(1f),
+                stackHeader = true,
                 onClick = { onOpenTab(HomeActivity.TAB_AI) }
             )
             TvActionCard(
@@ -920,6 +923,7 @@ private fun TvHomeScreen(
                 description = stringResource(R.string.tvx_card_tools_desc),
                 icon = Icons.Default.Build,
                 modifier = Modifier.weight(1f),
+                stackHeader = true,
                 onClick = { onOpenTab(HomeActivity.TAB_TOOLS) }
             )
         }
@@ -936,21 +940,21 @@ private fun TvHomeScreen(
                 title = stringResource(R.string.tvx_card_automation),
                 description = stringResource(R.string.tvx_card_automation_desc),
                 icon = Icons.Default.Schedule,
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(TvCardWidth),
                 onClick = { onOpenTab(HomeActivity.TAB_AUTOMATION) }
             )
             TvActionCard(
                 title = stringResource(R.string.tvx_card_profiles),
                 description = stringResource(R.string.tvx_card_profiles_desc),
                 icon = Icons.Default.Person,
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(TvCardWidth),
                 onClick = { onOpenTab(HomeActivity.TAB_PROFILES) }
             )
             TvActionCard(
                 title = stringResource(R.string.tvx_card_settings),
                 description = stringResource(R.string.tvx_card_settings_desc),
                 icon = Icons.Default.Settings,
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(TvCardWidth),
                 onClick = { onOpenTab(HomeActivity.TAB_SETTINGS) }
             )
             TvActionCard(
@@ -959,7 +963,7 @@ private fun TvHomeScreen(
                 ),
                 description = stringResource(R.string.tvx_card_profiles_desc),
                 icon = Icons.Default.Person,
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(TvCardWidth),
                 onClick = onToggleIncognito
             )
         }
@@ -988,7 +992,7 @@ private fun TvHomeScreen(
                 title = stringResource(R.string.tvx_action_sleep),
                 description = stringResource(R.string.tvx_card_settings_desc),
                 icon = Icons.Default.Settings,
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(TvCardWidth),
                 onClick = onSleepNow
             )
             TvActionCard(
@@ -997,7 +1001,7 @@ private fun TvHomeScreen(
                 ),
                 description = stringResource(R.string.tvx_recommendation_assistant_desc),
                 icon = Icons.Default.Person,
-                modifier = Modifier.width(300.dp),
+                modifier = Modifier.width(TvCardWidth),
                 onClick = onToggleIncognito
             )
         }
@@ -1157,7 +1161,7 @@ fun TvVoiceCard(
         title = stringResource(R.string.tvx_action_voice),
         description = stringResource(R.string.tvx_recommendation_assistant_desc),
         icon = Icons.Default.Mic,
-        modifier = Modifier.width(300.dp),
+        modifier = Modifier.width(TvCardWidth),
         onClick = onClick
     )
 }
@@ -1168,7 +1172,8 @@ private fun TvActionCard(
     description: String,
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    titleMaxLines: Int = 2,
+    titleMaxLines: Int = 3,
+    stackHeader: Boolean = false,
     onClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -1188,23 +1193,47 @@ private fun TvActionCard(
         else MaterialTheme.colorScheme.surfaceVariant,
         tonalElevation = if (focused) 8.dp else 2.dp
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = if (stackHeader) {
+                Modifier.padding(horizontal = 16.dp, vertical = 18.dp)
+            } else {
+                Modifier.padding(20.dp)
+            }
+        ) {
+            val tint = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.primary
+            val titleColor = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurface
+            if (stackHeader) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.primary,
+                    tint = tint,
                     modifier = Modifier.size(32.dp)
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 TvCardTitle(
                     text = title,
-                    color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
+                    color = titleColor,
+                    modifier = Modifier.fillMaxWidth(),
                     maxLines = titleMaxLines
                 )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    TvCardTitle(
+                        text = title,
+                        color = titleColor,
+                        modifier = Modifier.weight(1f),
+                        maxLines = titleMaxLines
+                    )
+                }
             }
             if (description.isNotBlank()) {
                 val displayDescription = remember(description) { protectJapaneseWords(description) }
@@ -1224,15 +1253,16 @@ private fun TvActionCard(
 }
 
 /**
- * Titre de carte TV : pour les cartes standard (deux lignes au plus), une ligne
+ * Titre de carte TV : pour les cartes standard (trois lignes au plus), une ligne
  * est gardée tant que la taille reste confortable (24 sp à 18 sp). Au-dessous,
- * le titre passe sur deux lignes à la plus grande taille possible (ex.
- * « Abilita la navigazione in incognito » ou « Редактирование ») au lieu de
- * rétrécir jusqu'au minimum. Les mots restent entiers tant qu'une taille
- * confortable le permet ; la césure n'est utilisée que si un mot est trop long
- * pour la largeur de la carte (ex. « Редактирование »). Les cartes qui passent
- * [maxLines] à [Int.MAX_VALUE] (ex. titres de notes) gardent le titre entier
- * sans ellipse sur autant de lignes que nécessaire.
+ * le titre passe sur plusieurs lignes à la plus grande taille possible (ex.
+ * « Abilita la navigazione in incognito », « Перевести в режим ожидания » ou
+ * « シークレットモードを有効にする ») au lieu de rétrécir jusqu'au minimum.
+ * Les mots restent entiers : aucun trait d'union tant qu'un mot tient dans la
+ * carte à une taille lisible (14 sp minimum), et la césure n'est utilisée
+ * qu'en dernier recours si un mot dépasse encore la largeur de la carte. Les
+ * cartes qui passent [maxLines] à [Int.MAX_VALUE] (ex. titres de notes) gardent
+ * le titre entier sans ellipse sur autant de lignes que nécessaire.
  */
 @Composable
 private fun TvCardTitle(
@@ -1281,6 +1311,7 @@ private const val TV_TITLE_MAX_SP = 24f
 private const val TV_TITLE_COMFORT_SP = 18f
 private const val TV_TITLE_ONE_LINE_MIN_SP = 14f
 private const val TV_TITLE_MIN_SP = 12f
+private val TvCardWidth = 350.dp
 
 private fun measureTvTitle(
     measurer: TextMeasurer,
@@ -1368,8 +1399,34 @@ private fun measureTvTitle(
         size -= 1f
     }
 
-    // Un mot dépasse la largeur de la carte (ex. « Редактирование » dans une carte
-    // étroite) : autoriser la césure à la plus grande taille qui tient sur les lignes.
+    // Titre qui ne tient pas sur les lignes prévues à 18 sp : réduire encore un
+    // peu sans césure pour garder chaque mot entier (ex. un mot très long dans
+    // une carte étroite), plutôt que de couper le mot à 24 sp.
+    size = TV_TITLE_COMFORT_SP - 1f
+    while (size >= TV_TITLE_ONE_LINE_MIN_SP) {
+        val lineHeight = (size * 1.2f).sp
+        val layout = measurer.measure(
+            text = AnnotatedString(text),
+            style = baseStyle.copy(
+                fontSize = size.sp,
+                lineHeight = lineHeight,
+                hyphens = Hyphens.None
+            ),
+            maxLines = lineLimit,
+            softWrap = true,
+            overflow = TextOverflow.Clip,
+            constraints = Constraints(maxWidth = maxWidthPx)
+        )
+        val linesFit = layout.lineCount <= lineLimit &&
+            (0 until layout.lineCount).all { layout.getLineRight(it) <= maxWidthPx + 0.5f }
+        if (!layout.hasVisualOverflow && linesFit) {
+            return TvTitleFit(size.sp, lineHeight, layout.lineCount.coerceAtLeast(1), true)
+        }
+        size -= 1f
+    }
+
+    // Dernier recours : un mot dépasse la largeur de la carte même à 14 sp.
+    // Autoriser la césure à la plus grande taille qui tient sur les lignes.
     size = TV_TITLE_MAX_SP
     while (size >= TV_TITLE_MIN_SP) {
         val lineHeight = (size * 1.2f).sp
