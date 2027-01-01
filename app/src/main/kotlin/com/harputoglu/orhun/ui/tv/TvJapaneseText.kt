@@ -142,6 +142,6 @@ internal fun protectKoreanWords(text: String): String {
     return out.toString()
 }
 
-/** Protection des mots japonais et coréens pour l'affichage des cartes TV. */
+/** Protection des mots japonais et coréens pour l'affichage des textes TV (cartes, messages, veille). */
 internal fun protectCardWords(text: String): String =
     protectKoreanWords(protectJapaneseWords(text))

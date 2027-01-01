@@ -375,22 +375,23 @@ private fun TvMessageOverlay(text: String, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = stringResource(R.string.tv_message_received),
+                text = protectCardWords(stringResource(R.string.tv_message_received)),
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = text,
+                text = protectCardWords(text),
                 color = Color.White,
                 fontSize = 44.sp,
+                lineHeight = 54.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(28.dp))
             Text(
-                text = stringResource(R.string.tv_message_dismiss),
+                text = protectCardWords(stringResource(R.string.tv_message_dismiss)),
                 color = Color.White.copy(alpha = 0.7f),
                 fontSize = 22.sp
             )
@@ -426,13 +427,13 @@ private fun TvSleepScreen(onWake: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.tvx_sleep_title),
+                text = protectCardWords(stringResource(R.string.tvx_sleep_title)),
                 color = Color.White.copy(alpha = 0.35f),
                 fontSize = 30.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = stringResource(R.string.tvx_sleeping),
+                text = protectCardWords(stringResource(R.string.tvx_sleeping)),
                 color = Color.White.copy(alpha = 0.25f),
                 fontSize = 20.sp
             )
@@ -678,7 +679,7 @@ private fun TvHomeScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = prefs.aiName,
+                    text = protectCardWords(prefs.aiName),
                     style = MaterialTheme.typography.headlineLarge,
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Bold,
@@ -686,7 +687,7 @@ private fun TvHomeScreen(
                 )
                 if (profileName.isNotBlank()) {
                     Text(
-                        text = stringResource(R.string.tvx_profile, profileName),
+                        text = protectCardWords(stringResource(R.string.tvx_profile, profileName)),
                         style = MaterialTheme.typography.titleLarge,
                         fontSize = 22.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -699,7 +700,7 @@ private fun TvHomeScreen(
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Text(
-                        text = stringResource(R.string.tv2_dashboard_incognito),
+                        text = protectCardWords(stringResource(R.string.tv2_dashboard_incognito)),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         fontSize = 22.sp,
@@ -714,7 +715,7 @@ private fun TvHomeScreen(
             ) {
                 Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(24.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.tvx_action_quick_note), fontSize = 20.sp)
+                Text(protectCardWords(stringResource(R.string.tvx_action_quick_note)), fontSize = 20.sp)
             }
             Text(
                 text = time,
@@ -727,7 +728,7 @@ private fun TvHomeScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = dpadHint,
+            text = protectCardWords(dpadHint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -750,7 +751,7 @@ private fun TvHomeScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = askTitle,
+                        text = protectCardWords(askTitle),
                         style = MaterialTheme.typography.headlineSmall,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold
@@ -785,7 +786,7 @@ private fun TvHomeScreen(
                     ) {
                         Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(26.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(askLabel, fontSize = 22.sp)
+                        Text(protectCardWords(askLabel), fontSize = 22.sp)
                     }
                 }
                 if (busy) {
@@ -796,7 +797,7 @@ private fun TvHomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text(
-                            text = thinking,
+                            text = protectCardWords(thinking),
                             fontSize = 22.sp,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)
@@ -807,14 +808,14 @@ private fun TvHomeScreen(
                         ) {
                             Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(stopLabel, fontSize = 22.sp)
+                            Text(protectCardWords(stopLabel), fontSize = 22.sp)
                         }
                     }
                 }
                 if (!busy && notice.isNotBlank()) {
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = notice,
+                        text = protectCardWords(notice),
                         fontSize = 20.sp,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -827,7 +828,7 @@ private fun TvHomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = conversationTitle,
+                            text = protectCardWords(conversationTitle),
                             style = MaterialTheme.typography.labelLarge,
                             fontSize = 18.sp,
                             color = MaterialTheme.colorScheme.primary,
@@ -851,7 +852,7 @@ private fun TvHomeScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(clearLabel, fontSize = 18.sp)
+                            Text(protectCardWords(clearLabel), fontSize = 18.sp)
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -973,7 +974,7 @@ private fun TvHomeScreen(
 
         // ----- Actions rapides -----
         Text(
-            text = quickTitle,
+            text = protectCardWords(quickTitle),
             style = MaterialTheme.typography.titleLarge,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold
@@ -1011,7 +1012,7 @@ private fun TvHomeScreen(
 
         // ----- Dernières notes -----
         Text(
-            text = sectionNotes,
+            text = protectCardWords(sectionNotes),
             style = MaterialTheme.typography.titleLarge,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold
@@ -1019,7 +1020,7 @@ private fun TvHomeScreen(
         Spacer(modifier = Modifier.height(12.dp))
         if (notes.isEmpty()) {
             Text(
-                text = noNotes,
+                text = protectCardWords(noNotes),
                 style = MaterialTheme.typography.bodyLarge,
                 fontSize = 20.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1057,16 +1058,18 @@ private fun TvHomeScreen(
             onDismissRequest = { consent.decision.complete(false) },
             title = {
                 Text(
-                    text = stringResource(R.string.online_ai_consent_title),
+                    text = protectCardWords(stringResource(R.string.online_ai_consent_title)),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = stringResource(
-                        if (consent.askMode) R.string.online_ai_consent_ask
-                        else R.string.online_ai_consent_general
+                    text = protectCardWords(
+                        stringResource(
+                            if (consent.askMode) R.string.online_ai_consent_ask
+                            else R.string.online_ai_consent_general
+                        )
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                     fontSize = 24.sp
@@ -1077,7 +1080,7 @@ private fun TvHomeScreen(
                     onClick = { consent.decision.complete(true) },
                     modifier = Modifier.height(60.dp)
                 ) {
-                    Text(stringResource(R.string.online_ai_consent_allow), fontSize = 22.sp)
+                    Text(protectCardWords(stringResource(R.string.online_ai_consent_allow)), fontSize = 22.sp)
                 }
             },
             dismissButton = {
@@ -1087,7 +1090,7 @@ private fun TvHomeScreen(
                         .height(60.dp)
                         .focusRequester(refuseFocus)
                 ) {
-                    Text(stringResource(R.string.online_ai_consent_refuse), fontSize = 22.sp)
+                    Text(protectCardWords(stringResource(R.string.online_ai_consent_refuse)), fontSize = 22.sp)
                 }
             }
         )
@@ -1116,7 +1119,7 @@ private fun TvConversationMessage(turn: ChatTurn) {
                 modifier = Modifier.size(26.dp)
             )
             Text(
-                text = turn.content,
+                text = remember(turn.content) { protectCardWords(turn.content) },
                 style = MaterialTheme.typography.bodyLarge,
                 fontSize = 22.sp,
                 color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
@@ -1143,7 +1146,7 @@ fun TvTalkButton(
     ) {
         Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(28.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(stringResource(R.string.tvx_voice), fontSize = 22.sp)
+        Text(protectCardWords(stringResource(R.string.tvx_voice)), fontSize = 22.sp)
     }
 }
 
