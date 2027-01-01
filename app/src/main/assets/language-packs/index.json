@@ -207,9 +207,9 @@
     {
       "code": "ru",
       "name": "Русский",
-      "version": 2,
+      "version": 3,
       "file": "ru.json",
-      "sizeBytes": 115523
+      "sizeBytes": 115486
     },
     {
       "code": "sah",
