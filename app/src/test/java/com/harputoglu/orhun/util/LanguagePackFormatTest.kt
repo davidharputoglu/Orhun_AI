@@ -147,4 +147,68 @@ class LanguagePackFormatTest {
         assertTrue(pack.commands.sayingWords.isEmpty())
         assertNull(pack.voiceUrl)
     }
+
+    @Test
+    fun newerBundledPackOverridesStaleDownloadedStrings() {
+        val bundled = LanguagePack(
+            code = "ru",
+            name = "Русский",
+            version = 3,
+            strings = mapOf(
+                "tvx_card_notes_desc" to "Читайте, создавайте и ищите заметки",
+                "action_back" to "Назад"
+            ),
+            commands = PackCommands()
+        )
+        val downloaded = LanguagePack(
+            code = "ru",
+            name = "Русский",
+            version = 2,
+            strings = mapOf(
+                "tvx_card_notes_desc" to "Читайте, создавайте и ищите свои заметки",
+                "action_back" to "Старый назад",
+                "welcome_message" to "Старое приветствие"
+            ),
+            commands = PackCommands(sendVerbs = listOf("отправить"))
+        )
+        val merged = LanguagePackFormat.mergePack(bundled, downloaded)
+        assertNotNull(merged)
+        merged!!
+        assertEquals(3, merged.version)
+        assertEquals("Читайте, создавайте и ищите заметки", merged.strings["tvx_card_notes_desc"])
+        assertEquals("Назад", merged.strings["action_back"])
+        assertEquals("Старое приветствие", merged.strings["welcome_message"])
+        assertEquals(listOf("отправить"), merged.commands.sendVerbs)
+    }
+
+    @Test
+    fun newerOrEqualDownloadedPackKeepsItsPriority() {
+        val bundled = LanguagePack(
+            code = "ru", name = "Русский", version = 3,
+            strings = mapOf("a" to "bundled3", "only_bundled" to "B"),
+            commands = PackCommands()
+        )
+        val downloadedNewer = LanguagePack(
+            code = "ru", name = "Русский", version = 4,
+            strings = mapOf("a" to "downloaded4", "only_downloaded" to "D"),
+            commands = PackCommands()
+        )
+        val mergedNewer = LanguagePackFormat.mergePack(bundled, downloadedNewer)!!
+        assertEquals(4, mergedNewer.version)
+        assertEquals("downloaded4", mergedNewer.strings["a"])
+        assertEquals("B", mergedNewer.strings["only_bundled"])
+        assertEquals("D", mergedNewer.strings["only_downloaded"])
+
+        val downloadedSame = downloadedNewer.copy(version = 3, strings = mapOf("a" to "downloaded3"))
+        val mergedSame = LanguagePackFormat.mergePack(bundled, downloadedSame)!!
+        assertEquals("downloaded3", mergedSame.strings["a"])
+    }
+
+    @Test
+    fun mergePackKeepsTheOnlyPackPresent() {
+        val pack = LanguagePack("ru", "Русский", 3, mapOf("a" to "b"), PackCommands())
+        assertEquals(pack, LanguagePackFormat.mergePack(pack, null))
+        assertEquals(pack, LanguagePackFormat.mergePack(null, pack))
+        assertNull(LanguagePackFormat.mergePack(null, null))
+    }
 }

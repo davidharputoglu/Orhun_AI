@@ -155,6 +155,34 @@ object LanguagePackFormat {
         }.getOrNull()
     }
 
+    /**
+     * Fusionne le pack livré dans l'APK et le pack téléchargé.
+     *
+     * Le pack de version la plus récente fait foi pour les textes : un ancien pack
+     * téléchargé ne masque plus les corrections livrées dans l'APK. À version égale,
+     * le pack téléchargé reste prioritaire. Les textes absents de l'un sont complétés
+     * par l'autre, et les commandes ou le modèle vocal du pack téléchargé sont gardés
+     * si le pack livré ne les fournit pas.
+     */
+    fun mergePack(bundled: LanguagePack?, downloaded: LanguagePack?): LanguagePack? = when {
+        bundled == null -> downloaded
+        downloaded == null -> bundled
+        bundled.version > downloaded.version -> {
+            val keepBundledVoice = bundled.voiceUrl != null &&
+                bundled.voiceFolder != null &&
+                bundled.voiceSizeBytes > 0L
+            bundled.copy(
+                strings = downloaded.strings + bundled.strings,
+                commands = bundled.commands.takeUnless { it == PackCommands() }
+                    ?: downloaded.commands,
+                voiceUrl = if (keepBundledVoice) bundled.voiceUrl else downloaded.voiceUrl,
+                voiceFolder = if (keepBundledVoice) bundled.voiceFolder else downloaded.voiceFolder,
+                voiceSizeBytes = if (keepBundledVoice) bundled.voiceSizeBytes else downloaded.voiceSizeBytes
+            )
+        }
+        else -> downloaded.copy(strings = bundled.strings + downloaded.strings)
+    }
+
     private fun list(obj: JSONObject?, key: String): List<String> {
         val arr = obj?.optJSONArray(key) ?: return emptyList()
         val out = ArrayList<String>(arr.length())

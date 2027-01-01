@@ -193,13 +193,9 @@ object LanguagePacks {
                 runCatching { LanguagePackFormat.parse(it, normalized) }.getOrNull()
             }
         } else null
-        // Un pack téléchargé avant une mise à jour garde ses textes, mais reçoit
-        // les nouveaux textes livrés dans l'APK qui lui manquent encore.
-        val parsed = when {
-            downloaded == null -> bundled
-            bundled == null -> downloaded
-            else -> downloaded.copy(strings = bundled.strings + downloaded.strings)
-        }
+        // Un pack téléchargé de version plus récente garde ses textes ; sinon le pack
+        // livré dans l'APK fait foi, pour qu'une mise à jour corrige un ancien pack.
+        val parsed = LanguagePackFormat.mergePack(bundled, downloaded)
         if (parsed != null) cache[normalized] = parsed
         return parsed
     }
@@ -288,13 +284,17 @@ object LanguagePacks {
             }
             if (result.isFailure) runCatching { tmp.delete() }
             if (result.isSuccess) {
-                cache[code] = parsed
+                val bundled = bundledJson(app, code)?.let {
+                    runCatching { LanguagePackFormat.parse(it, code) }.getOrNull()
+                }
+                val effective = LanguagePackFormat.mergePack(bundled, parsed) ?: parsed
+                cache[code] = effective
                 synchronized(catalogLock) {
                     val current = remoteCatalog.orEmpty()
                     if (current.any { it.code == code }) {
                         remoteCatalog = current.map {
                             if (it.code == code) {
-                                it.copy(nativeName = parsed.name, version = parsed.version)
+                                it.copy(nativeName = effective.name, version = effective.version)
                             } else it
                         }
                     }
