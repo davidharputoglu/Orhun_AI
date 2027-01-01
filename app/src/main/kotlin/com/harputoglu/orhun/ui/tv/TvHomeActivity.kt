@@ -81,12 +81,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -1188,11 +1194,13 @@ private fun TvActionCard(
 }
 
 /**
- * Titre de carte TV : la taille descend de 24 sp à 14 sp pour tenir sur une
- * ligne (ex. « Werkzeuge »). Si le texte reste trop long à 14 sp, il passe sur
- * plusieurs lignes (14 sp à 12 sp). Les cartes standard gardent deux lignes
- * maximum avec ellipse ; les cartes qui passent [maxLines] à [Int.MAX_VALUE]
- * (ex. titres de notes) affichent le titre entier sans ellipse.
+ * Titre de carte TV : pour les cartes standard (deux lignes au plus), une ligne
+ * est gardée tant que la taille reste confortable (24 sp à 18 sp). Au-dessous,
+ * le titre passe sur deux lignes à la plus grande taille possible (ex.
+ * « Abilita la navigazione in incognito » ou « Редактирование ») au lieu de
+ * rétrécir jusqu'au minimum. Les cartes qui passent [maxLines] à
+ * [Int.MAX_VALUE] (ex. titres de notes) gardent le titre entier sans ellipse
+ * sur autant de lignes que nécessaire.
  */
 @Composable
 private fun TvCardTitle(
@@ -1202,55 +1210,142 @@ private fun TvCardTitle(
     maxLines: Int = 2
 ) {
     val measurer = rememberTextMeasurer()
-    val baseStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    val language = UserPreferences(LocalContext.current).uiLanguage
+    val titleStyle = MaterialTheme.typography.titleLarge
+    val baseStyle = remember(language, titleStyle) {
+        titleStyle.copy(
+            fontWeight = FontWeight.Bold,
+            lineBreak = LineBreak.Paragraph,
+            hyphens = Hyphens.Auto,
+            localeList = LocaleList(language)
+        )
+    }
     val lineLimit = maxLines.coerceAtLeast(1)
     BoxWithConstraints(modifier = modifier) {
         val maxWidthPx = constraints.maxWidth
-        val (fontSize, oneLine) = remember(text, maxWidthPx, baseStyle, lineLimit) {
-            var size = 24f
-            var fitsOneLine = false
-            while (size >= 14f) {
-                val layout = measurer.measure(
-                    text = AnnotatedString(text),
-                    style = baseStyle.copy(fontSize = size.sp),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                    constraints = Constraints(maxWidth = maxWidthPx)
-                )
-                if (!layout.hasVisualOverflow) {
-                    fitsOneLine = true
-                    break
-                }
-                size -= 1f
-            }
-            if (!fitsOneLine) {
-                size = 14f
-                while (size > 12f) {
-                    val layout = measurer.measure(
-                        text = AnnotatedString(text),
-                        style = baseStyle.copy(fontSize = size.sp, lineHeight = 18.sp),
-                        maxLines = lineLimit,
-                        softWrap = true,
-                        overflow = TextOverflow.Clip,
-                        constraints = Constraints(maxWidth = maxWidthPx)
-                    )
-                    if (!layout.hasVisualOverflow) break
-                    size -= 1f
-                }
-            }
-            Pair(size.sp, fitsOneLine)
+        val fit = remember(text, maxWidthPx, baseStyle, lineLimit) {
+            measureTvTitle(measurer, text, baseStyle, maxWidthPx, lineLimit)
         }
         Text(
             text = text,
-            style = if (oneLine) baseStyle else baseStyle.copy(lineHeight = 18.sp),
-            fontSize = fontSize,
+            style = baseStyle.copy(fontSize = fit.fontSize, lineHeight = fit.lineHeight),
             color = color,
-            maxLines = if (oneLine) 1 else lineLimit,
-            softWrap = !oneLine,
-            overflow = if (lineLimit == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis
+            maxLines = fit.maxLines,
+            softWrap = fit.softWrap,
+            overflow = TextOverflow.Clip
         )
     }
+}
+
+private data class TvTitleFit(
+    val fontSize: TextUnit,
+    val lineHeight: TextUnit,
+    val maxLines: Int,
+    val softWrap: Boolean
+)
+
+private const val TV_TITLE_MAX_SP = 24f
+private const val TV_TITLE_COMFORT_SP = 18f
+private const val TV_TITLE_ONE_LINE_MIN_SP = 14f
+private const val TV_TITLE_MIN_SP = 12f
+
+private fun measureTvTitle(
+    measurer: TextMeasurer,
+    text: String,
+    baseStyle: TextStyle,
+    maxWidthPx: Int,
+    lineLimit: Int
+): TvTitleFit {
+    if (lineLimit == Int.MAX_VALUE) {
+        // Titres de notes : une seule ligne tant que la taille reste lisible,
+        // puis texte entier sur plusieurs lignes sans ellipse.
+        var size = TV_TITLE_MAX_SP
+        while (size >= TV_TITLE_ONE_LINE_MIN_SP) {
+            val layout = measurer.measure(
+                text = AnnotatedString(text),
+                style = baseStyle.copy(fontSize = size.sp),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                constraints = Constraints(maxWidth = maxWidthPx)
+            )
+            if (!layout.hasVisualOverflow) {
+                return TvTitleFit(size.sp, baseStyle.lineHeight, 1, false)
+            }
+            size -= 1f
+        }
+        val lineHeight = 18.sp
+        size = TV_TITLE_ONE_LINE_MIN_SP
+        while (size > TV_TITLE_MIN_SP) {
+            val layout = measurer.measure(
+                text = AnnotatedString(text),
+                style = baseStyle.copy(fontSize = size.sp, lineHeight = lineHeight),
+                maxLines = Int.MAX_VALUE,
+                softWrap = true,
+                overflow = TextOverflow.Clip,
+                constraints = Constraints(maxWidth = maxWidthPx)
+            )
+            if (!layout.hasVisualOverflow) break
+            size -= 1f
+        }
+        return TvTitleFit(size.sp, lineHeight, Int.MAX_VALUE, true)
+    }
+
+    // Cartes standard : garder une ligne tant que la taille reste confortable,
+    // pour ne pas couper un mot en deux (ex. « Ассистент »).
+    var size = TV_TITLE_MAX_SP
+    while (size >= TV_TITLE_COMFORT_SP) {
+        val layout = measurer.measure(
+            text = AnnotatedString(text),
+            style = baseStyle.copy(fontSize = size.sp),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+            constraints = Constraints(maxWidth = maxWidthPx)
+        )
+        if (!layout.hasVisualOverflow) {
+            return TvTitleFit(size.sp, baseStyle.lineHeight, 1, false)
+        }
+        size -= 1f
+    }
+
+    // Titre trop long pour une ligne lisible : la plus grande taille qui tient
+    // dans le nombre de lignes prévu, pour éviter un titre minuscule alors que
+    // deux lignes suffiraient (ex. « Abilita la navigazione in incognito »).
+    size = TV_TITLE_MAX_SP
+    while (size >= TV_TITLE_MIN_SP) {
+        val lineHeight = (size * 1.2f).sp
+        val layout = measurer.measure(
+            text = AnnotatedString(text),
+            style = baseStyle.copy(fontSize = size.sp, lineHeight = lineHeight),
+            maxLines = lineLimit,
+            softWrap = true,
+            overflow = TextOverflow.Clip,
+            constraints = Constraints(maxWidth = maxWidthPx)
+        )
+        if (!layout.hasVisualOverflow) {
+            return TvTitleFit(size.sp, lineHeight, layout.lineCount.coerceAtLeast(1), true)
+        }
+        size -= 1f
+    }
+
+    // Filet de sécurité : si le titre dépasse encore à 12 sp, il reste entier
+    // sur autant de lignes que nécessaire plutôt que d'être coupé.
+    val lineHeight = (TV_TITLE_MIN_SP * 1.2f).sp
+    val layout = measurer.measure(
+        text = AnnotatedString(text),
+        style = baseStyle.copy(fontSize = TV_TITLE_MIN_SP.sp, lineHeight = lineHeight),
+        maxLines = Int.MAX_VALUE,
+        softWrap = true,
+        overflow = TextOverflow.Clip,
+        constraints = Constraints(maxWidth = maxWidthPx)
+    )
+    return TvTitleFit(
+        TV_TITLE_MIN_SP.sp,
+        lineHeight,
+        maxOf(lineLimit, layout.lineCount),
+        true
+    )
 }
 
 private val ChatHistorySaver: Saver<List<ChatTurn>, Any> = listSaver(
