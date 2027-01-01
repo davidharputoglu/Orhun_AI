@@ -113,3 +113,35 @@ internal fun protectJapaneseWords(text: String): String {
     }
     return out.toString()
 }
+
+private fun isHangul(cp: Int): Boolean =
+    cp in 0xAC00..0xD7A3 || cp in 0x1100..0x11FF || cp in 0x3130..0x318F ||
+        cp in 0xA960..0xA97F || cp in 0xD7B0..0xD7FF
+
+private fun isKoreanWordChar(cp: Int): Boolean =
+    isHangul(cp) || cp in 'A'.code..'Z'.code || cp in 'a'.code..'z'.code || cp in '0'.code..'9'.code
+
+/**
+ * Ajoute des joints de mots pour le coréen : chaque mot (syllabes Hangul et
+ * lettres/chiffres latins accolés) reste entier, les espaces et la ponctuation
+ * restant des points de coupure. Un texte sans Hangul est renvoyé tel quel.
+ */
+internal fun protectKoreanWords(text: String): String {
+    if (text.isEmpty() || text.none { isHangul(it.code) }) return text
+    val out = StringBuilder(text.length + text.length / 2)
+    var prevWord = false
+    var i = 0
+    while (i < text.length) {
+        val cp = text.codePointAt(i)
+        val word = isKoreanWordChar(cp)
+        if (word && prevWord) out.append(JA_WORD_JOINER)
+        out.appendCodePoint(cp)
+        prevWord = word
+        i += Character.charCount(cp)
+    }
+    return out.toString()
+}
+
+/** Protection des mots japonais et coréens pour l'affichage des cartes TV. */
+internal fun protectCardWords(text: String): String =
+    protectKoreanWords(protectJapaneseWords(text))

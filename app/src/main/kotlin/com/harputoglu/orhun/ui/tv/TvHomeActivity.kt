@@ -767,7 +767,7 @@ private fun TvHomeScreen(
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(assistantFocus),
-                        placeholder = { Text(protectJapaneseWords(askHint), fontSize = 22.sp) },
+                        placeholder = { Text(protectCardWords(askHint), fontSize = 22.sp) },
                         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 24.sp),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -1236,7 +1236,7 @@ private fun TvActionCard(
                 }
             }
             if (description.isNotBlank()) {
-                val displayDescription = remember(description) { protectJapaneseWords(description) }
+                val displayDescription = remember(description) { protectCardWords(description) }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = displayDescription,
@@ -1285,7 +1285,7 @@ private fun TvCardTitle(
         )
     }
     val lineLimit = maxLines.coerceAtLeast(1)
-    val displayText = remember(text) { protectJapaneseWords(text) }
+    val displayText = remember(text) { protectCardWords(text) }
     BoxWithConstraints(modifier = modifier) {
         val maxWidthPx = constraints.maxWidth
         val fit = remember(displayText, maxWidthPx, baseStyle, lineLimit) {
