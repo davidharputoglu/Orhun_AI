@@ -1207,9 +1207,10 @@ private fun TvActionCard(
                 )
             }
             if (description.isNotBlank()) {
+                val displayDescription = remember(description) { protectJapaneseWords(description) }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = description,
+                    text = displayDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     fontSize = 17.sp,
                     color = if (focused) MaterialTheme.colorScheme.onPrimaryContainer
@@ -1252,13 +1253,14 @@ private fun TvCardTitle(
         )
     }
     val lineLimit = maxLines.coerceAtLeast(1)
+    val displayText = remember(text) { protectJapaneseWords(text) }
     BoxWithConstraints(modifier = modifier) {
         val maxWidthPx = constraints.maxWidth
-        val fit = remember(text, maxWidthPx, baseStyle, lineLimit) {
-            measureTvTitle(measurer, text, baseStyle, maxWidthPx, lineLimit)
+        val fit = remember(displayText, maxWidthPx, baseStyle, lineLimit) {
+            measureTvTitle(measurer, displayText, baseStyle, maxWidthPx, lineLimit)
         }
         Text(
-            text = text,
+            text = displayText,
             style = baseStyle.copy(fontSize = fit.fontSize, lineHeight = fit.lineHeight),
             color = color,
             maxLines = fit.maxLines,
