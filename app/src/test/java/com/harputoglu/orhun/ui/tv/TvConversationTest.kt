@@ -3,6 +3,7 @@ package com.harputoglu.orhun.ui.tv
 import com.harputoglu.orhun.ai.ChatTurn
 import com.harputoglu.orhun.ai.PromptBuilder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -89,5 +90,32 @@ class TvConversationTest {
         // Après « Effacer », l'écran repart d'une liste vide.
         val cleared = emptyList<ChatTurn>()
         assertEquals(listOf(ChatTurn("user", "et ensuite")), history(cleared, "Orhun, et ensuite ?"))
+    }
+
+    @Test
+    fun switchingToIncognitoClearsTvThreadAndNextQuestionSendsEmptyHistory() {
+        val turns = TvConversation.withExchange(
+            emptyList(),
+            "Orhun, pourquoi le ciel est bleu",
+            "Reponse test IA TV."
+        )
+        assertEquals(3, history(turns, "Orhun, et ensuite ?").size)
+
+        // Passage en incognito : le fil TV est vidé.
+        val cleared = TvConversation.afterIncognitoChange(
+            turns = turns,
+            previousIncognito = false,
+            incognito = true
+        )
+        assertTrue("Le fil TV doit être vide après le passage en incognito", cleared.isEmpty())
+
+        // La question suivante part avec un historique vide : uniquement la question en cours.
+        val nextHistory = history(cleared, "Orhun, et ensuite ?")
+        assertEquals(listOf(ChatTurn("user", "et ensuite")), nextHistory)
+        val sent = PromptBuilder.buildTurns("sys", nextHistory)
+        assertEquals(listOf("system", "user"), sent.map { it.role })
+        assertEquals("et ensuite", sent.last().content)
+        assertFalse(sent.any { it.content == "pourquoi le ciel est bleu" })
+        assertFalse(sent.any { it.content == "Reponse test IA TV." })
     }
 }

@@ -481,8 +481,12 @@ private fun TvHomeScreen(
     var previousIncognito by remember { mutableStateOf(incognito) }
     LaunchedEffect(incognito) {
         if (incognito != previousIncognito) {
+            conversation = TvConversation.afterIncognitoChange(
+                turns = conversation,
+                previousIncognito = previousIncognito,
+                incognito = incognito
+            )
             previousIncognito = incognito
-            conversation = emptyList()
             notice = ""
         }
     }

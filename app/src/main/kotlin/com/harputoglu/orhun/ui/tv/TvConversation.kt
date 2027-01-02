@@ -21,6 +21,13 @@ internal object TvConversation {
     fun withExchange(turns: List<ChatTurn>, userText: String, reply: String): List<ChatTurn> =
         turns + ChatTurn("user", userText) + ChatTurn("assistant", reply)
 
+    /** Fil TV après un changement d'incognito : on repart d'une conversation vide. */
+    fun afterIncognitoChange(
+        turns: List<ChatTurn>,
+        previousIncognito: Boolean,
+        incognito: Boolean
+    ): List<ChatTurn> = if (previousIncognito != incognito) emptyList() else turns
+
     /** Ajoute le message d'indisponibilité de la voix à la dernière réponse, une seule fois. */
     fun withTtsUnavailable(turns: List<ChatTurn>, suffix: String): List<ChatTurn> {
         if (suffix.isBlank()) return turns
