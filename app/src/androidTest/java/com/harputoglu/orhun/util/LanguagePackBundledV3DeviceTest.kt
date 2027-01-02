@@ -58,15 +58,15 @@ class LanguagePackBundledV3DeviceTest {
         val file = LanguagePacks.file(context, "ru")
         val previous = if (file.isFile) file.readBytes() else null
         val bundled = bundledRussianPack(context)
-        assertEquals("Version du pack russe livré", 4, bundled.version)
+        assertEquals("Version du pack russe livré", 5, bundled.version)
         assertEquals(
-            "Texte v3 de la carte Notes",
-            "Читайте, создавайте и ищите заметки",
+            "Texte livré de la carte Notes",
+            "Читайте и пишите заметки",
             bundled.strings["tvx_card_notes_desc"]
         )
         assertEquals(
-            "Texte v3 de la carte Assistant",
-            "Общайтесь с локальными моделями",
+            "Texte livré de la carte Assistant",
+            "Чат с локальным ИИ",
             bundled.strings["tvx_card_ai_desc"]
         )
 
@@ -82,21 +82,21 @@ class LanguagePackBundledV3DeviceTest {
 
             val loaded = LanguagePacks.pack(context, "ru")
             assertNotNull("Pack russe chargé", loaded)
-            assertEquals("Le pack livré v4 reste prioritaire", 4, loaded!!.version)
+            assertEquals("Le pack livré v5 reste prioritaire", 5, loaded!!.version)
             assertEquals(
-                "La carte Notes utilise le texte v3 livré",
+                "La carte Notes utilise le texte livré",
                 bundled.strings["tvx_card_notes_desc"],
                 loaded.strings["tvx_card_notes_desc"]
             )
             assertEquals(
-                "La carte Assistant utilise le texte v3 livré",
+                "La carte Assistant utilise le texte livré",
                 bundled.strings["tvx_card_ai_desc"],
                 loaded.strings["tvx_card_ai_desc"]
             )
             assertNotEquals(oldV2NotesDesc, loaded.strings["tvx_card_notes_desc"])
             assertNotEquals(oldV2AiDesc, loaded.strings["tvx_card_ai_desc"])
             for ((key, value) in bundled.strings) {
-                assertEquals("Texte v3 livré pour $key", value, loaded.strings[key])
+                assertEquals("Texte livré pour $key", value, loaded.strings[key])
             }
         } finally {
             LanguagePacks.delete(context, "ru")

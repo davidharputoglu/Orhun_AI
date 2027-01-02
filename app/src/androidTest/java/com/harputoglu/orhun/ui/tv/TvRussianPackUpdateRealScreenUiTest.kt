@@ -26,8 +26,8 @@ class TvRussianPackUpdateRealScreenUiTest {
 
     private val oldNotesDesc = "Читайте, создавайте и ищите свои заметки"
     private val oldAiDesc = "Ведите диалог и управляйте локальными моделями"
-    private val newNotesDesc = "Читайте, создавайте и ищите заметки"
-    private val newAiDesc = "Общайтесь с локальными моделями"
+    private val newNotesDesc = "Читайте и пишите заметки"
+    private val newAiDesc = "Чат с локальным ИИ"
 
     private var oldOnboarding = false
     private var oldLanguage = "fr"
