@@ -202,4 +202,14 @@ class TvVoiceRemoteConsentTest {
         assertEquals(R.string.tvx_no_model, tvNoModelMessageRes(installed = false, refused = false))
         assertEquals(R.string.tvx_error_no_model, tvNoModelMessageRes(installed = true, refused = false))
     }
+
+    @Test
+    fun tvErrorShowsNativeLibraryCauseInsteadOfGenericMessage() {
+        val native = GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL_NATIVE)
+        assertEquals(R.string.ai_error_native, tvErrorMessageRes(native))
+        assertTrue(tvErrorMessageRes(native) != R.string.ai_error_generic)
+        assertEquals(R.string.tvx_error_no_model, tvErrorMessageRes(GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL_LOAD)))
+        assertEquals(R.string.ai_error_memory, tvErrorMessageRes(GenerateResult("", errorCode = GenerateResult.ERROR_MEMORY)))
+        assertEquals(R.string.ai_cancelled, tvErrorMessageRes(GenerateResult("", cancelled = true)))
+    }
 }

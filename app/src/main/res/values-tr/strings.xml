@@ -262,6 +262,7 @@
     <string name="ai_empty">Asistana ilk sorunuzu sorun.</string>
     <string name="ai_error_no_model">Önce bir model indirin.</string>
     <string name="ai_error_load">Model yüklenemedi.</string>
+    <string name="ai_error_native">Yerel model yüklenemiyor: yerel kitaplık bu işlemciyle uyumlu değil.</string>
     <string name="ai_error_generic">Model yanıt veremedi.</string>
     <string name="ai_error_context">İsteğiniz model için çok uzun.</string>
     <string name="ai_error_memory">Bellek yetersiz: diğer uygulamaları kapatın veya daha küçük bir model kullanın.</string>

@@ -962,8 +962,11 @@ private fun ModelPanel(
                             if (engineError != null) {
                                 Text(
                                     text = stringResource(
-                                        if (engineError.message == "memory") R.string.ai_error_memory
-                                        else R.string.ai_error_load
+                                        when (engineError.message) {
+                                            "memory" -> R.string.ai_error_memory
+                                            "native" -> R.string.ai_error_native
+                                            else -> R.string.ai_error_load
+                                        }
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error

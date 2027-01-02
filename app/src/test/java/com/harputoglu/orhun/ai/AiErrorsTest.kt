@@ -35,6 +35,23 @@ class AiErrorsTest {
         assertEquals(R.string.ai_error_online_server, AiErrors.messageRes(GenerateResult("", GenerateResult.ERROR_ONLINE_SERVER)))
         assertEquals(R.string.ai_cancelled, AiErrors.messageRes(GenerateResult("", cancelled = true)))
         assertEquals(R.string.ai_error_load, AiErrors.messageRes(GenerateResult("", GenerateResult.ERROR_LOCAL_LOAD)))
+        assertEquals(R.string.ai_error_native, AiErrors.messageRes(GenerateResult("", GenerateResult.ERROR_LOCAL_NATIVE)))
         assertEquals(R.string.ai_error_online_empty, AiErrors.messageRes(GenerateResult("", GenerateResult.ERROR_ONLINE_EMPTY)))
+    }
+
+    @Test
+    fun incompatibleNativeLibraryReportsNativeCause() {
+        val native = GenerateResult("", GenerateResult.ERROR_LOCAL_NATIVE)
+        val generic = GenerateResult("", GenerateResult.ERROR_LOCAL)
+
+        assertEquals(GenerateResult.ERROR_LOCAL_NATIVE, classifyLocalFailure(UnsatisfiedLinkError("dlopen failed: library not found")))
+        assertEquals(GenerateResult.ERROR_LOCAL_NATIVE, classifyLocalFailure(ExceptionInInitializerError(UnsatisfiedLinkError())))
+        assertEquals(GenerateResult.ERROR_MEMORY, classifyLocalFailure(OutOfMemoryError()))
+        assertEquals(GenerateResult.ERROR_LOCAL, classifyLocalFailure(IllegalStateException()))
+        assertEquals(R.string.ai_error_native, AiErrors.messageRes(native))
+        assertEquals(native, AiErrors.preferredFailure(GenerateResult("", GenerateResult.ERROR_ONLINE), native))
+        assertEquals(native, AiErrors.preferredFailure(null, native))
+        assertEquals(R.string.ai_error_native, AiErrors.messageRes(GenerateResult("", classifyLocalFailure(UnsatisfiedLinkError()))))
+        assertEquals(R.string.ai_error_generic, AiErrors.messageRes(generic))
     }
 }

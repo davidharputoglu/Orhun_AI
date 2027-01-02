@@ -262,6 +262,7 @@
     <string name="ai_empty">Ask the assistant your first question.</string>
     <string name="ai_error_no_model">Download a model first.</string>
     <string name="ai_error_load">Cannot load the model.</string>
+    <string name="ai_error_native">The local model cannot load: the native library is not compatible with this processor.</string>
     <string name="ai_error_generic">The model could not answer.</string>
     <string name="ai_error_context">Your request is too long for the model.</string>
     <string name="ai_error_memory">Not enough memory: close other apps or use a smaller model.</string>

@@ -262,6 +262,7 @@
     <string name="ai_empty">Posez votre première question à l’assistant.</string>
     <string name="ai_error_no_model">Téléchargez d’abord un modèle.</string>
     <string name="ai_error_load">Impossible de charger le modèle.</string>
+    <string name="ai_error_native">Le modèle local ne peut pas se charger : la bibliothèque native n’est pas compatible avec ce processeur.</string>
     <string name="ai_error_generic">Le modèle n’a pas pu répondre.</string>
     <string name="ai_error_context">Votre demande est trop longue pour le modèle.</string>
     <string name="ai_error_memory">Mémoire insuffisante : fermez des applications ou utilisez un modèle plus petit.</string>

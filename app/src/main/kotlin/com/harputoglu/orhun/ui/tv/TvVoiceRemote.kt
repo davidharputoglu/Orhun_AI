@@ -135,6 +135,16 @@ internal fun tvNoModelMessageRes(installed: Boolean, refused: Boolean): Int = wh
     else -> R.string.tvx_no_model
 }
 
+/** Message d'échec TV : garde la cause précise, dont la bibliothèque native incompatible. */
+internal fun tvErrorMessageRes(result: GenerateResult): Int = when {
+    result.cancelled -> R.string.ai_cancelled
+    result.errorCode == GenerateResult.ERROR_CONTEXT -> R.string.tvx_error_context
+    result.errorCode == GenerateResult.ERROR_LOCAL_MISSING ||
+        result.errorCode == GenerateResult.ERROR_LOCAL_LOAD ||
+        result.errorCode == GenerateResult.ERROR_LOCAL_PROMPT -> R.string.tvx_error_no_model
+    else -> AiErrors.messageRes(result)
+}
+
 /** Résultat du traitement TV avant l'appel à l'IA. */
 internal sealed class TvRequestPreparation {
     data class Answer(val text: String) : TvRequestPreparation()
@@ -520,14 +530,7 @@ object TvVoiceRemote {
         if (session.stopped) return tvString(R.string.ai_cancelled)
         val reply = filterTvChildAnswer(childRestricted, result.text.trim())
         if (reply.isNotEmpty()) return reply
-        val fallback = when {
-            result.cancelled -> tvString(R.string.ai_cancelled)
-            result.errorCode == GenerateResult.ERROR_CONTEXT -> tvString(R.string.tvx_error_context)
-            result.errorCode == GenerateResult.ERROR_LOCAL_MISSING ||
-                result.errorCode == GenerateResult.ERROR_LOCAL_LOAD ||
-                result.errorCode == GenerateResult.ERROR_LOCAL_PROMPT -> tvString(R.string.tvx_error_no_model)
-            else -> tvString(AiErrors.messageRes(result))
-        }
+        val fallback = tvString(tvErrorMessageRes(result))
         return filterTvChildAnswer(childRestricted, fallback)
     }
 

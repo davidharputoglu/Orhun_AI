@@ -58,7 +58,7 @@ class LanguagePackBundledV3DeviceTest {
         val file = LanguagePacks.file(context, "ru")
         val previous = if (file.isFile) file.readBytes() else null
         val bundled = bundledRussianPack(context)
-        assertEquals("Version du pack russe livré", 3, bundled.version)
+        assertEquals("Version du pack russe livré", 4, bundled.version)
         assertEquals(
             "Texte v3 de la carte Notes",
             "Читайте, создавайте и ищите заметки",
@@ -82,7 +82,7 @@ class LanguagePackBundledV3DeviceTest {
 
             val loaded = LanguagePacks.pack(context, "ru")
             assertNotNull("Pack russe chargé", loaded)
-            assertEquals("Le pack livré v3 reste prioritaire", 3, loaded!!.version)
+            assertEquals("Le pack livré v4 reste prioritaire", 4, loaded!!.version)
             assertEquals(
                 "La carte Notes utilise le texte v3 livré",
                 bundled.strings["tvx_card_notes_desc"],

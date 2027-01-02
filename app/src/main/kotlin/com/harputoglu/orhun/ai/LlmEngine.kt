@@ -61,6 +61,8 @@ data class GenerateResult(
         const val ERROR_LOCAL_PROMPT = -22
         /** Mémoire insuffisante pour charger ou exécuter le modèle local. */
         const val ERROR_MEMORY = -23
+        /** Bibliothèque native absente ou incompatible avec le processeur de l'appareil. */
+        const val ERROR_LOCAL_NATIVE = -24
         /** IA en ligne désactivée ou non autorisée. */
         const val ERROR_ONLINE_DISABLED = -30
         /** Échec en ligne sans détail. */
@@ -117,6 +119,7 @@ object AiErrors {
         result.cancelled -> R.string.ai_cancelled
         result.errorCode == GenerateResult.ERROR_LOCAL_MISSING -> R.string.ai_not_installed
         result.errorCode == GenerateResult.ERROR_LOCAL_LOAD -> R.string.ai_error_load
+        result.errorCode == GenerateResult.ERROR_LOCAL_NATIVE -> R.string.ai_error_native
         result.errorCode == GenerateResult.ERROR_MEMORY -> R.string.ai_error_memory
         result.errorCode == GenerateResult.ERROR_CONTEXT -> R.string.ai_error_context
         result.errorCode == GenerateResult.ERROR_TIMEOUT -> R.string.ai_error_timeout
@@ -132,6 +135,13 @@ object AiErrors {
     }
 
     fun message(context: Context, result: GenerateResult): String = context.getString(messageRes(result))
+}
+
+/** Cause d'un échec local : bibliothèque native incompatible, mémoire ou erreur générique. */
+internal fun classifyLocalFailure(error: Throwable): Int = when (error) {
+    is LinkageError -> GenerateResult.ERROR_LOCAL_NATIVE
+    is OutOfMemoryError -> GenerateResult.ERROR_MEMORY
+    else -> GenerateResult.ERROR_LOCAL
 }
 
 /**
@@ -430,6 +440,12 @@ object LlmEngine {
                 _state.value = EngineState.Error("memory")
                 return@withLock 0L
             }
+            val profile = runCatching { DeviceProfiles.collect(context) }.getOrNull()
+            if (profile != null && !profile.supportsNativeLlm) {
+                lastLoadErrorCode = GenerateResult.ERROR_LOCAL_NATIVE
+                _state.value = EngineState.Error("native")
+                return@withLock 0L
+            }
             _state.value = EngineState.Loading(model.id)
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
             val h = try {
@@ -438,6 +454,11 @@ object LlmEngine {
                 Log.e(TAG, "nativeInit out of memory", e)
                 lastLoadErrorCode = GenerateResult.ERROR_MEMORY
                 _state.value = EngineState.Error("memory")
+                return@withLock 0L
+            } catch (e: LinkageError) {
+                Log.e(TAG, "native library incompatible", e)
+                lastLoadErrorCode = classifyLocalFailure(e)
+                _state.value = EngineState.Error("native")
                 return@withLock 0L
             }
             if (h == 0L) {
@@ -474,10 +495,13 @@ object LlmEngine {
         throw e
     } catch (e: OutOfMemoryError) {
         Log.e(TAG, "generate out of memory", e)
-        GenerateResult("", errorCode = GenerateResult.ERROR_MEMORY)
+        GenerateResult("", errorCode = classifyLocalFailure(e))
+    } catch (e: LinkageError) {
+        Log.e(TAG, "native library incompatible", e)
+        GenerateResult("", errorCode = classifyLocalFailure(e))
     } catch (e: Exception) {
         Log.e(TAG, "generate failed", e)
-        GenerateResult("", errorCode = GenerateResult.ERROR_LOCAL)
+        GenerateResult("", errorCode = classifyLocalFailure(e))
     }
 
     private suspend fun generateInternal(
