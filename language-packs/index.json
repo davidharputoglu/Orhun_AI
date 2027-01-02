@@ -74,9 +74,9 @@
     {
       "code": "kk",
       "name": "Қазақша",
-      "version": 18,
+      "version": 19,
       "file": "kk.json",
-      "sizeBytes": 169278
+      "sizeBytes": 169235
     },
     {
       "code": "ko",
@@ -88,9 +88,9 @@
     {
       "code": "ky",
       "name": "Кыргызча",
-      "version": 2,
+      "version": 3,
       "file": "ky.json",
-      "sizeBytes": 115314
+      "sizeBytes": 115294
     },
     {
       "code": "la",
@@ -116,9 +116,9 @@
     {
       "code": "sah",
       "name": "Саха тыла",
-      "version": 2,
+      "version": 3,
       "file": "sah.json",
-      "sizeBytes": 126685
+      "sizeBytes": 126662
     },
     {
       "code": "tk",

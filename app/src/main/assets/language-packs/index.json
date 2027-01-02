@@ -11,9 +11,9 @@
     {
       "code": "alt",
       "name": "Алтай тил",
-      "version": 2,
+      "version": 3,
       "file": "alt.json",
-      "sizeBytes": 65923
+      "sizeBytes": 65880
     },
     {
       "code": "ar",
@@ -46,9 +46,9 @@
     {
       "code": "cjs",
       "name": "Шор тили",
-      "version": 2,
+      "version": 3,
       "file": "cjs.json",
-      "sizeBytes": 65905
+      "sizeBytes": 65862
     },
     {
       "code": "crh",
@@ -74,9 +74,9 @@
     {
       "code": "dlg",
       "name": "Дулган тыла",
-      "version": 2,
+      "version": 3,
       "file": "dlg.json",
-      "sizeBytes": 65357
+      "sizeBytes": 65334
     },
     {
       "code": "es",
@@ -123,16 +123,16 @@
     {
       "code": "kjh",
       "name": "Хакас тілі",
-      "version": 2,
+      "version": 3,
       "file": "kjh.json",
-      "sizeBytes": 65949
+      "sizeBytes": 65906
     },
     {
       "code": "kk",
       "name": "Қазақша",
-      "version": 18,
+      "version": 19,
       "file": "kk.json",
-      "sizeBytes": 169278
+      "sizeBytes": 169235
     },
     {
       "code": "klj",
@@ -172,9 +172,9 @@
     {
       "code": "ky",
       "name": "Кыргызча",
-      "version": 2,
+      "version": 3,
       "file": "ky.json",
-      "sizeBytes": 115314
+      "sizeBytes": 115294
     },
     {
       "code": "la",
@@ -186,9 +186,9 @@
     {
       "code": "nog",
       "name": "Ногай тили",
-      "version": 2,
+      "version": 3,
       "file": "nog.json",
-      "sizeBytes": 65944
+      "sizeBytes": 65901
     },
     {
       "code": "pt",
@@ -214,9 +214,9 @@
     {
       "code": "sah",
       "name": "Саха тыла",
-      "version": 2,
+      "version": 3,
       "file": "sah.json",
-      "sizeBytes": 126685
+      "sizeBytes": 126662
     },
     {
       "code": "slr",
