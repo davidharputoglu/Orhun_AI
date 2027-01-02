@@ -44,8 +44,18 @@ class TvCardTitleMeasureDeviceTest {
     )
     private val cardWidthPx = 350f.toInt()
 
-    private fun fit(text: String, widthPx: Int = cardWidthPx, lineLimit: Int = 3) =
-        measureTvTitle(measurer, text, baseStyle, widthPx, lineLimit)
+    private fun fit(
+        text: String,
+        widthPx: Int = cardWidthPx,
+        lineLimit: Int = 3,
+        locale: String = "fr"
+    ) = measureTvTitle(
+        measurer,
+        text,
+        baseStyle.copy(localeList = LocaleList(locale)),
+        widthPx,
+        lineLimit
+    )
 
     @Test
     fun shortTitleStaysOnOneLineAt24Sp() {
@@ -85,6 +95,42 @@ class TvCardTitleMeasureDeviceTest {
         assertTrue(fit.hyphenate)
         assertTrue(fit.softWrap)
         assertTrue("Deux ou trois lignes", fit.maxLines in 2..3)
+        assertEquals(TextOverflow.Clip, fit.overflow)
+    }
+
+    @Test
+    fun russianSingleWordTitleStaysReadableOnTwoLines() {
+        val fit = fit("Редактирование", widthPx = 333, locale = "ru")
+        assertEquals(TV_TITLE_MAX_SP, fit.fontSize.value, 0.01f)
+        assertTrue("Au moins deux lignes pour garder 24 sp", fit.maxLines >= 2)
+        assertTrue(fit.softWrap)
+        assertTrue("Césure pour le mot long", fit.hyphenate)
+        assertEquals(TextOverflow.Clip, fit.overflow)
+    }
+
+    @Test
+    fun italianLongTitleUsesLargeSizeWithOneExtraLine() {
+        val fit = fit(
+            "Abilita la navigazione in incognito",
+            widthPx = 350,
+            lineLimit = 2,
+            locale = "it"
+        )
+        assertEquals(TV_TITLE_MAX_SP, fit.fontSize.value, 0.01f)
+        assertEquals(3, fit.maxLines)
+        assertFalse(fit.hyphenate)
+        assertTrue(fit.softWrap)
+        assertEquals(TextOverflow.Clip, fit.overflow)
+    }
+
+    @Test
+    fun japaneseLongTitleUsesLargeSizeWithOneExtraLine() {
+        val protectedText = protectCardWords("シークレットモードを有効にする")
+        val fit = fit(protectedText, widthPx = 350, lineLimit = 2, locale = "ja")
+        assertEquals(TV_TITLE_MAX_SP, fit.fontSize.value, 0.01f)
+        assertEquals(3, fit.maxLines)
+        assertFalse(fit.hyphenate)
+        assertTrue(fit.softWrap)
         assertEquals(TextOverflow.Clip, fit.overflow)
     }
 

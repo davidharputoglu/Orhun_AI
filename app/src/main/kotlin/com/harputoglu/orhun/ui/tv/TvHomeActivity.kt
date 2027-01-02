@@ -1261,19 +1261,17 @@ private fun TvActionCard(
 }
 
 /**
- * Titre de carte TV : pour les cartes standard (trois lignes au plus), le titre
- * reste sur une ligne à 24 sp s'il y tient. Un titre long de plusieurs mots
- * passe sur plusieurs lignes à la plus grande taille possible (24 sp à 18 sp),
- * par exemple « Abilita la navigazione in incognito », « Перевести в режим
- * ожидания » ou « シークレットモードを有効にする », au lieu de rétrécir sur une
- * seule ligne. Un titre d'un seul mot garde une ligne jusqu'à 18 sp pour rester
- * entier (ex. « Редактирование »). La césure n'est utilisée qu'en dernier recours
- * si un mot dépasse encore la largeur de la carte à 18 sp. Les cartes qui passent
- * [maxLines] à
- * [Int.MAX_VALUE] (ex. titres de notes) gardent le titre entier sans ellipse :
- * une ligne confortable, sinon trois lignes sans césure, sinon autant de lignes
- * que nécessaire à 18 sp minimum (14 sp seulement pour un mot insécable trop
- * large).
+ * Titre de carte TV : pour les cartes standard, le titre reste sur une ligne à
+ * 24-22 sp s'il y tient. Un titre long de plusieurs mots passe sur une ligne de
+ * plus à 24-22 sp, puis sur les lignes prévues à 24-18 sp sans césure, pour
+ * rester lisible au lieu de rétrécir (ex. « Abilita la navigazione in
+ * incognito », « Перевести в режим ожидания » ou « シークレットモードを有効に
+ * する »). Un mot seul non CJK trop large (ex. « Редактирование ») utilise la
+ * césure à la plus grande taille lisible plutôt que de tomber à 18 sp. Les
+ * cartes qui passent [maxLines] à [Int.MAX_VALUE] (ex. titres de notes) gardent
+ * le titre entier sans ellipse : une ligne confortable, sinon trois lignes sans
+ * césure, sinon autant de lignes que nécessaire à 18 sp minimum (14 sp
+ * seulement pour un mot insécable trop large).
  */
 @Composable
 private fun TvCardTitle(
@@ -1421,10 +1419,12 @@ internal fun measureTvTitle(
     }
 
     // Cartes standard : une ligne à 24-22 sp si le titre y tient. Un titre
-    // d'un seul mot garde une ligne jusqu'à 18 sp pour ne pas être coupé au
-    // milieu (ex. « Редактирование »). Un titre long de plusieurs mots passe
-    // sur plusieurs lignes à 24-18 sp au lieu de rétrécir (ex. « Abilita la
-    // navigazione in incognito »).
+    // long de plusieurs mots garde 24-22 sp en passant sur une ligne de plus
+    // si besoin, puis 24-18 sp sur les lignes prévues sans césure, pour rester
+    // lisible sans rétrécir (ex. « Abilita la navigazione in incognito »,
+    // « シークレットモードを有効にする »). Un mot seul trop large passe à la
+    // plus grande taille lisible avec césure plutôt que de tomber à 18 sp
+    // (ex. « Редактирование »).
     var size = TV_TITLE_MAX_SP
     while (size >= TV_TITLE_ONE_LINE_COMFORT_SP) {
         val layout = measurer.measure(
@@ -1440,27 +1440,11 @@ internal fun measureTvTitle(
         }
         size -= 1f
     }
-    if (text.none { it.isWhitespace() }) {
-        while (size >= TV_TITLE_COMFORT_SP) {
-            val layout = measurer.measure(
-                text = AnnotatedString(text),
-                style = baseStyle.copy(fontSize = size.sp),
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip,
-                constraints = Constraints(maxWidth = maxWidthPx)
-            )
-            if (!layout.hasVisualOverflow) {
-                return TvTitleFit(size.sp, baseStyle.lineHeight, 1, false)
-            }
-            size -= 1f
-        }
-    }
 
-    // Titre long : la plus grande taille confortable qui tient sur les lignes
-    // prévues sans césure, pour garder les mots entiers.
+    // Une ligne de plus à 24-22 sp avant de rétrécir sous 22 sp.
+    val extraLineLimit = lineLimit + 1
     size = TV_TITLE_MAX_SP
-    while (size >= TV_TITLE_COMFORT_SP) {
+    while (size >= TV_TITLE_ONE_LINE_COMFORT_SP) {
         val lineHeight = (size * 1.2f).sp
         val layout = measurer.measure(
             text = AnnotatedString(text),
@@ -1469,12 +1453,12 @@ internal fun measureTvTitle(
                 lineHeight = lineHeight,
                 hyphens = Hyphens.None
             ),
-            maxLines = lineLimit,
+            maxLines = extraLineLimit,
             softWrap = true,
             overflow = TextOverflow.Clip,
             constraints = Constraints(maxWidth = maxWidthPx)
         )
-        val linesFit = layout.lineCount <= lineLimit &&
+        val linesFit = layout.lineCount <= extraLineLimit &&
             (0 until layout.lineCount).all { layout.getLineRight(it) <= maxWidthPx + 0.5f }
         if (!layout.hasVisualOverflow && linesFit &&
             breaksOnlyAtWordBoundaries(text, layout)
@@ -1482,6 +1466,37 @@ internal fun measureTvTitle(
             return TvTitleFit(size.sp, lineHeight, layout.lineCount.coerceAtLeast(1), true)
         }
         size -= 1f
+    }
+
+    // Titre long : la plus grande taille confortable qui tient sur les lignes
+    // prévues sans césure, pour garder les mots entiers. Un mot seul non CJK
+    // (ex. « Редактирование ») ne peut pas être coupé aux espaces : il passe
+    // directement à la césure pour rester à une taille lisible.
+    if (text.any { it.isWhitespace() || isCjk(it) }) {
+        size = TV_TITLE_MAX_SP
+        while (size >= TV_TITLE_COMFORT_SP) {
+            val lineHeight = (size * 1.2f).sp
+            val layout = measurer.measure(
+                text = AnnotatedString(text),
+                style = baseStyle.copy(
+                    fontSize = size.sp,
+                    lineHeight = lineHeight,
+                    hyphens = Hyphens.None
+                ),
+                maxLines = lineLimit,
+                softWrap = true,
+                overflow = TextOverflow.Clip,
+                constraints = Constraints(maxWidth = maxWidthPx)
+            )
+            val linesFit = layout.lineCount <= lineLimit &&
+                (0 until layout.lineCount).all { layout.getLineRight(it) <= maxWidthPx + 0.5f }
+            if (!layout.hasVisualOverflow && linesFit &&
+                breaksOnlyAtWordBoundaries(text, layout)
+            ) {
+                return TvTitleFit(size.sp, lineHeight, layout.lineCount.coerceAtLeast(1), true)
+            }
+            size -= 1f
+        }
     }
 
     // Dernier recours sans descendre sous 18 sp : un mot dépasse encore la
