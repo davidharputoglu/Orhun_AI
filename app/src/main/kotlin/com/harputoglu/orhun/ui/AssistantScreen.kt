@@ -142,6 +142,36 @@ private data class PendingOnlineConsent(
     val askMode: Boolean
 )
 
+/**
+ * Bulle de réponse en cours de l'assistant téléphone.
+ *
+ * Chaque génération reçoit un jeton. Un morceau publié sur le thread principal
+ * après la fin de la génération (réponse déjà enregistrée dans le chat) est
+ * ignoré, pour ne pas laisser une seconde bulle identique à côté de la réponse.
+ */
+internal class AssistantReplyStream {
+    private var activeToken = 0L
+    var text by mutableStateOf<String?>(null)
+        private set
+
+    fun start(): Long {
+        activeToken += 1
+        text = ""
+        return activeToken
+    }
+
+    fun append(token: Long, piece: String): Boolean {
+        if (token != activeToken) return false
+        text = piece
+        return true
+    }
+
+    fun finish() {
+        activeToken += 1
+        text = null
+    }
+}
+
 @Composable
 fun AssistantScreen() {
     val context = LocalContext.current
@@ -160,7 +190,8 @@ fun AssistantScreen() {
     var installed by remember { mutableStateOf<ModelInfo?>(null) }
     var modelKey by remember { mutableIntStateOf(0) }
     var input by remember { mutableStateOf("") }
-    var streaming by remember { mutableStateOf<String?>(null) }
+    val replyStream = remember { AssistantReplyStream() }
+    val streaming = replyStream.text
     var busy by remember { mutableStateOf(false) }
     var localGenerationId by remember { mutableStateOf<Long?>(null) }
     var onlineJob by remember { mutableStateOf<Job?>(null) }
@@ -263,7 +294,7 @@ fun AssistantScreen() {
         val ownerProfile = prefs.activeProfileId
         input = ""
         busy = true
-        streaming = ""
+        replyStream.start()
         lastOnlineAutoService = null
         localGenerationId = null
         onlineJob = null
@@ -293,9 +324,9 @@ fun AssistantScreen() {
             fun childSafe(answer: String): String =
                 if (childNow) runCatching { ChildFilter.filterResponse(answer) }.getOrDefault(answer) else answer
             if (childNow && runCatching { ChildFilter.isBlockedRequest(text) }.getOrDefault(false)) {
+                replyStream.finish()
                 keep("user", text)
                 keep("orhun", context.getString(R.string.finsearch_child_answer))
-                streaming = null
                 busy = false
                 return@launch
             }
@@ -322,9 +353,9 @@ fun AssistantScreen() {
             }
             if (routed != null) {
                 val safe = childSafe(routed)
+                replyStream.finish()
                 keep("user", text)
                 keep("orhun", safe)
-                streaming = null
                 if (prefs.speakReplies) speech.speak(safe)
                 busy = false
                 return@launch
@@ -337,7 +368,7 @@ fun AssistantScreen() {
                 sensitivity = prefs.wakeSensitivity
             )
             if (question == null) {
-                streaming = null
+                replyStream.finish()
                 busy = false
                 return@launch
             }
@@ -384,9 +415,9 @@ fun AssistantScreen() {
                     if (onlineConsent.refused) R.string.online_ai_no_model_consent
                     else R.string.ai_not_installed
                 )
+                replyStream.finish()
                 keep("user", question)
                 keep("orhun", answer)
-                streaming = null
                 busy = false
                 return@launch
             }
@@ -404,7 +435,7 @@ fun AssistantScreen() {
                 if (!onlineConsent.canUse) {
                     return GenerateResult("", errorCode = GenerateResult.ERROR_ONLINE_DISABLED)
                 }
-                streaming = ""
+                val token = replyStream.start()
                 val autoOnline = onlineChoice == OnlineLlm.AUTO_ID || onlineServices.none { it.id == onlineChoice }
                 val system = withContext(Dispatchers.IO) { buildOnlineSystemPrompt(context, prefs, incognitoNow) }
                 val onlineService = withContext(Dispatchers.IO) {
@@ -420,7 +451,9 @@ fun AssistantScreen() {
                         serviceId = onlineService,
                         askApproved = onlineConsent.askApproved
                     ) { piece ->
-                        mainHandler.post { if (!stopRequested) streaming = piece }
+                        mainHandler.post {
+                            if (!stopRequested) replyStream.append(token, piece)
+                        }
                     }
                 }
                 onlineJob = job
@@ -442,7 +475,7 @@ fun AssistantScreen() {
             val onlineFirst = OnlineLlm.shouldTryOnlineFirst(onlineConsent.canTry, preferOnline, slowLocal)
             var localTimedOut = false
             suspend fun runLocal(): GenerateResult {
-                streaming = ""
+                val token = replyStream.start()
                 val sb = StringBuilder()
                 val generationId = LlmEngine.newGenerationId()
                 localGenerationId = generationId
@@ -459,7 +492,9 @@ fun AssistantScreen() {
                     withContext(Dispatchers.IO) {
                         LlmEngine.generate(context, history, generationId = generationId) { piece ->
                             sb.append(piece)
-                            mainHandler.post { if (!stopRequested) streaming = sb.toString() }
+                            mainHandler.post {
+                                if (!stopRequested) replyStream.append(token, sb.toString())
+                            }
                         }
                     }
                 } finally {
@@ -515,7 +550,7 @@ fun AssistantScreen() {
             }
             val rawAnswer = result.text.ifBlank { AiErrors.message(context, result) }
             val answer = childSafe(rawAnswer)
-            streaming = null
+            replyStream.finish()
             keep("orhun", answer)
             if (!result.cancelled && result.text.isNotBlank() && prefs.speakReplies) {
                 speech.speak(answer)
